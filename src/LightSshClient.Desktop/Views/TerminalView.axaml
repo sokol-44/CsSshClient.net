@@ -32,8 +32,12 @@
         <Border DockPanel.Dock="Top" Background="#3A1D1D" Padding="8,6"
                 IsVisible="{Binding DisconnectReason, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
             <DockPanel>
+                <!-- 0.1.6: Cancel during auto-reconnect; manual Reconnect otherwise. -->
+                <Button DockPanel.Dock="Right" Command="{Binding CancelReconnectCommand}"
+                        IsVisible="{Binding IsReconnecting}">Cancel</Button>
                 <Button DockPanel.Dock="Right" Command="{Binding ReconnectCommand}"
-                        IsEnabled="{Binding !IsBusy}">Reconnect</Button>
+                        IsEnabled="{Binding !IsBusy}"
+                        IsVisible="{Binding !IsReconnecting}">Reconnect</Button>
                 <TextBlock Text="{Binding DisconnectReason}" VerticalAlignment="Center"
                            TextWrapping="Wrap" Foreground="#F48771" Margin="0,0,8,0" />
             </DockPanel>

@@ -65,6 +65,27 @@ public sealed partial class TerminalViewModel : TabItemViewModel
     /// <summary>Updates the status text when the zoomed size changes.</summary>
     partial void OnZoomFontSizeChanged(double value) => OnPropertyChanged(nameof(FontSizeDisplay));
 
+    // ---- 0.1.6 auto-reconnect (opt-in, transport drops only) ----
+
+    /// <summary>True while the reconnect countdown/attempt cycle is active.</summary>
+    [ObservableProperty] private bool _isReconnecting;
+
+    /// <summary>Seconds until the next reconnect attempt (banner countdown).</summary>
+    [ObservableProperty] private int _reconnectCountdown;
+
+    /// <summary>Cancels an in-flight auto-reconnect cycle (banner Cancel button).</summary>
+    private CancellationTokenSource? _reconnectCts;
+
+    /// <summary>Backoff cap per spec: 1, 2, 4, … 30 s.</summary>
+    internal const int ReconnectBackoffCapSeconds = 30;
+
+    /// <summary>
+    /// Test seam: countdown delay per attempt. Production waits real seconds;
+    /// tests substitute an immediate delay to keep the suite fast.
+    /// </summary>
+    internal Func<int, CancellationToken, Task> ReconnectDelay { get; set; }
+        = (seconds, ct) => Task.Delay(TimeSpan.FromSeconds(seconds), ct);
+
     /// <summary>
     /// Raised on the UI thread when Reconnect installs a fresh bridge; the view
     /// must rebuild its TerminalControl (the old one is bound to the dead bridge).
@@ -264,7 +285,7 @@ public sealed partial class TerminalViewModel : TabItemViewModel
         }
     }
 
-    /// <summary>SSH-thread disconnect → UI-thread banner update.</summary>
+    /// <summary>SSH-thread disconnect → UI-thread banner update (+ opt-in auto-reconnect).</summary>
     private void OnDisconnected(string reason)
         => Dispatcher.UIThread.Post(() =>
         {
@@ -277,7 +298,96 @@ public sealed partial class TerminalViewModel : TabItemViewModel
 
             IsConnected = false;
             DisconnectReason = reason;
+
+            // 0.1.6: transport drops only reach this event (auth/host-key failures
+            // throw from ConnectAsync and never fire Disconnected) — but re-check
+            // the reason text defensively for trust-related closures.
+            if (_profile.AutoReconnect && !IsTrustFailure(reason) && !IsReconnecting)
+            {
+                _ = AutoReconnectLoopAsync(reason);
+            }
         });
+
+    /// <summary>
+    /// Trust-decision failures must NEVER auto-reconnect (TOFU invariant):
+    /// host-key mismatch/rejection or auth refusal stay manual.
+    /// </summary>
+    internal static bool IsTrustFailure(string reason)
+        => reason.Contains("host key", StringComparison.OrdinalIgnoreCase)
+        || reason.Contains("authentication", StringComparison.OrdinalIgnoreCase)
+        || reason.Contains("auth ", StringComparison.OrdinalIgnoreCase)
+        || reason.Contains("passphrase", StringComparison.OrdinalIgnoreCase)
+        || reason.Contains("cancelled", StringComparison.OrdinalIgnoreCase)
+        || reason.Contains("canceled", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Exponential-backoff reconnect cycle (1, 2, 4, … cap 30 s) with a visible
+    /// countdown. Stops on success, Cancel, disposal, or a trust/auth failure.
+    /// Runs on the UI thread; only the delay is awaited (no lock held).
+    /// </summary>
+    private async Task AutoReconnectLoopAsync(string initialReason)
+    {
+        _reconnectCts = new CancellationTokenSource();
+        var ct = _reconnectCts.Token;
+        IsReconnecting = true;
+        var delaySeconds = 1;
+        var trustFailure = false; // trust/auth stop keeps the failure reason visible
+        try
+        {
+            while (!ct.IsCancellationRequested && Volatile.Read(ref _disposed) == 0)
+            {
+                // Countdown banner: one tick per second so the user sees progress.
+                for (var remaining = delaySeconds; remaining > 0; remaining--)
+                {
+                    ReconnectCountdown = remaining;
+                    DisconnectReason = $"{initialReason} Reconnecting in {remaining}s…";
+                    await ReconnectDelay(1, ct);
+                }
+
+                if (ct.IsCancellationRequested || Volatile.Read(ref _disposed) != 0)
+                {
+                    break;
+                }
+
+                DisconnectReason = $"{initialReason} Reconnecting…";
+                await ReconnectAsync();
+                if (IsConnected)
+                {
+                    DisconnectReason = null;
+                    return; // success: cycle ends
+                }
+
+                // Attempt failed: trust/auth failures stop the cycle (manual only).
+                if (DisconnectReason is { } failure && IsTrustFailure(failure))
+                {
+                    trustFailure = true;
+                    return;
+                }
+
+                delaySeconds = Math.Min(delaySeconds * 2, ReconnectBackoffCapSeconds);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Cancel button / disposal: leave the manual-Reconnect banner in place.
+        }
+        finally
+        {
+            IsReconnecting = false;
+            ReconnectCountdown = 0;
+            if (!trustFailure && Volatile.Read(ref _disposed) == 0 && !IsConnected && DisconnectReason is not null)
+            {
+                DisconnectReason = initialReason; // restore the plain reason for manual Reconnect
+            }
+
+            _reconnectCts?.Dispose();
+            _reconnectCts = null;
+        }
+    }
+
+    /// <summary>Banner Cancel: aborts the auto-reconnect cycle, keeps manual Reconnect.</summary>
+    [RelayCommand]
+    private void CancelReconnect() => _reconnectCts?.Cancel();
 
     /// <summary>OSC title → tab header (UI thread).</summary>
     private void OnTitleChanged(string title)
@@ -316,6 +426,8 @@ public sealed partial class TerminalViewModel : TabItemViewModel
     [RelayCommand]
     private async Task ReconnectAsync()
     {
+        // Auto-reconnect cycles call this while IsReconnecting — allowed;
+        // manual Reconnect stays blocked during a cycle (Cancel first).
         if (IsConnected || IsBusy || Volatile.Read(ref _disposed) != 0)
         {
             return;
@@ -344,6 +456,8 @@ public sealed partial class TerminalViewModel : TabItemViewModel
             return;
         }
 
+        // Stop any auto-reconnect cycle before tearing the bundle down.
+        _reconnectCts?.Cancel();
         _bundle.Bridge.TitleChanged -= OnTitleChanged;
         _bundle.Session.Disconnected -= OnDisconnected;
         _bundle.Bridge.Dispose();
