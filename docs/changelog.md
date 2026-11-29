@@ -14,6 +14,15 @@ references the versioned spec / task log that produced it.
   memories were updated to the rewritten hashes. Historical environment snapshots
   in `docs/exes-env.md` now name the rewritten equivalents of their original commits.
 
+## Release tags added (2026-11-29, no code change)
+
+- Missing release tags `v0.1.19`–`v0.1.29` added at each version's end-of-batch commit
+  (lightweight, existing `v<Version>` tag convention): `v0.1.19` → `ee4f041`,
+  `v0.1.20` → `e9ea2d4`, `v0.1.21` → `5875731`, `v0.1.22` → `b67e045`, `v0.1.23` → `b67e045`,
+  `v0.1.24` → `48e6f3f`, `v0.1.25` → `3a38be0`, `v0.1.26` → `ef07e1f`, `v0.1.27` → `39e7bdd`,
+  `v0.1.28` → `70fb3af`, `v0.1.29` → `e3b193e`.
+- Release tags `v0.1.1`–`v0.1.18` are unchanged; full tag set now covers `v0.1.1`–`v0.1.29`.
+
 ## 0.1.30 (in development, dev-tooling)
 
 - New `dev.ps1 lint`: PSScriptAnalyzer gate with `tools/psscriptanalyzer-settings.psd1`.
