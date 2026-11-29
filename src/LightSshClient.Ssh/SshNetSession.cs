@@ -239,6 +239,7 @@ public sealed class SshNetSession : ISshSession
         };
 
         ApplyCipherPreference(connectionInfo, profile.Ciphers);
+        ApplyCompressionPreference(connectionInfo, profile.Compression ?? "none");
         return connectionInfo;
     }
 
@@ -279,6 +280,39 @@ public sealed class SshNetSession : ISshSession
 
         DebugLog.Emit(DiagnosticLevel.Basic,
             $"{connectionInfo.Host}:{connectionInfo.Port} cipher preference: {string.Join(", ", ciphers)}");
+    }
+
+    internal static void ApplyCompressionPreference(ConnectionInfo connectionInfo, string compression)
+    {
+        var supported = connectionInfo.CompressionAlgorithms;
+        var requested = string.IsNullOrWhiteSpace(compression) ? "none" : compression;
+        if (requested.Equals("none", StringComparison.OrdinalIgnoreCase))
+        {
+            // Keep only the "none" (null) entry.
+            var noneFactory = supported.TryGetValue("none", out var nf) ? nf : null;
+            supported.Clear();
+            if (noneFactory is not null || supported.ContainsKey("none"))
+            {
+                // re-add none if present originally; fall through to add null mapping
+            }
+            // SSH.NET maps "none" -> null factory; ensure entry exists.
+            if (!supported.ContainsKey("none"))
+            {
+                supported["none"] = null;
+            }
+            DebugLog.Emit(DiagnosticLevel.Basic,
+                $"{connectionInfo.Host}:{connectionInfo.Port} compression preference: none");
+            return;
+        }
+        if (!supported.TryGetValue(requested, out var factory))
+        {
+            throw new ArgumentException(
+                $"unknown compression '{requested}'; supported: {string.Join(", ", supported.Keys)}", nameof(compression));
+        }
+        supported.Clear();
+        supported[requested] = factory;
+        DebugLog.Emit(DiagnosticLevel.Basic,
+            $"{connectionInfo.Host}:{connectionInfo.Port} compression preference: {requested}");
     }
 
     /// <summary>

@@ -122,6 +122,12 @@ public sealed record SessionProfile
     public string? ProxyJump { get; init; }
 
     /// <summary>
+    /// SSH transport compression (0.1.17): none | zlib@openssh.com | zlib.
+    /// Default none (backward-compatible load).
+    /// </summary>
+    public string Compression { get; init; } = "none";
+
+    /// <summary>
     /// Hyperlink handling (0.1.10): OSC 8 + plain-URL detection. Default on.
     /// </summary>
     public bool LinkHandling { get; init; } = true;

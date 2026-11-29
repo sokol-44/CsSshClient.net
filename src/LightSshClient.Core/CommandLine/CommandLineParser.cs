@@ -72,6 +72,8 @@ public static class CommandLineParser
         var answerbackSet = false;
         string? optProxyJump = null;
         var proxyJumpSet = false;
+        string? optCompression = null;
+        var compressionSet = false;
         // 0.1.6: keepalive / connect-timeout overrides (null = profile default).
         int? optKeepAlive = null, optConnectTimeout = null;
         var endOfSwitches = false;
@@ -183,7 +185,7 @@ public static class CommandLineParser
                             break;
                         case "-o":
                             if (!ApplyOption(value, ref optHost, ref optUser, ref optPort, ref optCiphers,
-                                    ref optIdentityAgent, ref identityAgentSet, ref optAnswerback, ref answerbackSet, ref optProxyJump, ref proxyJumpSet, ref optKeepAlive, ref optConnectTimeout, out var optError))
+                                    ref optIdentityAgent, ref identityAgentSet, ref optAnswerback, ref answerbackSet, ref optProxyJump, ref proxyJumpSet, ref optCompression, ref compressionSet, ref optKeepAlive, ref optConnectTimeout, out var optError))
                             {
                                 error = $"-o {value}: {optError}";
                                 return false;
@@ -221,6 +223,7 @@ public static class CommandLineParser
             KeepAliveInterval = optKeepAlive,
             Answerback = answerbackSet ? optAnswerback : null,
             ProxyJump = proxyJumpSet ? optProxyJump : null,
+            Compression = compressionSet ? optCompression : null,
             ConnectTimeout = optConnectTimeout,
             Verbosity = verbosity,
             ShowVersion = showVersion,
@@ -267,6 +270,7 @@ public static class CommandLineParser
         ref List<string>? ciphers, ref string? identityAgent, ref bool identityAgentSet,
         ref string? answerback, ref bool answerbackSet,
         ref string? proxyJump, ref bool proxyJumpSet,
+        ref string? compression, ref bool compressionSet,
         ref int? keepAlive, ref int? connectTimeout, out string? error)
     {
         error = null;
@@ -347,13 +351,17 @@ public static class CommandLineParser
                 connectTimeout = ct;
                 return true;
             case "compression":
-                // SSH.NET 2026.0.1 offers no compression algorithms; only 'none'
-                // is honest. Anything else would silently not compress.
-                if (!value.Equals("none", StringComparison.OrdinalIgnoreCase))
+                if (!value.Equals("none", StringComparison.OrdinalIgnoreCase) &&
+                    !value.Equals("zlib@openssh.com", StringComparison.OrdinalIgnoreCase) &&
+                    !value.Equals("zlib", StringComparison.OrdinalIgnoreCase))
                 {
-                    error = "only Compression=none is supported (no compression in the transport)";
+                    error = "invalid Compression (none | zlib@openssh.com | zlib)";
                     return false;
                 }
+                compressionSet = true;
+                if (value.Equals("none", StringComparison.OrdinalIgnoreCase)) compression = "none";
+                else if (value.Equals("zlib@openssh.com", StringComparison.OrdinalIgnoreCase)) compression = "zlib@openssh.com";
+                else compression = "zlib";
                 return true;
             case "stricthostkeychecking":
                 // TOFU is the only host-key policy. 'no' would silently trust

@@ -53,6 +53,12 @@ public sealed record CommandLineOptions
     public string? Answerback { get; init; }
 
     /// <summary>
+    /// Compression algorithm from <c>-o Compression=</c> (0.1.17): none | zlib@openssh.com | zlib.
+    /// null = profile default (none).
+    /// </summary>
+    public string? Compression { get; init; }
+
+    /// <summary>
     /// ProxyJump spec (0.1.11): <c>[user@]host[:port]</c>, comma-separated.
     /// </summary>
     public string? ProxyJump { get; init; }
@@ -83,6 +89,7 @@ public sealed record CommandLineOptions
         ConnectTimeout = ConnectTimeout ?? 10,
         Answerback = Answerback ?? string.Empty,
         ProxyJump = ProxyJump,
+        Compression = Compression ?? "none",
         Name = CanAutoConnect ? $"{Username}@{Host}" : string.Empty,
     };
 }
