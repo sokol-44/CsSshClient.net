@@ -8,7 +8,7 @@ using LightSshClient.Desktop.ViewModels;
 namespace LightSshClient.Desktop.Views;
 
 /// <summary>
-/// Quick-connect form view (docs/04 §3). Code-behind only for platform services
+/// Quick-connect form view (prompt/0.1.0/04 §3). Code-behind only for platform services
 /// the VM must not touch: file picker and double-tapped list gesture.
 /// </summary>
 public partial class QuickConnectView : UserControl
@@ -31,7 +31,7 @@ public partial class QuickConnectView : UserControl
         }
     }
 
-    /// <summary>Opens the key-file picker filtered for common key formats (docs/04 §2).</summary>
+    /// <summary>Opens the key-file picker filtered for common key formats (prompt/0.1.0/04 §2).</summary>
     private async void OnBrowseKey(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not QuickConnectViewModel vm || TopLevel.GetTopLevel(this) is not { } top)

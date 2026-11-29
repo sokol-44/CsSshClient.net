@@ -12,7 +12,7 @@ namespace LightSshClient.Ssh;
 /// so this class detects the format and converts <c>.ppk</c> v2/v3 keys —
 /// including passphrase-protected ones — into an in-memory unencrypted
 /// <c>openssh-key-v1</c> PEM stream that <see cref="PrivateKeyFile"/> accepts.
-/// Spec: <c>docs/02-ssh-and-ppk-spec.md</c> §4. Key material never touches disk.
+/// Spec: <c>prompt/0.1.0/02-ssh-and-ppk-spec.md</c> §4. Key material never touches disk.
 /// </summary>
 public static class PpkKeyAdapter
 {

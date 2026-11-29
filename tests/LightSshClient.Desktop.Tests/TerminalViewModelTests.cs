@@ -6,7 +6,7 @@ using LightSshClient.Desktop.ViewModels;
 namespace LightSshClient.Desktop.Tests;
 
 /// <summary>
-/// Gate 4: session-tab lifecycle (docs/04 §2) — connect success/failure banner,
+/// Gate 4: session-tab lifecycle (prompt/0.1.0/04 §2) — connect success/failure banner,
 /// OSC title propagation, user disconnect, reconnect with a fresh bundle, and
 /// idempotent disposal. Fake transport only.
 /// </summary>

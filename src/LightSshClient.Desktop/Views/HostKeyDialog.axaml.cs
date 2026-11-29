@@ -6,7 +6,7 @@ using LightSshClient.Core.Models;
 namespace LightSshClient.Desktop.Views;
 
 /// <summary>
-/// TOFU host-key confirmation dialog (docs/04 §2). Mismatch requests show a
+/// TOFU host-key confirmation dialog (prompt/0.1.0/04 §2). Mismatch requests show a
 /// security banner and hide the persist option (never silently re-trust).
 /// Result: <see cref="HostKeyDecision"/>; closing the window = Reject.
 /// </summary>

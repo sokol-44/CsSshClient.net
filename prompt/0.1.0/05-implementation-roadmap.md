@@ -13,8 +13,8 @@ markdown
 
 ### Tasks
 1. Create `Directory.Build.props` at the solution root enforcing `<TargetFramework>net10.0</TargetFramework>`, `<Nullable>enable</Nullable>`, `<ImplicitUsings>enable</ImplicitUsings>`, and `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`.
-2. Create the solution `LightSshClient.slnx` and four source projects (`Core`, `Ssh`, `Terminal`, `Desktop`) plus two test projects (`Ssh.Tests`, `Terminal.Tests`) matching `docs/00-architecture-and-boundaries.md`.
-3. Implement all models, interfaces, and `JsonSessionStorage` in `LightSshClient.Core` according to `docs/01-core-contracts.md`. Ensure `LightSshClient.Core.csproj` has **zero** external `<PackageReference>` entries.
+2. Create the solution `LightSshClient.slnx` and four source projects (`Core`, `Ssh`, `Terminal`, `Desktop`) plus two test projects (`Ssh.Tests`, `Terminal.Tests`) matching `prompt/0.1.0/00-architecture-and-boundaries.md`.
+3. Implement all models, interfaces, and `JsonSessionStorage` in `LightSshClient.Core` according to `prompt/0.1.0/01-core-contracts.md`. Ensure `LightSshClient.Core.csproj` has **zero** external `<PackageReference>` entries.
 
 ### Definition of Done (Gate 1)
 - [x] `dotnet build LightSshClient.slnx` succeeds with 0 warnings and 0 errors.
@@ -36,7 +36,7 @@ markdown
 ### Definition of Done (Gate 2)
 - [x] `dotnet build src/LightSshClient.Ssh/LightSshClient.Ssh.csproj` succeeds with 0 warnings.
 - [x] `Ssh.csproj` has zero references to `Avalonia` or `SkiaSharp`.
-- [x] Unit tests in `LightSshClient.Ssh.Tests` pass for key loading (OpenSSH + native `.ppk` v3 vector) and `KnownHostsVerifier` (see `docs/06-testing-and-verification.md`).
+- [x] Unit tests in `LightSshClient.Ssh.Tests` pass for key loading (OpenSSH + native `.ppk` v3 vector) and `KnownHostsVerifier` (see `prompt/0.1.0/06-testing-and-verification.md`).
 
 ---
 
@@ -46,7 +46,7 @@ markdown
 ### Tasks
 1. Add `Avalonia` and `Avalonia.Skia` to `LightSshClient.Terminal.csproj`.
 2. Vendor or reference the adapted `XtermSharp` engine under `src/LightSshClient.Terminal/XtermEngine/`.
-3. Implement `KeyMapper.cs` translating Avalonia `KeyEventArgs` (including `Ctrl`, `Alt`, `Shift`, `F1–F12`, navigation keys, and `ApplicationCursorKeys` mode) to standard VT100/Xterm byte sequences (see `docs/03-terminal-and-skia-rendering.md`).
+3. Implement `KeyMapper.cs` translating Avalonia `KeyEventArgs` (including `Ctrl`, `Alt`, `Shift`, `F1–F12`, navigation keys, and `ApplicationCursorKeys` mode) to standard VT100/Xterm byte sequences (see `prompt/0.1.0/03-terminal-and-skia-rendering.md`).
 4. Implement `TerminalControl.cs` using `ICustomDrawOperation` (`SKCanvas`) with a 16ms (~60 FPS) dirty-flag invalidation timer, monospace font glyph metric calculation, DPI scaling, scrollback viewport, and mouse text selection.
 5. Implement `TerminalBridge.cs` connecting `ISshSession.DataReceived` (thread-safe buffer feed) and `TerminalControl` user input (`ISshSession.SendAsync`).
 
@@ -63,7 +63,7 @@ markdown
 ### Tasks
 1. Add `Avalonia.Desktop`, `Avalonia.Themes.Fluent`, `CommunityToolkit.Mvvm`, and `Microsoft.Extensions.DependencyInjection` to `LightSshClient.Desktop.csproj`.
 2. Configure DI container in `Program.cs` / `App.axaml.cs`.
-3. Implement `QuickConnectViewModel` and `QuickConnectView.axaml` (Host, Port, Username, Private Key file picker, Font Size, Saved Sessions list with Load/Save/Delete, and Connect button) following `docs/04-avalonia-ui-and-mvvm.md`.
+3. Implement `QuickConnectViewModel` and `QuickConnectView.axaml` (Host, Port, Username, Private Key file picker, Font Size, Saved Sessions list with Load/Save/Delete, and Connect button) following `prompt/0.1.0/04-avalonia-ui-and-mvvm.md`.
 4. Implement `TerminalViewModel` and `TerminalView.axaml` hosting `TerminalControl`, connection status bar, clipboard Copy/Paste actions (`Ctrl+Shift+C` / `Ctrl+Shift+V`), and Disconnect button.
 5. Wire `MainWindowViewModel` to switch cleanly between `QuickConnectView` and active `TerminalView` sessions (supporting simple top-level session tabs).
 
@@ -80,9 +80,9 @@ markdown
 ### Tasks
 1. Verify interactive password/keyboard-interactive authentication prompts inside `TerminalControl`.
 2. Verify window resize (`SIGWINCH`) propagation when resizing `MainWindow`.
-3. Run the manual/automated stress checklist in `docs/06-testing-and-verification.md` (`htop`, `vim`, `tmux`, `yes` flood test, `Ctrl+C` interrupt).
+3. Run the manual/automated stress checklist in `prompt/0.1.0/06-testing-and-verification.md` (`htop`, `vim`, `tmux`, `yes` flood test, `Ctrl+C` interrupt).
 4. Fix any rendering artifacts, race conditions, or memory allocations identified during stress testing.
 
 ### Definition of Done (Gate 5)
-- [x] All acceptance criteria in `docs/06-testing-and-verification.md` are marked verified (RigProbe 16/16 PASS live; keyboard-interactive unavailable on rig — covered by unit tests).
+- [x] All acceptance criteria in `prompt/0.1.0/06-testing-and-verification.md` are marked verified (RigProbe 16/16 PASS live; keyboard-interactive unavailable on rig — covered by unit tests).
 - [x] Zero UI freezes during sustained `cat` / `yes` output streams (terminal-lock max wait 5–30 ms after sliced-feed fix; Ctrl+C 0–37 ms; 122 unit tests pass).

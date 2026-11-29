@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Headless live-rig verification harness (docs/06 §3, Milestone 5).
+  <!-- Headless live-rig verification harness (prompt/0.1.0/06 §3, Milestone 5).
        Not shipped: drives SshNetSession + TerminalBridge against the LAN test
        server and asserts acceptance criteria without any UI. -->
   <PropertyGroup>

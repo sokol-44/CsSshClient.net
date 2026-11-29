@@ -9,7 +9,7 @@ using LightSshClient.Terminal.Controls;
 namespace LightSshClient.Desktop.Views;
 
 /// <summary>
-/// Active-session view (docs/04 §3): hosts TerminalControl (created in code-behind
+/// Active-session view (prompt/0.1.0/04 §3): hosts TerminalControl (created in code-behind
 /// because its constructor needs the bridge instance), focuses it on attach,
 /// and shows the disconnected banner from the VM.
 /// </summary>
@@ -100,7 +100,7 @@ public partial class TerminalView : UserControl
             _control = new TerminalControl(vm.Bridge) { FontSize = vm.Profile.FontSize };
             host.Children.Add(_control);
 
-            // Focus so keystrokes reach the terminal immediately (docs/04 §3).
+            // Focus so keystrokes reach the terminal immediately (prompt/0.1.0/04 §3).
             _control.AttachedToVisualTree += (_, _) => _control.Focus();
         }
     }

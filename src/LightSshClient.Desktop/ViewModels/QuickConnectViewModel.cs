@@ -7,7 +7,7 @@ using LightSshClient.Core.Models;
 namespace LightSshClient.Desktop.ViewModels;
 
 /// <summary>
-/// PuTTY-style connection form + saved-session list (docs/04 §2).
+/// PuTTY-style connection form + saved-session list (prompt/0.1.0/04 §2).
 /// On successful connect the owning <see cref="MainWindowViewModel"/> replaces
 /// this tab with a <see cref="TerminalViewModel"/> (request via <see cref="ConnectSucceeded"/>).
 /// </summary>
@@ -76,7 +76,7 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         FontSize = value.FontSize;
     }
 
-    /// <summary>Loads profiles sorted by LastUsedUtc descending (docs/04 §2).</summary>
+    /// <summary>Loads profiles sorted by LastUsedUtc descending (prompt/0.1.0/04 §2).</summary>
     private async Task LoadProfilesAsync()
     {
         try

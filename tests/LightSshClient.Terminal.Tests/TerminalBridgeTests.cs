@@ -8,7 +8,7 @@ namespace LightSshClient.Terminal.Tests;
 /// <summary>
 /// Gate 3: bridge feed/resize/dirty-flag contract and engine response routing,
 /// exercised against a fake ISshSession (no network). Also pins the vttest
-/// first-screen sequence set observed live on the test rig (docs/06 §3).
+/// first-screen sequence set observed live on the test rig (prompt/0.1.0/06 §3).
 /// </summary>
 public sealed class TerminalBridgeTests
 {
@@ -231,7 +231,7 @@ public sealed class TerminalBridgeTests
     }
 
     /// <summary>
-    /// vttest 2.7 first-screen burst (recorded live, docs/06 §3): DEC private-mode
+    /// vttest 2.7 first-screen burst (recorded live, prompt/0.1.0/06 §3): DEC private-mode
     /// resets, scroll-region reset, SGR reset, charset select, ED clear, absolute
     /// cursor positioning. The engine must parse all of it and land the cursor
     /// where vttest puts it (title row 3, col 10 → zero-based 2,9).

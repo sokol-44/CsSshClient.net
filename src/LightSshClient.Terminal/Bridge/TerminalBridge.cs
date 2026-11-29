@@ -8,7 +8,7 @@ using XtermSharp;
 namespace LightSshClient.Terminal.Bridge;
 
 /// <summary>
-/// Adapter (docs/03 §3) between <see cref="ISshSession"/> byte I/O and the
+/// Adapter (prompt/0.1.0/03 §3) between <see cref="ISshSession"/> byte I/O and the
 /// non-thread-safe XtermSharp engine. Owns the terminal lock and the dirty-flag
 /// contract: SSH reads (background thread) feed under the lock; the UI renders
 /// under the same lock via <see cref="AcquireLock"/>. No I/O is awaited while
@@ -40,7 +40,7 @@ public sealed class TerminalBridge : ITerminalBridge, ITerminalDelegate
     public XtermSharp.Terminal Terminal => _terminal;
 
     /// <summary>
-    /// Creates the bridge with docs/03 §2 defaults: 80x24, 5000 scrollback,
+    /// Creates the bridge with prompt/0.1.0/03 §2 defaults: 80x24, 5000 scrollback,
     /// ConvertEol=false (remote PTY owns EOL), xterm-256color.
     /// </summary>
     /// <param name="options">Optional overrides (cols/rows/scrollback).</param>
@@ -98,7 +98,7 @@ public sealed class TerminalBridge : ITerminalBridge, ITerminalDelegate
     }
 
     /// <summary>
-    /// Inbound SSH path (docs/03 §3.2). Memory is valid only for the callback
+    /// Inbound SSH path (prompt/0.1.0/03 §3.2). Memory is valid only for the callback
     /// duration (pooled buffer contract) — copy into a rented array, feed under
     /// the lock, return the rental. Feed copies again internally if it needs to
     /// retain bytes across packets (Utf8Decoder handles split sequences).
@@ -190,13 +190,13 @@ public sealed class TerminalBridge : ITerminalBridge, ITerminalDelegate
             // (or going); the Disconnected event is the user-facing signal. Swallow
             // deliberately — a fire-and-forget UI input path must never crash the app.
             // Broad catch because Terminal cannot reference SSH.NET exception types
-            // (dependency boundary, docs/00).
+            // (dependency boundary, prompt/0.1.0/00).
         }
     }
 
     /// <summary>
     /// Drops scrollback history above the current viewport, keeping the visible
-    /// screen and cursor intact (context-menu "Clear Scrollback", docs/04 §3).
+    /// screen and cursor intact (context-menu "Clear Scrollback", prompt/0.1.0/04 §3).
     /// The engine has no such API — Buffer.Clear() would wipe the screen too,
     /// so we trim the circular list in place under the terminal lock.
     /// </summary>
@@ -244,7 +244,7 @@ public sealed class TerminalBridge : ITerminalBridge, ITerminalDelegate
 
     // ---- ITerminalDelegate: engine → remote responses (DSR/DA/mouse) ----
 
-    /// <summary>Engine-generated response bytes go straight to the remote (docs/03 §2.3).</summary>
+    /// <summary>Engine-generated response bytes go straight to the remote (prompt/0.1.0/03 §2.3).</summary>
     void ITerminalDelegate.Send(byte[] data) => SendUserInput(data);
 
     /// <summary>OSC title change → UI event.</summary>

@@ -6,7 +6,7 @@ using LightSshClient.Desktop.ViewModels;
 namespace LightSshClient.Desktop.Tests;
 
 /// <summary>
-/// Gate 4: quick-connect form behavior (docs/04 §2) — validation, profile
+/// Gate 4: quick-connect form behavior (prompt/0.1.0/04 §2) — validation, profile
 /// upsert/delete/selection, LastUsedUtc update on connect.
 /// </summary>
 public sealed class QuickConnectViewModelTests

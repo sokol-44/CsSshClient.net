@@ -5,7 +5,7 @@ namespace LightSshClient.Ssh.Tests;
 
 /// <summary>
 /// TOFU decision-matrix tests for <see cref="KnownHostsVerifier"/>
-/// (docs/06 §2.A.2). Uses the real <see cref="JsonSessionStorage"/> against an
+/// (prompt/0.1.0/06 §2.A.2). Uses the real <see cref="JsonSessionStorage"/> against an
 /// isolated temp directory — no mocks, no live SSH server; the string-based
 /// VerifyAsync overload is the transport-agnostic test seam.
 /// </summary>

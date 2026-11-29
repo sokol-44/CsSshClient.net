@@ -24,7 +24,7 @@ against it and fails with xUnit 4.x.
 ## Architecture
 
 Strict dependency graph, all arrows toward `Core`
-(details: `docs/00-architecture-and-boundaries.md`):
+(details: `prompt/0.1.0/00-architecture-and-boundaries.md`):
 
 ```text
             Desktop  (composition root: DI + MVVM + views)
@@ -57,7 +57,7 @@ dotnet run   --project src/LightSshClient.Desktop/LightSshClient.Desktop.csproj
 
 Note the solution file is `.slnx` (XML solution format), not `.sln`.
 
-Live-rig acceptance (requires the LAN test server, see `docs/06` §3):
+Live-rig acceptance (requires the LAN test server, see `prompt/0.1.0/06` §3):
 
 ```powershell
 dotnet run --project tools/RigProbe            # all 16 scenarios
@@ -76,11 +76,33 @@ session tabs, host-key/passphrase dialogs, DI/MVVM composition root); and
 integration hardening (`tools/RigProbe` headless live-rig acceptance driver,
 16/16 scenarios PASS: auth variants, TOFU, SIGWINCH, vim/htop/tmux, 100k-line
 flood with sub-frame renderer lock waits and <40 ms Ctrl+C). See
-`docs/05-implementation-roadmap.md` for gates and
-`docs/06-testing-and-verification.md` for acceptance results.
+`prompt/0.1.0/05-implementation-roadmap.md` for gates and
+`prompt/0.1.0/06-testing-and-verification.md` for acceptance results.
+
+## Versioning
+
+The project follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html):
+`MAJOR.MINOR.PATCH`.
+
+- **MAJOR** — incompatible changes to persisted data formats (`sessions.json`,
+  `known_hosts.json`), the Core public contracts, or CLI/config behavior.
+- **MINOR** — backwards-compatible features (new UI capabilities, new auth
+  methods, terminal-emulation improvements).
+- **PATCH** — backwards-compatible bug fixes (rendering artifacts, transport
+  fixes, vendor-engine corrections).
+
+Current version: **0.1.0** (initial development release — all five roadmap
+milestones complete; the public surface may still change before 1.0.0).
+The version is set centrally in `Directory.Build.props` (`<Version>`) and
+propagates to every assembly.
+
+Specs are versioned alongside releases: `prompt/<version>/` holds the
+specification set that produced that version (current: `prompt/0.1.0/`).
+A new version's work starts by copying the previous set to
+`prompt/<new-version>/` and amending it there.
 
 ## Documentation
 
-- `docs/00`–`06` — architecture, contracts, SSH/PPK spec, rendering, UI,
-  roadmap, and test vectors.
+- `prompt/0.1.0/00`–`07` — architecture, contracts, SSH/PPK spec, rendering, UI,
+  roadmap, test vectors, and versioning schema for version 0.1.0.
 - `AGENTS.md` + `.opencode/instructions/` — rules for AI coding agents.

@@ -6,7 +6,7 @@ namespace LightSshClient.Core.Interfaces;
 /// Transport-agnostic contract for one SSH connection, implemented by
 /// <c>LightSshClient.Ssh.SshNetSession</c> (SSH.NET) and consumed by the Terminal
 /// and Desktop layers. This interface is the seam that keeps SSH.NET out of the
-/// UI projects (dependency inversion; see <c>docs/00-architecture-and-boundaries.md</c>).
+/// UI projects (dependency inversion; see <c>prompt/0.1.0/00-architecture-and-boundaries.md</c>).
 /// One instance per connection/tab; callers must <c>DisposeAsync</c> it when the tab closes.
 /// </summary>
 public interface ISshSession : IAsyncDisposable

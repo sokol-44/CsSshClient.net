@@ -5,7 +5,7 @@ using LightSshClient.Terminal.Input;
 namespace LightSshClient.Terminal.Tests;
 
 /// <summary>
-/// Gate 3: every KeyMapper sequence from docs/03 §5.2/§5.3, including DECCKM
+/// Gate 3: every KeyMapper sequence from prompt/0.1.0/03 §5.2/§5.3, including DECCKM
 /// (application cursor) mode, modifier parameters, Ctrl+letter control bytes,
 /// and Alt ESC-prefixing. Pure-function tests — no Avalonia dispatcher needed.
 /// </summary>
@@ -22,7 +22,7 @@ public sealed class KeyMapperTests
         return bytes is null ? null : Encoding.ASCII.GetString(bytes);
     }
 
-    /// <summary>Cursor keys in normal mode use CSI (docs/03 §5.2 row 1–6).</summary>
+    /// <summary>Cursor keys in normal mode use CSI (prompt/0.1.0/03 §5.2 row 1–6).</summary>
     [Theory]
     [InlineData(Key.Up, "\x1b[A")]
     [InlineData(Key.Down, "\x1b[B")]
@@ -58,7 +58,7 @@ public sealed class KeyMapperTests
         Assert.Equal(expected, Map(key, KeyModifiers.Control, appCursor: true));
     }
 
-    /// <summary>Tilde keys with and without Ctrl (docs/03 §5.2).</summary>
+    /// <summary>Tilde keys with and without Ctrl (prompt/0.1.0/03 §5.2).</summary>
     [Theory]
     [InlineData(Key.Insert, "\x1b[2~", "\x1b[2;5~")]
     [InlineData(Key.Delete, "\x1b[3~", "\x1b[3;5~")]
@@ -82,7 +82,7 @@ public sealed class KeyMapperTests
         Assert.Equal("\x1b", Map(Key.Escape));
     }
 
-    /// <summary>F1–F4 use SS3; modifiers switch to CSI 1;m (docs/03 §5.2).</summary>
+    /// <summary>F1–F4 use SS3; modifiers switch to CSI 1;m (prompt/0.1.0/03 §5.2).</summary>
     [Theory]
     [InlineData(Key.F1, "\x1bOP", "\x1b[1;5P")]
     [InlineData(Key.F2, "\x1bOQ", "\x1b[1;5Q")]
@@ -112,7 +112,7 @@ public sealed class KeyMapperTests
     public void FunctionKey_F5_Ctrl()
         => Assert.Equal("\x1b[15;5~", Map(Key.F5, KeyModifiers.Control));
 
-    /// <summary>Ctrl+A..Z → 0x01..0x1A (docs/03 §5.3).</summary>
+    /// <summary>Ctrl+A..Z → 0x01..0x1A (prompt/0.1.0/03 §5.3).</summary>
     [Theory]
     [InlineData(Key.A, 0x01)]
     [InlineData(Key.C, 0x03)]
@@ -149,7 +149,7 @@ public sealed class KeyMapperTests
         Assert.Null(Map(Key.NumPad0));
     }
 
-    /// <summary>Printable text passes through as UTF-8 (docs/03 §5.1).</summary>
+    /// <summary>Printable text passes through as UTF-8 (prompt/0.1.0/03 §5.1).</summary>
     [Fact]
     public void TextInput_PlainUtf8()
     {
@@ -157,7 +157,7 @@ public sealed class KeyMapperTests
         Assert.Equal("ł"u8.ToArray(), KeyMapper.MapTextInput("ł", KeyModifiers.None));
     }
 
-    /// <summary>Alt+char prefixes ESC to the UTF-8 payload (docs/03 §5.3).</summary>
+    /// <summary>Alt+char prefixes ESC to the UTF-8 payload (prompt/0.1.0/03 §5.3).</summary>
     [Fact]
     public void TextInput_AltPrefixesEsc()
     {

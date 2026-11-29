@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
-    <!-- xUnit v3 requires an executable test host (see docs/06 §2). -->
+    <!-- xUnit v3 requires an executable test host (see prompt/0.1.0/06 §2). -->
     <OutputType>Exe</OutputType>
   </PropertyGroup>
 

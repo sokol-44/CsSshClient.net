@@ -6,7 +6,7 @@ namespace LightSshClient.Desktop;
 /// Application entry point and Avalonia bootstrap. The composition root (DI
 /// registrations via Microsoft.Extensions.DependencyInjection and root VM
 /// wiring) lives in <see cref="App.OnFrameworkInitializationCompleted"/>
-/// (see docs/00-architecture-and-boundaries.md).
+/// (see prompt/0.1.0/00-architecture-and-boundaries.md).
 /// </summary>
 internal sealed class Program
 {

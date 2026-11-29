@@ -8,7 +8,7 @@ namespace LightSshClient.Terminal.Tests;
 
 /// <summary>
 /// Gate 3: TerminalControl geometry — pixel viewport → grid resize propagation
-/// (docs/03 §4.2 formulas). Runs headlessly on the Avalonia dispatcher.
+/// (prompt/0.1.0/03 §4.2 formulas). Runs headlessly on the Avalonia dispatcher.
 /// </summary>
 public sealed class TerminalControlTests
 {

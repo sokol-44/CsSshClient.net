@@ -18,7 +18,7 @@ public sealed class OpenSshKeyLoadingTests : IDisposable
 
     /// <summary>
     /// An unencrypted OpenSSH ed25519 key loads directly through SSH.NET
-    /// (docs/06 §2.A.1 Test 4: OpenSSH passthrough).
+    /// (prompt/0.1.0/06 §2.A.1 Test 4: OpenSSH passthrough).
     /// </summary>
     [Fact]
     public void UnencryptedOpenSshKey_LoadsDirectly()

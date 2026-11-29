@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace LightSshClient.Desktop;
 
 /// <summary>
-/// Avalonia application + composition root (docs/00): builds the DI container
+/// Avalonia application + composition root (prompt/0.1.0/00): builds the DI container
 /// (storage singleton, session factory, dialog port, root VM) and shows MainWindow.
 /// </summary>
 public partial class App : Application

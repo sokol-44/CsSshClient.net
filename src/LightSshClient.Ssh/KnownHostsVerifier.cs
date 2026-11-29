@@ -7,7 +7,7 @@ namespace LightSshClient.Ssh;
 
 /// <summary>
 /// Trust-On-First-Use (TOFU) host-key verifier backed by <see cref="ISessionStorage"/>
-/// (<c>known_hosts.json</c>). Decision matrix (docs/02 §3):
+/// (<c>known_hosts.json</c>). Decision matrix (prompt/0.1.0/02 §3):
 /// known + matching fingerprint → trust silently;
 /// known + different fingerprint → MITM warning, trust only on explicit acceptance;
 /// unknown host → first-use prompt, persist on AcceptAndSave.
@@ -38,7 +38,7 @@ public sealed class KnownHostsVerifier(ISessionStorage storage)
         => VerifyAsync(host, port, e.HostKeyName, ComputeFingerprint(e.HostKey), userCallback);
 
     /// <summary>
-    /// Transport-agnostic TOFU decision (docs/02 §3): compares the offered
+    /// Transport-agnostic TOFU decision (prompt/0.1.0/02 §3): compares the offered
     /// fingerprint against <c>known_hosts.json</c> and consults the UI on first
     /// contact or key change. Kept free of SSH.NET types so it is unit-testable
     /// without a live server or real key-exchange objects.

@@ -9,7 +9,7 @@ using LightSshClient.Terminal.Bridge;
 namespace LightSshClient.Desktop.ViewModels;
 
 /// <summary>
-/// One active SSH session tab (docs/04 §2): owns the SessionBundle lifecycle,
+/// One active SSH session tab (prompt/0.1.0/04 §2): owns the SessionBundle lifecycle,
 /// bridges SSH-thread events to UI-thread property updates, and routes the
 /// host-key/secret callbacks through <see cref="IDialogService"/>.
 /// </summary>
@@ -107,7 +107,7 @@ public sealed partial class TerminalViewModel : TabItemViewModel
         => Dispatcher.UIThread.Post(() => Title = title);
 
     /// <summary>
-    /// User-requested disconnect (status-bar button, docs/05 M4 task 4):
+    /// User-requested disconnect (status-bar button, prompt/0.1.0/05 M4 task 4):
     /// disposes the transport but keeps the tab + scrollback; the banner's
     /// Reconnect button re-establishes the session.
     /// </summary>

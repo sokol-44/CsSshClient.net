@@ -6,7 +6,7 @@ namespace LightSshClient.Terminal.Input;
 
 /// <summary>
 /// Translates Avalonia key events into VT100/Xterm byte sequences
-/// (docs/03 §5 table). Pure static mapper — no UI or terminal dependency
+/// (prompt/0.1.0/03 §5 table). Pure static mapper — no UI or terminal dependency
 /// beyond the DECCKM/application-keypad flags, so every sequence is unit-testable.
 /// Clipboard shortcuts (Ctrl+Shift+C/V) are intercepted by the control, not mapped here.
 /// </summary>
@@ -44,7 +44,7 @@ public static class KeyMapper
             Key.PageUp => TildeKey(5, mod),
             Key.PageDown => TildeKey(6, mod),
 
-            // Editing/control keys (docs/03 §5.2).
+            // Editing/control keys (prompt/0.1.0/03 §5.2).
             Key.Back => ctrl ? new byte[] { 0x08 } : new byte[] { 0x7F }, // Ctrl+Backspace = BS, else DEL
             Key.Tab => shift ? Esc("[Z") : new byte[] { 0x09 },           // Shift+Tab = CBT
             Key.Return => new byte[] { 0x0D },                            // CR; remote PTY handles EOL
@@ -56,7 +56,7 @@ public static class KeyMapper
             // F5–F12: 15,17,18,19,20,21,23,24 (16/22 historically unassigned).
             >= Key.F5 and <= Key.F12 => TildeKey(F5PlusCodes[e.Key - Key.F5], mod),
 
-            // Ctrl+A..Z → 0x01..0x1A (docs/03 §5.3). Ctrl+Shift+C/V are handled by the control.
+            // Ctrl+A..Z → 0x01..0x1A (prompt/0.1.0/03 §5.3). Ctrl+Shift+C/V are handled by the control.
             >= Key.A and <= Key.Z when ctrl && !shift => new byte[] { (byte)(e.Key - Key.A + 1) },
             // Ctrl+[ \ ] ^ _ map to 0x1B, 0x1C, 0x1D, 0x1E, 0x1F per ASCII control layout.
             Key.OemOpenBrackets when ctrl => new byte[] { 0x1B },
@@ -71,7 +71,7 @@ public static class KeyMapper
             _ => null
         };
 
-        // Alt prefixes ESC (docs/03 §5.3), except where Alt is already encoded as a CSI modifier.
+        // Alt prefixes ESC (prompt/0.1.0/03 §5.3), except where Alt is already encoded as a CSI modifier.
         if (bytes is not null && alt && bytes.Length > 1 && bytes[0] == 0x1B && bytes[1] == '[')
         {
             return bytes; // modifier parameter already carries Alt
@@ -90,7 +90,7 @@ public static class KeyMapper
 
     /// <summary>
     /// Maps printable text input (IME/dead-key safe) to UTF-8, applying Ctrl/Alt
-    /// transformations (docs/03 §5.1, §5.3). Returns null when nothing should be sent.
+    /// transformations (prompt/0.1.0/03 §5.1, §5.3). Returns null when nothing should be sent.
     /// </summary>
     /// <param name="text">Composed text from Avalonia TextInput.</param>
     /// <param name="modifiers">Active modifiers; Ctrl (without AltGr) suppresses plain text.</param>
@@ -124,7 +124,7 @@ public static class KeyMapper
         return utf8;
     }
 
-    /// <summary>F5..F12 tilde codes (docs/03 §5.2; 16 and 22 are skipped by xterm).</summary>
+    /// <summary>F5..F12 tilde codes (prompt/0.1.0/03 §5.2; 16 and 22 are skipped by xterm).</summary>
     private static readonly int[] F5PlusCodes = { 15, 17, 18, 19, 20, 21, 23, 24 };
 
     /// <summary>Builds a cursor/Home/End sequence honoring DECCKM and modifiers.</summary>

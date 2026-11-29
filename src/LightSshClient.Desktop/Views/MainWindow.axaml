@@ -27,7 +27,7 @@
     </Window.KeyBindings>
 
     <DockPanel>
-        <!-- Flat tab strip (docs/04 §3): header + close per tab, + button at the end. -->
+        <!-- Flat tab strip (prompt/0.1.0/04 §3): header + close per tab, + button at the end. -->
         <Border DockPanel.Dock="Top" Height="34" Background="#252526">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Width="34" Height="34" Padding="0"
