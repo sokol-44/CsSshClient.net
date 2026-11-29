@@ -27,6 +27,8 @@
     <Nullable>disable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- Upstream style noise (unused fields, unreachable code): suppressed so Gate 3's 0-warning build holds. -->
+    <NoWarn>$(NoWarn);CS0162;CS0168;CS0169;CS0414;CS0649</NoWarn>
   </PropertyGroup>
 
 </Project>

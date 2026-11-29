@@ -51,9 +51,9 @@ markdown
 5. Implement `TerminalBridge.cs` connecting `ISshSession.DataReceived` (thread-safe buffer feed) and `TerminalControl` user input (`ISshSession.SendAsync`).
 
 ### Definition of Done (Gate 3)
-- [ ] `dotnet build src/LightSshClient.Terminal/LightSshClient.Terminal.csproj` succeeds with 0 warnings.
-- [ ] `Terminal.csproj` has zero references to `SSH.NET`.
-- [ ] Unit tests in `LightSshClient.Terminal.Tests` pass for all `KeyMapper` sequences and terminal resize calculations.
+- [x] `dotnet build src/LightSshClient.Terminal/LightSshClient.Terminal.csproj` succeeds with 0 warnings.
+- [x] `Terminal.csproj` has zero references to `SSH.NET`.
+- [x] Unit tests in `LightSshClient.Terminal.Tests` pass for all `KeyMapper` sequences and terminal resize calculations.
 
 ---
 

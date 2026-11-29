@@ -1,0 +1,231 @@
+#nullable enable
+using System.Buffers;
+using System.Text;
+using LightSshClient.Core.Interfaces;
+using XtermSharp;
+
+namespace LightSshClient.Terminal.Bridge;
+
+/// <summary>
+/// Adapter (docs/03 §3) between <see cref="ISshSession"/> byte I/O and the
+/// non-thread-safe XtermSharp engine. Owns the terminal lock and the dirty-flag
+/// contract: SSH reads (background thread) feed under the lock; the UI renders
+/// under the same lock via <see cref="AcquireLock"/>. No I/O is awaited while
+/// holding the lock (threading rule).
+/// </summary>
+public sealed class TerminalBridge : ITerminalBridge, ITerminalDelegate
+{
+    private readonly Lock _terminalLock = new();
+    private readonly XtermSharp.Terminal _terminal;
+    private ISshSession? _session;
+    private Action<ReadOnlyMemory<byte>>? _dataHandler;
+    private Action<string>? _disconnectHandler;
+    private int _dirtyFlag = 1; // start dirty: first frame must paint
+    private bool _disposed;
+
+    /// <inheritdoc/>
+    public event Action<string>? TitleChanged;
+
+    /// <inheritdoc/>
+    public event Action? BellRang;
+
+    /// <summary>
+    /// Raised on the SSH thread when terminal state changes (data fed, scroll,
+    /// cursor style). Consumers must only set a flag / post to the UI thread.
+    /// </summary>
+    public event Action? StateChanged;
+
+    /// <summary>The engine. All access must hold <see cref="AcquireLock"/>.</summary>
+    public XtermSharp.Terminal Terminal => _terminal;
+
+    /// <summary>
+    /// Creates the bridge with docs/03 §2 defaults: 80x24, 5000 scrollback,
+    /// ConvertEol=false (remote PTY owns EOL), xterm-256color.
+    /// </summary>
+    /// <param name="options">Optional overrides (cols/rows/scrollback).</param>
+    public TerminalBridge(TerminalOptions? options = null)
+    {
+        _terminal = new XtermSharp.Terminal(this, options ?? new TerminalOptions
+        {
+            Cols = 80,
+            Rows = 24,
+            Scrollback = 5000,
+            ConvertEol = false,
+            TermName = "xterm-256color"
+        });
+        _terminal.BellEvent += _ => BellRang?.Invoke();
+        _terminal.Scrolled += (_, _) => MarkDirty();
+        _terminal.CursorStyleChanged += (_, _) => MarkDirty();
+    }
+
+    /// <summary>
+    /// Enters the terminal lock (guard object for <c>lock</c> statements).
+    /// The renderer snapshots/draws inside this scope; never await I/O inside it.
+    /// </summary>
+    public Lock AcquireLock() => _terminalLock;
+
+    /// <summary>
+    /// Atomically consumes the dirty flag (Interlocked.Exchange): true means
+    /// "state changed since last paint" — the 60 FPS timer's repaint condition.
+    /// </summary>
+    public bool ConsumeDirty() => Interlocked.Exchange(ref _dirtyFlag, 0) == 1;
+
+    /// <summary>Flags the next frame for repaint (thread-safe).</summary>
+    public void MarkDirty()
+    {
+        Interlocked.Exchange(ref _dirtyFlag, 1);
+        StateChanged?.Invoke();
+    }
+
+    /// <inheritdoc/>
+    public void Attach(ISshSession session)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentNullException.ThrowIfNull(session);
+
+        // Single attach per bridge lifetime: one bridge per connection/tab.
+        if (_session is not null)
+        {
+            throw new InvalidOperationException("Bridge is already attached to a session.");
+        }
+
+        _session = session;
+        _dataHandler = OnSshDataReceived;
+        _disconnectHandler = OnSshDisconnected;
+        session.DataReceived += _dataHandler;
+        session.Disconnected += _disconnectHandler;
+    }
+
+    /// <summary>
+    /// Inbound SSH path (docs/03 §3.2). Memory is valid only for the callback
+    /// duration (pooled buffer contract) — copy into a rented array, feed under
+    /// the lock, return the rental. Feed copies again internally if it needs to
+    /// retain bytes across packets (Utf8Decoder handles split sequences).
+    /// </summary>
+    private void OnSshDataReceived(ReadOnlyMemory<byte> data)
+    {
+        var rented = ArrayPool<byte>.Shared.Rent(data.Length);
+        data.CopyTo(rented);
+        lock (_terminalLock)
+        {
+            // Feed(byte[], len) is the only span-safe overload in the vendored engine.
+            _terminal.Feed(rented, data.Length);
+        }
+        ArrayPool<byte>.Shared.Return(rented);
+        MarkDirty();
+    }
+
+    /// <summary>
+    /// Transport closed: surface a visible notice in the terminal itself
+    /// (PuTTY-style) so the user sees why the session ended.
+    /// </summary>
+    private void OnSshDisconnected(string reason)
+    {
+        lock (_terminalLock)
+        {
+            _terminal.Feed(Encoding.UTF8.GetBytes($"\r\n\x1b[90m[connection closed: {reason}]\x1b[0m\r\n"));
+        }
+        MarkDirty();
+    }
+
+    /// <inheritdoc/>
+    public void SendUserInput(ReadOnlySpan<byte> utf8OrVtBytes)
+    {
+        if (_session is not { } session || utf8OrVtBytes.IsEmpty)
+        {
+            return;
+        }
+
+        // Copy: the span may point at UI-thread stack memory; SendAsync is async.
+        var copy = utf8OrVtBytes.ToArray();
+
+        // Fire-and-forget with explicit failure swallow: a dead transport raises
+        // Disconnected which already informs the user; input echo must not crash the UI.
+        _ = SendAsyncSafe(session, copy);
+    }
+
+    /// <summary>Sends input, swallowing transport errors (see caller comment).</summary>
+    private static async Task SendAsyncSafe(ISshSession session, byte[] data)
+    {
+        try
+        {
+            await session.SendAsync(data).ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // Best-effort input echo: any send failure means the transport is gone
+            // (or going); the Disconnected event is the user-facing signal. Swallow
+            // deliberately — a fire-and-forget UI input path must never crash the app.
+            // Broad catch because Terminal cannot reference SSH.NET exception types
+            // (dependency boundary, docs/00).
+        }
+    }
+
+    /// <inheritdoc/>
+    public void NotifyViewportResized(uint columns, uint rows, uint widthPx, uint heightPx)
+    {
+        var cols = (int)Math.Max(2, columns);
+        var rowCount = (int)Math.Max(1, rows);
+        lock (_terminalLock)
+        {
+            if (_terminal.Cols == cols && _terminal.Rows == rowCount)
+            {
+                return; // no grid change: skip both engine resize and window-change
+            }
+
+            _terminal.Resize(cols, rowCount);
+        }
+
+        // Outside the lock: network-adjacent call (threading rule).
+        _session?.ResizeTerminal((uint)cols, (uint)rowCount, widthPx, heightPx);
+        MarkDirty();
+    }
+
+    // ---- ITerminalDelegate: engine → remote responses (DSR/DA/mouse) ----
+
+    /// <summary>Engine-generated response bytes go straight to the remote (docs/03 §2.3).</summary>
+    void ITerminalDelegate.Send(byte[] data) => SendUserInput(data);
+
+    /// <summary>OSC title change → UI event.</summary>
+    void ITerminalDelegate.SetTerminalTitle(XtermSharp.Terminal source, string title) => TitleChanged?.Invoke(title);
+
+    /// <summary>Icon title: not surfaced (no taskbar-per-tab UI in scope).</summary>
+    void ITerminalDelegate.SetTerminalIconTitle(XtermSharp.Terminal source, string title) { }
+
+    /// <summary>Cursor re-shown: repaint.</summary>
+    void ITerminalDelegate.ShowCursor(XtermSharp.Terminal source) => MarkDirty();
+
+    /// <summary>
+    /// Remote-requested resize (CSI 8;rows;cols t): ignored — the local window
+    /// size is authoritative in this client (PuTTY default behavior).
+    /// </summary>
+    void ITerminalDelegate.SizeChanged(XtermSharp.Terminal source) { }
+
+    /// <summary>Window manipulation queries: null lets the engine pick defaults.</summary>
+    string ITerminalDelegate.WindowCommand(XtermSharp.Terminal source, WindowManipulationCommand command, int[] args) => null!;
+
+    /// <summary>
+    /// Buffer read-back (DECRCRA checksums) allowed: needed for vttest/esctest
+    /// conformance runs against the test rig.
+    /// </summary>
+    bool ITerminalDelegate.IsProcessTrusted() => true;
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+
+        // Unsubscribe before the session dies to avoid callbacks into a dead bridge.
+        if (_session is { } session)
+        {
+            session.DataReceived -= _dataHandler;
+            session.Disconnected -= _disconnectHandler;
+            _session = null;
+        }
+    }
+}

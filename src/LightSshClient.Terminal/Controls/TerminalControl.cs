@@ -1,0 +1,695 @@
+#nullable enable
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Rendering.SceneGraph;
+using Avalonia.Skia;
+using Avalonia.Threading;
+using LightSshClient.Terminal.Bridge;
+using LightSshClient.Terminal.Input;
+using SkiaSharp;
+using XtermSharp;
+
+namespace LightSshClient.Terminal.Controls;
+
+/// <summary>
+/// 60 FPS Skia terminal surface (docs/03 §4). Renders XtermSharp cells directly
+/// via <see cref="ICustomDrawOperation"/> — no TextBlock/ItemsControl. A 16 ms
+/// DispatcherTimer repaints only when the bridge's dirty flag is set or the
+/// cursor blink phase flips, so an idle terminal consumes ~0 CPU.
+/// </summary>
+public sealed class TerminalControl : Control
+{
+    private readonly TerminalBridge _bridge;
+    private readonly SelectionService _selection; // engine ships the service but never instantiates it; host owns it
+    private readonly DispatcherTimer _frameTimer;
+    private readonly SKPaint _textPaint = new() { IsAntialias = true };
+    private readonly SKPaint _fillPaint = new() { IsAntialias = false };
+    private SKFont _font = null!;
+    private SKTypeface _typeface = null!;
+
+    private float _cellWidth = 8f;
+    private float _cellHeight = 16f;
+    private float _baselineOffset = 12f;
+    private double _fontSize = 14.0;
+    private bool _blinkOn = true;
+    private DateTime _lastBlinkFlip = DateTime.UtcNow;
+    private bool _selecting;
+    private int _lastReportedCols, _lastReportedRows;
+    private KeyModifiers _lastKeyModifiers; // TextInput carries no modifiers in Avalonia 12
+
+    // Default terminal palette (docs/03 §4.3: #1E1E1E background).
+    private static readonly SKColor DefaultBackground = new(0x1E, 0x1E, 0x1E);
+    private static readonly SKColor DefaultForeground = new(0xD4, 0xD4, 0xD4);
+    private static readonly SKColor SelectionColor = new(0x26, 0x4F, 0x78);
+    private static readonly SKColor CursorColor = new(0xAE, 0xAF, 0xAD);
+
+    /// <summary>Pre-resolved 256-color ANSI palette (engine Color table → SKColor).</summary>
+    private static readonly SKColor[] AnsiPalette = BuildPalette();
+
+    /// <summary>Creates the control bound to a bridge (composition root wires both).</summary>
+    /// <param name="bridge">Terminal engine + SSH adapter; control never owns the session.</param>
+    public TerminalControl(TerminalBridge bridge)
+    {
+        _bridge = bridge;
+        _selection = new SelectionService(bridge.Terminal);
+        Focusable = true;
+        ClipToBounds = true;
+
+        // ~60 FPS invalidation timer; ticks are cheap when nothing is dirty.
+        _frameTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Render, OnFrameTick);
+
+        RebuildFont();
+        _bridge.StateChanged += () => { /* dirty flag already set by bridge; timer polls it */ };
+    }
+
+    /// <summary>Terminal font size in DIPs; rebuilds metrics and re-measures the grid.</summary>
+    public double FontSize
+    {
+        get => _fontSize;
+        set
+        {
+            if (Math.Abs(_fontSize - value) < 0.01) return;
+            _fontSize = value;
+            RebuildFont();
+            InvalidateMeasure();
+            _bridge.MarkDirty();
+        }
+    }
+
+    /// <summary>Starts/stops the frame timer with visual-tree attachment (docs/03 §4.1).</summary>
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _frameTimer.Start();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        _frameTimer.Stop();
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    /// <summary>
+    /// 16 ms tick: repaint only when dirty or blink phase changed (idle = no work).
+    /// </summary>
+    private void OnFrameTick(object? sender, EventArgs e)
+    {
+        var dirty = _bridge.ConsumeDirty();
+
+        // Cursor blink: 530 ms phase, standard xterm cadence.
+        if ((DateTime.UtcNow - _lastBlinkFlip).TotalMilliseconds >= 530)
+        {
+            _blinkOn = !_blinkOn;
+            _lastBlinkFlip = DateTime.UtcNow;
+            dirty = true;
+        }
+
+        if (dirty)
+        {
+            InvalidateVisual();
+        }
+    }
+
+    /// <summary>
+    /// Loads the monospace typeface (Cascadia Mono → Consolas → DejaVu → Liberation
+    /// fallback chain, docs/03 §4.2) and computes cell metrics in logical pixels.
+    /// </summary>
+    private void RebuildFont()
+    {
+        _typeface?.Dispose();
+        _font?.Dispose();
+
+        _typeface = SKTypeface.FromFamilyName("Cascadia Mono")
+            ?? SKTypeface.FromFamilyName("Consolas")
+            ?? SKTypeface.FromFamilyName("DejaVu Sans Mono")
+            ?? SKTypeface.FromFamilyName("Liberation Mono")
+            ?? SKTypeface.Default;
+        _font = new SKFont(_typeface, (float)_fontSize) { LinearMetrics = true };
+
+        _font.GetFontMetrics(out var m);
+        _cellWidth = MathF.Ceiling(_font.MeasureText("M"));
+        _cellHeight = MathF.Ceiling(m.Descent - m.Ascent + m.Leading);
+        _baselineOffset = MathF.Ceiling(-m.Ascent);
+    }
+
+    /// <summary>Grid geometry from pixel size (docs/03 §4.2 formulas).</summary>
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        var result = base.ArrangeOverride(finalSize);
+        var cols = Math.Max(2, (int)Math.Floor(finalSize.Width / _cellWidth));
+        var rows = Math.Max(1, (int)Math.Floor(finalSize.Height / _cellHeight));
+
+        if (cols != _lastReportedCols || rows != _lastReportedRows)
+        {
+            _lastReportedCols = cols;
+            _lastReportedRows = rows;
+            // Notify engine + remote SIGWINCH (bridge skips no-op resizes).
+            _bridge.NotifyViewportResized((uint)cols, (uint)rows,
+                (uint)finalSize.Width, (uint)finalSize.Height);
+        }
+
+        return result;
+    }
+
+    /// <summary>Desired size: the engine's current grid in pixels.</summary>
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        lock (_bridge.AcquireLock())
+        {
+            return new Size(_bridge.Terminal.Cols * _cellWidth, _bridge.Terminal.Rows * _cellHeight);
+        }
+    }
+
+    /// <summary>Hands rendering to the custom Skia draw operation.</summary>
+    public override void Render(DrawingContext context)
+    {
+        context.Custom(new TerminalDrawOperation(this, new Rect(0, 0, Bounds.Width, Bounds.Height)));
+    }
+
+    // ---- Input (docs/03 §5) ----
+
+    /// <summary>Key press → VT bytes via KeyMapper; clipboard shortcuts intercepted first.</summary>
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        _lastKeyModifiers = e.KeyModifiers;
+
+        // Ctrl+Shift+C / Ctrl+Shift+V: clipboard, not terminal input (docs/03 §5.3).
+        if (e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift))
+        {
+            if (e.Key == Key.C) { _ = CopySelectionAsync(); e.Handled = true; return; }
+            if (e.Key == Key.V) { _ = PasteAsync(); e.Handled = true; return; }
+        }
+
+        bool appCursor, appKeypad;
+        lock (_bridge.AcquireLock())
+        {
+            appCursor = _bridge.Terminal.ApplicationCursor;
+            appKeypad = _bridge.Terminal.ApplicationKeypad;
+        }
+
+        var bytes = KeyMapper.MapKey(e, appCursor, appKeypad);
+        if (bytes is not null)
+        {
+            _bridge.SendUserInput(bytes);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>Composed printable text (IME/dead keys) → UTF-8 (docs/03 §5.1).</summary>
+    protected override void OnTextInput(TextInputEventArgs e)
+    {
+        base.OnTextInput(e);
+        // TextInputEventArgs has no modifiers in Avalonia 12; use the last key-down
+        // modifiers (Ctrl-composed text is suppressed by MapKey handling already).
+        var bytes = KeyMapper.MapTextInput(e.Text, _lastKeyModifiers);
+        if (bytes is not null)
+        {
+            _bridge.SendUserInput(bytes);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>Copies the engine selection to the system clipboard (Avalonia 12 DataTransfer API).</summary>
+    private async Task CopySelectionAsync()
+    {
+        string text;
+        lock (_bridge.AcquireLock())
+        {
+            text = _selection.GetSelectedText();
+        }
+
+        if (text.Length > 0 && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+        {
+            var transfer = new DataTransfer();
+            transfer.Add(DataTransferItem.CreateText(text));
+            // Ownership passes to the clipboard; do not dispose (API contract).
+            await clipboard.SetDataAsync(transfer);
+        }
+    }
+
+    /// <summary>Pastes clipboard text, honoring bracketed paste mode (docs/03 §5.3).</summary>
+    private async Task PasteAsync()
+    {
+        if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard)
+        {
+            return;
+        }
+
+        string? text;
+        using (var transfer = await clipboard.TryGetDataAsync())
+        {
+            // Returned transfer must be disposed by the caller (API contract).
+            text = transfer is null ? null : await transfer.TryGetTextAsync();
+        }
+
+        if (string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
+        bool bracketed;
+        lock (_bridge.AcquireLock())
+        {
+            bracketed = _bridge.Terminal.BracketedPasteMode;
+        }
+
+        // Normalize CRLF→CR: shells expect Enter, not embedded LFs (PuTTY behavior).
+        var payload = System.Text.Encoding.UTF8.GetBytes(text.Replace("\r\n", "\r").Replace("\n", "\r"));
+        if (bracketed)
+        {
+            var wrapped = new byte[payload.Length + 12];
+            "\x1b[200~"u8.CopyTo(wrapped);
+            payload.CopyTo(wrapped.AsSpan(6));
+            "\x1b[201~"u8.CopyTo(wrapped.AsSpan(6 + payload.Length));
+            _bridge.SendUserInput(wrapped);
+        }
+        else
+        {
+            _bridge.SendUserInput(payload);
+        }
+    }
+
+    /// <summary>Converts a pointer position to (col, row) cell coordinates.</summary>
+    private (int Col, int Row) PointToCell(Point p)
+        => ((int)Math.Clamp(p.X / _cellWidth, 0, int.MaxValue),
+            (int)Math.Clamp(p.Y / _cellHeight, 0, int.MaxValue));
+
+    /// <summary>Wheel: mouse reporting when active, else scrollback ±3 lines (docs/03 §4.4).</summary>
+    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+    {
+        base.OnPointerWheelChanged(e);
+        var (col, row) = PointToCell(e.GetPosition(this));
+        lock (_bridge.AcquireLock())
+        {
+            var terminal = _bridge.Terminal;
+            if (terminal.MouseMode != MouseMode.Off)
+            {
+                // Wheel up = button 4, down = 5 (engine EncodeMouseButton contract).
+                var flags = terminal.EncodeMouseButton(e.Delta.Y > 0 ? 4 : 5, false,
+                    e.KeyModifiers.HasFlag(KeyModifiers.Shift),
+                    e.KeyModifiers.HasFlag(KeyModifiers.Alt),
+                    e.KeyModifiers.HasFlag(KeyModifiers.Control));
+                terminal.SendEvent(flags, col, row);
+            }
+            else
+            {
+                terminal.ScrollLines(e.Delta.Y > 0 ? -3 : 3);
+                _bridge.MarkDirty();
+            }
+        }
+
+        e.Handled = true;
+    }
+
+    /// <summary>Press: start selection or forward mouse-down to the remote app.</summary>
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        Focus();
+        var props = e.GetCurrentPoint(this).Properties;
+        var (col, row) = PointToCell(e.GetPosition(this));
+
+        lock (_bridge.AcquireLock())
+        {
+            var terminal = _bridge.Terminal;
+            if (terminal.MouseMode != MouseMode.Off && !e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+            {
+                // Shift bypasses reporting (xterm convention) for local selection.
+                if (terminal.MouseMode.SendButtonPress() || terminal.MouseMode == MouseMode.X10)
+                {
+                    var button = props.IsLeftButtonPressed ? 0 : props.IsMiddleButtonPressed ? 1 : 2;
+                    var flags = terminal.EncodeMouseButton(button, false,
+                        false, e.KeyModifiers.HasFlag(KeyModifiers.Alt), e.KeyModifiers.HasFlag(KeyModifiers.Control));
+                    terminal.SendEvent(flags, col, row);
+                }
+            }
+            else if (props.IsLeftButtonPressed)
+            {
+                if (e.ClickCount == 2)
+                {
+                    _selection.SelectWordOrExpression(col, row);
+                }
+                else if (e.ClickCount == 3)
+                {
+                    _selection.SelectRow(row);
+                }
+                else
+                {
+                    _selection.StartSelection(row, col);
+                    _selecting = true;
+                    e.Pointer.Capture(this);
+                }
+
+                _bridge.MarkDirty();
+            }
+            else if (props.IsRightButtonPressed)
+            {
+                // PuTTY-style right-click paste.
+                _ = PasteAsync();
+            }
+        }
+
+        e.Handled = true;
+    }
+
+    /// <summary>Drag: extend selection or forward motion events.</summary>
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        var (col, row) = PointToCell(e.GetPosition(this));
+        lock (_bridge.AcquireLock())
+        {
+            var terminal = _bridge.Terminal;
+            if (_selecting)
+            {
+                _selection.DragExtend(row, col);
+                _bridge.MarkDirty();
+            }
+            else if (terminal.MouseMode.SendButtonTracking() || terminal.MouseMode.SendMotionEvent())
+            {
+                var props = e.GetCurrentPoint(this).Properties;
+                var button = props.IsLeftButtonPressed ? 0 : props.IsMiddleButtonPressed ? 1 : props.IsRightButtonPressed ? 2 : 3;
+                terminal.SendMouseMotion(terminal.EncodeMouseButton(button, false,
+                    e.KeyModifiers.HasFlag(KeyModifiers.Shift),
+                    e.KeyModifiers.HasFlag(KeyModifiers.Alt),
+                    e.KeyModifiers.HasFlag(KeyModifiers.Control)), col, row);
+            }
+        }
+    }
+
+    /// <summary>Release: finish selection (auto-copy) or forward mouse-up.</summary>
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        var (col, row) = PointToCell(e.GetPosition(this));
+        lock (_bridge.AcquireLock())
+        {
+            var terminal = _bridge.Terminal;
+            if (_selecting)
+            {
+                _selecting = false;
+                e.Pointer.Capture(null);
+                _selection.DragExtend(row, col);
+                _bridge.MarkDirty();
+
+                // PuTTY behavior: selecting copies immediately.
+                if (_selection.GetSelectedText().Length > 0)
+                {
+                    _ = CopySelectionAsync();
+                }
+            }
+            else if (terminal.MouseMode != MouseMode.Off && terminal.MouseMode.SendButtonRelease()
+                     && e.InitialPressMouseButton != MouseButton.Right)
+            {
+                var button = e.InitialPressMouseButton switch
+                {
+                    MouseButton.Left => 0,
+                    MouseButton.Middle => 1,
+                    _ => 2
+                };
+                var flags = terminal.EncodeMouseButton(button, true,
+                    e.KeyModifiers.HasFlag(KeyModifiers.Shift),
+                    e.KeyModifiers.HasFlag(KeyModifiers.Alt),
+                    e.KeyModifiers.HasFlag(KeyModifiers.Control));
+                terminal.SendEvent(flags, col, row);
+            }
+        }
+
+        e.Handled = true;
+    }
+
+    /// <summary>Releases Skia resources when the control dies.</summary>
+    protected override void OnUnloaded(Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        base.OnUnloaded(e);
+        _frameTimer.Stop();
+        _font.Dispose();
+        _typeface.Dispose();
+        _textPaint.Dispose();
+        _fillPaint.Dispose();
+    }
+
+    /// <summary>Builds the 256-entry palette from the engine's ANSI color table.</summary>
+    private static SKColor[] BuildPalette()
+    {
+        var palette = new SKColor[256];
+        for (var i = 0; i < 256; i++)
+        {
+            var c = XtermSharp.Color.DefaultAnsiColors[i];
+            palette[i] = new SKColor(c.Red, c.Green, c.Blue);
+        }
+
+        return palette;
+    }
+
+    /// <summary>
+    /// Custom Skia draw operation (docs/03 §4.3). Runs on the render thread;
+    /// takes the terminal lock for the whole paint (frame budget &lt; 2 ms for
+    /// an 80x24 grid, so direct-under-lock is the sanctioned option).
+    /// </summary>
+    private sealed class TerminalDrawOperation : ICustomDrawOperation
+    {
+        private readonly TerminalControl _owner;
+
+        /// <summary>Creates the operation for one frame.</summary>
+        public TerminalDrawOperation(TerminalControl owner, Rect bounds)
+        {
+            _owner = owner;
+            Bounds = bounds;
+        }
+
+        /// <inheritdoc/>
+        public Rect Bounds { get; }
+
+        /// <inheritdoc/>
+        public bool HitTest(Point p) => Bounds.Contains(p);
+
+        /// <inheritdoc/>
+        public bool Equals(ICustomDrawOperation? other) => false; // always re-render
+
+        /// <inheritdoc/>
+        public void Dispose() { }
+
+        /// <summary>Three-pass paint: backgrounds → glyph runs → cursor (docs/03 §4.3).</summary>
+        public void Render(ImmediateDrawingContext context)
+        {
+            if (context.TryGetFeature(typeof(ISkiaSharpApiLeaseFeature)) is not ISkiaSharpApiLeaseFeature leaseFeature)
+            {
+                return; // non-Skia backend: nothing to draw
+            }
+
+            using var lease = leaseFeature.Lease();
+            var canvas = lease.SkCanvas;
+            var o = _owner;
+
+            lock (o._bridge.AcquireLock())
+            {
+                var terminal = o._bridge.Terminal;
+                var buffer = terminal.Buffer;
+                var cols = terminal.Cols;
+                var rows = terminal.Rows;
+                var cw = o._cellWidth;
+                var ch = o._cellHeight;
+
+                canvas.Clear(DefaultBackground);
+
+                var selection = o._selection;
+                var selActive = selection.Active;
+                var (selStart, selEnd) = OrderSelection(selection.Start, selection.End);
+
+                for (var row = 0; row < rows; row++)
+                {
+                    var lineIndex = buffer.YDisp + row;
+                    if (lineIndex >= buffer.Lines.Length)
+                    {
+                        break; // viewport beyond buffer content: default background stays
+                    }
+
+                    var line = buffer.Lines[lineIndex];
+                    var y = row * ch;
+
+                    // Pass 1: batched background runs.
+                    var runStart = 0;
+                    var runColor = CellBackground(line[0], selActive, lineIndex, 0, selStart, selEnd);
+                    for (var col = 1; col <= cols; col++)
+                    {
+                        var color = col < cols
+                            ? CellBackground(line[Math.Min(col, line.Length - 1)], selActive, lineIndex, col, selStart, selEnd)
+                            : (SKColor?)null;
+                        if (color != runColor || col == cols)
+                        {
+                            if (runColor is { } bg && bg != DefaultBackground)
+                            {
+                                o._fillPaint.Color = bg;
+                                canvas.DrawRect(runStart * cw, y, (col - runStart) * cw, ch, o._fillPaint);
+                            }
+
+                            runStart = col;
+                            runColor = color;
+                        }
+                    }
+
+                    // Pass 2: glyph runs grouped by (fg, bold, italic, underline, strike).
+                    var textStart = 0;
+                    var sb = new System.Text.StringBuilder();
+                    var runAttr = line[0].Attribute;
+                    for (var col = 0; col <= cols; col++)
+                    {
+                        var cell = col < cols ? line[Math.Min(col, line.Length - 1)] : default;
+                        var attr = col < cols ? cell.Attribute : -1;
+
+                        // Wide-char spacer cells (Width==0 following a wide glyph) are skipped;
+                        // the wide glyph's run advances by 2 cells naturally via its string width.
+                        var isSpacer = col < cols && cell.Width == 0 && cell.Code == 0 && col > 0;
+
+                        if (attr != runAttr || col == cols)
+                        {
+                            if (sb.Length > 0)
+                            {
+                                DrawGlyphRun(canvas, o, sb.ToString(), textStart * cw, y, runAttr);
+                                sb.Clear();
+                            }
+
+                            textStart = col;
+                            runAttr = attr;
+                        }
+
+                        if (col < cols && !isSpacer)
+                        {
+                            // CharData.Code==0 means blank cell; render as space to keep run alignment.
+                            sb.Append(cell.Code == 0 ? ' ' : cell.Rune.ToString());
+                        }
+                    }
+                }
+
+                // Pass 3: cursor (block/underline/bar per DECSCUSR, blink honored).
+                DrawCursor(canvas, o, terminal, buffer, cols, rows);
+            }
+        }
+
+        /// <summary>Draws one attribute-homogeneous glyph run with decorations.</summary>
+        private static void DrawGlyphRun(SKCanvas canvas, TerminalControl o, string text, float x, float y, int attribute)
+        {
+            var flags = (FLAGS)(attribute >> 18);
+            var fg = ResolveColor((attribute >> 9) & 0x1FF, isForeground: true);
+            if (flags.HasFlag(FLAGS.INVISIBLE))
+            {
+                return; // hidden text: skip glyphs entirely
+            }
+
+            if (flags.HasFlag(FLAGS.DIM))
+            {
+                fg = fg.WithAlpha(160);
+            }
+
+            o._textPaint.Color = fg;
+            o._textPaint.IsStroke = false;
+            o._font.Embolden = flags.HasFlag(FLAGS.BOLD);
+            o._font.SkewX = flags.HasFlag(FLAGS.ITALIC) ? -0.2f : 0f;
+
+            var baselineY = y + o._baselineOffset;
+            canvas.DrawText(text, x, baselineY, o._font, o._textPaint);
+
+            var width = o._font.MeasureText(text);
+            if (flags.HasFlag(FLAGS.UNDERLINE))
+            {
+                o._textPaint.IsStroke = true;
+                o._textPaint.StrokeWidth = 1;
+                canvas.DrawLine(x, baselineY + 2, x + width, baselineY + 2, o._textPaint);
+            }
+
+            if (flags.HasFlag(FLAGS.CrossedOut))
+            {
+                o._textPaint.IsStroke = true;
+                o._textPaint.StrokeWidth = 1;
+                canvas.DrawLine(x, y + o._cellHeight / 2, x + width, y + o._cellHeight / 2, o._textPaint);
+            }
+        }
+
+        /// <summary>Paints the cursor if visible, in-viewport, and blink-on.</summary>
+        private static void DrawCursor(SKCanvas canvas, TerminalControl o, XtermSharp.Terminal terminal, XtermSharp.Buffer buffer, int cols, int rows)
+        {
+            if (terminal.CursorHidden)
+            {
+                return;
+            }
+
+            var cursorRow = buffer.Y + buffer.YBase - buffer.YDisp;
+            if (cursorRow < 0 || cursorRow >= rows)
+            {
+                return; // scrolled out of view
+            }
+
+            var style = terminal.CursorStyle;
+            var blinking = style is CursorStyle.BlinkBlock or CursorStyle.BlinkUnderline or CursorStyle.BlinkingBar;
+            if (blinking && !o._blinkOn)
+            {
+                return;
+            }
+
+            var x = Math.Min(buffer.X, cols - 1) * o._cellWidth;
+            var y = cursorRow * o._cellHeight;
+            o._fillPaint.Color = CursorColor.WithAlpha(180);
+
+            switch (style)
+            {
+                case CursorStyle.BlinkUnderline or CursorStyle.SteadyUnderline:
+                    canvas.DrawRect(x, y + o._cellHeight - 2, o._cellWidth, 2, o._fillPaint);
+                    break;
+                case CursorStyle.BlinkingBar or CursorStyle.SteadyBar:
+                    canvas.DrawRect(x, y, 2, o._cellHeight, o._fillPaint);
+                    break;
+                default: // block
+                    canvas.DrawRect(x, y, o._cellWidth, o._cellHeight, o._fillPaint);
+                    break;
+            }
+        }
+
+        /// <summary>Cell background: inverse video and selection override the SGR background.</summary>
+        private static SKColor? CellBackground(CharData cell, bool selActive, int lineIndex, int col,
+            System.Drawing.Point selStart, System.Drawing.Point selEnd)
+        {
+            if (selActive && InSelection(lineIndex, col, selStart, selEnd))
+            {
+                return SelectionColor;
+            }
+
+            var flags = (FLAGS)(cell.Attribute >> 18);
+            var bg = cell.Attribute & 0x1FF;
+            var fg = (cell.Attribute >> 9) & 0x1FF;
+            if (flags.HasFlag(FLAGS.INVERSE))
+            {
+                return ResolveColor(fg, isForeground: true);
+            }
+
+            return bg == Renderer.DefaultColor ? null : ResolveColor(bg, isForeground: false);
+        }
+
+        /// <summary>Maps an SGR color index (0-255, 256=default, 257=inverted-default) to SKColor.</summary>
+        private static SKColor ResolveColor(int index, bool isForeground)
+            => index switch
+            {
+                Renderer.DefaultColor => isForeground ? DefaultForeground : DefaultBackground,
+                Renderer.InvertedDefaultColor => isForeground ? DefaultBackground : DefaultForeground,
+                >= 0 and < 256 => AnsiPalette[index],
+                _ => isForeground ? DefaultForeground : DefaultBackground
+            };
+
+        /// <summary>Orders selection endpoints (engine stores drag order, not sorted order).</summary>
+        private static (System.Drawing.Point Start, System.Drawing.Point End) OrderSelection(System.Drawing.Point a, System.Drawing.Point b)
+            => (a.Y < b.Y || (a.Y == b.Y && a.X <= b.X)) ? (a, b) : (b, a);
+
+        /// <summary>Linear selection containment test in buffer coordinates.</summary>
+        private static bool InSelection(int row, int col, System.Drawing.Point start, System.Drawing.Point end)
+        {
+            if (row < start.Y || row > end.Y) return false;
+            if (row == start.Y && col < start.X) return false;
+            if (row == end.Y && col > end.X) return false;
+            return true;
+        }
+    }
+}

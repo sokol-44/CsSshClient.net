@@ -60,10 +60,12 @@ Note the solution file is `.slnx` (XML solution format), not `.sln`.
 
 ## Project Status
 
-Milestones 1–2 are complete: Core contracts/JSON storage, and the SSH layer
+Milestones 1–3 are complete: Core contracts/JSON storage; the SSH layer
 (`SshNetSession`, TOFU host-key verification, keyboard-interactive + password
-auth, native OpenSSH/`.ppk` key loading — live-verified against a test server).
-Terminal rendering and the real UI follow in Milestones 3–4; see
+auth, native OpenSSH/`.ppk` key loading — live-verified against a test server);
+and the terminal layer (vendored XtermSharp engine, KeyMapper, thread-safe
+bridge, 60 FPS Skia renderer with selection/clipboard/mouse reporting).
+The real UI follows in Milestone 4; see
 `docs/05-implementation-roadmap.md` for the plan and gates.
 
 ## Documentation

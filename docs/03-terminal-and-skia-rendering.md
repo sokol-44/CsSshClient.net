@@ -1,5 +1,15 @@
 # 03 — XtermSharp Engine, SkiaSharp 60 FPS Renderer & Input Mapping
 
+> **Status update (Milestone 3 complete):** XtermSharp vendored @ `1bed529` into `XtermEngine/`
+> (MIT, LICENSE included; minimal marked vendor edits: `using Rune = System.Rune;` aliases,
+> `BellEvent`, `CursorStyle`/`CursorStyleChanged`, `TerminalOptions.Scrollback/TabStopWidth` init setters).
+> Shipped: `Input/KeyMapper.cs`, `Bridge/TerminalBridge.cs`, `Controls/TerminalControl.cs`.
+> Deviations from this spec found during implementation: engine `Feed` takes `byte[]` (bridge rents from
+> ArrayPool); `SelectionService` is NOT instantiated by the engine — the control owns it;
+> Avalonia 12 clipboard uses `DataTransfer`/`TryGetDataAsync` (no Set/GetTextAsync);
+> `TextInputEventArgs` has no KeyModifiers (control tracks last key-down modifiers);
+> project-wide `Nullable=disable` + `NoWarn` for upstream noise (see Terminal.csproj comment).
+
 ## 1. Module Overview & Constraints
 - **Project:** `src/LightSshClient.Terminal/LightSshClient.Terminal.csproj`
 - **Target Framework:** `net10.0` (`<Nullable>enable</Nullable>`)

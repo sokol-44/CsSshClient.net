@@ -10,8 +10,10 @@ namespace XtermSharp {
 		public string TermName;
 		public CursorStyle CursorStyle;
 		public bool ScreenReaderMode;
-		public int? Scrollback { get; }
-		public int? TabStopWidth { get; }
+		// LightSshClient vendor edit: init setters so hosts can configure
+		// scrollback/tab width via object initializers (upstream: ctor-only).
+		public int? Scrollback { get; init; }
+		public int? TabStopWidth { get; init; }
 
 		public TerminalOptions ()
 		{
