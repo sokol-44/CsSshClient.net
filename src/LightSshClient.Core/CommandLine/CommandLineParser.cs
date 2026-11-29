@@ -36,7 +36,7 @@ public static class CommandLineParser
     /// <summary>-o keys accepted (ssh_config-style subset for implemented features).</summary>
     private static readonly HashSet<string> SupportedOptionKeys = new(StringComparer.OrdinalIgnoreCase)
     {
-        "HostName", "Port", "User", "Cipher", "Ciphers", "Compression", "StrictHostKeyChecking",
+        "HostName", "Port", "User", "Cipher", "Ciphers", "Compression", "StrictHostKeyChecking", "IdentityAgent",
     };
 
     /// <summary>
@@ -64,6 +64,9 @@ public static class CommandLineParser
         string? optHost = null, optUser = null;
         int? optPort = null;
         List<string>? optCiphers = null;
+        // IdentityAgent: sentinel distinguishes "not given" from explicit default.
+        string? optIdentityAgent = null;
+        var identityAgentSet = false;
         var endOfSwitches = false;
 
         for (var i = 0; i < args.Length; i++)
@@ -172,7 +175,8 @@ public static class CommandLineParser
                             flagCipher = true;
                             break;
                         case "-o":
-                            if (!ApplyOption(value, ref optHost, ref optUser, ref optPort, ref optCiphers, out var optError))
+                            if (!ApplyOption(value, ref optHost, ref optUser, ref optPort, ref optCiphers,
+                                    ref optIdentityAgent, ref identityAgentSet, out var optError))
                             {
                                 error = $"-o {value}: {optError}";
                                 return false;
@@ -206,6 +210,7 @@ public static class CommandLineParser
             Port = port,
             IdentityFile = identity,
             Ciphers = ciphers,
+            IdentityAgent = identityAgentSet ? optIdentityAgent : null,
             Verbosity = verbosity,
             ShowVersion = showVersion,
         };
@@ -248,7 +253,7 @@ public static class CommandLineParser
     /// values overwrite earlier ones (deterministic precedence, spec note 3).
     /// </summary>
     private static bool ApplyOption(string pair, ref string? host, ref string? user, ref int? port,
-        ref List<string>? ciphers, out string? error)
+        ref List<string>? ciphers, ref string? identityAgent, ref bool identityAgentSet, out string? error)
     {
         error = null;
         var sep = pair.IndexOf('=');
@@ -291,6 +296,14 @@ public static class CommandLineParser
                 if (!TryParseCipherList(value, out var cs, out var ce)) { error = ce; return false; }
                 ciphers = cs;
                 return true;
+            case "identityagent":
+                // OpenSSH IdentityAgent semantics (0.1.4): none = disabled,
+                // SSH_AUTH_SOCK = default env resolution (mapped to null),
+                // anything else = explicit endpoint path. Empty rejected.
+                if (value.Length == 0) { error = "empty IdentityAgent"; return false; }
+                identityAgentSet = true;
+                identityAgent = value.Equals("SSH_AUTH_SOCK", StringComparison.OrdinalIgnoreCase) ? null : value;
+                return true;
             case "compression":
                 // SSH.NET 2026.0.1 offers no compression algorithms; only 'none'
                 // is honest. Anything else would silently not compress.
@@ -325,7 +338,8 @@ public static class CommandLineParser
           -i <keyfile>     OpenSSH or PuTTY .ppk identity file
           -c <ciphers>     comma-separated cipher preference list
           -o <Key=Value>   HostName, Port, User, Ciphers, Compression=none,
-                           StrictHostKeyChecking=ask|accept-new (repeatable)
+                           StrictHostKeyChecking=ask|accept-new,
+                           IdentityAgent=none|SSH_AUTH_SOCK|<pipe path> (repeatable)
           -v / -vv / -vvv  debug verbosity (stderr + diagnostics window)
           -V               print version and exit
         Unsupported switches fail with an error; see docs/todo-command-line.md.

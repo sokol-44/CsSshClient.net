@@ -25,6 +25,13 @@ public sealed record CommandLineOptions
     /// <summary>Cipher preference order from <c>-c</c>/<c>-o Ciphers=</c>; empty = library default order.</summary>
     public IReadOnlyList<string> Ciphers { get; init; } = [];
 
+    /// <summary>
+    /// Agent endpoint selection from <c>-o IdentityAgent=</c> (0.1.4):
+    /// null = default (SSH_AUTH_SOCK → Windows pipe), "none" = disabled,
+    /// other = explicit endpoint path. "SSH_AUTH_SOCK" literal maps to null.
+    /// </summary>
+    public string? IdentityAgent { get; init; }
+
     /// <summary>Verbosity from <c>-v/-vv/-vvv</c> (0 = off); feeds SshDiagnostics in Desktop.</summary>
     public int Verbosity { get; init; }
 
@@ -48,6 +55,7 @@ public sealed record CommandLineOptions
         Username = Username ?? string.Empty,
         PrivateKeyPath = IdentityFile,
         Ciphers = Ciphers,
+        IdentityAgent = IdentityAgent,
         Name = CanAutoConnect ? $"{Username}@{Host}" : string.Empty,
     };
 }

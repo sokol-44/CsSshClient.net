@@ -67,6 +67,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         form.Port = options.Port;
         form.PrivateKeyPath = options.IdentityFile;
         form.Ciphers = options.Ciphers;
+        form.IdentityAgent = options.IdentityAgent;
 
         // Auto-connect reuses the exact form→terminal swap path (validation,
         // LastUsed bookkeeping, error display all stay in QuickConnectViewModel).

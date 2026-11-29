@@ -39,6 +39,13 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     /// </summary>
     public IReadOnlyList<string> Ciphers { get; set; } = [];
 
+    /// <summary>
+    /// Agent endpoint selection (0.1.4 CLI -o IdentityAgent=); null = default
+    /// resolution, "none" = disabled, other = explicit path. Not in the form
+    /// UI — set from the CLI or a saved profile (like Ciphers).
+    /// </summary>
+    public string? IdentityAgent { get; set; }
+
     /// <summary>Validation/connect error shown under the action bar.</summary>
     [ObservableProperty] private string? _errorMessage;
 
@@ -81,6 +88,7 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         PrivateKeyPath = value.PrivateKeyPath;
         FontSize = value.FontSize;
         Ciphers = value.Ciphers;
+        IdentityAgent = value.IdentityAgent;
     }
 
     /// <summary>Loads profiles sorted by LastUsedUtc descending (docs/prompt/0.1.0/04 §2).</summary>
@@ -193,6 +201,7 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         Username = Username.Trim(),
         PrivateKeyPath = string.IsNullOrWhiteSpace(PrivateKeyPath) ? null : PrivateKeyPath.Trim(),
         FontSize = FontSize,
-        Ciphers = Ciphers
+        Ciphers = Ciphers,
+        IdentityAgent = IdentityAgent
     };
 }

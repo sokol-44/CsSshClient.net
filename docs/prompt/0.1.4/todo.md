@@ -70,16 +70,21 @@ Checkpoint A: build+tests green; `-o IdentityAgent=nope` behavior decided
 OpenSSH parity).
 
 **Acceptance criteria:**
-- [ ] Parser accepts IdentityAgent values; later -o wins; flags unaffected
-- [ ] CLI → profile → session path tested headless
-- [ ] ≥5 new tests; existing suites green
+- [x] Parser accepts IdentityAgent values; later -o wins; flags unaffected
+- [x] CLI → profile → session path tested headless
+- [x] ≥5 new tests; existing suites green
+
+**Findings (2026-11-23):** IdentityAgent=SSH_AUTH_SOCK maps to null (default
+resolution); sentinel bool distinguishes "not given" from explicit default.
+Arbitrary path values accepted at parse time (OpenSSH parity) — unreachable
+endpoint degrades gracefully at connect, not a parse error. Suite 430/430.
 
 **Dependencies:** T1, T2. **Files:** `Core/CommandLine/*`,
 `Desktop/ViewModels/*`, tests. **Scope:** S.
 
 ## Checkpoint A
-- [ ] Build 0 warnings; all tests green
-- [ ] Smoke: `-o IdentityAgent=none -V` ok; usage shows IdentityAgent
+- [x] Build 0 warnings; all tests green
+- [x] Smoke: `-o IdentityAgent=none -V` ok; usage shows IdentityAgent
 
 ## T4: Rig scenarios + gap register
 

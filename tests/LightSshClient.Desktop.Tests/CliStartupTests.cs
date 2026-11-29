@@ -142,6 +142,39 @@ public sealed class CliStartupTests
         Assert.Empty(factory.Sessions);
     }
 
+    /// <summary>Happy: -o IdentityAgent reaches the transport profile via the form.</summary>
+    [AvaloniaFact]
+    public async Task IdentityAgent_FlowsToProfile()
+    {
+        var factory = new FakeSessionFactory();
+        var vm = new MainWindowViewModel(new FakeStorage(), factory, new FakeDialogs());
+
+        vm.ApplyStartupOptions(Parse("-o", "IdentityAgent=none", "u@h"));
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        RunDispatcher();
+
+        Assert.Equal("none", factory.Sessions[0].LastProfile!.IdentityAgent);
+        await vm.ShutdownAsync();
+    }
+
+    /// <summary>Happy: selecting a saved profile restores its agent selection.</summary>
+    [AvaloniaFact]
+    public async Task SavedProfile_RestoresIdentityAgent()
+    {
+        var storage = new FakeStorage();
+        storage.Profiles.Add(new LightSshClient.Core.Models.SessionProfile
+        {
+            Name = "rig", Host = "h", Username = "u", IdentityAgent = @"\\.\pipe\custom"
+        });
+        var vm = new MainWindowViewModel(storage, new FakeSessionFactory(), new FakeDialogs());
+        var form = (QuickConnectViewModel)vm.SelectedTab!;
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        RunDispatcher();
+
+        form.SelectedProfile = form.SavedProfiles.Single(p => p.Name == "rig");
+        Assert.Equal(@"\\.\pipe\custom", form.IdentityAgent);
+    }
+
     /// <summary>Happy: selecting a saved profile restores its cipher preference.</summary>
     [AvaloniaFact]
     public async Task SavedProfile_RestoresCiphers()

@@ -222,6 +222,26 @@ public sealed class CommandLineParserTests
         Assert.Equal(1, o.Verbosity);
     }
 
+    /// <summary>Happy: -o IdentityAgent values map per OpenSSH semantics; later wins.</summary>
+    [Fact]
+    public void IdentityAgent_Values()
+    {
+        Assert.Null(Ok("host").IdentityAgent);
+        Assert.Equal("none", Ok("-o", "IdentityAgent=none", "host").IdentityAgent);
+        Assert.Null(Ok("-o", "IdentityAgent=SSH_AUTH_SOCK", "host").IdentityAgent);
+        Assert.Equal(@"\\.\pipe\custom", Ok("-o", @"IdentityAgent=\\.\pipe\custom", "host").IdentityAgent);
+        // Later -o wins, including reset to default.
+        Assert.Equal("none", Ok("-o", @"IdentityAgent=\\.\pipe\x", "-o", "IdentityAgent=none", "host").IdentityAgent);
+        Assert.Null(Ok("-o", "IdentityAgent=none", "-o", "IdentityAgent=SSH_AUTH_SOCK", "host").IdentityAgent);
+        // Flows into the profile.
+        Assert.Equal("none", Ok("-o", "IdentityAgent=none", "u@h").ToProfile().IdentityAgent);
+    }
+
+    /// <summary>Unhappy: empty IdentityAgent value rejected.</summary>
+    [Fact]
+    public void IdentityAgent_Empty_Rejected()
+        => Assert.Contains("empty IdentityAgent", Bad("-o", "IdentityAgent= "));
+
     /// <summary>Usage text mentions every implemented switch (docs parity).</summary>
     [Fact]
     public void Usage_CoversImplementedSwitches()
