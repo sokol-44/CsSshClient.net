@@ -243,7 +243,7 @@ namespace XtermSharp {
 		public bool Vt52Mode;
 
 		// LightSshClient vendor edit (0.1.10): OSC 8 current hyperlink URI (null = none).
-		public string? CurrentHyperlink;
+		public string CurrentHyperlink;
 
 		/// <summary>
 		/// Provides a baseline set of environment variables that would be useful to run the terminal,
