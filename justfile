@@ -82,6 +82,18 @@ conformance *args:
 conformance-list *args:
     pwsh -NoProfile -File {{dev}} conformance {{ if args == "help" { "help" } else { "-List" } }}
 
+# PSScriptAnalyzer gate with justified suppressions (dev.ps1 lint); append 'help' for switches.
+lint *args:
+    pwsh -NoProfile -File {{dev}} lint {{ if args == "help" { "help" } else { args } }}
+
+# Read-only lint rules/suppressions catalog; append 'help' for switches.
+lint-list *args:
+    pwsh -NoProfile -File {{dev}} lint {{ if args == "help" { "help" } else { "-List" } }}
+
+# Read-only cross-platform agent environment snapshot (dev.ps1 agent-env); append 'help'.
+agent-env *args:
+    pwsh -NoProfile -File {{dev}} agent-env {{ if args == "help" { "help" } else { args } }}
+
 # Dependency vulnerability audit with agent report (dev.ps1 audit); append 'help' for switches.
 audit *args:
     pwsh -NoProfile -File {{dev}} audit {{ if args == "help" { "help" } else { args } }}

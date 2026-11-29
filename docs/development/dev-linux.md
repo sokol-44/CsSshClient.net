@@ -77,6 +77,13 @@ helpers: `bun add -g speedscope` (flamegraphs; adds `~/.bun/bin`), `pandoc`
 (PerfView GCStats HTML → Markdown when analysing captured files on Windows),
 `cargo` (for `just`).
 
+`dev.ps1 lint` needs PSScriptAnalyzer (install as user, no root; Linux-only
+instruction — verified installed on the rig, not executed on Windows):
+
+```bash
+pwsh -NoProfile -Command 'Install-PSResource -Name PSScriptAnalyzer -Repository PSGallery -Scope CurrentUser -TrustRepository -Quiet'
+```
+
 Global .NET diagnostic tools (install as user, no root):
 
 ```bash

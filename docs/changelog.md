@@ -14,6 +14,28 @@ references the versioned spec / task log that produced it.
   memories were updated to the rewritten hashes. Historical environment snapshots
   in `docs/exes-env.md` now name the rewritten equivalents of their original commits.
 
+## 0.1.30 (in development, dev-tooling)
+
+- New `dev.ps1 lint`: PSScriptAnalyzer gate with `tools/psscriptanalyzer-settings.psd1`.
+  Only `PSAvoidUsingWriteHost` (plain/agent output) and
+  `PSUseBOMForUnicodeEncodedFile` (no-BOM + CRLF convention) are suppressed, with
+  reasons in the settings file. All actionable findings in first-party `.ps1`
+  files were fixed by hand (declarations, empty catch, approved verbs/singular
+  nouns, `$args` -> `$childArgs`); no `-Fix`, no behavior change.
+- New `dev.ps1 agent-env`: read-only cross-platform gatherer with `repo`, `paths`,
+  `toolchain`, `env`, `config`, `baseline`, `versions`, `notes` sections; slim
+  `key=value` default and `-Format json` with identical keys (103 on both
+  Windows and the Linux rig); proxy/`SSH_AUTH_SOCK` values never emitted.
+- `fuzz-repro -All` replays the five committed seeds and aggregates exit codes;
+  build output is redirected to a log file (an orphaned MSBuild node can hold
+  an `Out-Null` pipe open indefinitely).
+- New `dev.ps1 audit`, `conformance`, `rig` wrappers; RigProbe gains
+  `--key`/`--agent`/`--identities-only` plus an offline `--print-profile`
+  assertion. Conformance is currently 76/76 (the 16/76 figure in older specs
+  was the 0.1.8 baseline). `rig` is manual-only and never a gate.
+- Spec/tasks: `docs/project-prompts/0.1.30-add-dev-lint-and-agent-env-tools.md`,
+  `docs/project-prompts/0.1.30/{plan,todo}.md`. `docs/exes-env.md` untouched.
+
 ## 0.1.29 (in development, dev-tooling)
 
 - `docs/development/dev-commands.md` is now the sole help source: HTML markers

@@ -62,9 +62,11 @@ cases only; the full switch set, defaults and conflicts are in this document.
 | `bench` | BenchmarkDotNet campaign + agent report | `-Filter`, `-Project` | none |
 | `analyze` | Roslynator Triage/Gate after a Debug build | `-AnalyzeMode`, `-Projects`, `-List` | `-List` with `-AnalyzeMode`/`-Projects` |
 | `format` | `dotnet format --verify-no-changes` gate (check only) | `-Severity` | none |
+| `lint` | PSScriptAnalyzer gate with justified suppressions | `-Path`, `-Severity`, `-Settings`, `-List`, `-SaveTo`/`-OutputPath` | `-List` with scan/report switches; findings = exit 2 |
 | `audit` | Dependency vulnerability audit + consolidated agent report | `-ReportDir`, `-SaveTo`/`-OutputPath`, `-List` | `-List` with audit switches; High/Critical = exit 2 |
 | `conformance` | xterm escape-sequence coverage report (ANSI stripped) | `-Config`, `-Filter`, `-Strict`, `-SaveTo`/`-OutputPath`, `-List` | `-List` with run switches; `-Strict` fails below 100% |
 | `rig` | Manual-only live LAN RigProbe (39 scenarios) | `-Scenario`, `-Config`, `-DebugLevel`, `-IdentityFile`, `-IdentityAgent`, `-IdentitiesOnly`, `-List` | `-List` read-only; `-IdentitiesOnly` requires `-IdentityFile`; never a gate |
+| `agent-env` | Read-only cross-platform environment gatherer | `-Format`, `-SaveTo`/`-OutputPath`, `-List` | `-List` with output switches; never installs or builds |
 | `clean` | Dry-run/apply removal of dated run artifacts | `<target>`, `-OlderThanDays`, `-List`, `-Apply`, `-DeleteRun` | `-List`↔`-Apply`/`-DeleteRun`; `-DeleteRun`↔`-OlderThanDays`; `-Apply` needs a target |
 | `test` | Full suite, logical group, name filter or results display | `-All`, `-Group`, `-Test`, `-ListGroups`, `-SaveTo`/`-OutputPath`, `-NoRender` | `-ListGroups`↔run selectors; `-All`↔`-Group`/`-Test`; `-Group`↔`-Test` |
 | `install-hooks` | Point `core.hooksPath` at `tools/hooks` | none | none |
@@ -97,19 +99,22 @@ reason printed as `ERROR ...` (exit 2).
 | `-Project` | `tools/Benchmarks/CsSshClient.Benchmarks.csproj` | repo-relative path | bench | Benchmark harness project. | none |
 | `-AnalyzeMode` | `Gate` | `Gate\|Triage` | analyze | Gate = warning/error only; Triage = hidden severity (diagnostics found). | `analyze -List` |
 | `-Projects` | `CsSshClient.Core,CsSshClient.Ssh,CsSshClient.Desktop` | comma-separated | analyze | Roslynator `--projects` scope. | `analyze -List` |
-| `-Severity` | `warn` | severity string | format | `dotnet format --severity`. | none |
+| `-Severity` | `warn` | `info\|warn\|error` (format); `Error\|Warning\|Information\|All` (lint) | format, lint | `dotnet format --severity`; PSScriptAnalyzer severities (default = Error+Warning). | `format -List` n/a; `lint -List` |
+| `-Path` | empty (`tools`) | repo-relative dir or file | lint | PSScriptAnalyzer scan scope. | `lint -List` |
+| `-Settings` | empty (`tools/psscriptanalyzer-settings.psd1`) | path to `.psd1` | lint | Rule settings with documented suppressions. | `lint -List` |
+| `-Format` | `keyvalue` | `keyvalue\|json` | agent-env | Output shape; both emit identical keys. | `agent-env -List` |
 | `-ReportDir` | empty (dated run dir) | absolute or repo-relative path | audit | Directory for `audit-yyyy-MM-dd.md`; always passed explicitly to the child script. | `audit -List` |
 | `<target>` (position 1) | empty | `fuzz\|profile\|bench\|analyze\|all` | clean | Which dated run dirs to consider. | required unless `-List`; empty + `-List` = all |
 | `-OlderThanDays` | `7` | int | clean | Age cutoff in days; also honored by `-List`. | `clean -DeleteRun` |
-| `-List` | off | switch | fuzz, profile, analyze, build, clean | Read-only listing (targets / modes / configs / dated runs). | action switches of the same command (`-Apply`, `-Seconds`, …) |
+| `-List` | off | switch | fuzz, fuzz-repro, profile, analyze, build, lint, audit, conformance, rig, agent-env, clean | Read-only catalog (targets / rules / scenarios / sections / dated runs). | action switches of the same command (`-Apply`, `-Seconds`, `-Path`, …) |
 | `-Apply` | off | switch | clean | Actually delete (default is dry-run). | `clean -List`; requires a target |
 | `-DeleteRun` | empty | stamp prefix | clean | Delete one run by prefix instead of by age. | `clean -List`, `-OlderThanDays` |
 | `-All` | off | switch | test, fuzz-repro | Full test suite; for fuzz-repro, replay five committed seeds. | `test` selectors; `fuzz-repro -Target`/`-InputFile` |
 | `-Group` | empty | group names from `tools/test-groups.json` | test | Logical test groups; repeatable. | `-All`, `-Test`, `-ListGroups` |
 | `-Test` | empty | `FullyQualifiedName` substring | test | Single-test filter. | `-All`, `-Group`, `-ListGroups` |
 | `-ListGroups` | off | switch | test | List groups from `tools/test-groups.json` (no build). | `-All`, `-Group`, `-Test` |
-| `-SaveTo` | empty | absolute or repo-relative path | test | Save consolidated raw output + summary; alias of `-OutputPath` for test. | none |
-| `-OutputPath` | empty | absolute or repo-relative path | linux-parity, test | Parity report path; consolidated test results when used with `test`. | none |
+| `-SaveTo` | empty | absolute or repo-relative path | test, lint, audit, conformance, rig, agent-env | Save consolidated report; `-SaveTo .` uses the dated run dir. | command `-List` |
+| `-OutputPath` | empty | absolute or repo-relative path | linux-parity, test, lint, audit, conformance, rig, agent-env | Alias of `-SaveTo` for report paths. | command `-List` |
 | `-Help` | off | switch | all | Show help (equivalent to no args / `<cmd> help`). | none |
 | `-NoRender` | off | switch | all | Force plain text instead of `Show-Markdown` on a TTY. | none |
 
@@ -126,6 +131,12 @@ gates — machine/IO/cache dependent. `-Seconds` dominates fuzz/profile.
 | `bench` | `-Filter '*'` | ~3-4 min | 13 BenchmarkDotNet cases (204 s baseline at 0.1.20); filtered cases ~10-60 s. |
 | `analyze` | `-AnalyzeMode Gate` | ~1-2 min | Debug build (~50 s) + Roslynator CLI pass. |
 | `format` | default | ~5-20 s | `dotnet format --verify-no-changes` on first-party paths only. |
+| `lint` | default | ~3-8 s | PSScriptAnalyzer over tools with settings file. |
+| `fuzz-repro` | `-All` | ~1-3 min | Five uninstrumented driver builds + one replay each. |
+| `audit` | default | ~10-30 s | `dotnet list package --vulnerable` (NuGet restore may dominate). |
+| `conformance` | default | ~5-15 s | 76 fixture replays, ANSI stripped. |
+| `rig` | `-Scenario agent` | ~5-60 s | Live sshd round trips; all 39 takes several minutes. |
+| `agent-env` | default | ~1-2 s | Read-only probes (`git`, `Get-Command`, JSON manifests). |
 | `clean` | `-OlderThanDays 7` | < 1 s | Directory scan; `-Apply` time scales with deleted files. |
 | `test` | `-Group core` | ~1 min | Build (~50 s) + group; `-All` ~2-3 min (Ssh timeout flake adds ~10 s). |
 | `install-hooks` | default | < 1 s | One `git config` write. |
@@ -321,6 +332,32 @@ just format
 Vendored `XtermEngine/` and `stash/` are excluded explicitly; include/exclude
 folder paths need trailing separators. No `--include-generated`.
 
+### lint
+
+lint — PSScriptAnalyzer gate over first-party PowerShell (no `-Fix`).
+Switches: `-Path <dir|file>` (default `tools`), `-Severity Error|Warning|Information|All`
+(default Error+Warning), `-Settings <psd1>` (default
+`tools/psscriptanalyzer-settings.psd1`), `-List` (active/suppressed rules;
+read-only), `-SaveTo`/`-OutputPath` (consolidated `lint-for-agent.md`).
+Time: ~3-8 s. End: `PASS lint scope=tools findings=0` (exit 0) or `FAIL <rule>
+<file>:<line> <message>` lines + counts (exit 2). Missing module -> friendly
+`ERROR`, exit 2, no auto-install.
+
+```powershell
+# Gate with the project settings; WriteHost/no-BOM are justified suppressions.
+pwsh -NoProfile -File tools/dev.ps1 lint
+# Read-only rule/suppression catalog; no scan artifacts.
+pwsh -NoProfile -File tools/dev.ps1 lint -List
+# Save the findings report for an agent.
+pwsh -NoProfile -File tools/dev.ps1 lint -SaveTo tools/.analysis/runs/lint.md
+just lint
+just lint-list
+```
+
+Never use PSScriptAnalyzer `-Fix`: it would rewrite intentional plain-output and
+no-BOM conventions. `PSAvoidAssignmentToAutomaticVariable` sites were reviewed
+manually in 0.1.30 and renamed to `$childArgs` where they were child argv vectors.
+
 ### audit
 
 audit — `dotnet list package --vulnerable --include-transitive` wrapper.
@@ -405,6 +442,30 @@ Agent-specific scenarios (`agent-custom-pipe`, `agent-system-listing`,
 `-IdentityAgent <path>` therefore applies to ordinary scenarios only. Host,
 port, user and password are compile-time RigProbe constants and cannot be
 overridden by this wrapper.
+
+### agent-env
+
+agent-env — read-only, cross-platform environment gatherer (no builds, no
+installs, no network, no git writes).
+Switches: `-Format keyvalue|json` (default keyvalue; identical key names in both),
+`-SaveTo`/`-OutputPath` (optional report), `-List` (sections + redaction policy).
+Sections: `repo`, `paths`, `toolchain`, `env`, `config`, `baseline`, `versions`,
+`notes`. Missing exes are `absent`; unverifiable values are `unknown`. Proxy and
+`SSH_AUTH_SOCK` values are never emitted (names + `set|unset` only).
+Time: ~1-2 s. End: one `key=value` per line or one JSON object.
+
+```powershell
+# Slim agent-parseable snapshot of this host.
+pwsh -NoProfile -File tools/dev.ps1 agent-env
+# Same keys as one JSON object.
+pwsh -NoProfile -File tools/dev.ps1 agent-env -Format json
+# Read-only catalog of sections and redaction policy.
+pwsh -NoProfile -File tools/dev.ps1 agent-env -List
+just agent-env
+```
+
+Verified on Windows (pwsh 7.6.10) and on the rig via `pwshdotnet@192.168.0.12`
+(pwsh 7.7.0): identical 103 keys; platform-specific tools reported `absent`.
 
 ### clean
 
@@ -524,6 +585,11 @@ values are redacted.
 | bench | `tools/.bench/runs/<stamp>/bench-for-agent.md` |
 | analyze | `tools/.analysis/runs/<stamp>-<mode>/analyze-for-agent.md` |
 | format | newest `tools/.analysis/runs/<stamp>-*/format-for-agent.md` |
+| lint | `tools/.analysis/runs/<stamp>-lint/lint-for-agent.md` (via `-SaveTo`) |
+| audit | `tools/.analysis/runs/<stamp>-audit/audit-for-agent.md` |
+| conformance | `tools/.analysis/runs/<stamp>-conformance/conformance-for-agent.md` |
+| rig | `tools/.analysis/runs/<stamp>-rig/rig-for-agent.md` |
+| agent-env | stdout, or `-SaveTo` path (`agent-env-for-agent.md` for `-SaveTo .`) |
 | test | `tools/.analysis/logs/test-<group>-<stamp>.log` (+ `-SaveTo` consolidated file) |
 | linux-parity | `tools/.parity/runs/<stamp>-linux-parity.md` |
 
@@ -541,14 +607,16 @@ per-command help text. `just dev <command> [args]` is a raw passthrough for any
 `dev.ps1` call. With no arguments, `just clean` lists all dated runs and
 `just test` runs the full suite.
 
-Recipes: `build`, `build-release`, `build-list`, `fuzz`, `fuzz-list`, `profile`,
-`profile-list`, `bench`, `analyze`, `analyze-list`, `format`, `clean`,
+Recipes: `build`, `build-release`, `build-list`, `fuzz`, `fuzz-list`,
+`fuzz-repro-all`, `fuzz-repro-list`, `profile`, `profile-list`, `bench`,
+`analyze`, `analyze-list`, `format`, `lint`, `lint-list`, `audit`, `audit-list`,
+`conformance`, `conformance-list`, `rig`, `rig-list`, `agent-env`, `clean`,
 `clean-apply`, `clean-list`, `test`, `test-group`, `test-one`, `test-groups`,
 `test-save`, `install-hooks`, `linux-parity`. Aliases: `b` = build,
 `t` = test, `f` = fuzz. Install with `winget install --id Casey.Just --exact`
 (1.59.0); on Linux see [`dev-linux.md`](dev-linux.md).
 
-## Gotchas (0.1.19–0.1.29)
+## Gotchas (0.1.19–0.1.30)
 
 - libFuzzer flags are `-name=value`; pwsh native argument passing is set to `Windows` so the quoted form is not rewritten.
 - SharpFuzz replay reads `args[1]` as the input path: file FIRST, `--target=<name>` second.
@@ -561,3 +629,8 @@ Recipes: `build`, `build-release`, `build-list`, `fuzz`, `fuzz-list`, `profile`,
 - `fuzz-all.ps1` calls the fuzz engine directly, so it does not produce `findings-for-agent.md` provenance headers; only `dev.ps1 fuzz` does.
 - Help is emitted as plain text when stdout is redirected (pipes, `just`, agents); `Show-Markdown` renders only on an interactive TTY.
 - Line endings: `* text=auto eol=crlf`; install the hook once per clone.
+- PSScriptAnalyzer settings suppress only WriteHost (plain/agent output) and BOM (no-BOM convention); never use `-Fix`.
+- `dotnet build ... | Out-Null` can hang: orphaned MSBuild nodes keep the pipe open; redirect to a log file instead (0.1.30 fuzz-repro).
+- Conformance coverage is 76/76 today (the spec's 16/76 was the 0.1.8 baseline); `-Strict` passes at 100% only.
+- `rig` is manual-only and needs the LAN sshd; explicit `-IdentityAgent <path>` is overridden inside the three agent scenarios by their own `SSH_AUTH_SOCK`.
+- `agent-env` emits identical key names on Windows/Linux; missing tools are `absent`, never installed.

@@ -18,31 +18,31 @@ Dev-tooling/docs-only increment. Expose PSScriptAnalyzer as `dev.ps1 lint` (sett
 ## Task list
 
 ### Phase 1: Lint foundation
-- [ ] T1: write version plan + task list (`docs/project-prompts/0.1.30/`).
-- [ ] T2: add `tools/psscriptanalyzer-settings.psd1` and wire `dev.ps1 lint` (module, dispatcher, validation/help).
-- [ ] T3: fix actionable PSScriptAnalyzer findings in the 22 baseline first-party `.ps1` files (23 including the new lint module); keep intentional patterns suppressed.
+- [x] T1: write version plan + task list (`docs/project-prompts/0.1.30/`).
+- [x] T2: add `tools/psscriptanalyzer-settings.psd1` and wire `dev.ps1 lint` (module, dispatcher, validation/help).
+- [x] T3: fix actionable PSScriptAnalyzer findings in the 22 baseline first-party `.ps1` files (23 including the new lint module); keep intentional patterns suppressed.
 
 ### Checkpoint: Lint foundation
-- [ ] `dev.ps1 lint` reports `PASS lint scope=tools findings=0` with settings; `-List` read-only; 23 `.ps1` parse clean; no BOM added.
+- [x] `dev.ps1 lint` reports `PASS lint scope=tools findings=0` with settings; `-List` read-only; 23 `.ps1` parse clean; no BOM added.
 
 ### Phase 2: Gatherer and replay
-- [ ] T4: add `dev.ps1 agent-env` (module, validation/help, docs section, redaction and JSON parity).
-- [ ] T5: add `fuzz-repro -All` (5-seed replay, conflict validation, docs + just recipe).
+- [x] T4: add `dev.ps1 agent-env` (module, validation/help, docs section, redaction and JSON parity).
+- [x] T5: add `fuzz-repro -All` (5-seed replay, conflict validation, docs + just recipe).
 
 ### Checkpoint: Gatherer and replay
-- [ ] `agent-env` default/JSON emit same keys with no secrets and no side effects; `fuzz-repro -All` prints 5 REPLAY lines + aggregate, exit 0.
+- [x] `agent-env` default/JSON emit same keys with no secrets and no side effects; `fuzz-repro -All` prints 5 REPLAY lines + aggregate, exit 0.
 
 ### Phase 3: Wrappers and RigProbe
-- [ ] T6: add `dev.ps1 audit` wrapper (standalone script via `Invoke-PwshFile`, report-on-failure, docs + just).
-- [ ] T7: add `dev.ps1 conformance` wrapper (ANSI strip, coverage line, `-Strict`, output-only `-Filter`, docs + just).
-- [ ] T8: extend `tools/RigProbe/Program.cs` with `--key`/`--agent`/`--identities-only` and add an offline profile assertion check.
-- [ ] T9: add `dev.ps1 rig` wrapper (scenario/debug/auth switches, dated report, friendly errors, docs + just).
+- [x] T6: add `dev.ps1 audit` wrapper (standalone script via `Invoke-PwshFile`, report-on-failure, docs + just).
+- [x] T7: add `dev.ps1 conformance` wrapper (ANSI strip, coverage line, `-Strict`, output-only `-Filter`, docs + just).
+- [x] T8: extend `tools/RigProbe/Program.cs` with `--key`/`--agent`/`--identities-only` and add an offline profile assertion check.
+- [x] T9: add `dev.ps1 rig` wrapper (scenario/debug/auth switches, dated report, friendly errors, docs + just).
 
 ### Checkpoint: Wrappers and RigProbe
-- [ ] `audit -List` and `conformance -List` side-effect free; conformance default exit 0 with `coverage: 16/76` line; RigProbe profile assertion green offline; `rig -List` shows 39 names with no connection.
+- [x] `audit -List` and `conformance -List` side-effect free; conformance default exit 0 with `coverage: 76/76` line (16/76 was the 0.1.8 baseline); RigProbe profile assertion green offline; `rig -List` shows 39 names with no connection.
 
 ### Phase 4: Wiring and verification
-- [ ] T10: finish docs/config wiring (full command/Switches tables, all `###` help sections, agent-facing paths, just recipes, AGENTS/changelog/references/dev-linux/memory updates).
+- [x] T10: finish docs/config wiring (full command/Switches tables, all `###` help sections, agent-facing paths, just recipes, AGENTS/changelog/references/dev-linux/memory updates).
 - [ ] T11: final verification incl. `pwshdotnet@192.168.0.12` cross-platform smoke, build, tests, `git diff --check`.
 
 ### Checkpoint: Complete

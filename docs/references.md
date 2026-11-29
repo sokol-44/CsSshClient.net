@@ -382,7 +382,9 @@ Development/Testing, Reference (dictionaries, scripts).
   PSModulePath/XDG_RUNTIME_DIR set; `SSH_AUTH_SOCK` and debug/tooling vars unset (no agent forwarding).
   `powershell.config.json` cannot set PATH (verified via Microsoft Learn) — use a profile snippet or
   symlinks; details in `.serena/memories/test_environment.md`.
-- **Account setup applied (2026-11-29)**: `~/.config/powershell/{profile.ps1,Microsoft.PowerShell_profile.ps1,powershell.config.json}` written; `speedscope 1.25.0` + `PSScriptAnalyzer 1.25.0` installed in user scope; `bunx` symlink to `bun`; repo cloned from a local git bundle to `~/git/CsSshClient` (HEAD `e3b193e`, branch `master`). `dev.ps1 linux-parity` now resolves just/bun/pandoc/dotnet-*; `cargo`/`dnf`/`wsl` remain absent by design.
+- **Account setup applied (2026-11-29)**: `~/.config/powershell/{profile.ps1,Microsoft.PowerShell_profile.ps1,powershell.config.json}` written; `speedscope 1.25.0` + `PSScriptAnalyzer 1.25.0` installed in user scope; `bunx` symlink to `bun`. Authoritative working copy is `~/CsSshClient.net` (origin `https://github.com/sokol-44/CsSshClient.net.git`, branch `master`); sync with `git -C ~/CsSshClient.net pull --ff-only origin master` after pushing local commits. `dev.ps1 linux-parity` resolves just/bun/pandoc/dotnet-*; `cargo`/`dnf`/`wsl` remain absent by design. Do NOT use the older `~/git/LightSshClient` bundle clone.
+- **PSScriptAnalyzer 1.25.0 (dev-only, 0.1.30)**: installed locally and on the rig. `Invoke-ScriptAnalyzer -Settings <hashtable>.psd1`; settings take precedence over CLI `-Severity`, so `lint` overrides the imported hashtable to honor its own `-Severity`. `Get-ScriptAnalyzerRule -Severity` accepts Information|Warning|Error (not ParseError). Project settings suppress only WriteHost/no-BOM; never use `-Fix`.
+- **MSBuild pipe gotcha (0.1.30)**: `dotnet build ... | Out-Null` can hang because orphaned MSBuild worker nodes keep the stdout pipe open; redirect build output to a log file instead. Verified on `fuzz-repro -All` (five sequential driver builds).
 
 ## Profiling toolchain (dev-only, 0.1.19)
 

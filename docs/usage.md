@@ -381,6 +381,12 @@ pwsh tools/dev.ps1 profile -Mode all -ProcessId <pid> -Seconds 20
 pwsh tools/dev.ps1 bench -Filter '*'
 pwsh tools/dev.ps1 analyze -AnalyzeMode Gate
 pwsh tools/dev.ps1 format
+pwsh tools/dev.ps1 lint
+pwsh tools/dev.ps1 agent-env -Format json
+pwsh tools/dev.ps1 fuzz-repro -All
+pwsh tools/dev.ps1 audit
+pwsh tools/dev.ps1 conformance
+pwsh tools/dev.ps1 rig -List
 pwsh tools/dev.ps1 test -All
 pwsh tools/dev.ps1 test -Group terminal-parser
 pwsh tools/dev.ps1 clean all -OlderThanDays 7
