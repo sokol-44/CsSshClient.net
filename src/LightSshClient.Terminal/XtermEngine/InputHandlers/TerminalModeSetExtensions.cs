@@ -113,6 +113,8 @@
 					terminal.SetgCharset (1, CharSets.Default);
 					terminal.SetgCharset (2, CharSets.Default);
 					terminal.SetgCharset (3, CharSets.Default);
+					// 0.1.8: DECANM set -> ANSI mode (exit VT52).
+					terminal.Vt52Mode = false;
 					// set VT100 mode here
 					break;
 				case 3: // 132 col mode
@@ -324,6 +326,14 @@
 				switch (par) {
 				case 1:
 					terminal.ApplicationCursor = false;
+					break;
+				case 2:
+					// 0.1.8: DECANM reset -> VT52 mode.
+					terminal.SetgCharset (0, CharSets.Default);
+					terminal.SetgCharset (1, CharSets.Default);
+					terminal.SetgCharset (2, CharSets.Default);
+					terminal.SetgCharset (3, CharSets.Default);
+					terminal.Vt52Mode = true;
 					break;
 				case 3:
 					if (terminal.Allow80To132) {

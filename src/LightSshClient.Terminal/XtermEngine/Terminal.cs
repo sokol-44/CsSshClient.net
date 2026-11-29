@@ -235,6 +235,12 @@ namespace XtermSharp {
 		public int Rows { get; private set; }
 		public bool InsertMode;
 		public int CurAttr;
+		// LightSshClient vendor edit (0.1.8): DECSCA selective-erase protection
+		// state applied to subsequently written characters.
+		public bool ProtectMode;
+
+		// LightSshClient vendor edit (0.1.8): VT52 submode (DECANM ?2).
+		public bool Vt52Mode;
 
 		/// <summary>
 		/// Provides a baseline set of environment variables that would be useful to run the terminal,
@@ -1278,6 +1284,8 @@ namespace XtermSharp {
 			SyncScrollArea ();
 			ApplicationCursor = false;
 			CurAttr = CharData.DefaultAttr;
+			ProtectMode = false;
+			Vt52Mode = false;
 
 			Charset = null;
 			SetgLevel (0);
@@ -1339,6 +1347,8 @@ namespace XtermSharp {
 			gLevel = 0;
 
 			CurAttr = CharData.DefaultAttr;
+			ProtectMode = false;
+			Vt52Mode = false;
 
 			MouseMode = MouseMode.Off;
 			MouseProtocol = MouseProtocolEncoding.X10;

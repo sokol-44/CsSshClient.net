@@ -92,7 +92,13 @@ namespace XtermSharp {
 					break;
 				}
 			});
-			parser.SetCsiHandler ('q', (pars, collect) => SetCursorStyle (pars, collect));
+			parser.SetCsiHandler ('q', (pars, collect) => {
+				if (collect == "\"") {
+					terminal.csiDECSCA (pars);
+				} else {
+					SetCursorStyle (pars, collect);
+				}
+			});
 			parser.SetCsiHandler ('r', (pars, collect) => {
 				if (collect == "") {
 					terminal.csiDECSTBM (pars);
@@ -260,12 +266,21 @@ namespace XtermSharp {
 			// 
 			parser.SetEscHandler ("7", (c, f) => terminal.SaveCursor());
 			parser.SetEscHandler ("8", (c, f) => terminal.RestoreCursor());
-			parser.SetEscHandler ("D", (c, f) => terminal.Index ());
+			parser.SetEscHandler ("D", (c, f) => { if (terminal.Vt52Mode) terminal.csiCUB (new int[] { 1 }); else terminal.Index (); });
 			parser.SetEscHandler ("E", (c, b) => terminal.NextLine ());
-			parser.SetEscHandler ("H", (c, f) => TabSet ());
+			parser.SetEscHandler ("H", (c, f) => { if (terminal.Vt52Mode) terminal.SetCursor (0, 0); else TabSet (); });
 			parser.SetEscHandler ("M", (c, f) => ReverseIndex ());
 			parser.SetEscHandler ("=", (c, f) => KeypadApplicationMode ());
 			parser.SetEscHandler (">", (c, f) => KeypadNumericMode ());
+			// 0.1.8: VT52 submode escape sequences (only active when Vt52Mode).
+			parser.SetEscHandler ("A", (c, f) => { if (terminal.Vt52Mode) terminal.csiCUU (new int[] { 1 }); });
+			parser.SetEscHandler ("B", (c, f) => { if (terminal.Vt52Mode) terminal.csiCUD (new int[] { 1 }); });
+			parser.SetEscHandler ("C", (c, f) => { if (terminal.Vt52Mode) terminal.csiCUF (new int[] { 1 }); });
+			parser.SetEscHandler ("I", (c, f) => { if (terminal.Vt52Mode) terminal.ReverseIndex (); });
+			parser.SetEscHandler ("J", (c, f) => { if (terminal.Vt52Mode) EraseInDisplay (new int[] { 0 }); });
+			parser.SetEscHandler ("K", (c, f) => { if (terminal.Vt52Mode) EraseInLine (new int[] { 0 }); });
+			parser.SetEscHandler ("Z", (c, f) => { if (terminal.Vt52Mode) terminal.SendResponse ("\x1b/Z"); });
+			parser.SetEscHandler ("<", (c, f) => { if (terminal.Vt52Mode) { terminal.Vt52Mode = false; terminal.SetgCharset (0, CharSets.Default); } });
 			parser.SetEscHandler ("c", (c, f) => Reset ());
 			parser.SetEscHandler ("n", (c, f) => SetgLevel (2));
 			parser.SetEscHandler ("o", (c, f) => SetgLevel (3));
@@ -1351,6 +1366,10 @@ namespace XtermSharp {
 			var wrapAroundMode = terminal.Wraparound;
 			var insertMode = terminal.InsertMode;
 			var curAttr = terminal.CurAttr;
+			// 0.1.8: DECSCA protection bit applied to newly written cells.
+			if (terminal.ProtectMode) {
+				curAttr |= 0x04000000;
+			}
 			var bufferRow = buffer.Lines [buffer.Y + buffer.YBase];
 
 			// LightSshClient vendor edit (0.1.7 fuzz finding crash-1423cf8f):

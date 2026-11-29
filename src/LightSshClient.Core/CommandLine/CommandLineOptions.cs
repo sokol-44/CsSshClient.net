@@ -47,6 +47,11 @@ public sealed record CommandLineOptions
     /// </summary>
     public int? ConnectTimeout { get; init; }
 
+    /// <summary>
+    /// Answerback string from <c>-o Answerback=</c> (0.1.8); null = profile default (empty).
+    /// </summary>
+    public string? Answerback { get; init; }
+
     /// <summary><c>-V</c>: print the client version and exit without opening a window.</summary>
     public bool ShowVersion { get; init; }
 
@@ -71,6 +76,7 @@ public sealed record CommandLineOptions
         // 0.1.6: null keeps the record defaults (15 s keepalive / 10 s timeout).
         KeepAliveInterval = KeepAliveInterval ?? 15,
         ConnectTimeout = ConnectTimeout ?? 10,
+        Answerback = Answerback ?? string.Empty,
         Name = CanAutoConnect ? $"{Username}@{Host}" : string.Empty,
     };
 }

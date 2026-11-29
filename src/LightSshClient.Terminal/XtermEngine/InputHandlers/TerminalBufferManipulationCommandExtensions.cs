@@ -8,6 +8,17 @@ namespace XtermSharp.CommandExtensions {
 	internal static class TerminalBufferManipulationCommandExtensions {
 
 		/// <summary>
+		/// DECSCA - Set Character Attribute (protection), CSI Ps " q.
+		/// Ps = 0/2 -> unprotected (default), Ps = 1 -> protected.
+		/// LightSshClient vendor edit (0.1.8).
+		/// </summary>
+		public static void csiDECSCA (this Terminal terminal, int [] pars)
+		{
+			var p = (pars != null && pars.Length > 0) ? pars [0] : 0;
+			terminal.ProtectMode = (p == 1);
+		}
+
+		/// <summary>
 		/// DECERA - Erase Rectangular Area
 		/// CSI Pt ; Pl ; Pb ; Pr ; $ z
 		/// </summary>
@@ -39,6 +50,10 @@ namespace XtermSharp.CommandExtensions {
 				for (int row = rect.top; row <= rect.bottom; row++) {
 					var line = buffer.Lines [row + buffer.YBase];
 					for (int col = rect.left; col <= rect.right; col++) {
+						// 0.1.8: selective erase skips DECSCA-protected cells.
+						if ((line [col].Attribute & 0x04000000) != 0) {
+							continue;
+						}
 						line [col] = new CharData (terminal.CurAttr, ' ', 1, 32);
 					}
 				}
