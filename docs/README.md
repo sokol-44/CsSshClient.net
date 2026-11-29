@@ -12,7 +12,13 @@
   Pageant WM_COPYDATA, sk-/dss keys, key management ops; environment findings.
 - [roadmap-proposals.md](roadmap-proposals.md) — deep-analysis snapshot at
   0.1.5 + proposed versions beyond (0.1.6 UX, 0.1.7 colors/OSC 52,
-  0.1.8 vttest fidelity, 0.2.0 identity/schema MINOR); proposals, not commitments.
+  0.1.8 vttest fidelity, 0.1.9 identity/schema + export/import,
+  0.1.10 hyperlinks, 0.1.11 SFTP/forwarding/ProxyJump — user-approved,
+  research-gated). Source specs drafted: `0.1.6-add-terminal-ux.md`,
+  `0.1.7-add-color-and-clipboard-osc.md`, `0.1.8-add-terminal-fidelity.md`,
+  `0.1.9-add-session-identity-management.md`, `0.1.10-add-hyperlinks.md`,
+  `0.1.11-add-sftp-forwarding-proxyjump.md` (0.1.4/0.1.5 prompt format;
+  implementation still needs docs/prompt/<version>/ plan+todo).
 
 ## For developers / AI agents
 

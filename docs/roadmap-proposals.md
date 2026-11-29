@@ -1,9 +1,14 @@
 # Roadmap Proposals — Versions Beyond 0.1.5
 
 Deep-analysis snapshot taken 2026-11-23 at 0.1.5 (extended fuzzing).
-Status: **proposals, not commitments** — each version needs its own source
-spec in `docs/0.1.x-*.md` / `docs/0.2.x-*.md` + `docs/prompt/<version>/`
-plan/todo before implementation (schema: `prompt/0.1.0/07-versioning-and-spec-schema.md`).
+Status: **source specs drafted 2026-11-23** (user directive) — every
+non-[SCOPE-BREAK] point below now has a `docs/0.1.x-*.md` source spec in
+the 0.1.4/0.1.5 prompt format; implementation still requires
+`docs/prompt/<version>/` plan/todo per spec (schema:
+`prompt/0.1.0/07-versioning-and-spec-schema.md`). All versions stay at
+**0.1.x** per user directive 2026-11-23 (no 0.2.x). The backlog row
+"SFTP / port forwarding / ProxyJump" is **user-approved for implementation**
+(0.1.11, research-gated, architecture exclusions amended in its first commit).
 
 ## 1. Current state (evidence)
 
@@ -36,11 +41,18 @@ proxy/jump. Items below that would break these rules are marked
 **[SCOPE-BREAK]** and are listed only so the decision is explicit — they need
 a user-approved architecture change first.
 
+**Amendment (user directive 2026-11-23):** SFTP (minimal transfer panel),
+port forwarding (-L/-R/-D/-g), and ProxyJump (-J) are APPROVED → spec
+`docs/0.1.11-add-sftp-forwarding-proxyjump.md`; that version's first commit
+must amend `.opencode/instructions/architecture.md` + AGENTS.md accordingly.
+Agent forwarding (-A), remote exec, and sk-* FIDO remain unapproved.
+
 ## 3. Proposed versions
 
 ### 0.1.6 — Terminal UX quick wins (PATCH, low risk)
 
-Highest value/effort ratio; all within existing boundaries.
+Spec: `docs/0.1.6-add-terminal-ux.md`. Highest value/effort ratio; all
+within existing boundaries.
 
 1. **Scrollback search** — wire the existing `SearchService` to a Ctrl+Shift+F
    search bar in TerminalView (find next/prev, match highlight, wrap). Engine
@@ -59,6 +71,8 @@ Acceptance: unit tests per feature, rig scenario for keepalive/timeout
 
 ### 0.1.7 — Color & clipboard OSC support (PATCH, engine+renderer)
 
+Spec: `docs/0.1.7-add-color-and-clipboard-osc.md`.
+
 1. **OSC 4 / 104** — set/reset palette entries (256-color), per-session.
 2. **OSC 10/11/12 + 110/111/112** — fg/bg/cursor colors + resets (vim themes,
    `ls --color` backgrounds rely on these).
@@ -73,6 +87,7 @@ scenario feeding OSC sequences (printf) and asserting rendered colors.
 
 ### 0.1.8 — Terminal fidelity II (PATCH, vttest gap burn-down)
 
+Spec: `docs/0.1.8-add-terminal-fidelity.md`.
 From the scorecard gap register (items currently GAP, ordered by payoff):
 
 1. **Answerback / ENQ** (items 75, 77) — configurable answerback string
@@ -93,10 +108,14 @@ passthrough/autoprint (items 109–110, scope), BREAK (no SSH concept).
 Acceptance: vttest score ≥ 85/110 (with double-size approved) or ≥ 78/110
 (without); esctest DECRCRA subset green; rig vttest-menu4 scenario added.
 
-### 0.2.0 — Session & identity management (MINOR, schema change)
+### 0.1.9 — Session & identity management (PATCH, schema additions)
 
-First MINOR: profile schema additions justify it (SemVer rules in
-`07-versioning-and-spec-schema.md`).
+Spec: `docs/0.1.9-add-session-identity-management.md`. Stay at 0.1.x per
+user directive 2026-11-23: schema additions are backward-compatible
+(old single-identity files load; new list saves) — no MINOR bump.
+Includes backlog item **Session export/import (JSON)** (research done:
+`JsonSessionStorage` atomic writes + camelCase schema suffice; export =
+non-secret metadata only, import = validate + upsert).
 
 1. **Multi-identity profiles** — `IdentityFiles` list (ordered), agent +
    multiple key files tried in sequence; `IdentitiesOnly=yes` semantics
@@ -112,26 +131,47 @@ First MINOR: profile schema additions justify it (SemVer rules in
    same security posture as the pipe client.
 5. **Known-hosts management UI** — view/delete trusted fingerprints
    (currently: delete the whole JSON file).
+6. **Session export/import (JSON)** — from backlog; UI Export…/Import…
+   over the existing sessions.json document (versioned envelope),
+   never exports key material.
 
-**[SCOPE-BREAK] candidates for explicit user decision at 0.2.0 planning:**
+**[SCOPE-BREAK] candidates — still unapproved (no spec drafted):**
 - Agent forwarding (`-A`) — repeatedly requested in gap registers; breaks
   the no-forwarding rule. If approved, needs its own spec + security review
   (confirmation UI, per-hop consent).
 - sk-* FIDO keys — needs extension protocol + touch round-trip; auth-only
-  (not forwarding), so arguably in-scope already; propose as 0.2.x PATCH.
+  (not forwarding), so arguably in-scope already; unscheduled 0.1.x candidate.
 
-### 0.2.1+ — Backlog (unscheduled, needs research first)
+### 0.1.10 — OSC 8 hyperlinks + URL detection (PATCH, research-gated)
+
+Spec: `docs/0.1.10-add-hyperlinks.md`. From backlog; research gate FIRST
+(renderer hit-testing prototype, click routing vs mouse reporting, URL
+scheme allowlist security review) — implement only after successful
+research, else document + defer.
+
+### 0.1.11 — SFTP / port forwarding / ProxyJump (PATCH, research-gated, scope amendment)
+
+Spec: `docs/0.1.11-add-sftp-forwarding-proxyjump.md`. From backlog
+"[SCOPE-BREAK]" row — **user-approved 2026-11-23**, conditional on
+successful SSH.NET surface research (SftpClient, ForwardedPort*,
+direct-tcpip ProxyJump approach). First commit amends the architecture
+exclusions. Minimal SFTP transfer panel (not a browser), -L/-R/-D/-g,
+-J multi-hop with per-hop TOFU.
+
+### Backlog (unscheduled, needs research first)
 
 | Item | Blocker / note |
 | --- | --- |
 | Compression (`Compression=yes`) | SSH.NET 2026.0.1 has none; requires upstream feature or transport fork. Re-check each SSH.NET release. |
 | Packet-level SSH_MSG trace, channel events, rekey reasons | SSH.NET surface limits (`todo-debug.md`); socket tap or fork — large effort, PATCH-incompatible. |
-| OSC 8 hyperlinks | Renderer hit-testing + click routing; moderate effort, low demand so far. |
-| URL detection (plain-text click-to-open) | Renderer regex pass; pairs with OSC 8. |
 | WSL/Cygwin agent sockets | Needs npiperelay-class bridge; external tooling today (`todo-agents.md`). |
-| Session export/import (JSON) | Trivial once 0.2.0 schema lands; bundle there if cheap. |
-| Remote command exec (`ssh host cmd`) | **[SCOPE-BREAK]** — shell-only architecture rule. |
-| SFTP / port forwarding / ProxyJump | **[SCOPE-BREAK]** — explicit architecture exclusions. |
+| Remote command exec (`ssh host cmd`) | **[SCOPE-BREAK]** — shell-only architecture rule; unapproved. |
+| Agent forwarding (`-A`) | **[SCOPE-BREAK]** — unapproved (see 0.1.9 candidates). |
+| sk-* FIDO keys | Auth-only, arguably in-scope; needs extension protocol + touch round-trip research; unscheduled 0.1.x candidate. |
+
+Promoted out of backlog (specs drafted 2026-11-23): OSC 8 + URL detection
+→ 0.1.10; Session export/import → 0.1.9 §6; SFTP/forwarding/ProxyJump →
+0.1.11 (user-approved).
 
 ## 4. Cross-cutting (every version)
 
@@ -149,10 +189,13 @@ First MINOR: profile schema additions justify it (SemVer rules in
 ## 5. Recommended order
 
 0.1.6 (UX quick wins) → 0.1.7 (colors/OSC 52) → 0.1.8 (vttest fidelity) →
-0.2.0 (identity/schema MINOR). Rationale: each PATCH is independently
-shippable, keeps the 443-test + rig gate green, and defers the only
-schema-breaking change to a MINOR boundary. The 0.2.0 scope-break decisions
-(agent forwarding, exec) should be asked BEFORE 0.1.8 starts so specs can
-be drafted in parallel.
+0.1.9 (identity/schema + export/import) → 0.1.10 (hyperlinks, research-gated)
+→ 0.1.11 (SFTP/forwarding/ProxyJump, research-gated + scope amendment).
+Rationale: each PATCH is independently shippable and keeps the 452-test +
+rig gate green; schema additions stay backward-compatible at 0.1.x per
+user directive. The 0.1.11 research gate (SSH.NET forwarding/SFTP surface,
+ProxyJump-over-direct-tcpip) should run EARLY (parallel with 0.1.6) since
+its outcome shapes the largest spec. Double-size chars (0.1.8 §4) still
+need explicit user approval before implementation.
 
 Terse machine-to-machine output only: facts, paths, and results; zero filler or narration.
