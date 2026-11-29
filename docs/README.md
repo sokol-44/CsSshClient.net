@@ -40,6 +40,12 @@
   `0.1.20-add-benchmarking.md` (BenchmarkDotNet),
   `0.1.21-add-static-analysis-and-formatting.md` (Roslynator/dotnet format);
   includes verified install commands for every new tool.
+- `0.1.22-add-dev-commands.md` — unified `tools/dev.ps1` command spec:
+  `build` (self-contained `release/debug` + `release/prod`), `fuzz` (dated
+  campaign dir + paste-ready findings report), `clean` (allowlisted old
+  artifacts), `test` (all / chosen / logical groups from a group manifest),
+  plus an optional `casey/just` justfile wrapper (`just build`, `just
+  test-group ...`) — `dev.ps1` remains the single source of truth.
 - `0.1.17-add-compression.md` — SSH transport compression spec (user directive
   2026-11-23: SSH.NET 2026.0.1 DOES support zlib@openssh.com/zlib; supersedes
   the 0.1.3 "Compression=none only" claim). Runs after 0.1.16, before the
@@ -49,8 +55,10 @@
 
 - [references.md](references.md) - external references & dependencies analysis: identity,
   version, license, where used, key APIs, quirks, and onboarding checklist for new
-  references (SSH.NET, XtermSharp, Avalonia, SharpFuzz, toolchain). Companion
-  auto-loaded instruction: `../.opencode/instructions/references.md`.
+  references (SSH.NET, XtermSharp, Avalonia, SharpFuzz, toolchain) + §DeepWiki
+  MCP repo index (verified repo names for just, PerfView, BenchmarkDotNet,
+  Roslynator, gcdump/dump, SpeedScope, dotnet format). Companion auto-loaded
+  instruction: `../.opencode/instructions/references.md`.
 - `prompt/<version>/` - versioned specification sets (governing: `prompt/0.1.0/`;
   PATCH dirs like `prompt/0.1.1/` hold only plan.md/todo.md linking to the base set).
   - `prompt/0.1.1/` — PATCH task log + reports: `vttest-scorecard.md` (67/110 + gap

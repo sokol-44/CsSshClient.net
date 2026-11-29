@@ -57,6 +57,38 @@ For library *API syntax* prefer `context7`; for repository *architecture* prefer
 | SharpFuzz (core) | fuzz runtime | 2.x | MIT | Fuzz target harness | Metalnem/sharpfuzz |
 | PuTTY (external) | reference client / keygen | installed at `C:\Program Files\Internet\PuTTY` | MIT | manual testing, .ppk v2/v3 | (PuTTY) |
 | OpenSSH sshd | test server | LAN rig | BSD | tools/RigProbe | openssh |
+| PerfView | profiling viewer | 4.0.2 (winget) | MIT | dev-only, local profiling | microsoft/perfview |
+| dotnet-dump / dotnet-gcdump | heap/lock diagnostics | 10.0.750501 (global tools) | MIT | dev-only, local profiling | dotnet/diagnostics |
+| SpeedScope | flamegraph viewer | 1.25.0 (`bun add -g`) | MIT | dev-only, trace viewing | jlfwong/speedscope |
+| Roslynator CLI / Analyzers | static analysis | 1.0.1 / 5.0.1 | Apache-2.0 | dev-only, local gate | dotnet/roslynator |
+| dotnet format | style check | SDK-integrated 10.0.404 | MIT | dev-only, local gate | dotnet/format |
+| BenchmarkDotNet | micro-benchmarks | 0.15.8 (planned 0.1.20) | MIT | dev-only, standalone project | dotnet/BenchmarkDotNet |
+| just | command runner | 1.59.0 via winget (planned 0.1.22) | MIT | dev-only, justfile wrapper | casey/just |
+
+## DeepWiki MCP repo index (dev tooling)
+
+DeepWiki is configured in `opencode.json` (remote `https://mcp.deepwiki.com/mcp`).
+Use `tools.deepwiki.read_wiki_structure({ repoName })` to list topics,
+`read_wiki_contents` for the overview, `ask_wiki_question({ repoName, question })`
+for targeted questions. All repos below were verified indexed 2026-11-24.
+Prefer `context7` for library API syntax, `deepwiki` for repository architecture.
+
+| Tool / repo | Status | DeepWiki repo | Notes |
+| --- | --- | --- | --- |
+| PerfView | installed 2026-11-24 | `microsoft/perfview` | 4.0.2 via `winget install --id Microsoft.PerfView`; NOT a NuGet global tool. |
+| dotnet-dump / gcdump / trace / counters | installed (gcdump 2026-11-24) | `dotnet/diagnostics` | 10.0.750501; dump pauses target → local profiling only. |
+| SpeedScope | installed 2026-11-24 | `jlfwong/speedscope` | `bun add -g speedscope` v1.25.0 (bun/bunx mandate). |
+| Roslynator CLI + Analyzers | installed 2026-11-24 | `dotnet/roslynator` | GitHub `JosefPihrt/Roslynator` redirects here; DeepWiki has NO index for that name. |
+| dotnet format | SDK-integrated | `dotnet/format` | Secondary engine reference: `dotnet/roslyn`. Never sweep vendored `XtermEngine/`. |
+| BenchmarkDotNet | planned (0.1.20) | `dotnet/BenchmarkDotNet` | Pin 0.15.8 stable (preview 0.16.0 exists); standalone project, out of slnx. |
+| just | planned (0.1.22) | `casey/just` | Root justfile wraps `tools/dev.ps1`; `set shell := ["pwsh", ...]`; avoid `[arguments]`/`[positional-arguments]` on pwsh <7.4. |
+| SSH.NET / SharpFuzz / xterm.js | existing stack | `sshnet/SSH.NET`, `Metalnem/sharpfuzz`, `xtermjs/xterm.js` | xterm.js is semantics reference only. |
+
+NOT indexed: `migueldeicaza/XtermSharp` — the vendored source in
+`src/LightSshClient.Terminal/XtermEngine/` is the only source of truth.
+
+Install commands + verification outputs: `docs/roadmap-proposals3-analysis.md`;
+wrapper spec: `docs/0.1.22-add-dev-commands.md`.
 
 ## SSH.NET (`sshnet/SSH.NET`) — 2026.0.1
 
