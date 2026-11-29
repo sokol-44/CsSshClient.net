@@ -1,0 +1,118 @@
+# 0.1.2 Task List — Debug & Verbose Logging
+
+Plan: `plan.md` (this dir). Source spec: `docs/0.1.2-debug.md`.
+Gates per task: `dotnet build LightSshClient.slnx -c Debug` then
+`dotnet test LightSshClient.slnx --no-build` (0 warnings, all green).
+Commit per task: `Milestone 0.1.2 - T<N> <summary>`.
+
+## T1: Core logging hub
+
+**Description:** BCL-only `DiagnosticLevel` enum (Off/Basic/Detailed/Trace =
+0–3) + static `DebugLog` hub in `LightSshClient.Core.Services`: `Level`
+property, multicast sink registration (`AddSink`/`RemoveSink`), default
+stderr sink with `debugN: ` prefix, `Emit(level, message)` filtering +
+never-throwing dispatch. Spec §3: stderr default, consistent prefix,
+structured context is the caller's job.
+
+**Acceptance criteria:**
+- [ ] Level filter: Emit below Level produces nothing; ≥ Level reaches sinks
+- [ ] Default sink writes `debug1: …`/`debug2: …`/`debug3: …` to stderr (Console.Error)
+- [ ] Sink exception swallowed (session unaffected); thread-safe add/remove/emit
+- [ ] ≥6 unit tests in new/existing Core test project
+
+**Dependencies:** none. **Files:** `Core/Services/DebugLog.cs`,
+`Core/Services/DiagnosticLevel.cs`, `tests/LightSshClient.Core.Tests/DebugLogTests.cs`. **Scope:** S.
+
+## T2: Session + TOFU lifecycle events
+
+**Description:** Emit spec A–F/H events from `SshNetSession` and
+`KnownHostsVerifier` (level in parens): resolved host:port/user + client
+version (1), auth methods configured (2), key file load attempt count —
+never the passphrase (1/2), keyboard-interactive prompt *text* + attempt
+index (2), password method selected (1), connect success/failure reason (1),
+shell/PTY request cols×rows TERM (2), window-change (2), disconnect reason +
+graceful-disconnect path (1), TOFU outcome matched/first-use/mismatch +
+fingerprint + decision (1). SSH.NET-internal events (banners, KEX lists,
+ciphers, disconnect codes) arrive via T3 — do not duplicate them here.
+
+**Acceptance criteria:**
+- [ ] Every listed event emitted at its level with host:port context
+- [ ] Secret-redaction test: password/passphrase/user-response values never appear in captured output at level 3
+- [ ] Existing Ssh tests unchanged and green; ≥6 new tests
+
+**Dependencies:** T1. **Files:** `Ssh/SshNetSession.cs`,
+`Ssh/KnownHostsVerifier.cs`, `tests/LightSshClient.Ssh.Tests/SessionDiagnosticsTests.cs`. **Scope:** M.
+
+## T3: SSH.NET ILogger bridge
+
+**Description:** `SshDiagnostics.Enable(DiagnosticLevel)` in `Ssh`: sets
+`DebugLog.Level` and calls `SshNetLoggingConfiguration.InitializeLogging`
+with an adapter `ILoggerFactory` mapping Information→1, Debug→2, Trace→3,
+Warning/Error/Critical→1 (failures visible at any enabled level). Category
+filter: only `Renci.SshNet.*`. `Disable()` restores NullLoggerFactory +
+Level Off. Structured templates rendered with their arguments (no secrets
+in SSH.NET templates — verified by string scan, T3 test pins the mapping).
+
+**Acceptance criteria:**
+- [ ] Enable(2) routes an SSH.NET Information log to debug1, Debug→debug2, Trace→debug3
+- [ ] Warning/Error reach sinks at level ≥1
+- [ ] Disable() detaches (no further output); idempotent Enable/Disable
+- [ ] ≥5 tests using a fake ILogger write through the adapter
+
+**Dependencies:** T1. **Files:** `Ssh/SshDiagnostics.cs`,
+`Ssh/SshNetLoggerAdapter.cs`, `tests/LightSshClient.Ssh.Tests/SshDiagnosticsTests.cs`. **Scope:** M.
+
+## Checkpoint A (after T1–T3)
+- [ ] Build 0 warnings; all tests green
+- [ ] Rig smoke: RigProbe connect with `SshDiagnostics.Enable(Trace)` shows banners/KEX/auth lines, session still PASSes
+
+## T4: Desktop bootstrap + diagnostics window
+
+**Description:** `Program.Main` parses env `LIGHTSSH_DEBUG=1|2|3` (CLI
+flags come in 0.1.3) → `SshDiagnostics.Enable`. New read-only diagnostics
+window (PuTTY Event Log equivalent): ring buffer ≤5000 lines, level
+selector, Clear, auto-scroll toggle; opened from MainWindow toolbar/menu.
+`DiagnosticsViewModel` subscribes a hub sink, batches lines via
+DispatcherTimer (~100 ms) — never Post per line. Window close removes sink.
+
+**Acceptance criteria:**
+- [ ] Env var enables logging before first connect; invalid values ignored (Off)
+- [ ] VM: level change updates hub; ring buffer bounded; Clear empties; sink removed on dispose
+- [ ] ≥6 headless/VM tests; existing Desktop tests green
+
+**Dependencies:** T1–T3. **Files:** `Desktop/Program.cs`,
+`Desktop/ViewModels/DiagnosticsViewModel.cs`, `Desktop/Views/DiagnosticsWindow.axaml(.cs)`,
+`Desktop/ViewModels/MainWindowViewModel.cs` (open command), `tests/…Desktop.Tests/DiagnosticsViewModelTests.cs`. **Scope:** M.
+
+## T5: Rig scenario + gap register
+
+**Description:** RigProbe `debug-events` scenario: enable level 3, connect
+to rig, run `echo`, disconnect; assert captured sink contains version
+banner, KEX line, host-key decision, auth success, disconnect reason; assert
+rig password never appears. Write `docs/todo-debug.md`: spec events NOT
+implementable on current stack (packet SSH_MSG trace, window-adjust,
+channel IDs/EOF/exit-status, agent enumeration → 0.1.4, port forwarding /
+proxy / config files / `-b` bind → not implemented per architecture scope).
+
+**Acceptance criteria:**
+- [ ] `debug-events` PASS live; full rig suite green
+- [ ] `docs/todo-debug.md` lists every spec §2 item not covered, with reason
+
+**Dependencies:** T2, T3. **Files:** `tools/RigProbe/Program.cs`,
+`docs/todo-debug.md`. **Scope:** S.
+
+## Checkpoint B (after T4–T5)
+- [ ] Rig suite green incl. debug-events; Desktop tests green
+
+## T6: Release wrap-up
+
+**Description:** `<Version>` → 0.1.2 in Directory.Build.props; README +
+AGENTS Current State + docs/usage.md (diagnostics window, env var) +
+docs/README.md index; Serena memories (`task_completion`, `core`,
+`test_environment`); Release build + tests; commit; tag `v0.1.2`.
+
+**Acceptance criteria:**
+- [ ] Debug + Release 0 warnings; all tests green both configs; rig green
+- [ ] Docs/memories current; tag created
+
+**Dependencies:** all. **Scope:** S.
