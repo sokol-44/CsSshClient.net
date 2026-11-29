@@ -13,9 +13,6 @@ namespace LightSshClient.Ssh;
 /// </summary>
 internal sealed class SshNetLoggerFactory : ILoggerFactory
 {
-    /// <summary>Creates the adapter factory (stateless; loggers are cached per category).</summary>
-    public SshNetLoggerFactory() { }
-
     /// <inheritdoc/>
     public ILogger CreateLogger(string categoryName) => new SshNetLogger(categoryName);
 

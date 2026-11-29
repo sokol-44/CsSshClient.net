@@ -70,8 +70,21 @@ Write-Host ("Running: $exe " + ($cliArgs -join ' '))
 $code = $LASTEXITCODE
 "exit-code: $code" | Tee-Object -FilePath $summary -Append
 
-if ($Mode -eq 'Gate' -and $code -ne 0) {
-    throw "analyzer gate failed (exit $code); see $summary and $fileLog"
+if ($Mode -eq 'Gate') {
+    # CLI exit 1 means "a diagnostic was found" - including hidden/suppressed ones
+    # from excluded scopes (vendor/test files). The build gate only fails on
+    # warning/error severity, so filter the file log to those severities.
+    $blocking = @()
+    if (Test-Path $fileLog) {
+        $blocking = @(Select-String -Path $fileLog -Pattern ':\s+(warning|error)\s+[A-Z]+\d{4}:')
+    }
+    "blocking-diagnostics: $($blocking.Count)" | Tee-Object -FilePath $summary -Append
+    if ($code -eq 2 -or $blocking.Count -gt 0) {
+        throw "analyzer gate failed (cli exit $code, blocking diagnostics $($blocking.Count)); see $summary and $fileLog"
+    }
+    if ($code -ne 0) {
+        Write-Host "Gate: CLI exit $code came from hidden diagnostics in excluded scopes only; no warning/error diagnostics."
+    }
 }
 if ($Mode -eq 'Triage') {
     if ($code -eq 1) {

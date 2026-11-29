@@ -33,7 +33,7 @@ Files: `docs/prompt/0.1.21/analysis-triage.md`, touched OUR source files as tria
 Commit: `Milestone 0.1.21 - T4 triage and fix Roslynator firings`
 
 ## T5 Enable zero-warning analyzer gate
-Status: [ ]
+Status: [x]
 Acceptance: `.editorconfig` category severity flipped to `warning` for enabled scope (Core/Ssh/Desktop); deferred rules scoped `none` with inline justification + rows in new `docs/todo-static-analysis.md`; Terminal/tests stay excluded with documented reason; gap register indexed later in T7.
 Verify: `dotnet build LightSshClient.slnx -c Debug` 0 warnings/errors; `tools/analyze.ps1 -Gate` exit 0; `dotnet test LightSshClient.slnx --no-build` green.
 Dependencies: T4. Scope: S (2 files).

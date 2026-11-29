@@ -1,17 +1,43 @@
 # Roslynator analyzer severity (0.1.21).
 # Build-time analyzer config must live here: .roslynatorconfig keys are honoured
 # only by the VS/VS Code extensions, not by MSBuild.
-# Triage mode ('silent'): TreatWarningsAsErrors=true stays green while CLI
-# `analyze --severity-level hidden` still enumerates every firing. T5 flips the
-# enabled scopes to 'warning' only after T4 records zero unresolved firings.
+# Enabled gate: category 'warning' (TreatWarningsAsErrors=true makes these build
+# errors). Scope is OUR production code: Core/Ssh/Desktop. Terminal (vendored
+# XtermSharp + own files), test projects and tools/ stay at 'silent' with a
+# documented scope decision; deferred rules are listed below and in
+# docs/todo-static-analysis.md.
 # Only Roslynator keys are set here - no IDE/style settings, so `dotnet format`
 # behaviour is not silently changed for any project.
 root = true
 
 [*]
+dotnet_analyzer_diagnostic.category-roslynator.severity = warning
+
+# --- Deferred rules: every firing triaged in docs/prompt/0.1.21/analysis-triage.md ---
+# Doc-comment completeness (88 firings): information-only, doc edits add no
+# behaviour; 0.1.12 deferred a comparable naming flood. Re-evaluate separately.
+dotnet_diagnostic.RCS1140.severity = none
+dotnet_diagnostic.RCS1141.severity = none
+dotnet_diagnostic.RCS1142.severity = none
+dotnet_diagnostic.RCS1181.severity = none
+# Avalonia XAML generates the other partial of App; removing 'partial' breaks compilation.
+dotnet_diagnostic.RCS1043.severity = none
+# Implicit enum values may be part of persisted/serialized contracts.
+dotnet_diagnostic.RCS1161.severity = none
+# Adding standard exception constructors changes the public API surface.
+dotnet_diagnostic.RCS1194.severity = none
+
+# Scope exclusions (last matching section wins for the category key).
+# Terminal deliberately compiles Nullable=disable / TreatWarningsAsErrors=false
+# to keep vendored XtermSharp pristine; own Terminal files stay out of scope.
+[src/LightSshClient.Terminal/**/*.cs]
 dotnet_analyzer_diagnostic.category-roslynator.severity = silent
 
-# Vendor-pristine boundary: upstream XtermSharp is never fixed or reported on
-# (0.1.1/0.1.5 vendor policy). Terminal project compile settings stay untouched.
 [src/LightSshClient.Terminal/XtermEngine/**/*.cs]
 dotnet_analyzer_diagnostic.category-roslynator.severity = none
+
+[tests/**/*.cs]
+dotnet_analyzer_diagnostic.category-roslynator.severity = silent
+
+[tools/**/*.cs]
+dotnet_analyzer_diagnostic.category-roslynator.severity = silent

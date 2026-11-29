@@ -5,6 +5,7 @@ Command: `%USERPROFILE%\.dotnet\tools\roslynator.exe analyze LightSshClient.slnx
 Severity level: hidden (triage also reports rules configured silent/none).
 CLI reported 131 diagnostics: 96 RCS + 5 CA (pre-existing) + 8 CS hidden. Only RCS is in scope for this increment.
 After the four FIX edits: rerun (`tools/.analysis/analyze-20261124-204815-Triage.log`) reports 127 diagnostics = 92 RCS + 5 CA + 8 CS. RCS1069/RCS1235/RCS1238 are at zero; the remaining 92 are all DEFER entries below.
+T5 gate enablement also surfaced `RCS1074` (redundant parameterless constructor in `SshNetLoggerAdapter.cs`) - a rule disabled by default, hence absent from hidden triage. FIXED by removing the constructor; build then reports 0 warnings/errors.
 
 | Rule | Count | Disposition |
 |---|---:|---|
