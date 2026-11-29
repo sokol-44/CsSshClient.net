@@ -34,6 +34,13 @@ internal static class JsonTarget
 
         File.WriteAllBytes(Path.Combine(BaseDir, "known_hosts.json"), bytes);
         Load(() => Storage.LoadKnownHostsAsync().GetAwaiter().GetResult());
+
+        // 0.1.26 T4: round-trip the same bytes through the export/import seam
+        // (sessions.json shape). Import returns [] on parse failure and must
+        // never throw — an escaping exception is a finding.
+        var exportPath = Path.Combine(BaseDir, "exported-sessions.json");
+        File.WriteAllBytes(exportPath, bytes);
+        _ = SessionExportService.Import(exportPath);
     }
 
     /// <summary>Runs one load, tolerating ONLY the documented JsonException.</summary>

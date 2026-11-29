@@ -42,5 +42,29 @@ internal static class CliTarget
         {
             throw new FuzzAssertionException("ToProfile lost the port");
         }
+
+        // 0.1.26 T4: exercise the post-0.1.5 ToProfile mappings (keepalive,
+        // connect timeout, answerback, proxy jump, compression) so the profile
+        // plumbing downstream of the CLI parser is covered too.
+        if (profile.KeepAliveInterval != (options.KeepAliveInterval ?? 15))
+        {
+            throw new FuzzAssertionException($"ToProfile lost KeepAliveInterval (got {profile.KeepAliveInterval}, want {options.KeepAliveInterval ?? 15})");
+        }
+        if (profile.ConnectTimeout != (options.ConnectTimeout ?? 10))
+        {
+            throw new FuzzAssertionException($"ToProfile lost ConnectTimeout (got {profile.ConnectTimeout}, want {options.ConnectTimeout ?? 10})");
+        }
+        if (profile.Answerback != (options.Answerback ?? string.Empty))
+        {
+            throw new FuzzAssertionException($"ToProfile lost Answerback (got '{profile.Answerback}', want '{options.Answerback ?? string.Empty}')");
+        }
+        if (profile.Compression != (options.Compression ?? "none"))
+        {
+            throw new FuzzAssertionException($"ToProfile lost Compression (got '{profile.Compression}', want '{options.Compression ?? "none"}')");
+        }
+        if (profile.ProxyJump != options.ProxyJump)
+        {
+            throw new FuzzAssertionException($"ToProfile lost ProxyJump (got '{profile.ProxyJump}', want '{options.ProxyJump}')");
+        }
     }
 }

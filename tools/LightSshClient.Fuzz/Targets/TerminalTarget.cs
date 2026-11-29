@@ -67,11 +67,62 @@ internal static class TerminalTarget
             var dsr = "\x1b[6n"u8.ToArray();
             t.Feed(dsr, dsr.Length);
         }
+
+        // 0.1.26 T4: exercise post-0.1.5 engine state under the same lock.
+        // Color OSC / hyperlink / clipboard gate / reset sequences must not
+        // wedge or throw (no replies expected for pure state sets).
+        lock (bridge.AcquireLock())
+        {
+            var t = bridge.Terminal;
+            // OSC 52 clipboard WRITE gate: default DENY (PuTTY-style security
+            // gate, 0.1.7) — a write under the default must NOT raise the event.
+            var writeRaised = false;
+            Action<string> onWrite = _ => writeRaised = true;
+            bridge.ClipboardWriteRequested += onWrite;
+            t.Feed("\x1b]52;c;AAAA\x1b\\");
+            t.Feed("\x1b]52;p;AAAA\x1b\\");
+            bridge.ClipboardWriteRequested -= onWrite;
+            if (writeRaised)
+            {
+                throw new FuzzAssertionException("OSC 52 clipboard write raised ClipboardWriteRequested under default deny gate");
+            }
+
+            // OSC 8 hyperlink: set URI then close (state machine + no-throw).
+            t.Feed("\x1b]8;;http://example\x1b\\");
+            t.Feed("\x1b]8;;\x1b\\");
+
+            // Color OSC: palette set (4), fg/bg overrides (10/11/12), reset (104).
+            t.Feed("\x1b]4;1;rgb:ff/00/00\x1b\\");
+            t.Feed("\x1b]10;rgb:0000/0000/0000\x1b\\");
+            t.Feed("\x1b]11;rgb:ffff/ffff/ffff\x1b\\");
+            t.Feed("\x1b]12;rgb:ff/0000/0000\x1b\\");
+            t.Feed("\x1b]104\x1b\\");
+
+            // RIS + DECSTR full reset sequences.
+            t.Feed("\x1bc");
+            t.Feed("\x1b[!p");
+        }
         if (sink.Sent.Count != 1 || !IsCpr(sink.Sent[0]))
         {
             throw new FuzzAssertionException(
                 $"parser did not recover: DSR replies={sink.Sent.Count}" +
                 (sink.Sent.Count > 0 ? $" first=[{Convert.ToHexString(sink.Sent[0])}]" : ""));
+        }
+
+        // 0.1.26 T4: ENQ (0x05) transmits the configured answerback via the
+        // delegate (InputHandler ENQ branch); must round-trip, then stop — the
+        // recovery assertion above already consumed the single DSR reply.
+        lock (bridge.AcquireLock())
+        {
+            var t = bridge.Terminal;
+            sink.Sent.Clear(); // recovery probe already validated the single DSR reply
+            t.Answerback = "fuzz-answerback";
+            var enq = "\x05"u8.ToArray();
+            t.Feed(enq, enq.Length);
+            if (sink.Sent.Count != 1)
+            {
+                throw new FuzzAssertionException($"ENQ answerback did not round-trip: replies={sink.Sent.Count}");
+            }
         }
     }
 
