@@ -89,8 +89,13 @@ connect live, echo marker, assert negotiated cipher is the restricted one
 every unimplemented spec switch with reason + deferred version.
 
 **Acceptance criteria:**
-- [ ] cli-options PASS live; full rig suite green
-- [ ] Gap register covers all 10 unsupported switches + exec/positional-command
+- [x] cli-options PASS live; full rig suite green
+- [x] Gap register covers all 10 unsupported switches + exec/positional-command
+
+**Findings (2026-11-23):** cli-options asserts BOTH our "cipher preference"
+line and SSH.NET's "Creating aes128-ctr server/client cipher" — proves
+negotiation honored the restriction live. Rig 33/33. Spec testing items 2–7
+already covered by 0.1.1 (rig suite re-run as regression here).
 
 **Dependencies:** T2, T3. **Files:** `tools/RigProbe/Program.cs`,
 `docs/todo-command-line.md`. **Scope:** S.

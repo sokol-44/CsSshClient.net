@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using LightSshClient.Core.CommandLine;
 using LightSshClient.Core.Interfaces;
 using LightSshClient.Core.Models;
 using LightSshClient.Core.Services;
@@ -71,6 +72,7 @@ internal static class Program
             ("connect-timeout", ConnectTimeout),
             ("urandom-replay", UrandomReplay),
             ("debug-events", DebugEvents),
+            ("cli-options", CliOptions),
         })
         {
             if (only is not null && !name.Contains(only, StringComparison.OrdinalIgnoreCase))
@@ -173,6 +175,67 @@ internal static class Program
         }
 
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// 0.1.3 T4: CLI end-to-end — parse a realistic argv through the Core
+    /// parser, connect with the resulting profile (restricted cipher), echo a
+    /// marker, and assert the negotiated cipher is the requested one (debug
+    /// sink: SSH.NET logs "Creating aes128-ctr … cipher").
+    /// </summary>
+    private static async Task<bool> CliOptions()
+    {
+        // Realistic invocation: flags + -o + positional target (no user@ — -l wins).
+        string[] argv = ["-l", User, "-p", "22", "-c", "aes128-ctr", "-o", "Compression=none", Host];
+        if (!CommandLineParser.TryParse(argv, out var options, out var error))
+        {
+            Console.WriteLine($"  parse failed: {error}");
+            return false;
+        }
+        if (!options.CanAutoConnect || options.Port != 22 || options.Username != User)
+        {
+            Console.WriteLine("  parsed options mismatch");
+            return false;
+        }
+
+        var lines = new List<string>();
+        void Sink(int level, string message)
+        {
+            lock (lines) lines.Add($"debug{level}: {message}");
+        }
+        DebugLog.AddSink(Sink);
+        SshDiagnostics.Enable(DiagnosticLevel.Detailed);
+        try
+        {
+            var (session, bridge, _) = CreateBundle();
+            await using var s = session;
+            using var b = bridge;
+
+            await session.ConnectAsync(options.ToProfile(), 80, 24);
+            var ok = await RunAndAwait(bridge, session, "echo CLI_OK_$((40+2))", "CLI_OK_42");
+            await session.DisposeAsync();
+
+            string log;
+            lock (lines) log = string.Join("\n", lines);
+            // Our preference line + SSH.NET's actual cipher creation must both
+            // show the restricted algorithm (proves negotiation honored it).
+            if (!log.Contains("cipher preference: aes128-ctr"))
+            {
+                Console.WriteLine("  missing cipher preference line");
+                ok = false;
+            }
+            if (!log.Contains("Creating aes128-ctr server cipher") || !log.Contains("Creating aes128-ctr client cipher"))
+            {
+                Console.WriteLine("  negotiated cipher is not aes128-ctr");
+                ok = false;
+            }
+            return ok;
+        }
+        finally
+        {
+            SshDiagnostics.Disable();
+            DebugLog.RemoveSink(Sink);
+        }
     }
 
     /// <summary>
