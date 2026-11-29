@@ -132,14 +132,20 @@ channel IDs/EOF/exit-status, agent enumeration → 0.1.4, port forwarding /
 proxy / config files / `-b` bind → not implemented per architecture scope).
 
 **Acceptance criteria:**
-- [ ] `debug-events` PASS live; full rig suite green
-- [ ] `docs/todo-debug.md` lists every spec §2 item not covered, with reason
+- [x] `debug-events` PASS live; full rig suite green
+- [x] `docs/todo-debug.md` lists every spec §2 item not covered, with reason
+
+**Findings (2026-11-22):** rig password EQUALS username ("testbash") — a
+substring redaction check on it is a false positive. Probe instead fails a
+second auth with a unique wrong secret (`WrongPass-<guid>`) and asserts that
+value never reaches the log. Scenario asserts 10 lifecycle stages (A–H) +
+redaction. Rig 32/32.
 
 **Dependencies:** T2, T3. **Files:** `tools/RigProbe/Program.cs`,
 `docs/todo-debug.md`. **Scope:** S.
 
 ## Checkpoint B (after T4–T5)
-- [ ] Rig suite green incl. debug-events; Desktop tests green
+- [x] Rig suite green incl. debug-events; Desktop tests green
 
 ## T6: Release wrap-up
 

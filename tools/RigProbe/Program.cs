@@ -70,6 +70,7 @@ internal static class Program
             ("big-transfer", BigTransfer),
             ("connect-timeout", ConnectTimeout),
             ("urandom-replay", UrandomReplay),
+            ("debug-events", DebugEvents),
         })
         {
             if (only is not null && !name.Contains(only, StringComparison.OrdinalIgnoreCase))
@@ -172,6 +173,98 @@ internal static class Program
         }
 
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// 0.1.2 T5: live diagnostics — connect at Trace, run echo, disconnect;
+    /// assert the captured sink contains the full lifecycle (banner, KEX,
+    /// host-key decision, auth, pty-req, disconnect) and NEVER the rig password.
+    /// </summary>
+    private static async Task<bool> DebugEvents()
+    {
+        var lines = new List<string>();
+        // Capture sink alongside the default stderr sink (multicast hub).
+        void Sink(int level, string message)
+        {
+            lock (lines) lines.Add($"debug{level}: {message}");
+        }
+
+        DebugLog.AddSink(Sink);
+        SshDiagnostics.Enable(DiagnosticLevel.Trace);
+        try
+        {
+            var (session, bridge, _) = CreateBundle();
+            await using var s = session;
+            using var b = bridge;
+
+            await session.ConnectAsync(Profile(), 80, 24);
+            var ok = await RunAndAwait(bridge, session, "echo DEBUG_OK_$((40+2))", "DEBUG_OK_42");
+            await session.DisposeAsync(); // graceful SSH_MSG_DISCONNECT path
+
+            string log;
+            lock (lines) log = string.Join("\n", lines);
+
+            // Spec A–H coverage: one assertion per lifecycle stage.
+            var checks = new (string Needle, string Stage)[]
+            {
+                ("Connecting to 192.168.0.12:22 as 'testbash'", "A: connect target"),
+                ("Server version 'SSH-2.0-", "B: server banner"),
+                ("key exchange", "D: KEX"),
+                ("host key ssh-ed25519", "E: host key"),
+                ("host key decision: AcceptAndSave", "E: TOFU decision"),
+                ("server selected password authentication", "F: auth method"),
+                ("authenticated; opening shell", "F: auth success"),
+                ("shell + pty-req: TERM=xterm-256color 80x24", "G: pty-req"),
+                ("sending SSH_MSG_DISCONNECT", "H: graceful disconnect"),
+                ("Disconnected:", "H: disconnect reason"),
+            };
+            foreach (var (needle, stage) in checks)
+            {
+                if (!log.Contains(needle))
+                {
+                    Console.WriteLine($"  missing {stage}: '{needle}'");
+                    ok = false;
+                }
+            }
+
+            // Redaction probe: the rig password EQUALS the username ("testbash"),
+            // so a substring check on it is a false positive. Instead fail a
+            // second auth with a unique wrong secret and assert that value never
+            // reaches the log (it flows through the same prompt/response path).
+            var wrongSecret = "WrongPass-" + Guid.NewGuid().ToString("N");
+            var (badSession, badBridge, _) = CreateBundle();
+            badSession.PromptSecretCallback = (_, _) => Task.FromResult<string?>(wrongSecret);
+            await using (badSession)
+            using (badBridge)
+            {
+                try
+                {
+                    await badSession.ConnectAsync(Profile(), 80, 24);
+                    Console.WriteLine("  redaction probe: wrong password unexpectedly accepted");
+                    ok = false;
+                }
+                catch
+                {
+                    // Expected: authentication failure. The exception message is
+                    // already asserted secret-free by SshChecklistGapTests.
+                }
+            }
+
+            lock (lines) log = string.Join("\n", lines);
+            if (log.Contains(wrongSecret))
+            {
+                Console.WriteLine("  SECRET LEAK: prompted secret found in diagnostics");
+                ok = false;
+            }
+
+            return ok;
+        }
+        finally
+        {
+            // Restore defaults so later scenarios run with diagnostics off.
+            SshDiagnostics.Disable();
+            DebugLog.RemoveSink(Sink);
+        }
     }
 
     /// <summary>Scenario 1: interactive password auth reaches a bash prompt; no key involved.</summary>
