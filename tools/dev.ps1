@@ -9,6 +9,17 @@ param(
     [string]$Rid = 'win-x64',
 
     [string]$Target = 'terminal',
+    [string]$InputFile = '',
+    [string]$ReportDir = '',
+
+    [switch]$Strict,
+
+    # rig (manual-only live sshd probe).
+    [string]$Scenario = '',
+    [int]$DebugLevel = 0,
+    [string[]]$IdentityFile = @(),
+    [string]$IdentityAgent = '',
+    [switch]$IdentitiesOnly,
 
     [int]$Seconds = 60,
     [int]$MaxLen = 65536,
@@ -66,14 +77,23 @@ Push-Location $repoRoot
 
 # Thin dispatcher: shared helpers + one module per command, all in-process.
 . (Join-Path $devLibDir '_common.ps1')
-$devCommands = @('build', 'fuzz', 'profile', 'bench', 'analyze', 'format', 'lint', 'agent-env', 'clean', 'test', 'install-hooks', 'linux-parity')
-foreach ($module in $devCommands) { . (Join-Path $devLibDir "$module.ps1") }
+$devCommands = @('build', 'fuzz', 'fuzz-repro', 'profile', 'bench', 'analyze', 'format', 'lint', 'audit', 'conformance', 'rig', 'agent-env', 'clean', 'test', 'install-hooks', 'linux-parity')
+foreach ($module in $devCommands) {
+    # Standalone scripts with their own param blocks (fuzz-repro, audit) get a
+    # separate front-end module so dot-sourcing cannot shadow dev.ps1 params.
+    $moduleFile = switch ($module) {
+        'fuzz-repro' { 'fuzz-repro-command.ps1' }
+        'audit'      { 'audit-wrapper.ps1' }
+        default      { "$module.ps1" }
+    }
+    . (Join-Path $devLibDir $moduleFile)
+}
 
 function Show-CommandHelp([string]$Key) {
     $body = Get-CommandHelp -Name $Key
     if (-not $body) {
         # Fail-safe when docs/development/dev-commands.md (or a key) is absent.
-        Write-Output 'dev.ps1 commands: build fuzz profile bench analyze format lint agent-env clean test install-hooks linux-parity'
+        Write-Output 'dev.ps1 commands: build fuzz fuzz-repro profile bench analyze format lint audit conformance rig agent-env clean test install-hooks linux-parity'
         Write-Output 'Help documentation: docs/development/dev-commands.md'
         exit 0
     }
@@ -120,11 +140,15 @@ try {
     switch ($Command.ToLowerInvariant()) {
         'build'          { Invoke-DevBuild }
         'fuzz'           { Invoke-DevFuzz }
+        'fuzz-repro'     { Invoke-DevFuzzRepro }
         'profile'        { Invoke-DevProfile }
         'bench'          { Invoke-DevBench }
         'analyze'        { Invoke-DevAnalyze }
         'format'         { Invoke-DevFormat }
         'lint'           { Invoke-DevLint }
+        'audit'          { Invoke-DevAudit }
+        'conformance'    { Invoke-DevConformance }
+        'rig'            { Invoke-DevRig }
         'agent-env'      { Invoke-DevAgentEnv }
         'clean'          { Invoke-DevClean }
         'test'           { Invoke-DevTest }

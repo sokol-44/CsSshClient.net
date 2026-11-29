@@ -26,7 +26,14 @@ function Write-Report([string]$Path, [string]$Content) {
     Write-Output "===== END $Path ====="
 }
 
-function Invoke-PwshFile([string]$File, [string[]]$Arguments) {
+function Invoke-PwshFile {
+    param([string]$File, [string[]]$Arguments, [switch]$Capture)
+    if ($Capture) {
+        # Report-on-failure wrappers need the child's stdout even when the
+        # child exits before writing its own file (audit High/Critical path).
+        $captured = @(& pwsh -NoProfile -File $File @Arguments 2>&1)
+        return [PSCustomObject]@{ ExitCode = $LASTEXITCODE; Output = ($captured -join [Environment]::NewLine) }
+    }
     # No ProcessStartInfo object is needed: Start-Process already returns the
     # child handle and we only consume ExitCode after -Wait.
     $proc = Start-Process -FilePath 'pwsh' -ArgumentList (@('-NoProfile', '-File', $File) + $Arguments) -NoNewWindow -Wait -PassThru
@@ -109,11 +116,15 @@ function Write-DevError {
 $script:DevAllowedSwitches = @{
     build         = @('Config', 'Rid', 'List', 'NoRender')
     fuzz          = @('Target', 'Seconds', 'MaxLen', 'List', 'NoRender')
+    'fuzz-repro'  = @('Target', 'InputFile', 'All', 'List', 'NoRender')
     profile       = @('Mode', 'ProcessId', 'ProcessName', 'Seconds', 'List', 'NoRender')
     bench         = @('Filter', 'Project', 'NoRender')
     analyze       = @('AnalyzeMode', 'Projects', 'List', 'NoRender')
     format        = @('Severity', 'NoRender')
     lint          = @('Path', 'Severity', 'Settings', 'List', 'SaveTo', 'OutputPath', 'NoRender')
+    audit         = @('ReportDir', 'List', 'SaveTo', 'OutputPath', 'NoRender')
+    conformance   = @('Config', 'Filter', 'Strict', 'List', 'SaveTo', 'OutputPath', 'NoRender')
+    rig           = @('Scenario', 'Config', 'DebugLevel', 'IdentityFile', 'IdentityAgent', 'IdentitiesOnly', 'List', 'SaveTo', 'OutputPath', 'NoRender')
     'agent-env'   = @('Format', 'List', 'SaveTo', 'OutputPath', 'NoRender')
     clean         = @('SubTarget', 'CleanTarget', 'Target', 'OlderThanDays', 'List', 'Apply', 'DeleteRun', 'NoRender')
     test          = @('All', 'Group', 'Test', 'ListGroups', 'List', 'SaveTo', 'OutputPath', 'NoRender')
@@ -135,6 +146,8 @@ $script:DevConflicts = @(
     @{ Command = 'test';  A = 'All';        B = 'Test';          Reason = '-All runs the whole suite; drop -Test or -All.' }
     @{ Command = 'test';  A = 'Group';      B = 'Test';          Reason = 'Choose logical groups (-Group) or a name filter (-Test), not both.' }
     @{ Command = 'fuzz';  A = 'List';       B = 'Seconds';       Reason = '-List only enumerates targets; remove campaign switches.' }
+    @{ Command = 'fuzz-repro'; A = 'All';   B = 'Target';        Reason = '-All replays the five committed seeds; drop -Target.' }
+    @{ Command = 'fuzz-repro'; A = 'All';   B = 'InputFile';     Reason = '-All replays the five committed seeds; drop -InputFile.' }
     @{ Command = 'fuzz';  A = 'List';       B = 'MaxLen';        Reason = '-List only enumerates targets; remove campaign switches.' }
     @{ Command = 'profile'; A = 'List';     B = 'Mode';          Reason = '-List only enumerates modes; remove capture switches.' }
     @{ Command = 'profile'; A = 'List';     B = 'Seconds';       Reason = '-List only enumerates modes; remove capture switches.' }
@@ -148,6 +161,21 @@ $script:DevConflicts = @(
     @{ Command = 'lint';   A = 'List';      B = 'Severity';      Reason = '-List is read-only; drop the scan scope switches.' }
     @{ Command = 'lint';   A = 'List';      B = 'SaveTo';        Reason = '-List is read-only; remove the report path.' }
     @{ Command = 'lint';   A = 'List';      B = 'OutputPath';    Reason = '-List is read-only; remove the report path.' }
+    @{ Command = 'audit';     A = 'List';   B = 'ReportDir';     Reason = '-List is read-only; remove audit switches.' }
+    @{ Command = 'audit';     A = 'List';   B = 'SaveTo';        Reason = '-List is read-only; remove the report path.' }
+    @{ Command = 'audit';     A = 'List';   B = 'OutputPath';    Reason = '-List is read-only; remove the report path.' }
+    @{ Command = 'conformance'; A = 'List'; B = 'Config';        Reason = '-List is read-only; remove run switches.' }
+    @{ Command = 'conformance'; A = 'List'; B = 'Filter';        Reason = '-List is read-only; remove run switches.' }
+    @{ Command = 'conformance'; A = 'List'; B = 'Strict';        Reason = '-List is read-only; remove run switches.' }
+    @{ Command = 'conformance'; A = 'List'; B = 'SaveTo';        Reason = '-List is read-only; remove the report path.' }
+    @{ Command = 'conformance'; A = 'List'; B = 'OutputPath';    Reason = '-List is read-only; remove the report path.' }
+    @{ Command = 'rig';       A = 'List';   B = 'Scenario';      Reason = '-List is read-only; remove run switches.' }
+    @{ Command = 'rig';       A = 'List';   B = 'DebugLevel';    Reason = '-List is read-only; remove run switches.' }
+    @{ Command = 'rig';       A = 'List';   B = 'IdentityFile';  Reason = '-List is read-only; remove auth switches.' }
+    @{ Command = 'rig';       A = 'List';   B = 'IdentityAgent'; Reason = '-List is read-only; remove auth switches.' }
+    @{ Command = 'rig';       A = 'List';   B = 'IdentitiesOnly'; Reason = '-List is read-only; remove auth switches.' }
+    @{ Command = 'rig';       A = 'List';   B = 'SaveTo';        Reason = '-List is read-only; remove the report path.' }
+    @{ Command = 'rig';       A = 'List';   B = 'OutputPath';    Reason = '-List is read-only; remove the report path.' }
     @{ Command = 'agent-env'; A = 'List';   B = 'Format';        Reason = '-List is read-only; remove output switches.' }
     @{ Command = 'agent-env'; A = 'List';   B = 'SaveTo';        Reason = '-List is read-only; remove the report path.' }
     @{ Command = 'agent-env'; A = 'List';   B = 'OutputPath';    Reason = '-List is read-only; remove the report path.' }
@@ -190,6 +218,20 @@ function Test-DevCommandArgument {
     if ($Bound.ContainsKey('AnalyzeMode') -and $Bound['AnalyzeMode'] -notin @('Gate', 'Triage')) {
         return "invalid -AnalyzeMode '$($Bound['AnalyzeMode'])'. allowed: Gate, Triage"
     }
+    if ($key -eq 'rig') {
+        if ($Bound.ContainsKey('IdentitiesOnly') -and -not $Bound.ContainsKey('IdentityFile')) {
+            return "rig: -IdentitiesOnly requires -IdentityFile (IdentitiesOnly=true needs configured keys)."
+        }
+        if ($Bound.ContainsKey('DebugLevel') -and $Bound['DebugLevel'] -notin 0..3) {
+            return "invalid rig -DebugLevel '$($Bound['DebugLevel'])'. allowed: 0, 1, 2, 3"
+        }
+        if ($Bound.ContainsKey('IdentityAgent') -and $Bound['IdentityAgent'] -notin @('none', 'system')) {
+            # Any other token is an explicit named pipe / Unix socket path.
+            if ($Bound['IdentityAgent'] -notmatch '[/\\]') {
+                return "invalid rig -IdentityAgent '$($Bound['IdentityAgent'])'. allowed: none, system, or a pipe/socket path"
+            }
+        }
+    }
     if ($Bound.ContainsKey('Format') -and $Bound['Format'] -notin @('keyvalue', 'json')) {
         return "invalid -Format '$($Bound['Format'])'. allowed: keyvalue, json"
     }
@@ -203,8 +245,15 @@ function Test-DevCommandArgument {
             return "invalid format -Severity '$($Bound['Severity'])'. allowed: info, warn, error"
         }
     }
-    if ($Bound.ContainsKey('Config') -and $Bound['Config'] -notin @('Debug', 'Release', 'Both')) {
-        return "invalid -Config '$($Bound['Config'])'. allowed: Debug, Release, Both"
+    if ($Bound.ContainsKey('Config')) {
+        if ($key -in @('conformance', 'rig')) {
+            if ($Bound['Config'] -notin @('Debug', 'Release')) {
+                return "invalid $key -Config '$($Bound['Config'])'. allowed: Debug, Release"
+            }
+        }
+        elseif ($Bound['Config'] -notin @('Debug', 'Release', 'Both')) {
+            return "invalid -Config '$($Bound['Config'])'. allowed: Debug, Release, Both"
+        }
     }
     if ($key -eq 'fuzz' -and $Bound.ContainsKey('Target')) {
         $registry = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $devLibDir) 'fuzz-targets.json') -Raw | ConvertFrom-Json
@@ -243,6 +292,7 @@ function Show-DevEnumeration {
     Write-Output 'ENUMERATIONS read-only (use <command> -List for details)'
     Write-Output 'build   - configs Debug|Release|Both, RIDs win-x64|linux-x64|linux-arm64|osx-x64|osx-arm64'
     Write-Output 'fuzz    - targets from tools/fuzz-targets.json (fuzz -List)'
+    Write-Output 'fuzz-repro - five committed seeds (fuzz-repro -List)'
     Write-Output 'profile - modes trace|counters|gcdump|dump|all (profile -List)'
     Write-Output 'analyze - modes Gate|Triage (analyze -List)'
     Write-Output 'lint    - PSScriptAnalyzer rules/suppressions (lint -List)'

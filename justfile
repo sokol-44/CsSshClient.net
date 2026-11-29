@@ -38,6 +38,14 @@ fuzz *args:
 fuzz-list *args:
     pwsh -NoProfile -File {{dev}} fuzz {{ if args == "help" { "help" } else { "-List" } }}
 
+# Replay all five committed fuzz seeds (dev.ps1 fuzz-repro -All); append 'help' for switches.
+fuzz-repro-all *args:
+    pwsh -NoProfile -File {{dev}} fuzz-repro {{ if args == "help" { "help" } else { "-All" } }}
+
+# List the five fuzz-repro seeds without building; append 'help' for switches.
+fuzz-repro-list *args:
+    pwsh -NoProfile -File {{dev}} fuzz-repro {{ if args == "help" { "help" } else { "-List" } }}
+
 # Capture profile: dev.ps1 profile -Mode trace|counters|gcdump|dump|all -ProcessId N -Seconds N. Append 'help'.
 profile *args:
     pwsh -NoProfile -File {{dev}} profile {{ if args == "help" { "help" } else { args } }}
@@ -57,6 +65,30 @@ analyze *args:
 # List analyze modes (Gate|Triage) and exit-code semantics; no build or analysis runs.
 analyze-list *args:
     pwsh -NoProfile -File {{dev}} analyze {{ if args == "help" { "help" } else { "-List" } }}
+
+# Manual-only live LAN rig probe (dev.ps1 rig); append 'help' for switches.
+rig *args:
+    pwsh -NoProfile -File {{dev}} rig {{ if args == "help" { "help" } else { args } }}
+
+# List all 39 rig scenarios, endpoint and auth knobs without connecting.
+rig-list *args:
+    pwsh -NoProfile -File {{dev}} rig {{ if args == "help" { "help" } else { "-List" } }}
+
+# xterm conformance report, ANSI stripped (dev.ps1 conformance); append 'help' for switches.
+conformance *args:
+    pwsh -NoProfile -File {{dev}} conformance {{ if args == "help" { "help" } else { args } }}
+
+# List conformance fixtures/baseline without running the suite; append 'help'.
+conformance-list *args:
+    pwsh -NoProfile -File {{dev}} conformance {{ if args == "help" { "help" } else { "-List" } }}
+
+# Dependency vulnerability audit with agent report (dev.ps1 audit); append 'help' for switches.
+audit *args:
+    pwsh -NoProfile -File {{dev}} audit {{ if args == "help" { "help" } else { args } }}
+
+# Read-only audit catalog: command, default report dir, exit semantics.
+audit-list *args:
+    pwsh -NoProfile -File {{dev}} audit {{ if args == "help" { "help" } else { "-List" } }}
 
 # Verify formatting only (dotnet format --verify-no-changes); append 'help' for switches.
 format *args:

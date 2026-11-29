@@ -57,10 +57,14 @@ cases only; the full switch set, defaults and conflicts are in this document.
 |---|---|---|---|
 | `build` | Self-contained publish under `release/` + apphost `-V` check | `-Config`, `-Rid`, `-List` | `-List` with `-Config`/`-Rid` |
 | `fuzz` | SharpFuzz/libFuzzer campaign + agent findings report | `-Target`, `-Seconds`, `-MaxLen`, `-List` | `-List` with `-Seconds`/`-MaxLen` |
+| `fuzz-repro` | Replay one finding or all five committed seeds | `-Target`, `-InputFile`, `-All`, `-List` | `-All`↔`-Target`/`-InputFile`; `-List` read-only |
 | `profile` | dotnet-trace/counters/gcdump/dump capture + agent report | `-Mode`, `-ProcessId`, `-ProcessName`, `-Seconds`, `-List` | `-List` with capture switches |
 | `bench` | BenchmarkDotNet campaign + agent report | `-Filter`, `-Project` | none |
 | `analyze` | Roslynator Triage/Gate after a Debug build | `-AnalyzeMode`, `-Projects`, `-List` | `-List` with `-AnalyzeMode`/`-Projects` |
 | `format` | `dotnet format --verify-no-changes` gate (check only) | `-Severity` | none |
+| `audit` | Dependency vulnerability audit + consolidated agent report | `-ReportDir`, `-SaveTo`/`-OutputPath`, `-List` | `-List` with audit switches; High/Critical = exit 2 |
+| `conformance` | xterm escape-sequence coverage report (ANSI stripped) | `-Config`, `-Filter`, `-Strict`, `-SaveTo`/`-OutputPath`, `-List` | `-List` with run switches; `-Strict` fails below 100% |
+| `rig` | Manual-only live LAN RigProbe (39 scenarios) | `-Scenario`, `-Config`, `-DebugLevel`, `-IdentityFile`, `-IdentityAgent`, `-IdentitiesOnly`, `-List` | `-List` read-only; `-IdentitiesOnly` requires `-IdentityFile`; never a gate |
 | `clean` | Dry-run/apply removal of dated run artifacts | `<target>`, `-OlderThanDays`, `-List`, `-Apply`, `-DeleteRun` | `-List`↔`-Apply`/`-DeleteRun`; `-DeleteRun`↔`-OlderThanDays`; `-Apply` needs a target |
 | `test` | Full suite, logical group, name filter or results display | `-All`, `-Group`, `-Test`, `-ListGroups`, `-SaveTo`/`-OutputPath`, `-NoRender` | `-ListGroups`↔run selectors; `-All`↔`-Group`/`-Test`; `-Group`↔`-Test` |
 | `install-hooks` | Point `core.hooksPath` at `tools/hooks` | none | none |
@@ -79,20 +83,28 @@ reason printed as `ERROR ...` (exit 2).
 | `-Target` | `terminal` | `terminal\|cli\|json\|agent\|sshconfig\|all` | fuzz | Fuzz target registry entry; `all` = every enabled target. | unknown/disabled target errors; `-List` still filters |
 | `-Seconds` | `60` | int | fuzz, profile | Campaign duration / capture duration. | `fuzz -List`, `profile -List` |
 | `-MaxLen` | `65536` | int | fuzz | Maximum input length fed to libFuzzer. | `fuzz -List` |
+| `-InputFile` | empty | repo-relative or absolute path | fuzz-repro | Single fuzz input to replay (finding or seed). | `fuzz-repro -All`, `fuzz-repro -List` |
 | `-Mode` | `all` | `trace\|counters\|gcdump\|dump\|all` | profile | Capture set. | `profile -List` |
 | `-ProcessId` | `0` | int (0 = resolve by name) | profile | Target process id. | `profile -List` |
 | `-ProcessName` | `CsSshClient` | string | profile | Process name used when `-ProcessId 0`. | `profile -List` |
-| `-Filter` | `*` | BDN filter string | bench | Benchmark filter, e.g. `*CommandLineParser*`. | none |
+| `-Filter` | `*` | BDN filter string / fixture substring | bench, conformance | Benchmark filter; for conformance, filters printed lines only (runner has no args). | `conformance -List` |
+| `-Strict` | off | switch | conformance | Fail when coverage != 100% or any error/crash line appears. | `conformance -List`; current 76/76 passes, historical 16/76 failed |
+| `-Scenario` | empty (all) | case-insensitive substring | rig | Filter the 39 RigProbe scenarios; no value = all. | `rig -List` |
+| `-DebugLevel` | `0` | `0\|1\|2\|3` | rig | Child-only `RIG_DEBUG`; 0 = unset. | `rig -List` |
+| `-IdentityFile` | empty (default `%TEMP%\rig-keys`) | repeatable path | rig | Key list mapped to RigProbe `--key`; OpenSSH + `.ppk` v2/v3. | `rig -List`; explicit missing path = exit 2 |
+| `-IdentityAgent` | empty (`none`) | `none\|system\|<path>` | rig | Agent mode mapped to `--agent`; `system` = default resolution. | `rig -List`; agent scenarios keep their own `SSH_AUTH_SOCK` |
+| `-IdentitiesOnly` | off | switch | rig | Sets `IdentitiesOnly=true` (0.1.9). | `rig -List`; requires `-IdentityFile` |
 | `-Project` | `tools/Benchmarks/CsSshClient.Benchmarks.csproj` | repo-relative path | bench | Benchmark harness project. | none |
 | `-AnalyzeMode` | `Gate` | `Gate\|Triage` | analyze | Gate = warning/error only; Triage = hidden severity (diagnostics found). | `analyze -List` |
 | `-Projects` | `CsSshClient.Core,CsSshClient.Ssh,CsSshClient.Desktop` | comma-separated | analyze | Roslynator `--projects` scope. | `analyze -List` |
 | `-Severity` | `warn` | severity string | format | `dotnet format --severity`. | none |
+| `-ReportDir` | empty (dated run dir) | absolute or repo-relative path | audit | Directory for `audit-yyyy-MM-dd.md`; always passed explicitly to the child script. | `audit -List` |
 | `<target>` (position 1) | empty | `fuzz\|profile\|bench\|analyze\|all` | clean | Which dated run dirs to consider. | required unless `-List`; empty + `-List` = all |
 | `-OlderThanDays` | `7` | int | clean | Age cutoff in days; also honored by `-List`. | `clean -DeleteRun` |
 | `-List` | off | switch | fuzz, profile, analyze, build, clean | Read-only listing (targets / modes / configs / dated runs). | action switches of the same command (`-Apply`, `-Seconds`, …) |
 | `-Apply` | off | switch | clean | Actually delete (default is dry-run). | `clean -List`; requires a target |
 | `-DeleteRun` | empty | stamp prefix | clean | Delete one run by prefix instead of by age. | `clean -List`, `-OlderThanDays` |
-| `-All` | off | switch | test | Run the whole solution test suite. | `-Group`, `-Test`, `-ListGroups` |
+| `-All` | off | switch | test, fuzz-repro | Full test suite; for fuzz-repro, replay five committed seeds. | `test` selectors; `fuzz-repro -Target`/`-InputFile` |
 | `-Group` | empty | group names from `tools/test-groups.json` | test | Logical test groups; repeatable. | `-All`, `-Test`, `-ListGroups` |
 | `-Test` | empty | `FullyQualifiedName` substring | test | Single-test filter. | `-All`, `-Group`, `-ListGroups` |
 | `-ListGroups` | off | switch | test | List groups from `tools/test-groups.json` (no build). | `-All`, `-Group`, `-Test` |
@@ -200,6 +212,31 @@ per-target campaigns plus publish/instrument overhead. Both `dev.ps1 fuzz
 -Target all` and `fuzz-all.ps1` finish with a `--- fuzz reports ---` block
 listing every report (or campaign log / findings dir) path as `REPORT <path>`.
 
+### fuzz-repro
+
+fuzz-repro — replay a fuzz finding or all five committed seeds with the
+uninstrumented driver (no libFuzzer campaign).
+Switches: `-Target <name>` + `-InputFile <path>` for one replay, `-All` for the
+batch, `-List` (catalog). `-All` conflicts with `-Target`/`-InputFile`.
+Time: ~10-20 s per input (uninstrumented `dotnet build` + one run); `-All` about
+5x that. End: `REPRO-CLEAN`/`REPRO-CRASH` per input; `-All` prints
+`REPLAY target=<t> seed=<path> exit=<code>` per case + `REPLAY-ALL cases=5
+passed=N failed=M` (exit 0 all clean / 2 any failure).
+
+```powershell
+# Batch smoke: five committed seeds in fixed order, aggregate exit code.
+pwsh -NoProfile -File tools/dev.ps1 fuzz-repro -All
+# Single finding replay: file FIRST is a SharpFuzz requirement.
+pwsh -NoProfile -File tools/dev.ps1 fuzz-repro -Target terminal -InputFile tools/fuzz-findings/terminal/crash-...
+# Enumeration only: the five seed targets and paths; no driver build.
+pwsh -NoProfile -File tools/dev.ps1 fuzz-repro -List
+just fuzz-repro-all
+```
+
+The standalone script `tools/dev-lib/fuzz-repro.ps1` keeps the same switches for
+direct triage; dev.ps1's front end only forwards arguments. Never pass a
+passphrase or secret as an input path.
+
 ### profile
 
 profile — capture dotnet-trace/counters/gcdump/dump from a running process.
@@ -283,6 +320,91 @@ just format
 
 Vendored `XtermEngine/` and `stash/` are excluded explicitly; include/exclude
 folder paths need trailing separators. No `--include-generated`.
+
+### audit
+
+audit — `dotnet list package --vulnerable --include-transitive` wrapper.
+Switches: `-ReportDir <path>` (default `tools/.analysis/runs/<stamp>-audit/`),
+`-SaveTo`/`-OutputPath` (consolidated `audit-for-agent.md`), `-List` (command,
+default report dir, exit semantics; read-only).
+Time: ~10-30 s (NuGet restore may dominate). End: `AUDIT verdict=... exit=...`
+plus the report containing raw output and verdict; High/Critical -> exit 2 but
+the report is still written (the child script exits before its own file).
+
+```powershell
+# Clean audit: default dated report dir; report written on both paths.
+pwsh -NoProfile -File tools/dev.ps1 audit
+# Explicit report dir and consolidated agent report path.
+pwsh -NoProfile -File tools/dev.ps1 audit -ReportDir tools/.analysis/runs/audit-manual -SaveTo tools/.analysis/runs/audit-manual/audit-for-agent.md
+# Enumeration only: no dotnet list and no directory creation.
+pwsh -NoProfile -File tools/dev.ps1 audit -List
+just audit
+just audit-list
+```
+
+The default `docs/prompt/0.1.12` from `tools/dev-lib/audit.ps1` is intentionally
+never used as a wrapper default. No secrets are read or written by this command.
+
+### conformance
+
+conformance — xterm escape-sequence conformance report with ANSI stripped.
+Switches: `-Config Debug|Release` (default Debug), `-Filter <substring>` (printed
+lines only; the runner has no CLI args), `-Strict` (coverage must be 100% and no
+`error`/`crash:` lines), `-SaveTo`/`-OutputPath`, `-List` (fixture count,
+baseline; read-only).
+Time: ~5-15 s. End: `coverage: N/M` plus per-fixture FAIL lines; default is
+report-only (exit 0), `-Strict` exits 2 when coverage is below 100%. Current
+coverage is 76/76 (the spec's 16/76 was the 0.1.8 baseline). `not implemented`
+rows never count as failures.
+
+```powershell
+# Report-only baseline run; prints coverage and all fixture status lines.
+pwsh -NoProfile -File tools/dev.ps1 conformance
+# Strict gate: passes at the current 76/76; fails if coverage regresses.
+pwsh -NoProfile -File tools/dev.ps1 conformance -Strict -Config Release
+# Print only lines matching a fixture name; full output still goes to the report.
+pwsh -NoProfile -File tools/dev.ps1 conformance -Filter sgr
+# Enumeration only: no dotnet run.
+pwsh -NoProfile -File tools/dev.ps1 conformance -List
+just conformance
+just conformance-list
+```
+
+The runner is `tools/XtermEscapeSequenceRunner`; agent report is
+`tools/.analysis/runs/<stamp>-conformance/conformance-for-agent.md`.
+
+### rig
+
+rig — manual-only wrapper over `tools/RigProbe` against the LAN sshd
+(`192.168.0.12:22`, user `testbash`). Not an automated gate: scenarios mutate
+remote state. Switches: `-Scenario <substring>` (default all 39), `-Config
+Debug|Release` (default Debug), `-DebugLevel 0|1|2|3` (child-only `RIG_DEBUG`),
+`-IdentityFile <path[]>` (repeatable, maps `--key`), `-IdentityAgent
+none|system|<path>` (maps `--agent`), `-IdentitiesOnly` (requires
+`-IdentityFile`), `-SaveTo`/`-OutputPath`, `-List` (39 names + env knobs +
+endpoint; no connection).
+Time: a few seconds for `-Scenario key|agent`; several minutes for all 39. End:
+per-scenario `PASS`/`FAIL` lines, `RIG exit=<n>` and `rig-for-agent.md` (scenario
+filter, exit, endpoint, key paths + agent mode only — no passphrases or raw
+`SSH_AUTH_SOCK`). Baseline 39/39; unreachable rig or missing explicit key ->
+friendly `ERROR`, exit 2, no retry.
+
+```powershell
+# Enumeration only: all 39 names, endpoint, auth knobs; no connection.
+pwsh -NoProfile -File tools/dev.ps1 rig -List
+# Key + agent auth on the key scenarios (explicit key path must exist).
+pwsh -NoProfile -File tools/dev.ps1 rig -Scenario key -IdentityFile tools/RigProbe/testdata/id_ed25519 -IdentityAgent system -IdentitiesOnly
+# Three agent scenarios; each keeps its own SSH_AUTH_SOCK semantics.
+pwsh -NoProfile -File tools/dev.ps1 rig -Scenario agent -DebugLevel 1
+just rig -Scenario agent
+just rig-list
+```
+
+Agent-specific scenarios (`agent-custom-pipe`, `agent-system-listing`,
+`agent-fallback`) override wrapper agent mode with their own socket handling;
+`-IdentityAgent <path>` therefore applies to ordinary scenarios only. Host,
+port, user and password are compile-time RigProbe constants and cannot be
+overridden by this wrapper.
 
 ### clean
 
