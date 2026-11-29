@@ -1,5 +1,5 @@
-# Shared helpers for tools/dev.ps1 command modules (0.1.28).
-# Source spec: docs/project-prompts/0.1.28-split-dev-commands-and-document.md
+# Shared helpers for tools/dev.ps1 command modules (0.1.29).
+# Source spec: docs/project-prompts/0.1.29-dev-help-errors-and-linux-guide.md
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -33,23 +33,61 @@ function Invoke-PwshFile([string]$File, [string[]]$Arguments) {
 }
 
 # Help text has a single source of truth: docs/development/dev-commands.md.
-# Markers delimit one section per key ('general' plus each command). Missing
-# markers or a missing doc fall back to a terse catalog in dev.ps1.
+# 'general' = doc intro + ## Command line (up to ## Switches); command keys are
+# '### <key>' sections inside ## Examples, ending at the next heading or EOF.
+# A missing doc/section falls back to a terse catalog in dev.ps1.
 function Get-CommandHelp([string]$Name) {
     $doc = Join-Path (Split-Path -Parent (Split-Path -Parent $devLibDir)) 'docs/development/dev-commands.md'
     if (-not (Test-Path -LiteralPath $doc)) { return $null }
-    $startMarker = "<!-- help:start $Name -->"
-    $endMarker = "<!-- help:end $Name -->"
-    $inSection = $false
+    $lines = @(Get-Content -LiteralPath $doc)
     $buffer = [System.Collections.Generic.List[string]]::new()
-    foreach ($line in @(Get-Content -LiteralPath $doc)) {
-        if (-not $inSection) {
-            if ($line.Trim() -eq $startMarker) { $inSection = $true }
-            continue
+
+    if ($Name -eq 'general') {
+        # Keep the intro and both Command line subsections; Switches is the
+        # boundary so the catalog stays short enough for a no-arg invocation.
+        foreach ($line in $lines) {
+            if ($line -match '^##\s+Switches\s*$') { break }
+            $buffer.Add($line)
         }
-        if ($line.Trim() -eq $endMarker) { break }
-        $buffer.Add($line)
     }
+    else {
+        $needle = "### $Name"
+        $inExamples = $false
+        $inSection = $false
+        foreach ($line in $lines) {
+            if (-not $inExamples) {
+                if ($line -match '^##\s+Examples\s*$') { $inExamples = $true }
+                continue
+            }
+            if ($line -match '^##\s+') { break }
+            if (-not $inSection) {
+                if ($line.Trim() -eq $needle) {
+                    $inSection = $true
+                    $buffer.Add($line)
+                }
+                continue
+            }
+            # A command section ends at the next ###/## heading or at EOF.
+            if ($line -match '^\s*#{2,3}\s+') { break }
+            $buffer.Add($line)
+        }
+    }
+
     if ($buffer.Count -eq 0) { return $null }
     return ($buffer -join "`n")
+}
+
+# Render help/results as markdown only on an interactive stdout. Redirected
+# output (pipes, just, agents) would otherwise carry VT100 escapes, so it stays
+# plain; rendering failures are cosmetic and never surface as an exception.
+function Show-RenderedText {
+    param([string]$Text, [switch]$NoRender)
+    if ($NoRender -or [Console]::IsOutputRedirected) { Write-Output $Text; return }
+    try {
+        $rendered = @(Show-Markdown -InputObject $Text -ErrorAction Stop)
+        if ($rendered.Count -gt 0) { Write-Output $rendered } else { Write-Output $Text }
+    }
+    catch {
+        Write-Output $Text
+    }
 }

@@ -1,71 +1,105 @@
-# Developer commands (0.1.28)
+# Developer commands (0.1.29)
 
 `tools/dev.ps1` is the single source of truth for developer workflows. Humans may
 use the optional `just` wrapper (`just --list`) instead of calling PowerShell
-directly. Command bodies live in `tools/dev-lib/<command>.ps1`; shared helpers
-and docs-derived help live in `tools/dev-lib/_common.ps1`. Standalone tool
-scripts (fuzz engine, profiler, analyzers, publish, audit) also live in
-`tools/dev-lib/`; data/config stay in `tools/`.
+directly. Command bodies live in `tools/dev-lib/<command>.ps1`; shared helpers,
+docs-derived help and validation live in `tools/dev-lib/_common.ps1`. Standalone
+tool scripts (fuzz engine, profiler, analyzers, publish, audit) also live in
+`tools/dev-lib/`; data/config stay in `tools/`. Help text is extracted from this
+file by heading and rendered with PowerShell `Show-Markdown` on an interactive
+terminal (plain text when redirected or with `-NoRender`). Linux setup:
+[`dev-linux.md`](dev-linux.md), generated in part by `dev.ps1 linux-parity`.
 
 ## Command line
 
-```
-pwsh -NoProfile -File tools/dev.ps1 <command> [switches]
-pwsh -NoProfile -File tools/dev.ps1 <command> help
-pwsh -NoProfile -File tools/dev.ps1 help
+Commands: `build fuzz profile bench analyze format clean test install-hooks linux-parity`.
+Help for one command: `pwsh -NoProfile -File tools/dev.ps1 <command> help`.
+Full documentation: `docs/development/dev-commands.md`.
+Read-only catalogs: `pwsh -NoProfile -File tools/dev.ps1 -List`.
+
+### dev.ps1 (direct)
+
+```powershell
+# General help; -Help is equivalent; no command also prints general help.
+pwsh -NoProfile -File tools/dev.ps1
 pwsh -NoProfile -File tools/dev.ps1 -Help
-just <recipe> [args]
+# Per-command help; 'help' as first/second argument is never passed to a command body.
+pwsh -NoProfile -File tools/dev.ps1 <command> help
+pwsh -NoProfile -File tools/dev.ps1 help <command>
+# Run a command: positional target first (only clean), then named switches.
+pwsh -NoProfile -File tools/dev.ps1 <command> [<positional>] [switches]
+# List all available enumerations without running any command.
+pwsh -NoProfile -File tools/dev.ps1 -List
 ```
 
-<!-- help:start general -->
-dev.ps1 commands: build fuzz profile bench analyze format clean test install-hooks linux-parity
-Help per command: pwsh -NoProfile -File tools/dev.ps1 <command> help
-Full documentation: docs/development/dev-commands.md
-Wrapper: just --list / just help
-<!-- help:end general -->
+Invalid commands, disallowed/conflicting switches and bad values print
+`ERROR <reason>` + a help hint on stderr and exit 2; no PowerShell exception or
+stack trace is shown. Allowed values and conflicts are in the Switches table.
 
-| Command | Purpose | Primary switches |
-|---|---|---|
-| `build` | Self-contained publish under `release/` + apphost `-V` check | `-Config`, `-Rid` |
-| `fuzz` | SharpFuzz/libFuzzer campaign + agent findings report | `-Target`, `-Seconds`, `-MaxLen` |
-| `profile` | dotnet-trace/counters/gcdump/dump capture + agent report | `-Mode`, `-ProcessId`, `-ProcessName`, `-Seconds` |
-| `bench` | BenchmarkDotNet campaign + agent report | `-Filter`, `-Project` |
-| `analyze` | Roslynator Triage/Gate after a Debug build | `-AnalyzeMode`, `-Projects` |
-| `format` | `dotnet format --verify-no-changes` gate (check only) | `-Severity` |
-| `clean` | Dry-run/apply removal of dated run artifacts | `<target>`, `-OlderThanDays`, `-List`, `-Apply`, `-DeleteRun` |
-| `test` | Full suite or logical group / name filter | `-All`, `-Group`, `-Test` |
-| `install-hooks` | Point `core.hooksPath` at `tools/hooks` | none |
-| `linux-parity` | Windows host state + Debian 13 dev-env checklist | `-OutputPath` |
+### via just
+
+```powershell
+just --list                       # all recipes with descriptions
+just                              # general help (same as no-arg dev.ps1)
+just help                         # general help
+just help <command>               # per-command help
+just command-help <command>       # per-command help (same output as above)
+just <command> help               # per-command help (same output as above)
+just <command> [args]             # run a recipe; more switches are documented here
+just dev <command> [args]         # passthrough to dev.ps1 with raw arguments
+```
+
+All three per-command help forms (`just help <cmd>`, `just command-help <cmd>`,
+`just <cmd> help`) print identical text. Recipe parameters cover the common
+cases only; the full switch set, defaults and conflicts are in this document.
+
+| Command | Purpose | Switches | Conflicts / constraints |
+|---|---|---|---|
+| `build` | Self-contained publish under `release/` + apphost `-V` check | `-Config`, `-Rid`, `-List` | `-List` with `-Config`/`-Rid` |
+| `fuzz` | SharpFuzz/libFuzzer campaign + agent findings report | `-Target`, `-Seconds`, `-MaxLen`, `-List` | `-List` with `-Seconds`/`-MaxLen` |
+| `profile` | dotnet-trace/counters/gcdump/dump capture + agent report | `-Mode`, `-ProcessId`, `-ProcessName`, `-Seconds`, `-List` | `-List` with capture switches |
+| `bench` | BenchmarkDotNet campaign + agent report | `-Filter`, `-Project` | none |
+| `analyze` | Roslynator Triage/Gate after a Debug build | `-AnalyzeMode`, `-Projects`, `-List` | `-List` with `-AnalyzeMode`/`-Projects` |
+| `format` | `dotnet format --verify-no-changes` gate (check only) | `-Severity` | none |
+| `clean` | Dry-run/apply removal of dated run artifacts | `<target>`, `-OlderThanDays`, `-List`, `-Apply`, `-DeleteRun` | `-List`↔`-Apply`/`-DeleteRun`; `-DeleteRun`↔`-OlderThanDays`; `-Apply` needs a target |
+| `test` | Full suite, logical group, name filter or results display | `-All`, `-Group`, `-Test`, `-ListGroups`, `-SaveTo`/`-OutputPath`, `-NoRender` | `-ListGroups`↔run selectors; `-All`↔`-Group`/`-Test`; `-Group`↔`-Test` |
+| `install-hooks` | Point `core.hooksPath` at `tools/hooks` | none | none |
+| `linux-parity` | Windows host state + Debian/Fedora dev-env checklist | `-OutputPath` | none |
 
 ## Switches
 
 Values apply only to the commands listed. Defaults match `tools/dev.ps1 param(...)`.
+A conflict means the combination is rejected before any work starts, with the
+reason printed as `ERROR ...` (exit 2).
 
-| Switch | Default | Allowed / form | Commands | Description |
-|---|---|---|---|---|
-| `-Config` | `Debug` | `Debug\|Release\|Both` | build | Publish configuration; `Both` writes `release/debug` and `release/prod`. |
-| `-Rid` | `win-x64` | RID string | build | Self-contained runtime identifier. |
-| `-Target` | `terminal` | `terminal\|cli\|json\|agent\|sshconfig\|all` | fuzz | Fuzz target registry entry; `all` = every enabled target. |
-| `-Seconds` | `60` | int | fuzz, profile | Campaign duration / capture duration. |
-| `-MaxLen` | `65536` | int | fuzz | Maximum input length fed to libFuzzer. |
-| `-Mode` | `all` | `trace\|counters\|gcdump\|dump\|all` | profile | Capture set. |
-| `-ProcessId` | `0` | int (0 = resolve by name) | profile | Target process id. |
-| `-ProcessName` | `LightSshClient` | string | profile | Process name used when `-ProcessId 0`. |
-| `-Filter` | `*` | BDN filter string | bench | Benchmark filter, e.g. `*CommandLineParser*`. |
-| `-Project` | `tools/Benchmarks/LightSshClient.Benchmarks.csproj` | repo-relative path | bench | Benchmark harness project. |
-| `-AnalyzeMode` | `Gate` | `Gate\|Triage` | analyze | Gate = warning/error only; Triage = hidden severity (diagnostics found). |
-| `-Projects` | `LightSshClient.Core,LightSshClient.Ssh,LightSshClient.Desktop` | comma-separated | analyze | Roslynator `--projects` scope. |
-| `-Severity` | `warn` | severity string | format | `dotnet format --severity`. |
-| `<target>` (position 1) | empty | `fuzz\|profile\|bench\|analyze\|all` | clean | Which dated run dirs to consider. |
-| `-OlderThanDays` | `7` | int | clean | Age cutoff in days. |
-| `-List` | off | switch | clean | List dated run dirs only. |
-| `-Apply` | off | switch | clean | Actually delete (default is dry-run). |
-| `-DeleteRun` | empty | stamp prefix | clean | Delete one run by prefix instead of by age. |
-| `-All` | off | switch | test | Run the whole solution test suite. |
-| `-Group` | empty | group names from `tools/test-groups.json` | test | Logical test groups; repeatable. |
-| `-Test` | empty | `FullyQualifiedName` substring | test | Single-test filter. |
-| `-OutputPath` | empty | absolute or repo-relative path | linux-parity | Report file; default `tools/.parity/runs/<stamp>-linux-parity.md`. |
-| `-Help` | off | switch | all | Show help (equivalent to no args / `<cmd> help`). |
+| Switch | Default | Allowed / form | Commands | Description | Conflicts / constraints |
+|---|---|---|---|---|---|
+| `-Config` | `Debug` | `Debug\|Release\|Both` | build | Publish configuration; `Both` writes `release/debug` and `release/prod`. | `build -List` |
+| `-Rid` | `win-x64` | RID string | build | Self-contained runtime identifier. | `build -List` |
+| `-Target` | `terminal` | `terminal\|cli\|json\|agent\|sshconfig\|all` | fuzz | Fuzz target registry entry; `all` = every enabled target. | unknown/disabled target errors; `-List` still filters |
+| `-Seconds` | `60` | int | fuzz, profile | Campaign duration / capture duration. | `fuzz -List`, `profile -List` |
+| `-MaxLen` | `65536` | int | fuzz | Maximum input length fed to libFuzzer. | `fuzz -List` |
+| `-Mode` | `all` | `trace\|counters\|gcdump\|dump\|all` | profile | Capture set. | `profile -List` |
+| `-ProcessId` | `0` | int (0 = resolve by name) | profile | Target process id. | `profile -List` |
+| `-ProcessName` | `LightSshClient` | string | profile | Process name used when `-ProcessId 0`. | `profile -List` |
+| `-Filter` | `*` | BDN filter string | bench | Benchmark filter, e.g. `*CommandLineParser*`. | none |
+| `-Project` | `tools/Benchmarks/LightSshClient.Benchmarks.csproj` | repo-relative path | bench | Benchmark harness project. | none |
+| `-AnalyzeMode` | `Gate` | `Gate\|Triage` | analyze | Gate = warning/error only; Triage = hidden severity (diagnostics found). | `analyze -List` |
+| `-Projects` | `LightSshClient.Core,LightSshClient.Ssh,LightSshClient.Desktop` | comma-separated | analyze | Roslynator `--projects` scope. | `analyze -List` |
+| `-Severity` | `warn` | severity string | format | `dotnet format --severity`. | none |
+| `<target>` (position 1) | empty | `fuzz\|profile\|bench\|analyze\|all` | clean | Which dated run dirs to consider. | required unless `-List`; empty + `-List` = all |
+| `-OlderThanDays` | `7` | int | clean | Age cutoff in days; also honored by `-List`. | `clean -DeleteRun` |
+| `-List` | off | switch | fuzz, profile, analyze, build, clean | Read-only listing (targets / modes / configs / dated runs). | action switches of the same command (`-Apply`, `-Seconds`, …) |
+| `-Apply` | off | switch | clean | Actually delete (default is dry-run). | `clean -List`; requires a target |
+| `-DeleteRun` | empty | stamp prefix | clean | Delete one run by prefix instead of by age. | `clean -List`, `-OlderThanDays` |
+| `-All` | off | switch | test | Run the whole solution test suite. | `-Group`, `-Test`, `-ListGroups` |
+| `-Group` | empty | group names from `tools/test-groups.json` | test | Logical test groups; repeatable. | `-All`, `-Test`, `-ListGroups` |
+| `-Test` | empty | `FullyQualifiedName` substring | test | Single-test filter. | `-All`, `-Group`, `-ListGroups` |
+| `-ListGroups` | off | switch | test | List groups from `tools/test-groups.json` (no build). | `-All`, `-Group`, `-Test` |
+| `-SaveTo` | empty | absolute or repo-relative path | test | Save consolidated raw output + summary; alias of `-OutputPath` for test. | none |
+| `-OutputPath` | empty | absolute or repo-relative path | linux-parity, test | Parity report path; consolidated test results when used with `test`. | none |
+| `-Help` | off | switch | all | Show help (equivalent to no args / `<cmd> help`). | none |
+| `-NoRender` | off | switch | all | Force plain text instead of `Show-Markdown` on a TTY. | none |
 
 ## Rough timings
 
@@ -89,17 +123,19 @@ gates — machine/IO/cache dependent. `-Seconds` dominates fuzz/profile.
 
 ### build
 
-<!-- help:start build -->
 build — self-contained publish into `release/debug` (Debug) or `release/prod` (Release).
-Switches: -Config Debug|Release|Both (default Debug), -Rid win-x64 (default).
-Example: pwsh -NoProfile -File tools/dev.ps1 build -Config Both
-Time: ~45-60 s (Debug); Both roughly doubles.
+Switches: `-Config Debug|Release|Both` (default Debug), `-Rid win-x64` (default),
+`-List` (enumeration only). `-List` conflicts with `-Config`/`-Rid`.
+Time: ~45-60 s (Debug); `Both` roughly doubles.
 Emits `build-ok config=... rid=... exe=... files=... version=...` after an apphost `-V` check.
-<!-- help:end build -->
 
 ```powershell
+# Debug publish; -Config selects Debug|Release|Both, -Rid the runtime identifier.
 pwsh -NoProfile -File tools/dev.ps1 build -Config Debug
+# Both configurations in one pass for win-x64.
 pwsh -NoProfile -File tools/dev.ps1 build -Config Both -Rid win-x64
+# Enumeration only: allowed configs and the default RID; no publish.
+pwsh -NoProfile -File tools/dev.ps1 build -List
 just build config=Release rid=win-x64
 just build-release
 ```
@@ -109,21 +145,25 @@ as a post-publish smoke check; a missing apphost or non-zero launch aborts.
 
 ### fuzz
 
-<!-- help:start fuzz -->
 fuzz — SharpFuzz/libFuzzer campaign; writes tools/.fuzz/runs/<stamp>-<target>/.
-Switches: -Target terminal|cli|json|agent|sshconfig|all (default terminal), -Seconds 60, -MaxLen 65536.
-Example: pwsh -NoProfile -File tools/dev.ps1 fuzz -Target terminal -Seconds 60
-Time: -Seconds N is libFuzzer -max_total_time (wall-clock campaign budget, default 60); publish/instrument runs before the timer, a crash ends the run early. Rough total ~1.5-2 min at default; -Seconds 1200 ~20-22 min.
-End: stdout NO FINDINGS/FINDINGS + findings-for-agent.md (requested_seconds, elapsed_seconds, result, exit_code), campaign.log final SUMMARY, findings/ artifacts.
-Fuzz all: final `--- fuzz reports ---` block prints `REPORT <path>` for every target (and fuzz-all.ps1 logs/findings dirs).
-Report: findings-for-agent.md (provenance headers, artifact SHA256, replay commands, log excerpts).
-Replay: pwsh -NoProfile -File tools/dev-lib/fuzz-repro.ps1 -Target <target> -InputFile <artifact>.
-<!-- help:end fuzz -->
+Switches: `-Target terminal|cli|json|agent|sshconfig|all` (default terminal),
+`-Seconds 60` (libFuzzer wall-clock budget), `-MaxLen 65536` (max input bytes),
+`-List` (list targets). `-List` conflicts with `-Seconds`/`-MaxLen`; `-Target`
+may filter the listing.
+Time: ~1.5-2 min at defaults; `-Seconds 1200` ~20-22 min; a crash ends early.
+End: stdout `NO FINDINGS`/`FINDINGS` + `findings-for-agent.md` (requested_seconds,
+elapsed_seconds, result, exit_code), campaign.log final SUMMARY, findings/ artifacts.
 
 ```powershell
+# Campaign against the vendored parser; -Target selects the registry entry,
+# -Seconds is the wall-clock budget and -MaxLen caps input bytes.
 pwsh -NoProfile -File tools/dev.ps1 fuzz -Target terminal -Seconds 60 -MaxLen 65536
+# Every enabled target sequentially; -Seconds applies to each campaign.
 pwsh -NoProfile -File tools/dev.ps1 fuzz -Target all -Seconds 1200
+# Enumeration only: name/enabled/seeds/corpus/description for each target.
+pwsh -NoProfile -File tools/dev.ps1 fuzz -List
 just fuzz target=cli seconds=60
+just fuzz-list
 ```
 
 `-Target all` iterates the enabled entries of `tools/fuzz-targets.json`; unknown
@@ -158,24 +198,27 @@ Findings are written to `findings/` beside the report; replay them with
 each enabled target sequentially, so its wall-clock time is roughly the sum of
 per-target campaigns plus publish/instrument overhead. Both `dev.ps1 fuzz
 -Target all` and `fuzz-all.ps1` finish with a `--- fuzz reports ---` block
-listing every report (or campaign log / findings dir) path as
-`REPORT <path>`.
+listing every report (or campaign log / findings dir) path as `REPORT <path>`.
 
 ### profile
 
-<!-- help:start profile -->
 profile — capture dotnet-trace/counters/gcdump/dump from a running process.
-Switches: -Mode trace|counters|gcdump|dump|all (default all), -ProcessId 0, -ProcessName LightSshClient, -Seconds 20.
-Example: pwsh -NoProfile -File tools/dev.ps1 profile -Mode all -ProcessId <pid> -Seconds 20
-Time: ~30-90 s for -Mode all -Seconds 20 (capture + tool startup + conversion).
+Switches: `-Mode trace|counters|gcdump|dump|all` (default all), `-ProcessId 0`,
+`-ProcessName LightSshClient`, `-Seconds 20`, `-List` (list modes). `-List`
+conflicts with all capture switches.
+Time: ~30-90 s for `-Mode all -Seconds 20` (capture + tool startup + conversion).
 Report: tools/.profile/runs/<stamp>-<mode>-<target>/profile-for-agent.md.
-Caveat: dotnet-dump collect briefly pauses the target — local/manual use only.
-<!-- help:end profile -->
+Caveat: `dotnet-dump collect` briefly pauses the target — local/manual use only.
 
 ```powershell
+# Capture all four modes for 20 s from PID 1234; -Mode selects the capture set.
 pwsh -NoProfile -File tools/dev.ps1 profile -Mode all -ProcessId 1234 -Seconds 20
+# Trace-only capture; -ProcessName resolves the PID when -ProcessId is 0.
 pwsh -NoProfile -File tools/dev.ps1 profile -Mode trace -ProcessName LightSshClient -Seconds 12
+# Enumeration only: allowed -Mode values and their purpose.
+pwsh -NoProfile -File tools/dev.ps1 profile -List
 just profile mode=counters seconds=20 pid=1234
+just profile-list
 ```
 
 Global dotnet diagnostic tools may be absent from `PATH`; the wrappers fall back
@@ -185,16 +228,15 @@ inside automated gates.
 
 ### bench
 
-<!-- help:start bench -->
 bench — BenchmarkDotNet campaign via tools/Benchmarks/LightSshClient.Benchmarks.csproj.
-Switches: -Filter '*' (default), -Project <repo-relative csproj>.
-Example: pwsh -NoProfile -File tools/dev.ps1 bench -Filter '*CommandLineParser*'
-Time: ~3-4 min for -Filter '*' (13 cases, BDN baseline 204 s); filtered cases ~10-60 s.
+Switches: `-Filter '*'` (default), `-Project <repo-relative csproj>`.
+Time: ~3-4 min for `-Filter '*'` (13 cases, BDN baseline 204 s); filtered cases ~10-60 s.
 Report: tools/.bench/runs/<stamp>/bench-for-agent.md incl. baseline from docs/project-prompts/0.1.20/results.md.
-<!-- help:end bench -->
 
 ```powershell
+# Full 13-case suite; -Filter is a BenchmarkDotNet name filter.
 pwsh -NoProfile -File tools/dev.ps1 bench -Filter '*'
+# One case; -Project points at the standalone harness csproj.
 pwsh -NoProfile -File tools/dev.ps1 bench -Filter '*CommandLineParser*'
 just bench filter='*'
 ```
@@ -204,18 +246,21 @@ Release-only, not in `LightSshClient.slnx`. Benchmark classes must stay unsealed
 
 ### analyze
 
-<!-- help:start analyze -->
-analyze — Roslynator Triage|Gate after `dotnet build LightSshClient.slnx -c Debug`.
-Switches: -AnalyzeMode Gate|Triage (default Gate), -Projects 'A,B,C'.
-Example: pwsh -NoProfile -File tools/dev.ps1 analyze -AnalyzeMode Gate
+analyze — Roslynator `Gate|Triage` after `dotnet build LightSshClient.slnx -c Debug`.
+Switches: `-AnalyzeMode Gate|Triage` (default Gate), `-Projects 'A,B,C'`,
+`-List` (list modes). `-List` conflicts with `-AnalyzeMode`/`-Projects`.
 Time: ~1-2 min (Debug build ~50 s + Roslynator pass).
 Report: tools/.analysis/runs/<stamp>-<mode>/analyze-for-agent.md; Gate counts warning/error lines only.
-<!-- help:end analyze -->
 
 ```powershell
+# Gate pass: only warning/error diagnostics are fatal; -Projects scopes the run.
 pwsh -NoProfile -File tools/dev.ps1 analyze -AnalyzeMode Gate
+# Triage pass: all severities, restricted to two projects.
 pwsh -NoProfile -File tools/dev.ps1 analyze -AnalyzeMode Triage -Projects 'LightSshClient.Core,LightSshClient.Ssh'
+# Enumeration only: Gate|Triage with their exit-code semantics.
+pwsh -NoProfile -File tools/dev.ps1 analyze -List
 just analyze mode=Triage
+just analyze-list
 ```
 
 `--projects` takes multiple values after ONE flag (repeating the flag errors).
@@ -224,15 +269,13 @@ filters file-log lines to `warning|error` severity; Triage expects exit 1.
 
 ### format
 
-<!-- help:start format -->
 format — check-only `dotnet format --verify-no-changes` gate; never rewrites files.
-Switches: -Severity warn (default).
-Example: pwsh -NoProfile -File tools/dev.ps1 format
+Switches: `-Severity warn` (default).
 Time: ~5-20 s.
 Exit: 0 clean, 2 would change, 1/3/4 tool failure. Report: format-for-agent.md in newest .analysis run dir.
-<!-- help:end format -->
 
 ```powershell
+# Verify first-party files; -Severity sets the minimum diagnostic severity.
 pwsh -NoProfile -File tools/dev.ps1 format
 pwsh -NoProfile -File tools/dev.ps1 format -Severity warn
 just format
@@ -243,58 +286,80 @@ folder paths need trailing separators. No `--include-generated`.
 
 ### clean
 
-<!-- help:start clean -->
 clean — dry-run removal of dated run artifacts under tools/.{fuzz,profile,bench,analysis}/.
-Switches: <target> fuzz|profile|bench|analyze|all, -OlderThanDays 7, -List, -Apply, -DeleteRun <stamp-prefix>.
-Example: pwsh -NoProfile -File tools/dev.ps1 clean all -OlderThanDays 7
-Time: < 1 s (dry-run); -Apply scales with deleted files.
-Default = dry-run (`clean-plan` / `CANDIDATE` lines); `-Apply` performs deletion.
-<!-- help:end clean -->
+Switches: `<target> fuzz|profile|bench|analyze|all`, `-OlderThanDays 7`,
+`-List`, `-Apply`, `-DeleteRun <stamp-prefix>`. `-List` conflicts with
+`-Apply`/`-DeleteRun`; `-DeleteRun` conflicts with `-OlderThanDays`; `-Apply`
+requires a target (`all` is allowed). Empty target with `-List` lists all targets.
+Time: < 1 s (dry-run); `-Apply` scales with deleted files.
+Default = dry-run (`clean-plan` / `CANDIDATE` lines); `-Apply` performs deletion
+and prints `DELETED <path>`; 0 candidates prints `NONE ...`.
 
 ```powershell
-pwsh -NoProfile -File tools/dev.ps1 clean all -List
+# List dated runs for every target within the 7-day cutoff (no target = all).
+pwsh -NoProfile -File tools/dev.ps1 clean -List
+# List fuzz runs older than 1 day; -OlderThanDays is honored by -List.
+pwsh -NoProfile -File tools/dev.ps1 clean fuzz -List -OlderThanDays 1
+# Dry-run all targets with a 7-day cutoff, then apply the same selection.
 pwsh -NoProfile -File tools/dev.ps1 clean all -OlderThanDays 7
+pwsh -NoProfile -File tools/dev.ps1 clean all -OlderThanDays 7 -Apply
+# Delete one run by stamp prefix (cannot combine with -OlderThanDays or -List).
 pwsh -NoProfile -File tools/dev.ps1 clean fuzz -DeleteRun 20261127-083631 -Apply
 just clean days=7
 just clean-apply days=7
+just clean-list target=fuzz days=1
 ```
 
-HARD EXCLUSIONS (never deleted): `fuzz-seeds`, `fuzz-corpus`, `fuzz-findings`,
-`perfview`, `libfuzzer-dotnet-windows.exe`, `BenchmarkDotNet.Artifacts`.
+Age comes from the stamp in a run name (`yyyyMMdd-HHmmss`), with the directory's
+`LastWriteTime` as fallback; this avoids `candidates=0` when a run was touched
+after its stamp date. HARD EXCLUSIONS (never deleted): `fuzz-seeds`,
+`fuzz-corpus`, `fuzz-findings`, `perfview`, `libfuzzer-dotnet-windows.exe`,
+`BenchmarkDotNet.Artifacts`.
 
 ### test
 
-<!-- help:start test -->
-test — build then run all tests, logical groups, or a name filter.
-Switches: -All, -Group <name> (repeatable, from tools/test-groups.json), -Test <FullyQualifiedName substring>.
-Example: pwsh -NoProfile -File tools/dev.ps1 test -Group core
-Time: ~1 min for one group (build ~50 s + tests); -All ~2-3 min.
+test — build then run all tests, logical groups, a name filter, or list/save results.
+Switches: `-All`, `-Group <name>` (repeatable, from tools/test-groups.json),
+`-Test <FullyQualifiedName substring>`, `-ListGroups`, `-SaveTo <path>` (alias
+`-OutputPath`), `-NoRender`. `-ListGroups` conflicts with `-All`/`-Group`/`-Test`;
+`-All` conflicts with `-Group`/`-Test`; `-Group` conflicts with `-Test`.
+Time: ~1 min for one group (build ~50 s + tests); `-All` ~2-3 min.
 Logs: tools/.analysis/logs/test-<group>-<stamp>.log; exit 0 pass / 1 fail.
-<!-- help:end test -->
 
 ```powershell
+# Whole solution suite; -All is mutually exclusive with group/name selectors.
 pwsh -NoProfile -File tools/dev.ps1 test -All
+# One logical group; -Group is repeatable and resolved via tools/test-groups.json.
 pwsh -NoProfile -File tools/dev.ps1 test -Group terminal-parser
 pwsh -NoProfile -File tools/dev.ps1 test -Group core -Group ssh
+# One test by FullyQualifiedName substring (cannot combine with -Group).
 pwsh -NoProfile -File tools/dev.ps1 test -Test KeyMapper
+# List all 13 groups without building; -ListGroups is query-only.
+pwsh -NoProfile -File tools/dev.ps1 test -ListGroups
+# Run and save raw output + summary; -NoRender keeps summary plain on a TTY.
+pwsh -NoProfile -File tools/dev.ps1 test -Test KeyMapper -SaveTo tools/test-results.md -NoRender
 just test
 just test-group terminal-parser
 just test-one KeyMapper
+just test-groups
+just test-save path=tools/test-results.md
 ```
 
-Without `-All`, `-Group` or `-Test` the command fails fast. A group with no
-matching tests is reported as FAIL.
+Without `-All`, `-Group`, `-Test` or `-ListGroups` the command fails fast. A group
+with no matching tests is reported as FAIL. Plain `PASS/FAIL group=...` lines are
+always printed; the markdown summary is rendered with `Show-Markdown` only on an
+interactive terminal. `-SaveTo`/`-OutputPath` writes raw dotnet output plus the
+summary to one consolidated file (parent directories are created).
 
 ### install-hooks
 
-<!-- help:start install-hooks -->
 install-hooks — set `git config core.hooksPath tools/hooks`.
 Example: pwsh -NoProfile -File tools/dev.ps1 install-hooks
 Time: < 1 s (one `git config` write).
 The hook converts bare LF to CRLF in staged first-party text files.
-<!-- help:end install-hooks -->
 
 ```powershell
+# Install the version-controlled pre-commit hook (one git config write).
 pwsh -NoProfile -File tools/dev.ps1 install-hooks
 just install-hooks
 git config --get core.hooksPath
@@ -305,16 +370,18 @@ The hook itself stays at `tools/hooks/pre-commit` ->
 
 ### linux-parity
 
-<!-- help:start linux-parity -->
 linux-parity — collect Windows host state (SDKs/runtimes/global tools/git/env,
-NuGet refs) and emit a Debian 13 build/test setup checklist.
-Switches: -OutputPath <path> (default tools/.parity/runs/<stamp>-linux-parity.md).
+tooling, RIDs, test groups, fuzz targets, NuGet refs) and emit a Debian 13 /
+Fedora build-test setup checklist.
+Switches: `-OutputPath <path>` (default tools/.parity/runs/<stamp>-linux-parity.md).
 Example: pwsh -NoProfile -File tools/dev.ps1 linux-parity
 Time: ~1-3 s. Output ends with `linux-parity-ok report=<path>`.
-<!-- help:end linux-parity -->
+Use the report with [`dev-linux.md`](dev-linux.md).
 
 ```powershell
+# Collect host state into a dated gitignored report and print its path.
 pwsh -NoProfile -File tools/dev.ps1 linux-parity
+# Explicit report path (absolute or repo-relative).
 pwsh -NoProfile -File tools/dev.ps1 linux-parity -OutputPath docs/parity.md
 just linux-parity
 ```
@@ -323,7 +390,8 @@ The collector itself is `tools/dev-lib/collect-linux-parity.ps1` (user-added
 helper, integrated in 0.1.28). With no `-OutputPath` it prints the report to
 stdout; through `dev.ps1` the report is written to a dated, gitignored
 `tools/.parity/runs/` file and its path is printed. `SSH_AUTH_SOCK` is never
-copied verbatim (Linux uses a Unix socket path, not a Windows pipe).
+copied verbatim (Linux uses a Unix socket path, not a Windows pipe); proxy
+values are redacted.
 
 ## Agent-facing outputs
 
@@ -334,7 +402,7 @@ copied verbatim (Linux uses a Unix socket path, not a Windows pipe).
 | bench | `tools/.bench/runs/<stamp>/bench-for-agent.md` |
 | analyze | `tools/.analysis/runs/<stamp>-<mode>/analyze-for-agent.md` |
 | format | newest `tools/.analysis/runs/<stamp>-*/format-for-agent.md` |
-| test | `tools/.analysis/logs/test-<group>-<stamp>.log` |
+| test | `tools/.analysis/logs/test-<group>-<stamp>.log` (+ `-SaveTo` consolidated file) |
 | linux-parity | `tools/.parity/runs/<stamp>-linux-parity.md` |
 
 Reports are printed to stdout and written via `Write-Report`, so they are
@@ -342,22 +410,29 @@ paste-ready for a coding agent. All run directories are gitignored.
 
 ## `just` wrapper
 
-`just --list` shows the recipes below with their one-line doc comments; `just`
-(alias for `default`) and `just help` forward to the no-argument `dev.ps1`.
-Recipes: `build`, `build-release`, `fuzz`, `profile`, `bench`, `analyze`,
-`format`, `clean`, `clean-apply`, `test`, `test-group`, `test-one`,
-`install-hooks`, `linux-parity`. Aliases: `b` = build, `t` = test, `f` = fuzz. Install with
-`winget install --id Casey.Just --exact` (1.59.0).
+`just --list` shows recipes with descriptions naming value ranges and pointing
+here for the full switch set. Recipes accept an optional trailing `help`
+(`just <recipe> help`), `just help <command>` and `just command-help <command>`
+all forward to the same per-command help text. `just dev <command> [args]` is a
+passthrough for any `dev.ps1` call not covered by a recipe.
 
-## Gotchas (0.1.19–0.1.27)
+Recipes: `build`, `build-release`, `fuzz`, `profile`, `bench`, `analyze`,
+`format`, `clean`, `clean-apply`, `clean-list`, `test`, `test-group`, `test-one`,
+`test-groups`, `test-save`, `build-list`, `fuzz-list`, `profile-list`,
+`analyze-list`, `install-hooks`, `linux-parity`. Aliases: `b` = build,
+`t` = test, `f` = fuzz. Install with `winget install --id Casey.Just --exact`
+(1.59.0); on Linux see [`dev-linux.md`](dev-linux.md).
+
+## Gotchas (0.1.19–0.1.29)
 
 - libFuzzer flags are `-name=value`; pwsh native argument passing is set to `Windows` so the quoted form is not rewritten.
 - SharpFuzz replay reads `args[1]` as the input path: file FIRST, `--target=<name>` second.
 - C# hex escapes are greedy: `"\x1bc"` is U+01BC; concatenate `"\x1b" + "c"`.
-- PerfView CLI: `/NoGui UserCommand GCStats <trace>` (qualifiers first, no dash on the command token).
-- `dotnet-trace --format Speedscope`; SpeedScope 1.25.0 via `bun add -g`.
+- PerfView CLI: `/NoGui UserCommand GCStats <trace>` (qualifiers first, no dash on the command token); on Linux use `dotnet-trace`/`dotnet-gcdump` + SpeedScope.
+- SpeedScope 1.25.0 via `bun add -g`.
 - Roslynator `--projects` takes multiple values after one flag; Gate filters hidden diagnostics from excluded scopes.
 - `dotnet format` include/exclude folder paths need trailing separators; vendored code stays pristine.
 - Stale instrumented binaries: compare publish time against the newest commit touching instrumented sources, not HEAD (docs-only commits cause false `stale_binaries: true`).
 - `fuzz-all.ps1` calls the fuzz engine directly, so it does not produce `findings-for-agent.md` provenance headers; only `dev.ps1 fuzz` does.
+- Help is emitted as plain text when stdout is redirected (pipes, `just`, agents); `Show-Markdown` renders only on an interactive TTY.
 - Line endings: `* text=auto eol=crlf`; install the hook once per clone.

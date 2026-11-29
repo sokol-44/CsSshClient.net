@@ -39,7 +39,8 @@ param(
     [string]$DeleteRun = '',
 
     [string]$OutputPath = '',
-    [switch]$Help
+    [switch]$Help,
+    [switch]$NoRender
 )
 
 Set-StrictMode -Version Latest
@@ -58,12 +59,12 @@ foreach ($module in $devCommands) { . (Join-Path $devLibDir "$module.ps1") }
 function Show-CommandHelp([string]$Key) {
     $body = Get-CommandHelp -Name $Key
     if (-not $body) {
-        # Fail-safe when docs/development/dev-commands.md (or its markers) is absent.
+        # Fail-safe when docs/development/dev-commands.md (or a key) is absent.
         Write-Output 'dev.ps1 commands: build fuzz profile bench analyze format clean test install-hooks linux-parity'
         Write-Output 'Help documentation: docs/development/dev-commands.md'
         exit 0
     }
-    Write-Output $body
+    Show-RenderedText -Text $body -NoRender:$NoRender
     exit 0
 }
 
