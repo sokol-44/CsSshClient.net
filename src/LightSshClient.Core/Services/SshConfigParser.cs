@@ -66,7 +66,7 @@ public static class SshConfigParser
             {
                 Flush();
                 inHost = true;
-                foreach (var pat in parts.Skip(1)) cur.Patterns.Add(pat);
+                cur.Patterns.AddRange(parts.Skip(1));
                 continue;
             }
             if (!inHost) continue;

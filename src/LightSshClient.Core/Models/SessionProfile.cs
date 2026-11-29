@@ -47,10 +47,15 @@ public sealed record SessionProfile
     /// Returns the effective ordered identity list, migrating the legacy single
     /// <see cref="PrivateKeyPath"/> when <see cref="IdentityFiles"/> is empty.
     /// </summary>
-    public IReadOnlyList<string> EffectiveIdentityFiles =>
-        (IdentityFiles is { Count: > 0 } list)
-            ? list
-            : (string.IsNullOrWhiteSpace(PrivateKeyPath) ? [] : [PrivateKeyPath!]);
+    public IReadOnlyList<string> EffectiveIdentityFiles
+    {
+        get
+        {
+            if (IdentityFiles is { Count: > 0 } list) return list;
+            // Legacy single-key migration: an unset path yields an empty list.
+            return string.IsNullOrWhiteSpace(PrivateKeyPath) ? [] : [PrivateKeyPath!];
+        }
+    }
 
     /// <summary>
     /// Cipher preference order (0.1.3 CLI <c>-c</c>/<c>-o Ciphers=</c>); empty =

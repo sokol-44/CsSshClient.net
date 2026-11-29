@@ -107,7 +107,7 @@ public sealed class KnownHostsVerifier(ISessionStorage storage)
                 // Trust for this connection only; deliberately not persisted.
                 return true;
 
-            case HostKeyDecision.Reject:
+            // Reject (and any unknown decision): deny the connection.
             default:
                 return false;
         }

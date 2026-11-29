@@ -25,7 +25,7 @@ Files: `tools/analyze.ps1`, `tools/format-check.ps1`.
 Commit: `Milestone 0.1.21 - T3 add analyze and format-check wrappers`
 
 ## T4 Triage + fix firings (Core/Ssh/Desktop)
-Status: [ ]
+Status: [x]
 Acceptance: `docs/prompt/0.1.21/analysis-triage.md` records every RCS ID/location with disposition (fixed or suppressed + justification comment); zero unresolved firings on Core/Ssh/Desktop at `--severity-level hidden`; no edits to `Terminal/XtermEngine/`; no behavior/UI change. If the fix set exceeds ~5 files, split into additional Tx tasks before editing (task-sizing rule); each gets its own commit.
 Verify: Debug build green at `silent`; `dotnet test LightSshClient.slnx --no-build` green; vendor diff empty.
 Dependencies: T2, T3. Scope: M (report + fixes in `src/LightSshClient.Core`, `src/LightSshClient.Ssh`, `src/LightSshClient.Desktop`).

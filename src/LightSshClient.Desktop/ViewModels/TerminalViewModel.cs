@@ -154,7 +154,12 @@ public sealed partial class TerminalViewModel : TabItemViewModel
     private void RunSearch()
     {
         var count = _bundle.Bridge.SearchText(SearchText);
-        SearchStatus = SearchText.Length == 0 ? null : count == 0 ? "No matches" : $"{count} matches";
+        if (SearchText.Length == 0)
+        {
+            SearchStatus = null;
+            return;
+        }
+        SearchStatus = count == 0 ? "No matches" : $"{count} matches";
     }
 
     /// <summary>Enter: next match (wrap-around), scrolled into view.</summary>
