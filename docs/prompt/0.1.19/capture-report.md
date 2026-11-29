@@ -10,6 +10,7 @@ Target: RigProbe (PID 28384) driven through all scenarios against rig 192.168.0.
 - `dotnet-gcdump report <run>/heap.gcdump`
 - `dotnet-dump analyze <run>/process.dmp -c "clrthreads"`
 - PerfView 4.0.2 (`tools/.profile/perfview/PerfView.exe`): `PerfView.exe /NoGui UserCommand GCStats <run>/trace.nettrace` -> `<run>/trace.gcStats.html`, `trace.gcStats.28384.csv`. Syntax verified from `CommandLineArgs.cs`: `NoDashOnParameterSets=true`, `ParameterSetsWhereQualifiersMustBeFirst={"run","UserCommand"}` -> qualifier `/NoGui` first, then `UserCommand GCStats <file>` (no slash on command token).
+- Optional HTML -> Markdown for docs: `pandoc -f html -t markdown --extract-media=media <run>/trace.gcStats.html -o <run>/trace.gcStats.md` (pandoc 3.14 installed by user, DeepWiki `jgm/pandoc`; syntax verified via DeepWiki).
 - SpeedScope 1.25.0: `speedscope <run>/trace.speedscope.json` (opens local browser). Screenshot: `speedscope-flame.png` in this dir.
 - PerfView GUI default `View` verified: window title `PerfView C:\...\tools\.profile\20261124-193021-all-LightSshClient` after opening the trace. CPU stacks also available as text via `dotnet-trace report ... topN`.
 

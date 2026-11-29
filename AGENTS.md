@@ -19,6 +19,10 @@ Lightweight PuTTY-inspired SSH client: .NET 10, Avalonia 12, SkiaSharp, XtermSha
 - Follow `docs/prompt/0.1.0/05-implementation-roadmap.md` milestones in order; do not scaffold UI before `Core` and `Ssh` compile and pass tests.
 - Quick check: `dotnet build LightSshClient.slnx -c Debug` then `dotnet test LightSshClient.slnx --no-build`.
 
+## Tooling directive (user, 2026-11-24)
+
+- Use DeepWiki MCP for instructions before running/using a tool or changing its flags — do NOT blindly poke different parameter combinations (saves tokens, avoids GUI/hang traps). pandoc 3.14 (winget `JohnMacFarlane.Pandoc`, DeepWiki `jgm/pandoc`) installed for format conversion, e.g. PerfView `*.gcStats.html` → Markdown.
+
 ## Lessons learned (0.1.7)
 
 Gotchas discovered this round (also persisted in Serena `core`/`task_completion`):

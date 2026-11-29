@@ -11,6 +11,12 @@ Index of all docs: [README.md](README.md).
 
 ## How to analyze a new reference (workflow)
 
+**User directive (2026-11-24):** query DeepWiki MCP for tool instructions BEFORE
+running an unfamiliar tool or changing its flags — do not blindly poke with
+different parameter combinations; this saves tokens and avoids GUI/hang traps.
+Examples: PerfView CLI syntax was resolved from `microsoft/perfview`
+(`/NoGui UserCommand GCStats <file>`, qualifiers first, no dash on command token).
+
 When a new dependency / vendored project / tool is added, do all of these in the
 same work session:
 
@@ -64,6 +70,7 @@ For library *API syntax* prefer `context7`; for repository *architecture* prefer
 | dotnet format | style check | SDK-integrated 10.0.404 | MIT | dev-only, local gate | dotnet/format |
 | BenchmarkDotNet | micro-benchmarks | 0.15.8 (planned 0.1.20) | MIT | dev-only, standalone project | dotnet/BenchmarkDotNet |
 | just | command runner | 1.59.0 via winget (planned 0.1.22) | MIT | dev-only, justfile wrapper | casey/just |
+| Pandoc | format conversion | 3.14 via winget (`JohnMacFarlane.Pandoc`) | GPL-2.0 | dev-only, HTML -> Markdown (e.g. PerfView GCStats report) | jgm/pandoc |
 
 ## DeepWiki MCP repo index (dev tooling)
 
@@ -82,6 +89,7 @@ Prefer `context7` for library API syntax, `deepwiki` for repository architecture
 | dotnet format | SDK-integrated | `dotnet/format` | Secondary engine reference: `dotnet/roslyn`. Never sweep vendored `XtermEngine/`. |
 | BenchmarkDotNet | planned (0.1.20) | `dotnet/BenchmarkDotNet` | Pin 0.15.8 stable (preview 0.16.0 exists); standalone project, out of slnx. |
 | just | planned (0.1.22) | `casey/just` | Root justfile wraps `tools/dev.ps1`; `set shell := ["pwsh", ...]`; avoid `[arguments]`/`[positional-arguments]` on pwsh <7.4. |
+| Pandoc | installed 2026-11-24 (user) | `jgm/pandoc` | 3.14 via winget `JohnMacFarlane.Pandoc`; HTML -> Markdown conversion of PerfView `*.gcStats.html`. |
 | SSH.NET / SharpFuzz / xterm.js | existing stack | `sshnet/SSH.NET`, `Metalnem/sharpfuzz`, `xtermjs/xterm.js` | xterm.js is semantics reference only. |
 
 NOT indexed: `migueldeicaza/XtermSharp` — the vendored source in
@@ -344,6 +352,16 @@ Development/Testing, Reference (dictionaries, scripts).
   no dash); produces `.gcStats.html` + per-PID CSV. PerfView is NOT a NuGet global tool.
 - SpeedScope 1.25.0: `speedscope <trace.speedscope.json>` (local browser), or https://www.speedscope.app.
 - Evidence: `docs/prompt/0.1.19/capture-report.md`, `analysis.md`.
+
+## Pandoc (`jgm/pandoc`) — 3.14 (dev-only, format conversion)
+
+- **Used in**: converting PerfView `*.gcStats.html` output to Markdown for docs/reports;
+  general HTML/Markdown/JSON/text conversion.
+- **Install**: winget `JohnMacFarlane.Pandoc` 3.14 (user-installed 2026-11-24); DeepWiki
+  repo `jgm/pandoc`. License GPL-2.0.
+- **Syntax (verified via DeepWiki)**: `pandoc -f html -t markdown --extract-media=media <in.html> -o <out.md>`.
+  Conversions can be lossy; complex tables may not map cleanly.
+- **Rule**: use this instead of hand-editing generated HTML reports.
 
 ## .NET SDK / toolchain
 
