@@ -1290,29 +1290,66 @@ namespace XtermSharp {
 
 			terminal.UpdateRange (buffer.Y);
 
-			while (readingBuffer.HasNext ()) {
+			// LightSshClient vendor edit: bytes pulled from the reading buffer but
+			// not yet consumed as glyph payload (a non-continuation that interrupted
+			// a multi-byte sequence, plus any continuations already read). Drained
+			// before the reading buffer so nothing is dropped or reordered.
+			// A replacement char emitted for a truncated lead is NOT written here;
+			// it is printed inline before the requeued bytes (upstream order).
+			var pending = new Queue<byte> ();
+
+			while (pending.Count > 0 || readingBuffer.HasNext ()) {
 				int code;
-				byte bufferValue = readingBuffer.GetNext ();
+				byte bufferValue = pending.Count > 0 ? pending.Dequeue () : readingBuffer.GetNext ();
 				var n = RuneExt.ExpectedSizeFromFirstByte (bufferValue);
 				if (n == -1) {
 					// Invalid UTF-8 sequence, client sent us some junk, happens if we run with the wrong locale set
 					// for example if LANG=en
-					code = (int)((uint)bufferValue);
+					// LightSshClient vendor edit: raw 0x80-0x9f bytes are invalid
+					// UTF-8 (stray continuations / would-be C1). A codepoint
+					// decoder (xterm.js) emits U+FFFD, never a control — upstream
+					// passed the raw value through, and ConsoleWidth(C1)=0 made
+					// it a combining char that OVERWROTE the previous glyph
+					// (rig urandom-fuzz: 0x98 merged into 0x9E, eating marker text).
+					code = bufferValue >= 0x80 && bufferValue <= 0x9f ? 0xfffd : (int)((uint)bufferValue);
 				} else if (n == 1) {
 					code = bufferValue;
 				} else {
-					var bytesRemaining = readingBuffer.BytesLeft ();
-					if (readingBuffer.BytesLeft () >= (n - 1)) {
-						var x = new byte [n];
-						x [0] = bufferValue;
-						for (int j = 1; j < n; j++)
-							x [j] = readingBuffer.GetNext ();
-
-						(var r, var size) = Rune.DecodeRune (x);
-						code = (int)(uint)r;
-					} else {
+					// LightSshClient vendor edit: validate continuations before
+					// consuming. Upstream blindly grabbed n-1 bytes, so a lead
+					// followed by a control char (e.g. 0xC4 0x0D in random data)
+					// swallowed the CR into a bogus U+FFFD and misaligned
+					// subsequent text (rig urandom-fuzz FUZZ_OK marker corruption).
+					// xterm.js decodes codepoints, never control bytes.
+					if (pending.Count + readingBuffer.BytesLeft () < n - 1) {
+						// Split UTF-8 across Feeds: put the lead back untouched
+						// (upstream behavior) and wait for the remaining bytes.
 						readingBuffer.Putback (bufferValue);
 						return;
+					}
+					var x = new byte [n];
+					x [0] = bufferValue;
+					int got = 1;
+					while (got < n) {
+						// Precheck guarantees enough bytes; pending drains first
+						// because those bytes precede the reading buffer in stream order.
+						byte next = pending.Count > 0 ? pending.Dequeue () : readingBuffer.GetNext ();
+						if (next < 0x80 || next > 0xbf) {
+							// Not a continuation: re-queue it and any continuations
+							// already gathered (in order) for reprocessing; the
+							// truncated lead becomes a replacement char.
+							for (int k = 1; k < got; k++)
+								pending.Enqueue (x [k]);
+							pending.Enqueue (next);
+							break;
+						}
+						x [got++] = next;
+					}
+					if (got < n) {
+						code = 0xfffd;
+					} else {
+						(var r, var size) = Rune.DecodeRune (x);
+						code = (int)(uint)r;
 					}
 				}
 

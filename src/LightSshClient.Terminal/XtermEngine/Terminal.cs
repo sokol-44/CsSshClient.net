@@ -1170,6 +1170,11 @@ namespace XtermSharp {
 		/// </summary>
 		void Report (string prefix, string text, object [] args)
 		{
+			// LightSshClient vendor edit: opt-in logging (see TerminalOptions.
+			// EnableLogging). Silent by default so hostile-stream fallback floods
+			// cannot stall the parse loop with synchronous console writes.
+			if (!Options.EnableLogging)
+				return;
 			Console.WriteLine ($"{prefix}: {text}");
 			for (int i = 0; i < args.Length; i++)
 				Console.WriteLine ("    {0}: {1}", i, args [i]);

@@ -128,3 +128,10 @@ floods with responsive Ctrl+C (<40 ms).
   the terminal size is synced to the server on every resize.
 - **Host key mismatch warning** — treat as a security event. Confirm the new
   fingerprint with the server administrator before accepting.
+- **Binary garbage on screen** (e.g. after `cat`-ing a binary file) — the
+  terminal treats raw bytes 0x80–0x9F as UTF-8 payload, never as C1 controls
+  (xterm-compatible UTF-8 mode); invalid sequences render as . A random
+  stream can also switch the DEC character set (`ESC ( …`), making ASCII look
+  accented — `reset` or `printf '\033(B\017'` on the remote restores US-ASCII.
+  Engine parser diagnostics are off by default; developers can enable them
+  via `TerminalOptions.EnableLogging`.

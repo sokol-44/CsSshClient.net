@@ -61,6 +61,7 @@ internal static class Program
             ("tofu-mismatch-reject", TofuMismatchReject),
             ("big-transfer", BigTransfer),
             ("connect-timeout", ConnectTimeout),
+            ("urandom-replay", UrandomReplay),
         })
         {
             if (only is not null && !name.Contains(only, StringComparison.OrdinalIgnoreCase))
@@ -77,6 +78,7 @@ internal static class Program
             catch (Exception ex)
             {
                 Console.WriteLine($"FAIL {name}: {ex.GetType().Name}: {ex.Message}");
+                Console.WriteLine(ex.StackTrace);
                 failures++;
             }
         }
@@ -345,28 +347,48 @@ internal static class Program
             return false;
         }
 
-        // Capture the raw inbound stream for failure forensics (tail only).
-        var tail = new byte[8192];
-        var tailLen = 0;
+        // Capture the FULL raw inbound stream for failure forensics (64 KiB of
+        // urandom + shell text fits easily). A tail-only capture lost the marker
+        // context needed to diagnose where the parser swallowed it.
+        var capture = new MemoryStream();
+        var captureLock = new object();
         session.DataReceived += mem =>
         {
-            var span = mem.Span;
-            var keep = Math.Min(span.Length, tail.Length);
-            span[^keep..].CopyTo(tail);
-            tailLen = keep;
+            lock (captureLock) capture.Write(mem.Span);
         };
 
         // cat the raw bytes; marker echo proves the stream completed and bash resumed.
+        // The random stream can legitimately designate a DEC charset (ESC ( = etc.)
+        // and leave it selected — correct VT behavior would then translate the
+        // marker's ASCII ('_'→è etc.), so reset G0 to US-ASCII + SI before echoing.
         var sw = Stopwatch.StartNew();
         var done = await RunAndAwait(bridge, session,
-            "dd if=/dev/urandom bs=1024 count=64 2>/dev/null; echo; echo FUZZ_OK_$((40+2))",
+            "dd if=/dev/urandom bs=1024 count=64 2>/dev/null; echo; printf '\\033(B\\017'; echo FUZZ_OK_$((40+2))",
             "FUZZ_OK_42", 30000);
         Console.WriteLine($"  urandom stream + marker: {sw.ElapsedMilliseconds} ms");
         if (!done)
         {
-            // Forensics: save the tail so the hang can be replayed offline.
-            File.WriteAllBytes(Path.Combine(Path.GetTempPath(), "urandom-tail.bin"), tail[..tailLen]);
-            Console.WriteLine("  tail saved to %TEMP%\\urandom-tail.bin");
+            // Forensics: save the full stream so the failure can be replayed offline.
+            byte[] captureSnapshot;
+            lock (captureLock) captureSnapshot = capture.ToArray();
+            File.WriteAllBytes(Path.Combine(Path.GetTempPath(), "urandom-fail-stream.bin"), captureSnapshot);
+            Console.WriteLine($"  stream saved ({captureSnapshot.Length} bytes) to %TEMP%\\urandom-fail-stream.bin");
+            // Buffer-state forensics: marker may be in the raw stream but outside
+            // the visible viewport (random scroll-region/mode state).
+            lock (bridge.AcquireLock())
+            {
+                var t = bridge.Terminal;
+                var buf = t.Buffer;
+                var full = new StringBuilder();
+                for (var i = 0; i < buf.Lines.Length; i++)
+                {
+                    full.AppendLine(buf.Lines[i].TranslateToString(true).ToString());
+                }
+                var text = full.ToString();
+                Console.WriteLine($"  state: YDisp={buf.YDisp} YBase={buf.YBase} Lines={buf.Lines.Length} X={buf.X} Y={buf.Y} region={buf.ScrollTop}-{buf.ScrollBottom} alt={t.Buffers.IsAlternateBuffer} origin={t.OriginMode}");
+                Console.WriteLine($"  marker in full history: {text.Contains("FUZZ_OK_42")}; in viewport: {RenderBuffer(bridge).Contains("FUZZ_OK_42")}");
+            }
+            DumpScreen(bridge, "urandom-fail");
             return false;
         }
 
@@ -376,6 +398,7 @@ internal static class Program
             var t = bridge.Terminal;
             if (t.Buffer.X < 0 || t.Buffer.X > t.Cols || t.Buffer.Y < 0 || t.Buffer.Y >= t.Rows)
             {
+                Console.WriteLine($"  invariant fail: X={t.Buffer.X}/{t.Cols} Y={t.Buffer.Y}/{t.Rows}");
                 return false;
             }
         }
@@ -384,7 +407,117 @@ internal static class Program
         bridge.SendUserInput("yes\r"u8);
         await Task.Delay(400);
         bridge.SendUserInput("\x03"u8);
-        return await RunAndAwait(bridge, session, "echo FUZZ_ALIVE_$((1+1))", "FUZZ_ALIVE_2", 3000);
+        // Charset reset again: the yes-flood/Ctrl+C exchange can re-designate G0.
+        var alive = await RunAndAwait(bridge, session, "printf '\\033(B\\017'; echo FUZZ_ALIVE_$((1+1))", "FUZZ_ALIVE_2", 3000);
+        if (!alive)
+        {
+            Console.WriteLine("  liveness fail after fuzz:");
+            lock (bridge.AcquireLock())
+            {
+                var t = bridge.Terminal;
+                var buf = t.Buffer;
+                Console.WriteLine($"  state: X={buf.X} Y={buf.Y} region={buf.ScrollTop}-{buf.ScrollBottom} alt={t.Buffers.IsAlternateBuffer} origin={t.OriginMode} wrap={t.Wraparound} insert={t.InsertMode} keypad={t.ApplicationKeypad} cursorApp={t.ApplicationCursor}");
+            }
+            DumpScreen(bridge, "urandom-alive-fail");
+        }
+        return alive;
+    }
+
+    /// <summary>
+    /// Debug: replays %TEMP%\urandom-fail-stream.bin through a bare bridge
+    /// (offline, no rig) in production-sized chunks to reproduce marker loss.
+    /// </summary>
+    private static Task<bool> UrandomReplay()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "urandom-fail-stream.bin");
+        if (!File.Exists(path))
+        {
+            Console.WriteLine("  (no capture; run urandom-fuzz until it fails first)");
+            return Task.FromResult(false);
+        }
+
+        using var bridge = new TerminalBridge();
+        var bytes = File.ReadAllBytes(path);
+        // Production-fidelity fix: the live scenario resets G0 to US-ASCII + SI
+        // before echoing the marker (random streams legitimately designate DEC
+        // charsets). Append the same reset before the marker in the capture so
+        // offline replay matches what the live run now does.
+        var markerIdx = IndexOf(bytes, "FUZZ_OK_42"u8);
+        if (markerIdx > 0 && Environment.GetEnvironmentVariable("URANDOM_NORESET") != "1")
+        {
+            var reset = "\x1b(B\x0f"u8.ToArray();
+            bytes = bytes[..markerIdx].Concat(reset).Concat(bytes[markerIdx..]).ToArray();
+        }
+        if (Environment.GetEnvironmentVariable("URANDOM_MIN") == "1")
+        {
+            // Minimal repro: the exact bytes preceding the marker + marker.
+            var min = new byte[] { 0xD9, 0xFE, 0x9E, 0xC4, 0x0D, 0x0A,
+                0x46, 0x55, 0x5A, 0x5A, 0x5F, 0x4F, 0x4B, 0x5F, 0x34, 0x32, 0x0D, 0x0A };
+            lock (bridge.AcquireLock()) bridge.Terminal.Feed(min, min.Length);
+        }
+        else if (Environment.GetEnvironmentVariable("URANDOM_TAIL") == "1")
+        {
+            // Feed only the last 120 bytes into a FRESH terminal — isolates
+            // whether marker corruption is local or from accumulated state.
+            var tailBytes = bytes[^120..];
+            lock (bridge.AcquireLock()) bridge.Terminal.Feed(tailBytes, tailBytes.Length);
+        }
+        else if (Environment.GetEnvironmentVariable("URANDOM_WHOLE") == "1")
+        {
+            // Single monolithic feed — isolates slice-boundary effects.
+            lock (bridge.AcquireLock()) bridge.Terminal.Feed(bytes, bytes.Length);
+        }
+        else
+        {
+            // Feed in 16 KB chunks like SshNetSession's read buffer; the bridge
+            // slices each into 512-byte parser feeds internally only on the SSH
+            // path, so replicate that slicing here for fidelity.
+            var offset = 0;
+            while (offset < bytes.Length)
+            {
+                var chunk = Math.Min(16384, bytes.Length - offset);
+                var sliceOff = 0;
+                while (sliceOff < chunk)
+                {
+                    var slice = Math.Min(512, chunk - sliceOff);
+                    var buf = bytes[(offset + sliceOff)..(offset + sliceOff + slice)];
+                    lock (bridge.AcquireLock()) bridge.Terminal.Feed(buf, buf.Length);
+                    sliceOff += slice;
+                }
+                offset += chunk;
+            }
+        }
+
+        var found = RenderBuffer(bridge).Contains("FUZZ_OK_42");
+        string fullHistory;
+        lock (bridge.AcquireLock())
+        {
+            var sb = new StringBuilder();
+            var buf = bridge.Terminal.Buffer;
+            for (var i = 0; i < buf.Lines.Length; i++)
+                sb.AppendLine(buf.Lines[i].TranslateToString(true).ToString());
+            fullHistory = sb.ToString();
+        }
+        Console.WriteLine($"  replay marker in viewport: {found}; in full history: {fullHistory.Contains("FUZZ_OK_42")}");
+        // Locate the marker row and dump its raw cells to see what corrupted it.
+        lock (bridge.AcquireLock())
+        {
+            var buf = bridge.Terminal.Buffer;
+            for (var r = 0; r < buf.Lines.Length; r++)
+            {
+                var rowText = buf.Lines[r].TranslateToString(true).ToString() ?? "";
+                if (rowText.Contains("UZZ_OK") || rowText.Contains("FUZZ_OK"))
+                {
+                    var cells = new StringBuilder();
+                    var line = buf.Lines[r];
+                    for (var c = 0; c < Math.Min(line.Length, 40); c++)
+                        cells.Append($"[{c}]U+{line[c].Code:X4}/w{line[c].Width} ");
+                    Console.WriteLine($"  marker row {r}: {cells}");
+                }
+            }
+        }
+        if (!found) DumpScreen(bridge, "urandom-replay");
+        return Task.FromResult(found);
     }
 
     /// <summary>Debug: replays %TEMP%\htop-stream.bin through a bare bridge (offline, no rig).</summary>

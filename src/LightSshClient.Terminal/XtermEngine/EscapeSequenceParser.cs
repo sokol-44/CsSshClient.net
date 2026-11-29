@@ -159,6 +159,18 @@ namespace XtermSharp {
 
 		const int NonAsciiPrintable = 0xa0;
 
+		// LightSshClient vendor edit (UTF-8-mode C1 semantics): raw single bytes
+		// 0x80-0x9f are NEVER C1 controls in this parser. xterm.js parses decoded
+		// UTF-32 codepoints: a raw 0x80-0x9f byte is either a UTF-8 continuation
+		// (glyph payload, e.g. box drawing U+250C = E2 94 8C) or invalid UTF-8
+		// (replacement char) — never a control. Genuine C1 controls arrive as
+		// decoded codepoints (C2 80..C2 9F), which the Print path handles.
+		// Treating raw bytes as C1 let random-stream 0x98/0x9E open SOS/PM/APC
+		// strings that swallowed subsequent shell output (rig urandom-fuzz
+		// FUZZ_OK marker loss, both after junk leads AND standalone after ASCII).
+		// The table's raw-C1 "anywhere" rules are therefore unreachable; the
+		// lookup below remaps the whole range to NonAsciiPrintable.
+
 		static TransitionTable BuildVt500TransitionTable ()
 		{
 			var table = new TransitionTable (4095);
@@ -211,6 +223,12 @@ namespace XtermSharp {
 			table.Add (EXECUTABLES, ParserState.SosPmApcString, ParserAction.Ignore, ParserState.SosPmApcString);
 			table.Add (0x9c, ParserState.SosPmApcString, ParserAction.Ignore, ParserState.Ground);
 			table.Add (0x7f, ParserState.SosPmApcString, ParserAction.Ignore, ParserState.SosPmApcString);
+			// LightSshClient vendor edit: C1 SOS/PM/APC introducers (0x98/0x9e/0x9f)
+			// must swallow UTF-8 continuation bytes too (upstream only listed
+			// ASCII printables, so a random high byte hit the default Error rule
+			// → Ground, ending the string early and leaking its payload as text).
+			// Matches the OSC high-byte rule; 0x9c ST above still terminates.
+			table.Add (NonAsciiPrintable, ParserState.SosPmApcString, ParserAction.Ignore, ParserState.SosPmApcString);
 			// csi entries
 			table.Add (0x5b, ParserState.Escape, ParserAction.Clear, ParserState.CsiEntry);
 			table.Add (r (0x40, 0x7f), ParserState.CsiEntry, ParserAction.CsiDispatch, ParserState.Ground);
@@ -270,6 +288,10 @@ namespace XtermSharp {
 			table.Add (PRINTABLES, ParserState.DcsPassthrough, ParserAction.DcsPut, ParserState.DcsPassthrough);
 			table.Add (0x7f, ParserState.DcsPassthrough, ParserAction.Ignore, ParserState.DcsPassthrough);
 			table.Add (new int [] { 0x1b, 0x9c }, ParserState.DcsPassthrough, ParserAction.DcsUnhook, ParserState.Ground);
+			// LightSshClient vendor edit: same UTF-8 swallow fix as SOS/PM/APC —
+			// DCS passthrough must not exit to Ground on high bytes (random
+			// streams ended the DCS early and printed its payload).
+			table.Add (NonAsciiPrintable, ParserState.DcsPassthrough, ParserAction.DcsPut, ParserState.DcsPassthrough);
 			table.Add (NonAsciiPrintable, ParserState.OscString, ParserAction.OscPut, ParserState.OscString);
 
 			return table;
@@ -467,6 +489,11 @@ namespace XtermSharp {
 				}
 #else
 				// This version eliminates the check for < 0x80, as we allow any UTF8 sequences.
+				// LightSshClient vendor edit (UTF-8-mode C1 semantics): ALL bytes
+				// > 0x1f print in Ground, including raw 0x80-0x9f — they are UTF-8
+				// payload or invalid bytes (replacement chars), never C1 controls
+				// (see comment at NonAsciiPrintable). Only C0 controls end the run;
+				// the Execute action flushes the pending print (upstream flow).
 				if (currentState == ParserState.Ground && code > 0x1f) {
 					print = (~print != 0) ? print : i;
 					do { i++; } while (i < len && data [i] > 0x1f);
@@ -482,8 +509,15 @@ namespace XtermSharp {
 					continue;
 				}
 
-				// Normal transition and action lookup
-				transition = table [(int)currentState << 8 | (code < 0xa0 ? code : NonAsciiPrintable)];
+				// Normal transition and action lookup.
+				// LightSshClient vendor edit (UTF-8-mode C1 semantics): remap the
+				// WHOLE 0x80+ range to the non-ascii-printable pseudo-character.
+				// Raw 0x80-0x9f bytes are never C1 controls here (xterm.js parses
+				// decoded codepoints); this makes the table's raw-C1 "anywhere"
+				// rules unreachable and routes high bytes to each state's
+				// payload rule (Print/OscPut/DcsPut/Ignore).
+				var lookupCode = code < 0x80 ? code : NonAsciiPrintable;
+				transition = table [(int)currentState << 8 | lookupCode];
 				var action = (ParserAction)(transition >> 4);
 				switch (action) {
 				case ParserAction.Print:
@@ -622,8 +656,17 @@ namespace XtermSharp {
 					osc = "";
 					break;
 				case ParserAction.OscPut:
-					for (var j = i; ; j++) {
-						if (j > len || (data [j] < 0x20) || (data [j] > 0x7f && data [j] < 0x9f)) {
+					// LightSshClient vendor edit: start the payload scan at i+1
+					// (xterm.js does the same). The current byte already triggered
+					// OscPut; scanning from i would stop immediately on a C1-range
+					// continuation byte (0x80-0x9e) and yield a negative block.
+					for (var j = i + 1; ; j++) {
+						// LightSshClient vendor edit: j >= len (was j > len) — the
+						// old bound read data[len] one past the buffer; with the
+						// bridge's 512-byte slices that byte belongs to the NEXT
+						// slice, so an OSC ending exactly at a slice boundary
+						// swallowed the following byte (lost marker text).
+						if (j >= len || (data [j] < 0x20) || (data [j] > 0x7f && data [j] < 0x9f)) {
 							var block = new byte [j - (i+1)];
 							for (int k = i+1; k < j; k++)
 								block [k-i-1] = data [k];

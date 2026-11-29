@@ -14,6 +14,12 @@ namespace XtermSharp {
 		// scrollback/tab width via object initializers (upstream: ctor-only).
 		public int? Scrollback { get; init; }
 		public int? TabStopWidth { get; init; }
+		// LightSshClient vendor edit: engine diagnostics (unknown CSI/ESC/OSC/
+		// EXECUTE fallbacks) go to Console only when explicitly enabled. Default
+		// off: hostile streams (e.g. /dev/urandom) trigger thousands of fallback
+		// logs; synchronous Console writes under the parser lock stalled the
+		// feed loop past 30 s in rig urandom-fuzz (0.1.1 T17 flake).
+		public bool EnableLogging;
 
 		public TerminalOptions ()
 		{

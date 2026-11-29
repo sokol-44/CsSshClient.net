@@ -244,4 +244,135 @@ public sealed class ParserRobustnessTests
         Feed(bridge, "\x7f\x7f\x7f");
         AssertParserRecovers(bridge, sink);
     }
+
+    /// <summary>
+    /// 0.1.1 T17 (rig urandom-fuzz flake): engine diagnostics are opt-in.
+    /// Hostile fallback floods (unknown EXECUTE/CSI codes) must NOT write to
+    /// the console by default — synchronous console writes under the parser
+    /// lock stalled the feed loop past 30 s. With EnableLogging the messages
+    /// still appear (debuggability preserved).
+    /// </summary>
+    [Fact]
+    public void HostileFallbackFlood_LoggingOffByDefault_NoConsoleWrites()
+    {
+        // 2000 unknown EXECUTE codes (0x01 is not a registered control).
+        var hostile = Enumerable.Repeat((byte)0x01, 2000).ToArray();
+
+        var original = Console.Out;
+        try
+        {
+            // Default options: silent — zero console output during the flood.
+            var silent = new StringWriter();
+            Console.SetOut(silent);
+            using (var bridge = new TerminalBridge())
+            {
+                lock (bridge.AcquireLock()) bridge.Terminal.Feed(hostile, hostile.Length);
+            }
+            Assert.Equal(string.Empty, silent.ToString());
+
+            // Opt-in: diagnostics reappear for debugging sessions.
+            var loud = new StringWriter();
+            Console.SetOut(loud);
+            using (var bridge = new TerminalBridge(new XtermSharp.TerminalOptions { EnableLogging = true }))
+            {
+                lock (bridge.AcquireLock()) bridge.Terminal.Feed(hostile, hostile.Length);
+            }
+            Assert.Contains("Unknown EXECUTE code", loud.ToString());
+        }
+        finally
+        {
+            // Restore the runner's console even if an assertion throws.
+            Console.SetOut(original);
+        }
+    }
+
+    /// <summary>
+    /// 0.1.1 T17 (rig urandom-fuzz flake), UTF-8-mode C1 semantics: raw bytes
+    /// 0x80-0x9f are NEVER C1 controls (xterm.js parses decoded codepoints) —
+    /// they are UTF-8 payload or replacement chars. APC strings open only via
+    /// ESC ^ and swallow high bytes until ESC \; a random-stream 0x98/0x9E/0x9F
+    /// must NOT open a string that eats subsequent shell output.
+    /// </summary>
+    [Fact]
+    public void C1StringStates_HighBytes_SwallowedUntilTerminator()
+    {
+        using var bridge = NewBridge(out var sink);
+        // ESC ^ APC + high bytes + ESC \ ST, then visible text: only text prints.
+        var bytes = new byte[] { 0x1b, 0x5e, 0xC3, 0xA9, 0xFF, 0xFE, 0x1b, 0x5c, (byte)'O', (byte)'K' };
+        lock (bridge.AcquireLock()) bridge.Terminal.Feed(bytes, bytes.Length);
+        lock (bridge.AcquireLock())
+        {
+            var row = bridge.Terminal.Buffer.Lines[bridge.Terminal.Buffer.YBase].TranslateToString(true).ToString();
+            Assert.StartsWith("OK", row);
+        }
+        AssertParserRecovers(bridge, sink);
+
+        // Raw C1-range bytes in Ground are payload, not string introducers:
+        // the marker after them must survive (rig FUZZ_OK regression).
+        using var bridge2 = NewBridge(out var sink2);
+        var bytes2 = new byte[] { 0x98, 0x9e, 0x9f, 0x9c, (byte)'O', (byte)'K' };
+        lock (bridge2.AcquireLock()) bridge2.Terminal.Feed(bytes2, bytes2.Length);
+        lock (bridge2.AcquireLock())
+        {
+            var buf = bridge2.Terminal.Buffer;
+            var row = buf.Lines[buf.YBase + buf.Y].TranslateToString(true).ToString();
+            Assert.EndsWith("OK", row);
+            Assert.Equal(6, buf.X); // 4 payload cells + O + K
+        }
+        AssertParserRecovers(bridge2, sink2);
+    }
+
+    /// <summary>
+    /// 0.1.1 T17 (rig urandom-fuzz marker corruption): a UTF-8 lead byte
+    /// followed by a control char (0xC4 0x0D) must NOT swallow the control into
+    /// a bogus U+FFFD — the CR/LF still execute and the following text starts
+    /// at column 0 (minimal repro of the FUZZ_OK marker loss).
+    /// </summary>
+    [Fact]
+    public void Utf8LeadFollowedByControl_ControlStillExecutes()
+    {
+        using var bridge = NewBridge(out var sink);
+        var bytes = new byte[] { 0xD9, 0xFE, 0x9E, 0xC4, 0x0D, 0x0A,
+            (byte)'F', (byte)'U', (byte)'Z', (byte)'Z', (byte)'_', (byte)'O', (byte)'K' };
+        lock (bridge.AcquireLock()) bridge.Terminal.Feed(bytes, bytes.Length);
+        lock (bridge.AcquireLock())
+        {
+            var buf = bridge.Terminal.Buffer;
+            var row = buf.Lines[buf.YBase + buf.Y].TranslateToString(true).ToString();
+            // CR/LF executed → marker is on a fresh row, intact. The dangling
+            // 0xC4 lead (print-run end) is put back like a split UTF-8 sequence
+            // and joins the next print run as U+FFFD — cosmetic, no data loss.
+            Assert.Contains("FUZZ_OK", row);
+            var firstRow = buf.Lines[buf.YBase].TranslateToString(true).ToString();
+            Assert.DoesNotContain("FUZZ_OK", firstRow);
+        }
+        AssertParserRecovers(bridge, sink);
+    }
+
+    /// <summary>
+    /// 0.1.1 T17 (rig urandom-fuzz flake): OSC payload ending exactly at the
+    /// feed-buffer boundary must not swallow the first byte of the next feed
+    /// (OscPut scan read data[len], one past the slice). Simulates the bridge's
+    /// 512-byte slicing with two consecutive Feed calls.
+    /// </summary>
+    [Fact]
+    public void OscAtFeedBoundary_NextFeedFirstByte_NotSwallowed()
+    {
+        using var bridge = NewBridge(out var sink);
+        // Feed 1 ends mid-OSC payload (no terminator yet).
+        var first = Encoding.UTF8.GetBytes("X\x1b]0;title-payload");
+        // Feed 2 starts with the OSC terminator, then marker text.
+        var second = Encoding.UTF8.GetBytes("\x07MARKER");
+        lock (bridge.AcquireLock())
+        {
+            bridge.Terminal.Feed(first, first.Length);
+            bridge.Terminal.Feed(second, second.Length);
+        }
+        lock (bridge.AcquireLock())
+        {
+            var row = bridge.Terminal.Buffer.Lines[bridge.Terminal.Buffer.YBase].TranslateToString(true).ToString();
+            Assert.StartsWith("XMARKER", row);
+        }
+        AssertParserRecovers(bridge, sink);
+    }
 }

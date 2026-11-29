@@ -60,24 +60,34 @@ Note the solution file is `.slnx` (XML solution format), not `.sln`.
 Live-rig acceptance (requires the LAN test server, see `docs/prompt/0.1.0/06` §3):
 
 ```powershell
-dotnet run --project tools/RigProbe            # all 16 scenarios
+dotnet run --project tools/RigProbe            # all 30 scenarios
 dotnet run --project tools/RigProbe -- flood   # single scenario filter
 ```
 
 ## Project Status
 
-All five milestones are complete: Core contracts/JSON storage; the SSH layer
-(`SshNetSession`, TOFU host-key verification, keyboard-interactive + password
-auth, native OpenSSH/`.ppk` key loading — live-verified against a test server);
-the terminal layer (vendored XtermSharp engine, KeyMapper, thread-safe
-bridge, 60 FPS Skia renderer with selection/clipboard/mouse reporting);
-the desktop UI (PuTTY-style quick-connect form, saved sessions, flat
-session tabs, host-key/passphrase dialogs, DI/MVVM composition root); and
-integration hardening (`tools/RigProbe` headless live-rig acceptance driver,
-16/16 scenarios PASS: auth variants, TOFU, SIGWINCH, vim/htop/tmux, 100k-line
-flood with sub-frame renderer lock waits and <40 ms Ctrl+C). See
+0.1.0 baseline: all five milestones complete — Core contracts/JSON storage;
+the SSH layer (`SshNetSession`, TOFU host-key verification, keyboard-interactive
++ password auth, native OpenSSH/`.ppk` key loading); the terminal layer
+(vendored XtermSharp engine, KeyMapper, thread-safe bridge, 60 FPS Skia
+renderer); the desktop UI (quick-connect, saved sessions, tabs, dialogs,
+DI/MVVM); integration hardening (`tools/RigProbe` live-rig driver).
+
+0.1.1 (PATCH, complete): test-coverage expansion — 300 unit tests
+(15 Core + 43 Ssh + 205 Terminal + 37 Desktop) and 31/31 rig scenarios
+(auth, TOFU, SIGWINCH, vim/htop/tmux, flood, urandom-fuzz, vttest menus 1–3,
+7 ncurses programs, 4 MB bidirectional transfer, connect-timeout). 16
+vendor-engine fixes (DECALN, DECCOLM, RIS/DECSTR, origin-mode clamp, DECOM,
+null-cell extraction, DEC charset designators, LNM, cursor-hidden state,
+parameterless OSC; hostile-stream hardening: opt-in engine logging, OSC
+slice-boundary off-by-one, UTF-8-mode C1 semantics — raw 0x80–0x9F bytes are
+payload/replacement chars, never controls — and continuation-validating
+UTF-8 print decoding) + auth-prompt display bound. vttest score 67/110
+(`docs/prompt/0.1.1/vttest-scorecard.md`); SSH.NET 2026.0.1 security
+verification (`docs/prompt/0.1.1/sshnet-verification.md`); annotated SSH
+checklist (`docs/prompt/0.1.1/ssh-checklist-annotated.md`). See
 `docs/prompt/0.1.0/05-implementation-roadmap.md` for gates and
-`docs/prompt/0.1.0/06-testing-and-verification.md` for acceptance results.
+`docs/prompt/0.1.1/todo.md` for the PATCH task log.
 
 ## Versioning
 
@@ -91,10 +101,10 @@ The project follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.h
 - **PATCH** — backwards-compatible bug fixes (rendering artifacts, transport
   fixes, vendor-engine corrections).
 
-Current version: **0.1.1** (PATCH in progress: test-coverage expansion —
+Current version: **0.1.1** (PATCH complete: test-coverage expansion —
 unhappy paths, fuzz, vttest/ncurses/PuTTY-changelog regressions; see
-`docs/prompt/0.1.1/plan.md`). 0.1.0 baseline: all five roadmap milestones
-complete; the public surface may still change before 1.0.0.
+`docs/prompt/0.1.1/plan.md` + `todo.md`). 0.1.0 baseline: all five roadmap
+milestones complete; the public surface may still change before 1.0.0.
 The version is set centrally in `Directory.Build.props` (`<Version>`) and
 propagates to every assembly.
 

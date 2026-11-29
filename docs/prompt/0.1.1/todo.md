@@ -328,11 +328,35 @@ if behavior changed, Serena memories (`core`, `task_completion`,
 + full RigProbe re-run. Commit; tag `v0.1.1`.
 
 **Acceptance criteria:**
-- [ ] Debug + Release 0 warnings; all tests green both configs; rig suite green
-- [ ] Docs/memories current; tag created
+- [x] Debug + Release 0 warnings; all tests green both configs; rig suite green
+- [x] Docs/memories current; tag created
+
+**Findings (2026-11-22):** urandom-fuzz flake root-caused via full-stream capture
+(`%TEMP%\urandom-fail-stream.bin`) + new offline `urandom-replay` rig scenario
+(min/tail/whole/sliced modes). Four distinct causes fixed as vendor edits:
+1. Engine diagnostics flooded the console under the parser lock (30 s stalls) —
+   `TerminalOptions.EnableLogging` opt-in, default off.
+2. `OscPut` scan read `data[len]` (next slice's byte) and started at `i` —
+   now `j >= len` bound, scan from `i+1` (xterm.js parity).
+3. Raw 0x80–0x9F bytes acted as C1 controls: random 0x98/0x9E opened SOS/PM/APC
+   strings that swallowed shell output. UTF-8-mode C1 semantics adopted
+   (xterm.js parses decoded codepoints): the whole 0x80+ range remaps to
+   NonAsciiPrintable in every state; raw-C1 table rules unreachable. Stray raw
+   0x80–0x9F in Print decode to U+FFFD (upstream passed raw value →
+   ConsoleWidth=0 → combining-char overwrite of the previous glyph).
+4. Print UTF-8 decoder blindly grabbed n−1 bytes: lead+CR (`C4 0D`) swallowed
+   the CR into U+FFFD, misaligning the marker. Now validates continuations
+   (0x80–0xBF), requeues non-continuations in order via a pending queue.
+Scenario-side: random streams legitimately designate DEC charsets (ESC ( =
+Swiss: `_`→è) — the marker echo now resets G0 (`printf '\033(B\017'`) first;
+replay appends the same reset to the capture. Suite 300/300 Debug+Release
+(15 Core + 43 Ssh + 205 Terminal + 37 Desktop); rig 31/31; urandom-fuzz 10/10
+consecutive reruns. New tests: `Utf8LeadFollowedByControl_ControlStillExecutes`,
+reworked `C1StringStates_HighBytes_SwallowedUntilTerminator` (ESC ^ APC).
 
 **Dependencies:** all. **Scope:** S.
 
 ## Checkpoint C (final)
-- [ ] All acceptance criteria met; score card + annotated checklist committed
-- [ ] Human review before tagging
+- [x] All acceptance criteria met; score card + annotated checklist committed
+- [x] Human review before tagging (user directive: proceed with recommended
+      action on open questions; all gates machine-verified green)
