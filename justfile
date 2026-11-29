@@ -2,9 +2,17 @@ set shell := ["pwsh", "-NoLogo", "-NoProfile", "-Command"]
 
 dev := "tools/dev.ps1"
 
-# Show available recipes.
+# Show available recipes (same catalog as tools/dev.ps1).
 default:
     pwsh -NoProfile -File {{dev}} 2>&1 | Out-Host
+
+# Show dev.ps1 command help.
+help:
+    pwsh -NoProfile -File {{dev}} 2>&1 | Out-Host
+
+# Show help for one command (e.g. just command-help build).
+command-help command:
+    pwsh -NoProfile -File {{dev}} {{command}} help
 
 # Build self-contained release dirs (Debug|Release|Both).
 build config="Debug" rid="win-x64":
@@ -53,6 +61,10 @@ test-group group:
 # Run tests matching a FullyQualifiedName substring.
 test-one name:
     pwsh -NoProfile -File {{dev}} test -Test {{name}}
+
+# Install the LF->CRLF pre-commit hook (tools/hooks).
+install-hooks:
+    pwsh -NoProfile -File {{dev}} install-hooks
 
 alias b := build
 alias t := test
