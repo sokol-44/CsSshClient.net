@@ -175,6 +175,42 @@ public sealed class FuzzCrashRegressionTests
     public void CrashArtifact_MatchColorTruecolor_NoCrash()
         => ReplayArtifact("crash-69b76b438138ad0558264fb3614054800860c049");
 
+    /// <summary>Synthetic interrupted-CSI truecolor input minimized from crash-2e7d8ff... (19 B):
+    /// SGR 38;2 aborted by a second CSI must not throw (MatchColor fixed in 0.1.24).</summary>
+    [Fact]
+    public void SgrTruecolorInterrupted_NoCrash()
+    {
+        using var bridge = new TerminalBridge();
+        lock (bridge.AcquireLock())
+        {
+            var t = bridge.Terminal;
+            Feed(t, "\x1b" + "[38;2" + "\x1b" + "[38;2;;9;;9m");
+            Assert.InRange(t.Buffer.X, 0, t.Cols);
+            Assert.InRange(t.Buffer.Y, 0, t.Rows - 1);
+        }
+    }
+
+    /// <summary>Synthetic REP trigger minimized from crash-ee53a748... (624 B): hostile right
+    /// margin beyond the grid, wide glyph in the last cell, then REP — the wide-glyph spacer
+    /// write must not index past the row (0.1.27 T3).</summary>
+    [Fact]
+    public void Rep_WideGlyphSpacerPastRowEnd_NoCrash()
+    {
+        using var bridge = new TerminalBridge();
+        lock (bridge.AcquireLock())
+        {
+            var t = bridge.Terminal;
+            Feed(t, "\x1b" + "[?69h");      // DECLRMM: margin mode
+            Feed(t, "\x1b" + "[1;200s");    // DECSLRM: right margin beyond the 80-col grid
+            Feed(t, "\x1b" + "[1;79H");     // wide glyph at column 78 (0-based)
+            Feed(t, "漢");
+            Feed(t, "\x1b" + "[1;81H");     // hostile X -> last column (79)
+            Feed(t, "\x1b" + "[?2096b");    // REP: spacer write at row end must not throw
+            Assert.InRange(t.Buffer.X, 0, t.Cols);
+            Assert.InRange(t.Buffer.Y, 0, t.Rows - 1);
+        }
+    }
+
     /// <summary>Locates a committed crash artifact relative to the test binary.</summary>
     private static byte[] FindArtifact(string name)
     {

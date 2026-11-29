@@ -1002,7 +1002,13 @@ namespace XtermSharp {
 			var p = Math.Max (pars.Length == 0 ? 1 : pars [0], 1);
 
 			var buffer = terminal.Buffer;
-			var line = buffer.Lines [buffer.YBase + buffer.Y];
+			var row = buffer.YBase + buffer.Y;
+			// LightSshClient vendor edit (0.1.27 fuzz crash-ee53a748...): hostile
+			// scroll-region state must not drive the row index out of range; the
+			// repeat no-ops instead of letting the parser index throw.
+			if (row < 0 || row >= buffer.Lines.Length)
+				return;
+			var line = buffer.Lines [row];
 
 			// LightSshClient vendor edit: upstream never advanced the cursor after
 			// REP, so ncurses cursor-addressed writes (htop bars) landed one cell
@@ -1018,6 +1024,11 @@ namespace XtermSharp {
 			// Cursor sits behind a wide glyph's zero-width spacer: the glyph to
 			// repeat is one cell further left (same lookup as combining chars).
 			var prev = buffer.X - 1;
+			// LightSshClient vendor edit (0.1.27 fuzz crash-ee53a748...): hostile
+			// wrap/margin state can park X past the row end -> line[prev] OOB.
+			// No exception may escape the parser; nothing to repeat is the no-op.
+			if (prev < 0 || prev >= line.Length)
+				return;
 			if (line [prev].Width == 0 && prev > 0)
 				prev--;
 			var cd = line [prev];
@@ -1048,10 +1059,17 @@ namespace XtermSharp {
 						if (buffer.Y >= buffer.ScrollBottom) {
 							terminal.Scroll (isWrapped: true);
 						} else {
-							buffer.Lines [++buffer.Y].IsWrapped = true;
+							buffer.Y++;
+							// LightSshClient vendor edit (0.1.27 fuzz crash-ee53a748...):
+							// guard the unwrapped-row index; hostile Y must not throw.
+							if (buffer.Y >= 0 && buffer.Y < buffer.Lines.Length)
+								buffer.Lines [buffer.Y].IsWrapped = true;
 						}
 
-						line = buffer.Lines [buffer.YBase + buffer.Y];
+						var nextRow = buffer.YBase + buffer.Y;
+						if (nextRow < 0 || nextRow >= buffer.Lines.Length)
+							break;
+						line = buffer.Lines [nextRow];
 					}
 
 					// LightSshClient vendor edit (0.1.18 fuzz crash-03e8c9879):
@@ -1066,6 +1084,12 @@ namespace XtermSharp {
 					for (var w = width; --w != 0;) {
 						var spacer = cd;
 						spacer.Width = 0;
+						// LightSshClient vendor edit (0.1.27 fuzz crash-ee53a748...): the
+						// main-cell guard above did not cover the wide-glyph spacer write;
+						// after writing the last cell X sits at line.Length -> OOB. No
+						// exception may escape the parser; stop the repeat instead.
+						if (buffer.X < 0 || buffer.X >= line.Length)
+							break;
 						line [buffer.X++] = spacer;
 					}
 				}

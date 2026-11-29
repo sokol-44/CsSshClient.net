@@ -3,6 +3,14 @@
 All notable changes of LightSshClient releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.1.27 (in development)
+
+- Triage of two fuzz batches: 2026-11-26 terminal MatchColor crash confirmed STALE instrumented binaries (pre-0.1.24 fix; no product change); 2026-11-27 fresh re-run found a genuine `IndexOutOfRangeException` in vendored `XtermEngine` `InputHandler.RepeatPrecedingCharacter` (REP with wide glyph past row end).
+- Vendored parser hardening only (row-index / `prev >= line.Length` / wide-glyph spacer / post-scroll guards); count clamp and wrap-off break unchanged; no valid-input behavior change. Two inline regression tests; crash artifacts stay gitignored.
+- `tools/dev.ps1` findings-for-agent.md provenance headers (source commit, publish time, requested vs actual elapsed, stale-binary flag); staleness checked against newest commit touching instrumented sources.
+- Full 1200 s x5 fuzz gate: 5/5 PASS, no new crash artifacts. Full suite: Core 87 / Terminal 373 / Desktop 79 green; Ssh 104/105 due to pre-existing `Putty083_SilentServer_TimesOutBounded` timing failure (fails identically at clean HEAD `67dfa0d`).
+- Spec: `docs/project-prompts/0.1.27-fuzz-report-triage.md`; plan/todo/report: `docs/project-prompts/0.1.27/{prompt,todo,fuzz-report}.md`.
+
 ## 0.1.26 (in development, dev-tooling)
 
 - Refresh SharpFuzz/libFuzzer campaign config for post-0.1.5 code: new 5th target
