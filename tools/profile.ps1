@@ -47,10 +47,10 @@ function Resolve-Tool([string]$name) {
     throw "$name not found (install: dotnet tool install --global $name)"
 }
 
-function Invoke-Logged([string]$exe, [string[]]$args) {
-    $line = "$exe " + ($args -join ' ')
+function Invoke-Logged([string]$exe, [string[]]$cmdArgs) {
+    $line = "$exe " + ($cmdArgs -join ' ')
     $line | Tee-Object -FilePath $log -Append
-    & $exe @args 2>&1 | Tee-Object -FilePath $log -Append
+    & $exe @cmdArgs 2>&1 | Tee-Object -FilePath $log -Append
     if ($LASTEXITCODE -ne 0) { throw "command failed (exit $LASTEXITCODE): $line" }
 }
 
@@ -88,7 +88,7 @@ if ($wantTrace) {
     # --format Speedscope emits a ready-to-open .speedscope.json beside the trace.
     $providers = 'Microsoft-DotNETCore-SampleProfiler:0:4,Microsoft-Windows-DotNETRuntime:0x1:4'
     $dur = '00:00:{0:D2}' -f $Seconds
-    Invoke-Logged (Resolve-Tool 'dotnet-trace') @(
+    Invoke-Logged -exe (Resolve-Tool 'dotnet-trace') -cmdArgs @(
         'collect', '-p', "$ProcessId", '--duration', $dur,
         '--providers', $providers, '--format', 'Speedscope', '-o', $tracePath
     )
@@ -98,7 +98,7 @@ if ($wantCounters) {
     $countersPath = Join-Path $runDir 'counters.csv'
     $counters = 'System.Runtime[alloc-rate,gc-heap-size,gen-0-gc-count,gen-1-gc-count,gen-2-gc-count,time-in-gc]'
     $dur = '00:00:{0:D2}' -f $Seconds
-    Invoke-Logged (Resolve-Tool 'dotnet-counters') @(
+    Invoke-Logged -exe (Resolve-Tool 'dotnet-counters') -cmdArgs @(
         'collect', '-p', "$ProcessId", '--counters', $counters,
         '--refresh-interval', '2', '--format', 'csv', '--duration', $dur, '-o', $countersPath
     )
@@ -106,7 +106,7 @@ if ($wantCounters) {
 
 if ($wantGcdump) {
     $heapPath = Join-Path $runDir 'heap.gcdump'
-    Invoke-Logged (Resolve-Tool 'dotnet-gcdump') @(
+    Invoke-Logged -exe (Resolve-Tool 'dotnet-gcdump') -cmdArgs @(
         'collect', '-p', "$ProcessId", '-o', $heapPath, '-t', '120', '-v'
     )
 }
@@ -114,7 +114,7 @@ if ($wantGcdump) {
 if ($wantDump) {
     # PAUSES target - manual/local use only (see CAVEATS above).
     $dumpPath = Join-Path $runDir 'process.dmp'
-    Invoke-Logged (Resolve-Tool 'dotnet-dump') @(
+    Invoke-Logged -exe (Resolve-Tool 'dotnet-dump') -cmdArgs @(
         'collect', '-p', "$ProcessId", '-o', $dumpPath, '--type', 'Full', '--diag'
     )
 }
