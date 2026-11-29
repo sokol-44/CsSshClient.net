@@ -499,3 +499,6 @@ tools/.analysis/
 # 0.1.28 generated Debian 13 parity checklists
 tools/.parity/
 
+# 0.1.30: local-only agent memory store (.serena) purged from git history, kept local
+.serena/
+
