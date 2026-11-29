@@ -73,6 +73,20 @@ public sealed record SessionProfile
     /// </summary>
     public bool AutoReconnect { get; init; }
 
+    /// <summary>
+    /// Allow remote OSC 52 clipboard WRITE (0.1.7); default DENY (PuTTY-style
+    /// security gate — a remote program must not silently overwrite the local
+    /// clipboard). Denials log one diagnostic line. Non-secret metadata.
+    /// </summary>
+    public bool AllowOsc52Write { get; init; }
+
+    /// <summary>
+    /// Allow remote OSC 52 clipboard READ (0.1.7); default ALLOW (querying is
+    /// lower-risk than overwriting; denied queries get an empty-payload reply
+    /// so waiting apps don't hang). Non-secret metadata.
+    /// </summary>
+    public bool AllowOsc52Read { get; init; } = true;
+
     /// <summary>Timestamp of the last successful use, for sorting recently used sessions.</summary>
     public DateTimeOffset LastUsedUtc { get; init; } = DateTimeOffset.UtcNow;
 }

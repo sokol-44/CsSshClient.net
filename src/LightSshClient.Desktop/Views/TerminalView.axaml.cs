@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
@@ -173,8 +174,52 @@ public partial class TerminalView : UserControl
             };
             host.Children.Add(_control);
 
+            // 0.1.7: OSC 52 clipboard seams — engine events fire on the SSH/parser
+            // thread; clipboard APIs are UI-thread-only, so post to the dispatcher.
+            // No VM state: clipboard I/O is a view concern (like Copy/Paste menu).
+            var bridge = vm.Bridge;
+            bridge.ClipboardWriteRequested += text =>
+                Dispatcher.UIThread.Post(() => _ = Osc52WriteAsync(text));
+            bridge.ClipboardQueryRequested += selection =>
+                Dispatcher.UIThread.Post(() => _ = Osc52QueryAsync(bridge, selection));
+
             // Focus so keystrokes reach the terminal immediately (docs/prompt/0.1.0/04 §3).
             _control.AttachedToVisualTree += (_, _) => _control.Focus();
         }
+    }
+
+    /// <summary>
+    /// OSC 52 write (gate already passed in the engine): put the remote-supplied
+    /// text on the system clipboard. UI thread only.
+    /// </summary>
+    private async Task Osc52WriteAsync(string text)
+    {
+        if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard)
+        {
+            return; // no clipboard surface (detached view): drop silently
+        }
+
+        var transfer = new DataTransfer();
+        transfer.Add(DataTransferItem.CreateText(text));
+        // Ownership passes to the clipboard; do not dispose (API contract).
+        await clipboard.SetDataAsync(transfer);
+    }
+
+    /// <summary>
+    /// OSC 52 query (gate already passed): read the clipboard and answer the
+    /// remote via the bridge. Empty/unavailable clipboard → empty payload so
+    /// waiting apps don't hang. UI thread only.
+    /// </summary>
+    private async Task Osc52QueryAsync(LightSshClient.Terminal.Bridge.TerminalBridge bridge, string selection)
+    {
+        string? text = null;
+        if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
+        {
+            using var transfer = await clipboard.TryGetDataAsync();
+            // Returned transfer must be disposed by the caller (API contract).
+            text = transfer is null ? null : await transfer.TryGetTextAsync();
+        }
+
+        bridge.SendClipboardQueryResponse(selection, text);
     }
 }

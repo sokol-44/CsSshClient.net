@@ -4,7 +4,7 @@
 - [x] T2: OSC 10/11/12 set/query + 110/111/112 reset + tests
 - [x] T3: OSC 52 security-gated clipboard (options, caps, events, bridge response) + tests
 - [x] T4: renderer ColorContext (palette cache, fg/bg/cursor overrides) + tests
-- [ ] T5: SessionProfile.AllowOsc52Write/Read + SessionFactory + view clipboard wiring + Desktop tests
+- [x] T5: SessionProfile.AllowOsc52Write/Read + SessionFactory + view clipboard wiring + Desktop tests
 - [ ] T6: rig osc-colors scenario; terminal fuzz smoke; full gates; docs/usage+gap register+README+AGENTS;
       version 0.1.7; Serena memories; tag v0.1.7
 
