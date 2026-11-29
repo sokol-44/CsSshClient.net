@@ -487,3 +487,6 @@ tools/.fuzz/
 tools/fuzz-corpus/
 tools/fuzz-findings/
 
+# 0.1.19 profiling: PerfView.exe + dated trace/gcdump/dump captures
+tools/.profile/
+
