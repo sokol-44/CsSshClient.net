@@ -60,7 +60,7 @@ Note the solution file is `.slnx` (XML solution format), not `.sln`.
 Live-rig acceptance (requires the LAN test server, see `docs/prompt/0.1.0/06` §3):
 
 ```powershell
-dotnet run --project tools/RigProbe            # all 32 scenarios
+dotnet run --project tools/RigProbe            # all 33 scenarios
 dotnet run --project tools/RigProbe -- flood   # single scenario filter
 ```
 
@@ -100,6 +100,16 @@ creation, disconnect codes). GUI: read-only diagnostics window
 `LIGHTSSH_DEBUG=1|2|3` enables at startup. Secrets never logged at any
 level (redaction by construction + regression tests + live rig probe).
 Gap register: `docs/todo-debug.md`; task log: `docs/prompt/0.1.2/todo.md`.
+
+0.1.3 (complete, tagged v0.1.3): command-line parameters — 394 unit tests
+(69 Core + 66 Ssh + 205 Terminal + 54 Desktop) and 33/33 rig scenarios
+(new: `cli-options`). OpenSSH-style CLI for implemented features:
+`-l user -p port -i keyfile -c ciphers -o Key=Value -v/-vv/-vvv -V`,
+positional `[user@]host`, `--`; auto-connect tab when host+user present.
+Cipher preference (`SessionProfile.Ciphers`) reorders SSH.NET negotiation,
+validated pre-connect. Unsupported spec switches (-A -b -f -g -L -N -R -s
+-T -t) fail fast with exit 2 (never silently ignored). Gap register:
+`docs/todo-command-line.md`; task log: `docs/prompt/0.1.3/todo.md`.
 
 ## Versioning
 

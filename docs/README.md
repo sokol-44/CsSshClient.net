@@ -6,6 +6,8 @@
   terminal shortcuts, tabs, diagnostics window, data files, troubleshooting.
 - [todo-debug.md](todo-debug.md) — debug/verbose gap register: spec events not
   implementable on SSH.NET 2026.0.1 and features deferred to later versions.
+- [todo-command-line.md](todo-command-line.md) — CLI gap register: unsupported
+  switches (forwarding, agent, exec, PTY toggles) with reasons.
 
 ## For developers / AI agents
 
@@ -16,6 +18,8 @@
     `ssh-checklist-annotated.md` (coverage/N-A per checklist line)
   - `prompt/0.1.2/` — debug/verbose logging plan + task log (source spec:
     `../0.1.2-debug.md`; gap register: `../todo-debug.md`)
+  - `prompt/0.1.3/` — CLI parameters plan + task log (source spec:
+    `../0.1.3-add-command-line.md`; gap register: `../todo-command-line.md`)
   - `00-architecture-and-boundaries.md` — project DAG, DI, threading contract
   - `01-core-contracts.md` — domain models and interfaces
   - `02-ssh-and-ppk-spec.md` — SSH transport, auth, host keys, key formats

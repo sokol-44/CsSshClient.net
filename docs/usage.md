@@ -1,4 +1,4 @@
-# Using LightSshClient (v0.1.0)
+# Using LightSshClient (v0.1.3)
 
 LightSshClient is a lightweight, PuTTY-inspired SSH terminal client for Windows,
 Linux, and macOS. One window, flat session tabs, saved connection profiles.
@@ -15,6 +15,29 @@ dotnet run --project src/LightSshClient.Desktop -c Release
 
 The executable is `src/LightSshClient.Desktop/bin/Release/net10.0/LightSshClient.Desktop.exe`
 (no `.exe` suffix on Linux/macOS).
+
+### Command line
+
+OpenSSH-style switches for the implemented features:
+
+```
+LightSshClient [options] [user@]host
+  -l <user>        login name
+  -p <port>        TCP port (default 22)
+  -i <keyfile>     OpenSSH or PuTTY .ppk identity file
+  -c <ciphers>     comma-separated cipher preference list (e.g. aes256-ctr,aes128-ctr)
+  -o <Key=Value>   HostName, Port, User, Ciphers, Compression=none,
+                   StrictHostKeyChecking=ask|accept-new (repeatable; later wins)
+  -v / -vv / -vvv  debug verbosity (stderr + diagnostics window)
+  -V               print version and exit
+```
+
+- With both host and user present, the app opens an auto-connecting tab;
+  host-only pre-fills the Quick Connect form. No arguments → normal GUI.
+- Explicit flags override `-o` values; `user@host` overrides `-o User=`.
+- Unsupported switches (`-A -b -f -g -L -N -R -s -T -t`, remote commands
+  after the host) **fail with exit code 2** and an explanatory message —
+  they are never silently ignored. See `docs/todo-command-line.md`.
 
 ## Connecting
 
@@ -107,9 +130,9 @@ steps, PTY/resize requests, and disconnect reasons.
   (OpenSSH `-v`/`-vv`/`-vvv` equivalents). Lines are prefixed `debug1:` …
   `debug3:`. The window keeps the newest 5000 lines; **Clear** empties it,
   **Auto-scroll** follows the newest line.
-- **Startup enable**: set the environment variable `LIGHTSSH_DEBUG=1`, `2`,
-  or `3` before launching. Lines also go to stderr with the same prefixes.
-  Invalid values are ignored (logging stays off).
+- **Startup enable**: `-v`/`-vv`/`-vvv` on the command line, or the environment
+  variable `LIGHTSSH_DEBUG=1|2|3` (CLI wins). Lines also go to stderr with the
+  same prefixes. Invalid env values are ignored (logging stays off).
 - **Secrets are never logged** at any level: no passwords, passphrases,
   key material, or keyboard-interactive answers.
 - Closing the window stops the display but not the stderr logging; set the

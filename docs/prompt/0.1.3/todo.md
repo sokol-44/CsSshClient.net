@@ -106,8 +106,12 @@ already covered by 0.1.1 (rig suite re-run as regression here).
 index; Serena memories; Release build+tests; rig suite; commit; tag v0.1.3.
 
 **Acceptance criteria:**
-- [ ] Debug + Release 0 warnings; all tests green both configs; rig green
-- [ ] Docs/memories current; tag created
+- [x] Debug + Release 0 warnings; all tests green both configs; rig green
+- [x] Docs/memories current; tag created
+
+**Findings (2026-11-23):** Suite 394/394 Debug+Release (69 Core + 66 Ssh +
+205 Terminal + 54 Desktop); rig 33/33. README/AGENTS/usage (CLI reference) +
+docs index + Serena memories updated. -V prints 0.1.3.0 after version bump.
 
 **Dependencies:** all. **Scope:** S.
 
