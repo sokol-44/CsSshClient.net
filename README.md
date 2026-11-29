@@ -154,6 +154,19 @@ Report: `docs/prompt/0.1.5/fuzz-report.md`; task log:
 `docs/prompt/0.1.5/todo.md`. Roadmap proposals beyond 0.1.5:
 `docs/roadmap-proposals.md`.
 
+0.1.6 (complete): terminal UX quick wins — 500 unit tests (85 Core + 105 Ssh
++ 236 Terminal + 74 Desktop) and 38/38 rig scenarios (new:
+`keepalive-interval`, `connect-timeout-override`). Scrollback search
+(Ctrl+Shift+F; vendored SearchService wired through TerminalBridge,
+wrap-around next/prev, match highlights, stale-snapshot invalidation;
+vendor edit: OrdinalIgnoreCase). Font zoom Ctrl+=/-/0 (6–72 pt, persisted
+to saved profiles, status-bar indicator, SIGWINCH preserved). Profile
+`KeepAliveInterval` (default 15 s, 0=off) + `ConnectTimeout` (default 10 s)
+with CLI `-o KeepAlive=` / `-o ConnectTimeout=` (strict ranges, exit 2).
+Opt-in `AutoReconnect` (transport drops only; 1→30 s exponential backoff,
+countdown banner + Cancel; auth/host-key failures never automated).
+Spec: `docs/0.1.6-add-terminal-ux.md`; task log: `docs/prompt/0.1.6/todo.md`.
+
 ## Versioning
 
 The project follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html):
@@ -166,9 +179,9 @@ The project follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.h
 - **PATCH** — backwards-compatible bug fixes (rendering artifacts, transport
   fixes, vendor-engine corrections).
 
-Current version: **0.1.5** (PATCH complete: extended SharpFuzz fuzzing —
-coverage-guided campaigns over terminal/CLI/JSON/agent surfaces, 6 vendored
-engine bugs found and fixed; see `docs/prompt/0.1.5/fuzz-report.md`).
+Current version: **0.1.6** (terminal UX quick wins: scrollback search, font
+zoom, configurable keepalive/connect-timeout, opt-in auto-reconnect; see
+`docs/prompt/0.1.6/`).
 0.1.0 baseline: all five roadmap milestones complete; the public surface
 may still change before 1.0.0.
 The version is set centrally in `Directory.Build.props` (`<Version>`) and

@@ -28,6 +28,10 @@
   `0.1.16-add-a11y-diagnostics-bundle.md`; infeasible/stale items
   (packaging pipelines, macOS runtime, NativeAOT, CodeQL/Dependabot,
   nullability flip, "missing Core.Tests") documented with reasons.
+- `0.1.17-add-compression.md` — SSH transport compression spec (user directive
+  2026-11-23: SSH.NET 2026.0.1 DOES support zlib@openssh.com/zlib; supersedes
+  the 0.1.3 "Compression=none only" claim). Runs after 0.1.16, before the
+  final fuzzing pass (findings → 0.1.18).
 
 ## For developers / AI agents
 
@@ -44,6 +48,8 @@
     `../0.1.4-add-agents.md`; gap register: `../todo-agents.md`)
   - `prompt/0.1.5/` — extended fuzzing plan + task log + `fuzz-report.md`
     (source spec: `../0.1.5-add-more-fuzzing.md`; tools: `../tools/fuzz*.ps1`)
+  - `prompt/0.1.6/` — terminal UX quick wins plan + task log (source spec:
+    `../0.1.6-add-terminal-ux.md`; search/zoom/keepalive/timeout/auto-reconnect)
   - `00-architecture-and-boundaries.md` — project DAG, DI, threading contract
   - `01-core-contracts.md` — domain models and interfaces
   - `02-ssh-and-ppk-spec.md` — SSH transport, auth, host keys, key formats

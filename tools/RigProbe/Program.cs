@@ -77,6 +77,8 @@ internal static class Program
             ("agent-custom-pipe", AgentCustomPipe),
             ("agent-system-listing", AgentSystemListing),
             ("agent-fallback", AgentFallback),
+            ("keepalive-interval", KeepAliveIntervalScenario),
+            ("connect-timeout-override", ConnectTimeoutOverride),
         })
         {
             if (only is not null && !name.Contains(only, StringComparison.OrdinalIgnoreCase))
@@ -1527,6 +1529,112 @@ internal static class Program
     {
         await session.SendAsync(Encoding.UTF8.GetBytes(command));
         await Task.Delay(100);
+    }
+
+    /// <summary>
+    /// 0.1.6 T6: profile keepalive honored — connect with KeepAlive=2, idle
+    /// 5 s (≥2 keepalive intervals), then prove the session still works. The
+    /// level-2 config line must show the profile value, not the old hardcoded 15.
+    /// </summary>
+    private static async Task<bool> KeepAliveIntervalScenario()
+    {
+        var lines = new List<string>();
+        void Sink(int level, string message)
+        {
+            lock (lines) lines.Add(message);
+        }
+        DebugLog.AddSink(Sink);
+        // Level-2 config line only emits when diagnostics are enabled (0.1.2 opt-in).
+        var oldLevel = DebugLog.Level;
+        DebugLog.Level = DiagnosticLevel.Detailed;
+        try
+        {
+            var (session, bridge, _) = CreateBundle();
+            await using var s = session;
+            using var b = bridge;
+
+            var profile = Profile() with { KeepAliveInterval = 2 };
+            await session.ConnectAsync(profile, 80, 24);
+            await Task.Delay(5000); // idle: keepalives must keep the transport warm
+            var ok = await RunAndAwait(bridge, session, "echo KA_OK_$((20+2))", "KA_OK_22");
+            await session.DisposeAsync();
+
+            string log;
+            lock (lines) log = string.Join("\n", lines);
+            if (!log.Contains("keepalive interval 2 s"))
+            {
+                Console.WriteLine("  keepalive config line missing/wrong");
+                ok = false;
+            }
+            return ok;
+        }
+        finally
+        {
+            DebugLog.Level = oldLevel;
+            DebugLog.RemoveSink(Sink);
+        }
+    }
+
+    /// <summary>
+    /// 0.1.6 T6: per-profile ConnectTimeout override — blackhole listener (same
+    /// rig setup as connect-timeout) with ConnectTimeout=3 must fail in ~3 s,
+    /// clearly faster than the default 10 s path.
+    /// </summary>
+    private static async Task<bool> ConnectTimeoutOverride()
+    {
+        const int port = 2298;
+        await using (var setup = new SshNetSession())
+        {
+            setup.PromptSecretCallback = (_, _) => Task.FromResult<string?>(Password);
+            setup.VerifyHostKeyCallback = _ => Task.FromResult(HostKeyDecision.AcceptOnce);
+            await setup.ConnectAsync(Profile(), 80, 24);
+            await SendAndDrain(setup,
+                $"nohup python3 -c \"import socket,time,sys;s=socket.socket();s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);s.bind(('0.0.0.0',int(sys.argv[1])));s.listen(1);c,_=s.accept();time.sleep(60)\" {port} >/dev/null 2>&1 & echo LISTENER_UP\r");
+            await Task.Delay(800);
+            await SendAndDrain(setup, "exit\r");
+            await Task.Delay(300);
+        }
+
+        var profile = Profile() with { Port = port, ConnectTimeout = 3 };
+        await using var session = new SshNetSession
+        {
+            PromptSecretCallback = (_, _) => Task.FromResult<string?>(Password),
+            VerifyHostKeyCallback = _ => Task.FromResult(HostKeyDecision.AcceptOnce)
+        };
+
+        var sw = Stopwatch.StartNew();
+        var failed = false;
+        try
+        {
+            var connect = session.ConnectAsync(profile, 80, 24);
+            var done = await Task.WhenAny(connect, Task.Delay(8000));
+            if (done != connect)
+            {
+                Console.WriteLine("  connect-timeout-override: hung >8 s");
+                return false;
+            }
+            await connect;
+        }
+        catch (Exception ex)
+        {
+            failed = true;
+            Console.WriteLine($"  connect-timeout-override: {ex.GetType().Name} after {sw.ElapsedMilliseconds} ms");
+            if (ex.Message.Contains("Host key")) failed = false;
+        }
+
+        await using (var cleanup = new SshNetSession())
+        {
+            cleanup.PromptSecretCallback = (_, _) => Task.FromResult<string?>(Password);
+            cleanup.VerifyHostKeyCallback = _ => Task.FromResult(HostKeyDecision.AcceptOnce);
+            await cleanup.ConnectAsync(Profile(), 80, 24);
+            await SendAndDrain(cleanup, $"pkill -f 'time.sleep.60. {port}' ; echo CLEANED\r");
+            await Task.Delay(400);
+            await SendAndDrain(cleanup, "exit\r");
+            await Task.Delay(200);
+        }
+
+        // 3 s override must fail well before the 10 s default would.
+        return failed && sw.ElapsedMilliseconds is >= 2000 and < 7000;
     }
 
     /// <summary>Scenario 7: CJK wide glyphs over the wire land as 2-cell entries; box drawing stays 1-cell.</summary>

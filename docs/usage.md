@@ -1,4 +1,4 @@
-# Using LightSshClient (v0.1.5)
+# Using LightSshClient (v0.1.6)
 
 LightSshClient is a lightweight, PuTTY-inspired SSH terminal client for Windows,
 Linux, and macOS. One window, flat session tabs, saved connection profiles.
@@ -28,7 +28,8 @@ LightSshClient [options] [user@]host
   -c <ciphers>     comma-separated cipher preference list (e.g. aes256-ctr,aes128-ctr)
   -o <Key=Value>   HostName, Port, User, Ciphers, Compression=none,
                    StrictHostKeyChecking=ask|accept-new,
-                   IdentityAgent=none|SSH_AUTH_SOCK|<pipe path> (repeatable; later wins)
+                   IdentityAgent=none|SSH_AUTH_SOCK|<pipe path>,
+                   KeepAlive=<0-3600 s>, ConnectTimeout=<1-3600 s> (repeatable; later wins)
   -v / -vv / -vvv  debug verbosity (stderr + diagnostics window)
   -V               print version and exit
 ```
@@ -84,9 +85,36 @@ are prompted on every connection.
 
 ## Terminal window
 
-Each tab shows the terminal plus a status bar (`user@host:port`, connection
-indicator, **Disconnect** button). On disconnect a banner shows the reason and
-a **Reconnect** button.
+Each tab shows the terminal plus a status bar (`user@host:port`, current font
+size, connection indicator, **Disconnect** button). On disconnect a banner shows
+the reason and a **Reconnect** button.
+
+### Search (0.1.6)
+
+**Ctrl+Shift+F** opens a search bar covering scrollback + the visible screen
+(case-insensitive). Matches are highlighted (current match in amber); stepping
+scrolls a match into view without disturbing the live cursor — output keeps
+arriving while you read history. The status shows `n of total`. If new output
+arrives, the next step re-runs the search transparently.
+
+### Font zoom (0.1.6)
+
+**Ctrl+= / Ctrl+-** step the font size (6–72 pt); **Ctrl+0** resets to the
+profile's saved size. The grid re-measures and the remote PTY is resized
+(SIGWINCH) automatically. For saved sessions the zoomed size is persisted to
+the profile; the status bar shows the current size.
+
+### Connection tuning & auto-reconnect (0.1.6)
+
+- **KeepAlive** (profile / `-o KeepAlive=<s>`, default 15, 0 = off): SSH
+  keepalives prevent NAT/firewall idle drops on quiet sessions.
+- **ConnectTimeout** (profile / `-o ConnectTimeout=<s>`, default 10, 1–3600):
+  how long a connect attempt may take before failing.
+- **AutoReconnect** (profile flag, default off): after a *transport drop* the
+  client retries with exponential backoff (1 s, 2 s, 4 s … cap 30 s), showing a
+  countdown banner with a **Cancel** button. Authentication failures and
+  host-key mismatches are **never** auto-reconnected — trust decisions stay
+  manual.
 
 ### Keyboard
 
@@ -94,6 +122,11 @@ a **Reconnect** button.
 | --- | --- |
 | Ctrl+Shift+C | Copy selection to clipboard |
 | Ctrl+Shift+V | Paste clipboard into the session |
+| Ctrl+Shift+F | Toggle scrollback search bar (0.1.6) |
+| Enter / Shift+Enter (in search bar) | Next / previous match (wrap-around) |
+| Esc (in search bar) | Close search, return focus to the terminal |
+| Ctrl+= / Ctrl+- | Zoom font in / out (6–72 pt, 0.1.6) |
+| Ctrl+0 | Reset font size to the profile value |
 | Ctrl+Shift+T | New connection tab |
 | Ctrl+Shift+W | Close current tab |
 | Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab |
