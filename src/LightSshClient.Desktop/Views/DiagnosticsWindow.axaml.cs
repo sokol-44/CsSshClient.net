@@ -6,7 +6,7 @@ using LightSshClient.Desktop.ViewModels;
 namespace LightSshClient.Desktop.Views;
 
 /// <summary>
-/// Read-only diagnostics window (docs/0.1.2-debug.md §3): shows the DebugLog
+/// Read-only diagnostics window (docs/project-prompts/0.1.2-debug.md §3): shows the DebugLog
 /// hub's lines via <see cref="DiagnosticsViewModel"/>. Closing the window
 /// disposes the VM (detaches the sink) but does NOT change the verbosity
 /// level — stderr logging continues if enabled.

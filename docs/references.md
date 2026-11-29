@@ -28,7 +28,7 @@ same work session:
      threading / parsing questions.
 3. Record version + license + the exact commit/tag we vendored or pinned.
 4. Record the *project-specific* usage (which files, which symbols) and any
-   gotchas discovered (add to the relevant `docs/todo-*.md` gap register too).
+   gotchas discovered (add to the relevant `docs/todo/todo-*.md` gap register too).
 5. Update `README.md` technology table and `AGENTS.md` current-state if the
    reference changes a version or adds a capability.
 6. Persist findings to Serena memory (`core` / `tech_stack`) when available.
@@ -95,8 +95,8 @@ Prefer `context7` for library API syntax, `deepwiki` for repository architecture
 NOT indexed: `migueldeicaza/XtermSharp` — the vendored source in
 `src/LightSshClient.Terminal/XtermEngine/` is the only source of truth.
 
-Install commands + verification outputs: `docs/roadmap-proposals3-analysis.md`;
-wrapper spec: `docs/0.1.22-add-dev-commands.md`.
+Install commands + verification outputs: `docs/todo/roadmap-proposals3-analysis.md`;
+wrapper spec: `docs/project-prompts/0.1.22-add-dev-commands.md`.
 
 ## SSH.NET (`sshnet/SSH.NET`) — 2026.0.1
 
@@ -133,7 +133,7 @@ wrapper spec: `docs/0.1.22-add-dev-commands.md`.
 - `ConnectionInfo.Encryptions` is `IOrderedDictionary<string, CipherInfo>` (2026.0.1) — our cipher
   preference reorders it after validation (`ApplyCipherPreference`).
 - Strict KEX since 2024.1.0; rsa-sha2; AEAD; PQC (mlkem768x25519-sha256). See
-  `docs/prompt/0.1.1/sshnet-verification.md`.
+  `docs/project-prompts/0.1.1/sshnet-verification.md`.
 
 ### Project-specific gotchas
 
@@ -218,7 +218,7 @@ Contributors (build/test/architecture). Page 4.3.2 "Interactive Shell" most rele
 - `TerminalOptions.AllowOsc52Write=false` / `AllowOsc52Read=true`. `SessionProfile.AllowOsc52Write/Read`
   persisted; `SessionFactory` passes to options.
 - Renderer: per-frame `ColorContext` under lock, palette cached by `ColorVersion`, `canvas.Clear(effectiveBg)`.
-- Gap register: `docs/todo-color-osc.md` (X11 names, OSC 5/6/13-19/105/106/113-116 no-ops, no UI toggles).
+- Gap register: `docs/todo/todo-color-osc.md` (X11 names, OSC 5/6/13-19/105/106/113-116 no-ops, no UI toggles).
 
 ### Fuzzing (0.1.5)
 
@@ -238,7 +238,7 @@ Contributors (build/test/architecture). Page 4.3.2 "Interactive Shell" most rele
 ### Compatibility sheet
 
 `docs/terminal-compatibility.md` (vttest template + `(**)` features above vttest). vttest score 67/110
-(`docs/prompt/0.1.1/vttest-scorecard.md`).
+(`docs/project-prompts/0.1.1/vttest-scorecard.md`).
 
 ## Avalonia 12.1.6
 
@@ -338,7 +338,7 @@ Development/Testing, Reference (dictionaries, scripts).
 ## OpenSSH sshd (test server)
 
 - **Used in**: `tools/RigProbe` live-rig acceptance (39 scenarios). Requires LAN test server; see
-  `docs/prompt/0.1.0/06-testing-and-verification.md` §3.
+  `docs/project-prompts/0.1.0/06-testing-and-verification.md` §3.
 - **License**: BSD.
 
 ## Profiling toolchain (dev-only, 0.1.19)
@@ -351,7 +351,7 @@ Development/Testing, Reference (dictionaries, scripts).
 - PerfView 4.0.2 CLI: `/NoGui UserCommand GCStats <trace>` (qualifiers first, command token has
   no dash); produces `.gcStats.html` + per-PID CSV. PerfView is NOT a NuGet global tool.
 - SpeedScope 1.25.0: `speedscope <trace.speedscope.json>` (local browser), or https://www.speedscope.app.
-- Evidence: `docs/prompt/0.1.19/capture-report.md`, `analysis.md`.
+- Evidence: `docs/project-prompts/0.1.19/capture-report.md`, `analysis.md`.
 
 ## BenchmarkDotNet (`dotnet/BenchmarkDotNet`) — 0.15.8 (dev-only, 0.1.20)
 
@@ -363,7 +363,7 @@ Development/Testing, Reference (dictionaries, scripts).
   - BDN rejects non-Release builds; default exporters write CSV/HTML/GitHub-Markdown to `BenchmarkDotNet.Artifacts/results` (gitignored globally). Report header carries SDK/CPU/OS.
   - GOTCHA: benchmark classes must be **unsealed** — BDN generates a subclass and rejects `sealed` classes during validation.
 - **Suites**: TerminalBridge feed (fake `ISshSession` → `DataReceived` → 512 B slices under lock), XtermEngine parse (CSI/OSC-heavy + 12 committed fuzz crash payloads), CommandLineParser, JsonSessionStorage (2,000-entry `known_hosts.json`).
-- **Evidence**: `docs/prompt/0.1.20/results.md` — exact command, environment, baseline table. Dev-only; no product code changed.
+- **Evidence**: `docs/project-prompts/0.1.20/results.md` — exact command, environment, baseline table. Dev-only; no product code changed.
 
 ## Roslynator (`dotnet/roslynator`) — CLI 1.0.1 / Analyzers 5.0.1 (dev-only, 0.1.21)
 
@@ -379,7 +379,7 @@ Development/Testing, Reference (dictionaries, scripts).
   - `roslynator fix` adds `--fix-scope project|document`, `--max-iterations`, `--batch-size`, `--format`; only on OUR code, never `XtermEngine/`.
   - Exit codes: 0 = no diagnostics, 1 = diagnostics found (including hidden ones in excluded scopes), 2 = error/canceled. `tools/analyze.ps1 -Mode Gate` therefore gates on `warning|error` severity lines in the file log.
 - **Config**: build-time severity MUST be `.editorconfig` (`dotnet_analyzer_diagnostic.category-roslynator.severity`, `dotnet_diagnostic.<ID>.severity`; values default|none|silent|suggestion|warning|error). `.roslynatorconfig` is VS/VS Code extension-only. The CLI does not honour section-scoped exclusions exactly like MSBuild: hidden vendor diagnostics still appear in CLI logs, while the build gate stays clean.
-- **Evidence**: `docs/prompt/0.1.21/analysis-triage.md`, `docs/todo-static-analysis.md`.
+- **Evidence**: `docs/project-prompts/0.1.21/analysis-triage.md`, `docs/todo/todo-static-analysis.md`.
 
 ## dotnet format (SDK-integrated 10.0.404, dev-only, 0.1.21)
 
@@ -392,7 +392,7 @@ Development/Testing, Reference (dictionaries, scripts).
   `--report`/`--binarylog` still write files.
 - **Vendor policy**: never run a repo-wide fix/sweep; `XtermEngine/` stays pristine
   (upstream @ 1bed529).
-- **Evidence**: `docs/prompt/0.1.21/format-report.md`.
+- **Evidence**: `docs/project-prompts/0.1.21/format-report.md`.
 
 ## Pandoc (`jgm/pandoc`) — 3.14 (dev-only, format conversion)
 
@@ -426,10 +426,16 @@ Development/Testing, Reference (dictionaries, scripts).
 
 ## Cross-references
 
-- Architecture & boundaries: `.opencode/instructions/architecture.md`, `docs/prompt/0.1.0/00-...`.
+- Architecture & boundaries: `.opencode/instructions/architecture.md`, `docs/project-prompts/0.1.0/00-...`.
 - Threading: `.opencode/instructions/threading.md`.
 - Build/test: `.opencode/instructions/build-and-test.md`.
 - Documentation rules: `.opencode/instructions/documentation.md`.
-- SSH.NET verification: `docs/prompt/0.1.1/sshnet-verification.md`, `ssh-checklist-annotated.md`.
+- SSH.NET verification: `docs/project-prompts/0.1.1/sshnet-verification.md`, `ssh-checklist-annotated.md`.
 - Terminal compatibility: `docs/terminal-compatibility.md`.
-- Gap registers: `docs/todo-*.md`.
+- Gap registers: `docs/todo/todo-*.md`.
+
+## Developer command orchestrator (0.1.22)
+
+- 	ools/dev.ps1 - unified entry point (uild, uzz, profile, ench, nalyze, ormat, clean, 	est); forwards to existing wrappers.
+- 	ools/test-groups.json - logical test group manifest.
+- root justfile - optional human-facing wrapper; just 1.59.0 via winget.

@@ -7,7 +7,7 @@ namespace LightSshClient.Ssh.Tests;
 /// <summary>
 /// 0.1.2 T2: lifecycle diagnostics from <see cref="SshNetSession"/>,
 /// <see cref="KnownHostsVerifier"/>, <see cref="AuthenticationPromptBridge"/> and
-/// <see cref="PromptPasswordAuthenticationMethod"/> (docs/0.1.2-debug.md §2 A–H).
+/// <see cref="PromptPasswordAuthenticationMethod"/> (docs/project-prompts/0.1.2-debug.md §2 A–H).
 /// Offline paths only (failed connect precedes TCP; TOFU/prompt seams need no
 /// server); live banners/KEX arrive via the T3 ILogger bridge + T5 rig scenario.
 /// Serialized: <see cref="DebugLog"/> is process-wide static state.

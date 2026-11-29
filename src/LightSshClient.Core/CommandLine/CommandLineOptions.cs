@@ -3,10 +3,10 @@ using LightSshClient.Core.Models;
 namespace LightSshClient.Core.CommandLine;
 
 /// <summary>
-/// Parsed command-line invocation (docs/0.1.3-add-command-line.md). Immutable
+/// Parsed command-line invocation (docs/project-prompts/0.1.3-add-command-line.md). Immutable
 /// result of <see cref="CommandLineParser.TryParse"/>; BCL-only so the parser
 /// is testable without Avalonia/SSH.NET. Only switches for already-implemented
-/// features are accepted — everything else fails fast (see docs/todo-command-line.md).
+/// features are accepted — everything else fails fast (see docs/todo/todo-command-line.md).
 /// </summary>
 public sealed record CommandLineOptions
 {

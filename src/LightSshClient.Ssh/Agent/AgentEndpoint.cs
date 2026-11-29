@@ -1,6 +1,6 @@
 namespace LightSshClient.Ssh.Agent;
 
-/// <summary>Agent IPC transport kind (docs/0.1.4-add-agents.md §1–2).</summary>
+/// <summary>Agent IPC transport kind (docs/project-prompts/0.1.4-add-agents.md §1–2).</summary>
 public enum AgentTransportKind
 {
     /// <summary>Win32 named pipe (Windows OpenSSH ssh-agent service, KeeAgent, …).</summary>

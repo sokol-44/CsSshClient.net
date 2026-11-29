@@ -5,7 +5,7 @@
 # errors). Scope is OUR production code: Core/Ssh/Desktop. Terminal (vendored
 # XtermSharp + own files), test projects and tools/ stay at 'silent' with a
 # documented scope decision; deferred rules are listed below and in
-# docs/todo-static-analysis.md.
+# docs/todo/todo-static-analysis.md.
 # Only Roslynator keys are set here - no IDE/style settings, so `dotnet format`
 # behaviour is not silently changed for any project.
 root = true

@@ -9,7 +9,7 @@ namespace LightSshClient.Desktop.ViewModels;
 
 /// <summary>
 /// Read-only diagnostics window VM (PuTTY Event Log equivalent,
-/// docs/0.1.2-debug.md §3). Subscribes a <see cref="DebugLog"/> sink and
+/// docs/project-prompts/0.1.2-debug.md §3). Subscribes a <see cref="DebugLog"/> sink and
 /// batches lines onto the UI thread via a ~100 ms DispatcherTimer — never
 /// one Post per line (threading rule: batch UI redraws). The visible buffer
 /// is a ring of ≤ <see cref="MaxLines"/> entries; older lines are dropped.

@@ -73,7 +73,7 @@ internal sealed class SshNetLoggerFactory : ILoggerFactory
             DebugLog.Emit(mapped.Value, message);
         }
 
-        /// <summary>Severity mapping (spec docs/0.1.2-debug.md §1); null = drop.</summary>
+        /// <summary>Severity mapping (spec docs/project-prompts/0.1.2-debug.md §1); null = drop.</summary>
         private static DiagnosticLevel? Map(LogLevel logLevel) => logLevel switch
         {
             LogLevel.Trace => DiagnosticLevel.Trace,

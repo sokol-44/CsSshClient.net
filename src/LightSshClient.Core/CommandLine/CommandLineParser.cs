@@ -1,7 +1,7 @@
 namespace LightSshClient.Core.CommandLine;
 
 /// <summary>
-/// OpenSSH/Dropbear-style CLI parser (docs/0.1.3-add-command-line.md),
+/// OpenSSH/Dropbear-style CLI parser (docs/project-prompts/0.1.3-add-command-line.md),
 /// BCL-only. Pure function: no environment, no I/O — Desktop's Program.Main
 /// applies the result. Design decisions (recommended actions, user directive):
 /// unsupported-but-recognized switches (-A -b -f -g -L -N -R -s -T -t) and
@@ -17,7 +17,7 @@ public static class CommandLineParser
 {
     /// <summary>
     /// Spec switches recognized but NOT implemented (feature gaps). Mapping to
-    /// the reason shown in the error; full register: docs/todo-command-line.md.
+    /// the reason shown in the error; full register: docs/todo/todo-command-line.md.
     /// </summary>
     private static readonly Dictionary<string, string> UnsupportedSwitches = new(StringComparer.Ordinal)
     {
@@ -91,7 +91,7 @@ public static class CommandLineParser
                     // a remote command in OpenSSH — not supported here.
                     error = endOfSwitches
                         ? $"unexpected argument '{arg}' after '--' (one host only)"
-                        : $"unexpected argument '{arg}' after host (remote commands are not supported; see docs/todo-command-line.md)";
+                        : $"unexpected argument '{arg}' after host (remote commands are not supported; see docs/todo/todo-command-line.md)";
                     return false;
                 }
 
@@ -133,7 +133,7 @@ public static class CommandLineParser
             // Recognized-but-unimplemented spec switches: explicit failure.
             if (UnsupportedSwitches.TryGetValue(arg, out var reason))
             {
-                error = $"{arg} is not supported: {reason} (see docs/todo-command-line.md)";
+                error = $"{arg} is not supported: {reason} (see docs/todo/todo-command-line.md)";
                 return false;
             }
 
@@ -195,7 +195,7 @@ public static class CommandLineParser
                     continue;
 
                 default:
-                    error = $"unknown switch '{arg}' (see docs/todo-command-line.md for supported switches)";
+                    error = $"unknown switch '{arg}' (see docs/todo/todo-command-line.md for supported switches)";
                     return false;
             }
         }
@@ -291,7 +291,7 @@ public static class CommandLineParser
 
         if (!SupportedOptionKeys.Contains(key))
         {
-            error = $"unsupported option key '{key}' (see docs/todo-command-line.md)";
+            error = $"unsupported option key '{key}' (see docs/todo/todo-command-line.md)";
             return false;
         }
 
@@ -393,6 +393,6 @@ public static class CommandLineParser
                            KeepAlive=<0-3600 s>, ConnectTimeout=<1-3600 s> (repeatable)
           -v / -vv / -vvv  debug verbosity (stderr + diagnostics window)
           -V               print version and exit
-        Unsupported switches fail with an error; see docs/todo-command-line.md.
+        Unsupported switches fail with an error; see docs/todo/todo-command-line.md.
         """;
 }

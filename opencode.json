@@ -1,31 +1,32 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "instructions": [".opencode/instructions/*.md"],
+  "instructions": [
+    ".opencode/instructions/*.md"
+  ],
   "mcp": {
-    "servers": {
-      "serena": {
-        "type": "local",
-        "command": [
-          "serena",
-          "start-mcp-server",
-          "--context=copilot-cli",
-          "--project-from-cwd"
-        ]
-      },
-      "microsoft-learn": {
-        "type": "remote",
-        "url": "https://learn.microsoft.com/api/mcp"
-      },
-      "deepwiki": {
-        "type": "remote",
-        "url": "https://mcp.deepwiki.com/mcp"
-      },
-      "context7": {
-        "type": "remote",
-        "url": "https://mcp.context7.com/mcp",
-        "headers": {
-          "CONTEXT7_API_KEY": "{file:~/.secrets/context7-key}"
-        }
+    "serena": {
+      "type": "local",
+      "command": [
+        "serena",
+        "start-mcp-server",
+        "--context",
+        "copilot-cli",
+        "--project-from-cwd"
+      ]
+    },
+    "microsoft-learn": {
+      "type": "remote",
+      "url": "https://learn.microsoft.com/api/mcp"
+    },
+    "deepwiki": {
+      "type": "remote",
+      "url": "https://mcp.deepwiki.com/mcp"
+    },
+    "context7": {
+      "type": "remote",
+      "url": "https://mcp.context7.com/mcp",
+      "headers": {
+        "CONTEXT7_API_KEY": "{file:~/.secrets/context7-key}"
       }
     }
   }

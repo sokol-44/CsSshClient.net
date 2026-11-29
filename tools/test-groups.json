@@ -1,0 +1,124 @@
+{
+  "version": "0.1.22",
+  "groups": {
+    "core": {
+      "project": "tests/LightSshClient.Core.Tests/LightSshClient.Core.Tests.csproj",
+      "filters": []
+    },
+    "ssh": {
+      "project": "tests/LightSshClient.Ssh.Tests/LightSshClient.Ssh.Tests.csproj",
+      "filters": []
+    },
+    "terminal": {
+      "project": "tests/LightSshClient.Terminal.Tests/LightSshClient.Terminal.Tests.csproj",
+      "filters": []
+    },
+    "desktop": {
+      "project": "tests/LightSshClient.Desktop.Tests/LightSshClient.Desktop.Tests.csproj",
+      "filters": []
+    },
+    "core-config": {
+      "project": "tests/LightSshClient.Core.Tests/LightSshClient.Core.Tests.csproj",
+      "filters": [
+        "CommandLineParserTests",
+        "JsonSessionStorageTests",
+        "KeepAliveTimeoutOptionTests",
+        "Osc52ProfileFlagTests"
+      ]
+    },
+    "core-diagnostics": {
+      "project": "tests/LightSshClient.Core.Tests/LightSshClient.Core.Tests.csproj",
+      "filters": [
+        "DebugLogTests"
+      ]
+    },
+    "ssh-auth": {
+      "project": "tests/LightSshClient.Ssh.Tests/LightSshClient.Ssh.Tests.csproj",
+      "filters": [
+        "AgentAuthIntegrationTests",
+        "AgentProtocolTests",
+        "AuthenticationPromptBridgeTests",
+        "KeyFileUnhappyPathTests",
+        "OpenSshKeyLoadingTests"
+      ]
+    },
+    "ssh-hostkeys": {
+      "project": "tests/LightSshClient.Ssh.Tests/LightSshClient.Ssh.Tests.csproj",
+      "filters": [
+        "KnownHostsVerifierTests"
+      ]
+    },
+    "ssh-transport": {
+      "project": "tests/LightSshClient.Ssh.Tests/LightSshClient.Ssh.Tests.csproj",
+      "filters": [
+        "CipherPreferenceTests",
+        "KeepAliveTimeoutPlumbingTests",
+        "PuttyTransportRegressionTests",
+        "SessionDiagnosticsTests",
+        "SshChecklistGapTests",
+        "SshDiagnosticsTests"
+      ]
+    },
+    "terminal-parser": {
+      "project": "tests/LightSshClient.Terminal.Tests/LightSshClient.Terminal.Tests.csproj",
+      "filters": [
+        "XtermEscapeSequenceTests",
+        "ParserRobustnessTests",
+        "FuzzCrashRegressionTests",
+        "RandomByteFuzzTests",
+        "VttestCharsetTests",
+        "VttestCursorTests",
+        "VttestReportsAndEditingTests",
+        "VttestScreenTests",
+        "RepeatCharacterTests",
+        "DeccolmClearRegressionTests",
+        "NcursesRegressionTests",
+        "PuttyTerminalRegressionTests"
+      ]
+    },
+    "terminal-bridge": {
+      "project": "tests/LightSshClient.Terminal.Tests/LightSshClient.Terminal.Tests.csproj",
+      "filters": [
+        "TerminalBridgeTests",
+        "TerminalBridgeSearchTests"
+      ]
+    },
+    "terminal-input": {
+      "project": "tests/LightSshClient.Terminal.Tests/LightSshClient.Terminal.Tests.csproj",
+      "filters": [
+        "KeyMapperTests",
+        "InputUnhappyPathTests"
+      ]
+    },
+    "terminal-render": {
+      "project": "tests/LightSshClient.Terminal.Tests/LightSshClient.Terminal.Tests.csproj",
+      "filters": [
+        "ColorOscTests",
+        "ColorRenderTests",
+        "Osc52ClipboardTests",
+        "WideCharTests",
+        "HeadlessPlatformTests",
+        "TerminalControlTests"
+      ]
+    },
+    "desktop-viewmodels": {
+      "project": "tests/LightSshClient.Desktop.Tests/LightSshClient.Desktop.Tests.csproj",
+      "filters": [
+        "AutoReconnectTests",
+        "DiagnosticsViewModelTests",
+        "MainWindowViewModelTests",
+        "Osc52ProfileTests",
+        "QuickConnectViewModelTests",
+        "TerminalSearchZoomTests",
+        "TerminalViewModelTests",
+        "ViewModelUnhappyPathTests"
+      ]
+    },
+    "desktop-cli": {
+      "project": "tests/LightSshClient.Desktop.Tests/LightSshClient.Desktop.Tests.csproj",
+      "filters": [
+        "CliStartupTests"
+      ]
+    }
+  }
+}

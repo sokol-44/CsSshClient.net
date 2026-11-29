@@ -8,7 +8,7 @@ using LightSshClient.Ssh;
 namespace LightSshClient.Desktop.Tests;
 
 /// <summary>
-/// 0.1.2 T4: diagnostics window VM + env bootstrap (docs/0.1.2-debug.md §1/§3).
+/// 0.1.2 T4: diagnostics window VM + env bootstrap (docs/project-prompts/0.1.2-debug.md §1/§3).
 /// Ring-buffer bound, batched flush, level selector routed through
 /// SshDiagnostics, sink detach on dispose, LIGHTSSH_DEBUG parsing.
 /// DebugLog is process-wide static — each test restores defaults in finally.

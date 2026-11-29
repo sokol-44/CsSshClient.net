@@ -1,7 +1,7 @@
 namespace LightSshClient.Core.Services;
 
 /// <summary>
-/// Process-wide debug/verbose logging hub (docs/0.1.2-debug.md §3).
+/// Process-wide debug/verbose logging hub (docs/project-prompts/0.1.2-debug.md §3).
 /// BCL-only by architecture rule (Core has zero NuGet dependencies), so this
 /// is a hand-rolled multicast sink hub rather than Microsoft.Extensions.Logging.
 /// Two emission paths share it: our session/TOFU code calls <see cref="Emit"/>

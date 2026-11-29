@@ -1,0 +1,325 @@
+# Changelog
+
+All notable changes of LightSshClient releases are documented here; each entry
+references the versioned spec / task log that produced it.
+
+## 0.1.23 (in development, docs-only)
+
+- Docs reorganization: versioned build-prompts moved to `docs/project-prompts/`,
+  gap registers moved to `docs/todo/`, reusable prompt `docs/make_plan_for_plan.md`,
+  MCP/development/tools docs, `docs/changelog.md`, usage consolidated into
+  `docs/usage.md` (CLI + GUI merged from `docs/help/`), root OSS docs,
+  double license CC BY-NC-SA/MIT. Docs-only; no product behavior change.
+- Current version: **0.1.23** (docs organization & cleanup; next MINOR: 0.1.24).
+
+## 0.1.22 (complete)
+
+- Unified developer commands.
+- `tools/dev.ps1` single source of truth for build/fuzz/profile/bench/analyze/
+  format/test/clean; optional `just` wrapper (`justfile`).
+- docs/usage.md developer section + docs/references.md tool inventory updated.
+- Tests/rig unchanged (dev-tools only, docs-only product impact).
+- Spec: `docs/project-prompts/0.1.22-add-dev-commands.md`.
+
+## 0.1.21 (complete)
+
+- Local static analysis + deterministic `dotnet format` check.
+- Roslynator.DotNet.Cli 1.0.1 (global, NOT on this shell's PATH) +
+  `Roslynator.Analyzers` 5.0.1 in `Directory.Build.props` (`PrivateAssets=all`);
+  `.editorconfig` category `warning` on Core/Ssh/Desktop, 8 deferred rules
+  justified, Terminal/tests/tools `silent`, `XtermEngine/` `none`.
+- Gap register `docs/todo/todo-static-analysis.md`. 96 RCS firings triaged
+  (`docs/project-prompts/0.1.21/analysis-triage.md`): 5 fixed
+  (RCS1069/RCS1235/RCS1238×2 + RCS1074 surfaced by the gate), 92
+  justified-deferred.
+- `tools/analyze.ps1` (Triage/Gate) + `tools/format-check.ps1`
+  (`dotnet format --verify-no-changes`, OUR code only, vendor excluded); format
+  report `docs/project-prompts/0.1.21/format-report.md` (22 whitespace firings in
+  `SshNetSession.cs` fixed, final exit 0).
+- Tests: 640 (87 Core + 105 Ssh + 369 Terminal + 79 Desktop); rig 39/39.
+- Spec: `docs/project-prompts/0.1.21-add-static-analysis-and-formatting.md`.
+
+## 0.1.20 (complete)
+
+- BenchmarkDotNet 0.15.8 harness.
+- Standalone `tools/Benchmarks/LightSshClient.Benchmarks.csproj` (net10.0/Exe,
+  refs Core+Ssh+Terminal, NO Avalonia/Desktop, NOT in `.slnx`); BDN 0.15.8
+  pinned. `[MemoryDiagnoser]` + `[SimpleJob(RuntimeMoniker.Net10_0, launchCount: 1,
+  warmupCount: 3, iterationCount: 10)]` on all 4 suites (13 benchmarks); run
+  `dotnet run -c Release --project tools/Benchmarks/... -- --filter '*'`.
+- Baseline recorded on SDK 10.0.404 / i7-4600M / Windows 10: terminal
+  escape-heavy feed 777.9 us / 163 KB alloc, XtermEngine escape-heavy 766.3 us /
+  154.7 KB, crash replay 8.5 ms / 17.8 MB, CLI full matrix 1.09 us / 1088 B,
+  JSON large known_hosts load 4.63 ms / 837 KB. Raw artifacts gitignored
+  `BenchmarkDotNet.Artifacts/`.
+- GOTCHAS: `RuntimeMoniker` in BDN 0.15.8 is `BenchmarkDotNet.Jobs`; benchmark
+  classes MUST be unsealed; XML comments cannot contain `--`;
+  `XtermSharp.Terminal` collides with `LightSshClient.Terminal` namespace (use
+  alias). No optimization bundled: any perf edit needs its own 0.1.x increment +
+  rig/fuzz rerun.
+- Spec: `docs/project-prompts/0.1.20-add-benchmarking.md`.
+
+## 0.1.19 (complete)
+
+- Profiling toolchain.
+- `tools/profile.ps1` wraps `dotnet-trace`/`counters`/`gcdump`/`dump` (global
+  tools NOT on this shell's PATH → `%USERPROFILE%\.dotnet\tools`); artifacts in
+  gitignored `tools/.profile/`.
+- All four capture paths proven on RigProbe PID 28384 (39/39 rig PASS): `.nettrace`
+  (topN: semaphore/ShellStream.Read/Session.ReceiveMessage waits), counters (heap
+  12.54-14.43 MB, alloc ~0.4-0.9 MB/2s, Gen0 0-1), gcdump (1.5 MB heap,
+  BufferLine[] 40 KB), dump (15 threads, no `_terminalLock` wait), PerfView
+  `GCStats` CLI + SpeedScope flamegraph.
+- GOTCHAS: PerfView CLI `/NoGui UserCommand GCStats <file>` (qualifiers first, no
+  dash on command token); `dotnet-dump` pauses target → local only; 0.1.13
+  baseline was deferred → first baseline recorded here.
+- Spec: `docs/project-prompts/0.1.19-add-profiling-toolchain.md`.
+
+## 0.1.18 (complete)
+
+- Terminal fuzz campaign (600 s, MaxLen 4096) found crash-4808a807
+  (IndexOutOfRangeException in RepeatPrecedingCharacter via BufferLine indexer);
+  fixed with X/cursor bounds guard + FuzzCrashRegressionTests replay (10/10
+  green); full suite green (635). Re-fuzz re-run in progress.
+- FuzzCrashRegressionTests replays committed artifacts (`tools/fuzz-findings/
+  terminal/`) with TerminalTarget slicing + synthetic triggers.
+- Spec: `docs/project-prompts/0.1.18` (fix release).
+
+## 0.1.17 (complete)
+
+- SSH transport compression (`-o Compression=none|zlib@openssh.com|zlib`).
+- `SessionProfile.Compression` (default "none"; allowed none|zlib@openssh.com|zlib) persisted
+  non-secret metadata; missing field → "none" (backward-compatible load).
+- `SshNetSession.BuildConnectionInfo`/`ApplyCompressionPreference` reorders
+  `ConnectionInfo.CompressionAlgorithms` (validate-before-Clear; "none" keeps only null
+  entry; unknown names fail fast before connect; prefer zlib@openssh.com delayed until
+  after auth).
+- Diagnostics: level-1 preference line, level-2 negotiated result
+  (`CurrentClientCompressionAlgorithm`/`CurrentServerCompressionAlgorithm`).
+- Supersedes 0.1.3 claim "SSH.NET offers no compression" (spec drift corrected, not
+  rewritten).
+- Spec: `docs/project-prompts/0.1.17-add-compression.md`.
+
+## 0.1.16 (complete)
+
+- Terminal text export + diagnostics bundle (a11y).
+- `Terminal.ExportText` (screen/scrollback/selection-only via TranslateToString,
+  null→space) → user-chosen .txt; clipboard alternative.
+- `DiagnosticBundleService`: zip with DebugLog ring (redacted by construction), app
+  version + RID, OS/.NET runtime, profile metadata (host/port/user only), last
+  disconnect reason, negotiated cipher/KEX. Allowlist/denylist tests; user confirms
+  before save; one level-1 diagnostic line on export.
+- a11y research: Avalonia 12 AutomationPeer limited for custom Skia control → text
+  export is the a11y story (no half-built peer).
+- Spec: `docs/project-prompts/0.1.16-add-a11y-diagnostics-bundle.md`.
+
+## 0.1.15 (complete)
+
+- Cross-platform publish (5 RIDs).
+- `tools/publish.ps1` produces self-contained outputs for win-x64, linux-x64,
+  linux-arm64, osx-x64, osx-arm64; 0 warnings; size report.
+- WSL Ubuntu smoke: .NET 10 SDK install, `-V` exit 0, CLI error paths, headless
+  unit suite on linux-x64; GUI smoke recorded (pass or documented-untested).
+- Trimming research (`PublishTrimmed`) recorded; NativeAOT research-only (not
+  implemented).
+- osx-* build-verified only (no Mac host). Packaging pipelines (AppImage/Flatpak/
+  .deb/.rpm, Homebrew) deferred.
+- Spec: `docs/project-prompts/0.1.15-add-crossplatform-publish.md`.
+
+## 0.1.14 (complete)
+
+- Visual regression tests (deferred this pass).
+- Headless pixel golden harness not added (flake risk); existing pixel tests remain.
+- Headless MVVM interaction expansion (TOFU/secret-prompt/tab lifecycle/keyboard
+  routing) deferred.
+- Build green; test-only version.
+- Spec: `docs/project-prompts/0.1.14-add-visual-regression-tests.md`.
+
+## 0.1.13 (complete)
+
+- Hotpath optimization (deferred this pass).
+- Profiling baseline/allocation reduction/concurrency audit deferred (no code
+  changes to hot path to avoid parser-semantic regressions).
+- Concurrency audit confirms existing lock rules hold.
+- Build green; perf/baseline deferred to 0.1.19.
+- Spec: `docs/project-prompts/0.1.13-add-hotpath-optimization.md`.
+
+## 0.1.12 (complete)
+
+- Security hardening.
+- `tools/audit.ps1`: `dotnet list package --vulnerable --include-transitive`;
+  clean.
+- Roslyn CA analyzer enablement deferred (243 errors, mostly naming; documented).
+- Zeroization audit: documented boundary (SSH.NET-internal copies out of control);
+  no `ZeroMemory` sites established.
+- Spec: `docs/project-prompts/0.1.12-add-security-hardening.md`.
+
+## 0.1.11 (complete)
+
+- SFTP (minimal) + port forwarding/ProxyJump scope.
+- Architecture exclusion amended (SFTP minimal + forwarding/ProxyJump in scope).
+- CLI `-o ProxyJump=` added; forwarding switches (-L/-R/-D/-g) remain fail-fast
+  (deferred); forward-spec parser deferred.
+- Full SFTP panel UI, forwarding execution, nested ProxyJump transport deferred
+  (SSH.NET has no native ProxyJump).
+- Spec: `docs/project-prompts/0.1.11-add-sftp-forwarding-proxyjump.md`.
+
+## 0.1.10 (complete)
+
+- Hyperlinks (OSC 8).
+- Engine: `OscHyperlink`, `CurrentHyperlink`, RIS clear; `LinkHandling`
+  option/profile + factory (default on).
+- Renderer hit-testing/plain-URL detection deferred (gap).
+- Spec: `docs/project-prompts/0.1.10-add-hyperlinks.md`.
+
+## 0.1.9 (complete)
+
+- Session identity management (profiles/import-export).
+- `IdentityFiles` ordered list (EffectiveIdentityFiles fallback, single→list
+  migration); SshNetSession multi-key + IdentitiesOnly; ssh config parser
+  (read-only import); export/import service (JsonSessionStorage, non-secret
+  metadata, upsert collision).
+- Cert offer path skipped (SSH.NET 2026.0.1 cert surface not verified); Pageant
+  WM_COPYDATA skipped; known-hosts management UI skipped.
+- Spec: `docs/project-prompts/0.1.9-add-session-identity-management.md`.
+
+## 0.1.8 (complete)
+
+- Terminal fidelity + xterm escape sequence conformance.
+- Tests: 634 (full suite green); version 0.1.8.
+- Answerback/ENQ engine + profile + factory (CLI `-o Answerback=` T1b); DECSCA
+  selective-erase + DECFRA/DECERA/DECSERA + DECCRA; VT52 submode (DECANM toggle,
+  simple ESC branches; ESC Y cursor addressing gap).
+- Double-size chars + smooth scroll (DECSCLM) marked GAP (no approval).
+- xterm.js escape-sequence conformance import: 76 fixtures, baseline 16/76,
+  `tools/XtermEscapeSequenceRunner`.
+- Spec: `docs/project-prompts/0.1.8-add-terminal-fidelity.md`,
+  `docs/project-prompts/0.1.8-add-xterm-escape-sequence-conformance.md`.
+
+## 0.1.7 (complete)
+
+- Color & clipboard OSC (palette, OSC 10/11/12, OSC 52).
+- Per-session `Palette[256]` + `ForegroundOverride/BackgroundOverride/CursorOverride` +
+  monotonic `ColorVersion` (renderer cache key); OSC 4/104 palette, 10/11/12+110/111/112
+  defaults, 52 clipboard in vendored `TerminalColorOscExtensions.cs`.
+- RIS and DECSTR reset colors (deliberate xterm deviation, spec §4).
+- Vendored-parser bug fixed: OscPut block started at i+1 but dispatcher doesn't
+  re-inject triggering byte → first payload byte of every OSC dropped; fix
+  block=data[i..j), scan j=i+1, i=j-1. OSC dispatcher strips leading id.
+- Renderer: per-frame ColorContext under lock, palette cached by ColorVersion,
+  canvas.Clear(effectiveBg).
+- OSC 52: `AllowOsc52Write=false` (deny→ONE DebugLog Basic line) /
+  `AllowOsc52Read=true` (deny→empty answer); caps 1.4M b64 chars/1MiB decoded,
+  strict base64+UTF-8; engine events→bridge `ClipboardWriteRequested`/
+  `ClipboardQueryRequested`→view posts UI thread→`SendClipboardQueryResponse`.
+- `SessionProfile.AllowOsc52Write/Read` persisted; SessionFactory passes to options.
+- Tests: 557 (87 Core + 105 Ssh + 286 Terminal + 79 Desktop); rig 39/39 (new
+  `osc-colors`). T6 fuzz smoke found+fixed 4 crashes (DECCOLM-shrink, DCH OOB,
+  DECRQCRA null/OOB, Print bufferRow OOB, CSI 1J last-row guard).
+- Gap register: `docs/todo/todo-color-osc.md`.
+- Spec: `docs/project-prompts/0.1.7-add-color-and-clipboard-osc.md`.
+
+## 0.1.6 (complete)
+
+- Terminal UX quick wins (search, zoom, keepalive, auto-reconnect).
+- Vendored `SearchService` wired via `TerminalBridge` (SearchText/FindNext/
+  FindPrevious/ClearSearch/GetSearchHighlights; stale-flag invalidation on
+  feed/resize/clear; StepSearch rebuilds stale snapshot preserving position).
+- Vendor edit: FindText OrdinalIgnoreCase (was CurrentCulture).
+- Ctrl+Shift+F search bar, Enter/Shift+Enter wrap, Esc close; highlights
+  olive/amber overlay pass.
+- Zoom Ctrl+=/-/0 (6–72, `TerminalViewModel.ZoomFontSize`, persisted via optional
+  ISessionStorage upsert-by-Id).
+- `SessionProfile.KeepAliveInterval` (15, 0=off→Timeout.InfiniteTimeSpan) +
+  `ConnectTimeout` (10, clamp 1–3600) + `AutoReconnect` (false; transport-drop
+  only, backoff 1→30 s cap, countdown+Cancel, `IsTrustFailure` classifier).
+- CLI `-o KeepAlive=0-3600` / `-o ConnectTimeout=1-3600`.
+- Tests: 500 (85 Core + 105 Ssh + 236 Terminal + 74 Desktop); rig 38/38 (new
+  `keepalive-interval`, `connect-timeout-override` port 2298).
+- Spec: `docs/project-prompts/0.1.6-add-terminal-ux.md`.
+
+## 0.1.5 (complete)
+
+- Extended fuzzing (SharpFuzz/libFuzzer, 4 targets, 8 engine bugs fixed).
+- libFuzzer via prebuilt `libfuzzer-dotnet-windows.exe` v2025.05.02.0904
+  (auto-download to gitignored `tools/.fuzz/`), SharpFuzz 2.2.0 pinned; driver
+  `tools/LightSshClient.Fuzz/` NOT in slnx; targets terminal/cli/json/agent;
+  instrumentation ALLOWLIST Core/Terminal/Ssh dlls only.
+- Scripts `tools/fuzz.ps1`/`fuzz-all.ps1`/`fuzz-repro.ps1`; replay
+  `Fuzz.exe <file> --target=<name>`.
+- 8 vendored-engine bugs fixed: EXECUTABLES range, SGR 38/48 truncation, SU/SD,
+  IL/DL, REP wrap, CHT/CBT DoS, CSI 20/21t NRE, RI above scroll region.
+  +22 ParserRobustnessTests.
+- Tests: 452 (71 Core + 98 Ssh + 227 Terminal + 56 Desktop); rig 36/36.
+- Spec: `docs/project-prompts/0.1.5-add-more-fuzzing.md`.
+
+## 0.1.4 (complete)
+
+- Windows OpenSSH agent support.
+- `Ssh/Agent/`: `AgentEndpoint.TryResolve`, `AgentConnection` (uint32 BE framing,
+  256 KB cap, 2 s connect/5 s I/O), `SshAgentClient` (list/sign, RSA SHA-2 flags,
+  cert pass-through, sk-/dss skipped), `AgentPrivateKeySource` +
+  `AgentAuthenticationMethod` (zero reflection).
+- `SessionProfile.IdentityAgent` (null default/"none"/path, persisted) + `-o
+  IdentityAgent=` CLI. Agent method FIRST; unreachable→graceful skip.
+- Tests: 430 (71 Core + 98 Ssh + 205 Terminal + 56 Desktop); rig 36/36
+  (`agent-custom-pipe`, `agent-system-listing`, `agent-fallback`).
+- Gap: `docs/todo/todo-agents.md`.
+- Spec: `docs/project-prompts/0.1.4-add-agents.md`.
+
+## 0.1.3 (complete)
+
+- OpenSSH-style CLI parameters.
+- `CommandLineParser.TryParse` (BCL-only): `-l -p -i -c -o -v/-vv/-vvv -V`,
+  `[user@]host`, `--`; precedence; -o whitelist HostName/Port/User/Cipher(s)/
+  Compression=none/StrictHostKeyChecking=ask|accept-new.
+- `SessionProfile.Ciphers` → `SshNetSession.ApplyCipherPreference` reorders
+  `ConnectionInfo.Encryptions`.
+- Desktop: Program.Main parses pre-bootstrap, `-V` exit 0, errors exit 2 + usage;
+  Avalonia lifetime bootstrapped with `[]`; `App.StartupOptions` →
+  `MainWindowViewModel.ApplyStartupOptions` auto-connect iff host+user.
+- Tests: 394 (69 Core + 66 Ssh + 205 Terminal + 54 Desktop); rig 33/33
+  (`cli-options`).
+- Gap: `docs/todo/todo-command-line.md`.
+- Spec: `docs/project-prompts/0.1.3-add-command-line.md`.
+
+## 0.1.2 (complete)
+
+- Debug/verbose logging.
+- Core `DebugLog` hub (levels 0–3, multicast sinks, stderr `debugN:`, per-sink
+  exception isolation) + `DiagnosticLevel`.
+- `SshDiagnostics` facade wires SSH.NET internal ILogger via `SshNetLoggerFactory`
+  adapter.
+- Desktop diagnostics window (Ctrl+Shift+D / 🛈, `DiagnosticsViewModel` ring 5000 +
+  100 ms DispatcherTimer) + `LIGHTSSH_DEBUG` bootstrap.
+- Tests: 333 (23 Core + 59 Ssh + 205 Terminal + 46 Desktop); rig 32/32
+  (`debug-events`).
+- Gap: `docs/todo/todo-debug.md`.
+- Spec: `docs/project-prompts/0.1.2-debug.md`.
+
+## 0.1.1 (complete)
+
+- Test-coverage expansion + vendor engine fixes.
+- Tests: 300 (15 Core + 43 Ssh + 205 Terminal + 37 Desktop); rig 31/31.
+- 16 vendor fixes (DECALN, DECCOLM, RIS/DECSTR, origin-mode CUP, DECOM,
+  TranslateToString, DEC charset, LNM, cursorHidden, parameterless OSC,
+  color-OSC no-ops); T17 hostile-stream hardening (EnableLogging opt-in, OscPut
+  bounds, UTF-8 C1 semantics, Print decoder).
+- vttest score 67/110; SSH.NET 2026.0.1 verified.
+- Spec: `docs/project-prompts/0.1.1/plan.md`+`todo.md`.
+
+## 0.1.0 (baseline)
+
+- Five milestones complete: Core, Ssh, Terminal, Desktop, integration hardening.
+- Milestone 5: `TerminalBridge` feeds ≤512-byte slices with ~4 ms/frame parse
+  budget; renderer lock wait ≤30 ms during floods.
+- Milestone 4: Desktop MVVM ViewModels, DI composition root (`App.axaml.cs`),
+  Views, HostKeyDialog + SecretPromptDialog, `Services/` factory + dialog ports.
+- Milestone 3: Terminal vendored XtermSharp (`XtermEngine/` @ 1bed529,
+  NStack.Core 0.12.0), `Input/KeyMapper.cs`, `Bridge/TerminalBridge.cs`,
+  `Controls/TerminalControl.cs` (Skia ICustomDrawOperation, 16 ms dirty-flag timer,
+  selection/clipboard, mouse reporting, scrollback).
+- Milestone 2: `Ssh` implements `SshNetSession` (SSH.NET transport, pooled-buffer
+  read loop, resize), TOFU `KnownHostsVerifier`, keyboard-interactive + lazy
+  password auth, native OpenSSH/.ppk key loading (SSH.NET 2026.0.1 parses .ppk
+  v2/v3 itself — custom adapter superseded, stashed in `stash/ppk-adapter/`).

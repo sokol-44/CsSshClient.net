@@ -12,12 +12,12 @@
 - Persist only non-secret metadata (`Host`, `Port`, `Username`, `PrivateKeyPath`, `FontSize`, etc.) in `sessions.json`; never store passwords or passphrases.
 
 ## Reference Specs
-Read the relevant spec in `docs/prompt/<version>/` (current: `docs/prompt/0.1.0/`) before implementing a module (note they may lag the current csproj/config state):
-- `docs/prompt/0.1.0/00-architecture-and-boundaries.md` — DAG, DI, threading
-- `docs/prompt/0.1.0/01-core-contracts.md` — models and interfaces
-- `docs/prompt/0.1.0/02-ssh-and-ppk-spec.md` — SSH.NET and `.ppk` parsing
-- `docs/prompt/0.1.0/03-terminal-and-skia-rendering.md` — XtermSharp/Skia renderer
-- `docs/prompt/0.1.0/04-avalonia-ui-and-mvvm.md` — views and MVVM
-- `docs/prompt/0.1.0/05-implementation-roadmap.md` — milestone order and DoD gates
-- `docs/prompt/0.1.0/06-testing-and-verification.md` — test vectors and acceptance criteria
-- `docs/prompt/0.1.0/07-versioning-and-spec-schema.md` — SemVer rules, `docs/prompt/<version>/` spec schema
+Read the relevant spec in `docs/project-prompts/<version>/` (current: `docs/project-prompts/0.1.0/`) before implementing a module (note they may lag the current csproj/config state):
+- `docs/project-prompts/0.1.0/00-architecture-and-boundaries.md` — DAG, DI, threading
+- `docs/project-prompts/0.1.0/01-core-contracts.md` — models and interfaces
+- `docs/project-prompts/0.1.0/02-ssh-and-ppk-spec.md` — SSH.NET and `.ppk` parsing
+- `docs/project-prompts/0.1.0/03-terminal-and-skia-rendering.md` — XtermSharp/Skia renderer
+- `docs/project-prompts/0.1.0/04-avalonia-ui-and-mvvm.md` — views and MVVM
+- `docs/project-prompts/0.1.0/05-implementation-roadmap.md` — milestone order and DoD gates
+- `docs/project-prompts/0.1.0/06-testing-and-verification.md` — test vectors and acceptance criteria
+- `docs/project-prompts/0.1.0/07-versioning-and-spec-schema.md` — SemVer rules, `docs/project-prompts/<version>/` spec schema

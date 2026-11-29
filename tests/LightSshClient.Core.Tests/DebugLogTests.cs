@@ -5,7 +5,7 @@ namespace LightSshClient.Core.Tests;
 /// <summary>
 /// 0.1.2 T1: <see cref="DebugLog"/> hub contract — level filtering, stderr
 /// default sink with debugN prefix, multicast add/remove, never-throwing
-/// dispatch, thread safety. Governing spec: docs/0.1.2-debug.md §1/§3.
+/// dispatch, thread safety. Governing spec: docs/project-prompts/0.1.2-debug.md §1/§3.
 /// Serialized: the hub is process-wide static state.
 /// </summary>
 [Collection("DebugLog")]

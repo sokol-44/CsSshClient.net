@@ -3,7 +3,7 @@ using LightSshClient.Core.CommandLine;
 namespace LightSshClient.Core.Tests;
 
 /// <summary>
-/// 0.1.3 T1: CLI parser happy/unhappy pairs (docs/0.1.3-add-command-line.md
+/// 0.1.3 T1: CLI parser happy/unhappy pairs (docs/project-prompts/0.1.3-add-command-line.md
 /// item 1: every happy path coupled with unhappy tests). Pure parser — no
 /// environment or I/O. Precedence rules: explicit flags &gt; -o &gt; defaults;
 /// later -o wins; positional user@ beats -o User but not -l.

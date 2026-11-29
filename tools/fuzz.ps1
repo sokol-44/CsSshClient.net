@@ -1,5 +1,5 @@
 # Coverage-guided fuzzing of LightSshClient with SharpFuzz + libFuzzer.
-# Spec: docs/0.1.5-add-more-fuzzing.md; plan: docs/prompt/0.1.5/plan.md.
+# Spec: docs/project-prompts/0.1.5-add-more-fuzzing.md; plan: docs/prompt/0.1.5/plan.md.
 #
 # Bootstrap (one-time):
 #   dotnet tool install --global SharpFuzz.CommandLine --version 2.2.0
@@ -22,7 +22,8 @@ param(
     [int]$MaxLen = 65536,
     [int]$Timeout = 10,
     [string]$Corpus = $null,
-    [switch]$NoInstrument
+    [switch]$NoInstrument,
+    [string]$CampaignDir = $null
 )
 
 Set-StrictMode -Version Latest
@@ -34,13 +35,15 @@ $PSNativeCommandArgumentPassing = 'Windows'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $fuzzDir = Join-Path $PSScriptRoot '.fuzz'
 $publishDir = Join-Path $fuzzDir "publish-$Target"
-$findingsDir = Join-Path $PSScriptRoot "fuzz-findings/$Target"
+$findingsDir = if ($CampaignDir) { Join-Path $CampaignDir 'findings' } else { Join-Path $PSScriptRoot "fuzz-findings/$Target" }
 $corpusDir = if ($Corpus) { $Corpus } else { Join-Path $PSScriptRoot "fuzz-corpus/$Target" }
 $seedsDir = Join-Path $PSScriptRoot "fuzz-seeds/$Target"
 $dict = Join-Path $PSScriptRoot 'fuzz.dict'
 $driverProject = Join-Path $PSScriptRoot 'LightSshClient.Fuzz/LightSshClient.Fuzz.csproj'
 
-New-Item -ItemType Directory -Force -Path $fuzzDir, $findingsDir, $corpusDir | Out-Null
+if ($CampaignDir) { New-Item -ItemType Directory -Force -Path $CampaignDir, $findingsDir | Out-Null }
+else { New-Item -ItemType Directory -Force -Path $fuzzDir, $findingsDir | Out-Null }
+New-Item -ItemType Directory -Force -Path $corpusDir | Out-Null
 
 # --- engine bootstrap -------------------------------------------------------
 $libFuzzer = Join-Path $fuzzDir 'libfuzzer-dotnet-windows.exe'
@@ -106,7 +109,7 @@ $fuzzArgs = @(
 # Tee to the campaign log so direct fuzz.ps1 runs also leave a fresh log
 # (fuzz-all.ps1 redirects console output too; a stale log from an earlier
 # run once caused mis-triage of a finding written by a newer process).
-$logFile = Join-Path $fuzzDir "campaign-$Target.log"
+$logFile = if ($CampaignDir) { Join-Path $CampaignDir 'campaign.log' } else { Join-Path $fuzzDir "campaign-$Target.log" }
 & $libFuzzer @fuzzArgs 2>&1 | Tee-Object -FilePath $logFile
 $code = $LASTEXITCODE
 Write-Output "libFuzzer exit=$code (findings: $findingsDir)"

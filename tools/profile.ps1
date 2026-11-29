@@ -1,4 +1,4 @@
-# Dev-only profiling capture wrapper (spec: docs/0.1.19-add-profiling-toolchain.md).
+# Dev-only profiling capture wrapper (spec: docs/project-prompts/0.1.19-add-profiling-toolchain.md).
 # Plan: docs/prompt/0.1.19/plan.md. NOT a build/test gate; no product code involved.
 #
 # Usage:

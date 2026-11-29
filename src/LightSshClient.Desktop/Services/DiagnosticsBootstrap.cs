@@ -4,7 +4,7 @@ using LightSshClient.Ssh;
 namespace LightSshClient.Desktop.Services;
 
 /// <summary>
-/// Startup diagnostics bootstrap (docs/0.1.2-debug.md §1): reads the
+/// Startup diagnostics bootstrap (docs/project-prompts/0.1.2-debug.md §1): reads the
 /// <c>LIGHTSSH_DEBUG</c> environment variable (1|2|3) and enables SSH
 /// diagnostics before the first connect. CLI flags (-v/-vv/-vvv) arrive in
 /// 0.1.3 and will call the same <see cref="SshDiagnostics.Enable"/> seam.

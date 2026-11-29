@@ -1,4 +1,4 @@
-# Dev-only dotnet format verification gate (spec: docs/0.1.21-add-static-analysis-and-formatting.md).
+# Dev-only dotnet format verification gate (spec: docs/project-prompts/0.1.21-add-static-analysis-and-formatting.md).
 # Plan: docs/prompt/0.1.21/plan.md. Check ONLY - never rewrites source files.
 #
 # Usage: tools/format-check.ps1 [-Severity warn] [-Verbosity minimal]

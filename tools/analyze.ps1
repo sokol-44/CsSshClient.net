@@ -1,4 +1,4 @@
-# Dev-only Roslynator CLI wrapper (spec: docs/0.1.21-add-static-analysis-and-formatting.md).
+# Dev-only Roslynator CLI wrapper (spec: docs/project-prompts/0.1.21-add-static-analysis-and-formatting.md).
 # Plan: docs/prompt/0.1.21/plan.md. NOT a build/test gate by itself; no product code involved.
 #
 # Usage:

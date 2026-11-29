@@ -8,7 +8,7 @@ namespace LightSshClient.Ssh.Tests;
 
 /// <summary>
 /// 0.1.4 T1: agent endpoint resolution, framing, and protocol client
-/// (docs/0.1.4-add-agents.md §1–3, §5 mock tests). Real named-pipe servers for
+/// (docs/project-prompts/0.1.4-add-agents.md §1–3, §5 mock tests). Real named-pipe servers for
 /// busy/not-found cases; scripted in-memory stream for malformed/partial reads.
 /// </summary>
 [Collection("SshDebugLog")]

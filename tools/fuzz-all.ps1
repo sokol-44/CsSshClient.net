@@ -1,5 +1,5 @@
 # Runs all four fuzz campaigns sequentially; terse PASS/FAIL summary.
-# Spec: docs/0.1.5-add-more-fuzzing.md item 2. Exit code = failing targets.
+# Spec: docs/project-prompts/0.1.5-add-more-fuzzing.md item 2. Exit code = failing targets.
 #   tools/fuzz-all.ps1 [-Seconds 60]
 param(
     [int]$Seconds = 60,

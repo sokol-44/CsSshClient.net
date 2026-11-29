@@ -1,4 +1,4 @@
-# Using LightSshClient (v0.1.7)
+# Using LightSshClient (v0.1.23)
 
 LightSshClient is a lightweight, PuTTY-inspired SSH terminal client for Windows,
 Linux, and macOS. One window, flat session tabs, saved connection profiles.
@@ -18,7 +18,7 @@ The executable is `src/LightSshClient.Desktop/bin/Release/net10.0/LightSshClient
 
 ### Command line
 
-OpenSSH-style switches for the implemented features:
+OpenSSH-style switches for the implemented features (current version: 0.1.23):
 
 ```
 LightSshClient [options] [user@]host
@@ -39,7 +39,31 @@ LightSshClient [options] [user@]host
 - Explicit flags override `-o` values; `user@host` overrides `-o User=`.
 - Unsupported switches (`-A -b -f -g -L -N -R -s -T -t`, remote commands
   after the host) **fail with exit code 2** and an explanatory message —
-  they are never silently ignored. See `docs/todo-command-line.md`.
+  they are never silently ignored. See `docs/todo/todo-command-line.md`.
+
+#### Switches
+
+- `-l <user>` — login name.
+- `-p <port>` — TCP port (default 22).
+- `-i <keyfile>` — OpenSSH or PuTTY `.ppk` (v2/v3) identity file.
+- `-c <ciphers>` — comma-separated cipher preference list
+  (e.g. `aes256-ctr,aes128-ctr`).
+- `-o <Key=Value>` — connection options, repeatable, later wins:
+  - `HostName`, `Port`, `User`
+  - `Ciphers` (cipher preference list)
+  - `Compression` (`none|zlib@openssh.com|zlib`, default `none`; 0.1.17)
+  - `StrictHostKeyChecking` (`ask|accept-new`, `no` rejected — TOFU security)
+  - `IdentityAgent` (`none|SSH_AUTH_SOCK|<pipe path>`)
+  - `KeepAlive` (`0-3600` s, default 15, 0 = off)
+  - `ConnectTimeout` (`1-3600` s, default 10)
+  - `Answerback` (string returned to host on ENQ, 0.1.8)
+- `-v / -vv / -vvv` — debug verbosity (stderr + diagnostics window).
+- `-V` — print version and exit.
+
+#### Exit codes
+
+- `0` — success / `-V`.
+- `2` — usage error (unsupported switch or trailing arguments).
 
 ## Connecting
 
@@ -205,7 +229,14 @@ KeeAgent/KeePass, 1Password (pipe mode), etc.
 - Agents that confirm each use (e.g. KeeAgent) show their own dialog; if it
   is not answered within 5 seconds the agent offer fails and the next auth
   method is tried.
-- Agent **forwarding** (`-A`) is not supported (see `docs/todo-agents.md`).
+- Agent **forwarding** (`-A`) is not supported (see `docs/todo/todo-agents.md`).
+
+## Dialogs
+
+- **Host key (TOFU)**: Accept and save / Accept once / Reject; a saved-host key
+  mismatch raises a red **key mismatch (possible MITM)** warning; decisions stay
+  manual.
+- **Secret prompt**: masked password / passphrase, per-connection, never persisted.
 
 ## Diagnostics (debug/verbose logging)
 
@@ -228,7 +259,7 @@ steps, PTY/resize requests, and disconnect reasons.
 
 Not covered (SSH.NET library limits / scope): packet-level `SSH_MSG_*` trace,
 channel IDs/exit-status, port forwarding, agent enumeration — see
-`docs/todo-debug.md`.
+`docs/todo/todo-debug.md`.
 
 ## Data files
 
@@ -278,7 +309,7 @@ agent reply parser are covered by SharpFuzz/libFuzzer campaigns
 project assemblies are instrumented — never SSH.NET/Avalonia/SkiaSharp.
 The 0.1.5 campaigns found and fixed 8 vendored-engine bugs (crashes and
 count-amplification DoS hangs); every fix has a regression test in
-`ParserRobustnessTests`. Details: `docs/prompt/0.1.5/fuzz-report.md`.
+`ParserRobustnessTests`. Details: `docs/project-prompts/0.1.5/fuzz-report.md`.
 Practical effect for users: hostile escape sequences (e.g. `cat` of a
 binary, malicious MOTD) can no longer crash or hang the terminal via
 huge CSI counts, truncated SGR colors, or cancelled DCS strings.
@@ -300,8 +331,33 @@ directories. Installed locally: `dotnet-trace`/`counters`/`gcdump`/`dump`
 10.0.750501, PerfView 4.0.2 (single-file exe downloaded to `tools/.profile/perfview/`),
 SpeedScope 1.25.0 (`bun add -g speedscope`, or https://www.speedscope.app).
 
-Caveats: `dotnet-dump collect` briefly pauses the target — local profiling
+Caveats: `dotnet-dump collect` briefly pauses the target - local profiling
 only, never inside automated builds/tests. PerfView GCStats CLI syntax:
 `PerfView.exe /NoGui UserCommand GCStats <trace>`. Open traces in SpeedScope via
 `speedscope <trace.speedscope.json>`. Evidence and findings:
-`docs/prompt/0.1.19/capture-report.md`, `analysis.md`.
+`docs/project-prompts/0.1.19/capture-report.md`, `analysis.md`.
+
+## For developers: unified dev commands (0.1.22)
+
+`tools/dev.ps1` is the single source of truth for developer workflows. Humans may
+use the optional `just` wrapper (`just --list`) instead of calling PowerShell
+directly.
+
+```powershell
+pwsh tools/dev.ps1 build -Config Both
+pwsh tools/dev.ps1 fuzz -Target terminal -Seconds 60 -MaxLen 65536
+pwsh tools/dev.ps1 profile -Mode all -ProcessId <pid> -Seconds 20
+pwsh tools/dev.ps1 bench -Filter '*'
+pwsh tools/dev.ps1 analyze -AnalyzeMode Gate
+pwsh tools/dev.ps1 format
+pwsh tools/dev.ps1 test -All
+pwsh tools/dev.ps1 test -Group terminal-parser
+pwsh tools/dev.ps1 clean all -OlderThanDays 7
+```
+
+`just` recipes forward to the same script: `just build`, `just test`,
+`just test-group terminal-parser`, `just fuzz target=terminal seconds=60`,
+`just clean days=7`, `just clean-apply days=7`. Install `just` with
+`winget install --id Casey.Just --exact` (1.59.0); the binary may need to be
+on `PATH` (copy `just.exe` to a directory already on `PATH` if winget does not
+create a shim).

@@ -2,7 +2,7 @@ namespace LightSshClient.Core.Services;
 
 /// <summary>
 /// Progressive verbosity levels for debug/verbose diagnostics
-/// (docs/0.1.2-debug.md §1, mirroring OpenSSH -v/-vv/-vvv).
+/// (docs/project-prompts/0.1.2-debug.md §1, mirroring OpenSSH -v/-vv/-vvv).
 /// Numeric values double as the <c>debugN:</c> prefix number.
 /// </summary>
 public enum DiagnosticLevel
