@@ -248,6 +248,9 @@ namespace XtermSharp {
 			parser.SetEscHandler ("#4", (c, f) => SetDoubleHeightBottom ());            // dhbot
 			parser.SetEscHandler ("#5", (c, f) => SingleWidthSingleHeight ());          // swsh
 			parser.SetEscHandler ("#6", (c, f) => DoubleWidthSingleHeight ());          // dwsh
+			// LightSshClient vendor edit: DECALN (ESC #8) was unregistered — vttest
+			// cursor-movement tests start with the E-fill alignment pattern.
+			parser.SetEscHandler ("#8", (c, f) => ScreenAlignmentPattern ());           // DECALN
 			foreach (var bflag in CharSets.All.Keys) {
 				char flag = (char)bflag;
 				parser.SetEscHandler ("(" + flag, (code, f) => SelectCharset ("(" + flag));
@@ -378,6 +381,35 @@ namespace XtermSharp {
 		//
 		void DoubleWidthSingleHeight ()
 		{
+		}
+
+		//
+		// LightSshClient vendor edit: DECALN (ESC #8) — screen alignment display.
+		// Fills the entire viewport with 'E' using the CURRENT SGR attributes
+		// (xterm behavior), resets margins/origin/wrap state per DEC spec, and
+		// homes the cursor. vttest menu 1 opens every pattern with this.
+		//
+		void ScreenAlignmentPattern ()
+		{
+			var buffer = terminal.Buffer;
+			var cell = new CharData (terminal.CurAttr, (Rune)'E', 1, 'E');
+			for (var y = 0; y < terminal.Rows; y++) {
+				var line = buffer.Lines [y + buffer.YBase];
+				for (var x = 0; x < terminal.Cols; x++) {
+					line [x] = cell;
+				}
+				line.IsWrapped = false;
+			}
+
+			// DECALN resets the scrolling region to full screen and homes the
+			// cursor (VT100 User Guide: "moves the cursor to the home position").
+			buffer.ScrollTop = 0;
+			buffer.ScrollBottom = terminal.Rows - 1;
+			terminal.MarginMode = false;
+			buffer.X = 0;
+			buffer.Y = 0;
+			terminal.UpdateRange (0);
+			terminal.UpdateRange (terminal.Rows - 1);
 		}
 
 		//

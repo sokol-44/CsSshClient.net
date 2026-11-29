@@ -120,8 +120,23 @@ ESC sequences (item 3), leading zeros in params (item 4). Items 3–4 also as
 offline unit tests.
 
 **Acceptance criteria:**
-- [ ] `vttest-menu1` scenario PASS (or documented replay equivalent)
-- [ ] Unit tests: `CSI 007H` == `CSI 7H`; embedded CR/BS inside sequences per xterm behavior
+- [x] `vttest-menu1` scenario PASS (live rig, sequential-drive navigation)
+- [x] Unit tests: `CSI 007H` == `CSI 7H`; embedded CR/BS inside sequences per xterm behavior
+
+**Findings (2026-11-22):**
+- vttest 2.7 menu 1 runs ALL items sequentially on one entry; CR advances
+  item → item → main menu. `-c cmdfile` replay unusable (needs `-l` log + TTY).
+- Vendor fix 1: DECALN (`ESC #8`) was unregistered — E-fill now implemented
+  (current SGR attrs, cursor home, margins/origin reset).
+- Vendor fix 2: DECCOLM `?3h/?3l` called `Reset()` which cleared
+  `Allow80To132` — only the FIRST switch ever worked. Permission restored
+  after Reset in both branches (`TerminalModeSetExtensions`).
+- Vendor fix 3: DECCOLM must erase screen + drop scrollback + home cursor
+  (DEC spec), not reflow — `Terminal.Reset()` now clears buffer (was mangling
+  132→80 E-fill into scrollback). RIS shares the path.
+- C# quirk: `"\x1bc"` parses as greedy hex U+01BC — concatenate `"\x1b" + "c"`.
+- Tests: `VttestCursorTests` (9) + `DeccolmClearRegressionTests` (2);
+  RigProbe scenarios `vttest-menu1`, `vttest-menu1-replay` (offline forensic).
 
 **Dependencies:** T1. **Files:** RigProbe + 1 test file. **Scope:** M.
 

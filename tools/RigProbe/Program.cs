@@ -44,6 +44,8 @@ internal static class Program
             ("flood-ctrl-c", FloodCtrlC),
             ("urandom-fuzz", UrandomFuzz),
             ("vttest-first-screen", VttestFirstScreen),
+            ("vttest-menu1", VttestMenu1),
+            ("vttest-menu1-replay", VttestMenu1Replay),
             ("wide-chars", WideChars),
             ("wrong-passphrase-retry", WrongPassphraseRetry),
             ("tofu-first-use-persist", TofuFirstUsePersist),
@@ -565,6 +567,90 @@ internal static class Program
         return ok && state.HostKeyPrompts <= 1;
     }
 
+    /// <summary>
+    /// 0.1.1 T8: vttest menu 1 (cursor movements), interactive driving as testssh.
+    /// -c cmdfile replay proved unusable (needs a recorded log + TTY), so the
+    /// probe drives the menus directly and asserts rendered buffer content:
+    /// item 1 = E/*/+ frame at 80 cols; item 2 = 132-col variant (DECCOLM via
+    /// ?40h); items 3–4 = control chars inside sequences + leading zeros
+    /// (also covered by offline unit tests). vttest pauses between screens —
+    /// CR advances. Screen dumps saved to %TEMP% on failure.
+    /// </summary>
+    private static async Task<bool> VttestMenu1()
+    {
+        var (session, bridge, _) = CreateBundle();
+        await using var s = session;
+        using var b = bridge;
+        session.PromptSecretCallback = (prompt, secret) => Task.FromResult<string?>("testssh");
+
+        // Forensics: record the raw vttest stream for offline inspection.
+        var capture = new List<byte>();
+        session.DataReceived += mem => { lock (capture) capture.AddRange(mem.ToArray()); };
+
+        await session.ConnectAsync(Profile(user: "testssh"), 80, 24);
+
+        // vttest 2.7 flow (verified from raw capture): main "1" runs ALL
+        // cursor-movement items SEQUENTIALLY, each ending in a "Push <RETURN>"
+        // pause: item 1 = 80-col frame → item 2 = 132-col frame (?3h) →
+        // item 3 = autowrap mixing control/print chars → item 4 = leading
+        // zeros ("This is a correct sentence") → back to main menu.
+        var results = new List<(string Item, bool Ok)>();
+
+        async Task Assert(string label, Func<string, bool> pattern)
+        {
+            var ok = await AwaitBuffer(bridge, pattern, 15000);
+            Console.WriteLine($"  {label}: pattern={ok}");
+            if (!ok) DumpScreen(bridge, label);
+            results.Add((label, ok));
+            // Advance to the next item's screen.
+            bridge.SendUserInput("\r"u8);
+        }
+
+        await AwaitBuffer(bridge, t => t.Contains("Choose test type"), 10000);
+        bridge.SendUserInput("1\r"u8);
+
+        // Item 1: 80-column E/*/+ frame (DECALN base + CUP-drawn borders).
+        await Assert("item1-80col-frame", t => t.Contains("EEEE") && t.Contains("++++") && !Cols132(bridge));
+
+        // Item 2: 132-column variant — DECCOLM (?3h after ?40h) must switch Cols.
+        await Assert("item2-132col-frame", t => t.Contains("EEEE") && Cols132(bridge));
+
+        // Item 3: control chars inside ESC sequences — vttest first runs the
+        // autowrap margin test (80 then 132 cols), then the ESC-sequence test.
+        await Assert("item3-autowrap", t => t.Contains("Test of autowrap") && t.Contains("Push <RETURN>"));
+
+        // Walk the intermediate screens (132-col autowrap variant, then the
+        // cursor-control-chars-in-ESC screen) until the leading-zeros header.
+        var sawLeadingHeader = false;
+        for (var i = 0; i < 6 && !sawLeadingHeader; i++)
+        {
+            bridge.SendUserInput("\r"u8);
+            sawLeadingHeader = await AwaitBuffer(bridge, t => t.Contains("Test of leading zeros"), 5000);
+        }
+        results.Add(("item3-esc-control-chars", sawLeadingHeader));
+
+        // Item 4: leading zeros — "This is a correct sentence" drawn with
+        // 10-digit zero-padded CUP parameters.
+        await Assert("item4-leading-zeros", t => t.Contains("This is a correct sentence"));
+
+        // Walk any remaining pause screens back to the main menu, then exit.
+        for (var i = 0; i < 6; i++)
+        {
+            if (await AwaitBuffer(bridge, t => t.Contains("Choose test type"), 2000)) break;
+            bridge.SendUserInput("\r"u8);
+        }
+        bridge.SendUserInput("0\r"u8);
+        await Task.Delay(500);
+        lock (capture) File.WriteAllBytes(Path.Combine(Path.GetTempPath(), "vttest-menu1-stream.bin"), capture.ToArray());
+        return results.TrueForAll(r => r.Ok);
+    }
+
+    /// <summary>True when the engine grid is currently 132 columns (DECCOLM active).</summary>
+    private static bool Cols132(TerminalBridge bridge)
+    {
+        lock (bridge.AcquireLock()) return bridge.Terminal.Cols == 132;
+    }
+
     /// <summary>Scenario 7: CJK wide glyphs over the wire land as 2-cell entries; box drawing stays 1-cell.</summary>
     private static async Task<bool> WideChars()
     {
@@ -611,6 +697,23 @@ internal static class Program
         }
 
         return false;
+    }
+
+    /// <summary>Debug: replays %TEMP%\vttest-menu1-stream.bin through a bare bridge (offline, no rig).</summary>
+    private static Task<bool> VttestMenu1Replay()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "vttest-menu1-stream.bin");
+        if (!File.Exists(path))
+        {
+            Console.WriteLine("  (no capture; run vttest-menu1 first)");
+            return Task.FromResult(false);
+        }
+
+        using var bridge = new TerminalBridge();
+        var bytes = File.ReadAllBytes(path);
+        lock (bridge.AcquireLock()) bridge.Terminal.Feed(bytes, bytes.Length);
+        DumpScreen(bridge, "menu1-replay-final");
+        return Task.FromResult(true);
     }
 
     /// <summary>Prints the visible viewport for failure diagnosis.</summary>

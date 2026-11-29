@@ -118,6 +118,10 @@
 					if (terminal.Allow80To132) {
 						terminal.Resize (132, terminal.Rows);
 						terminal.Reset ();
+						// LightSshClient vendor edit: Reset() clears Allow80To132 (a
+						// soft reset must not revoke the ?40h permission), so restore
+						// it — otherwise only the FIRST DECCOLM switch ever works.
+						terminal.Allow80To132 = true;
 						terminal.Delegate.SizeChanged (terminal);
 					}
 					break;
@@ -321,6 +325,8 @@
 						terminal.Resize (80, terminal.Rows);
 						terminal.Delegate.SizeChanged (terminal);
 						terminal.Reset ();
+						// LightSshClient vendor edit: same ?40h-preservation as ?3h.
+						terminal.Allow80To132 = true;
 					}
 					break;
 				case 5:

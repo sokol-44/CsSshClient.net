@@ -343,6 +343,11 @@ namespace XtermSharp {
 		//
 		// ESC c Full Reset (RIS)
 		//
+		// LightSshClient vendor edit: DECCOLM (?3h/?3l) must CLEAR the screen and
+		// home the cursor per DEC spec — not reflow. The generic reflow path
+		// (designed for UI window resizes) mangled vttest's 132→80 transition:
+		// wrapped E-fill rows were re-wrapped into scrollback and the cursor
+		// landed mid-screen. Reset() already restores modes; clear + home here.
 		internal void Reset ()
 		{
 			Options.Rows = Rows;
@@ -351,6 +356,19 @@ namespace XtermSharp {
 			var savedCursorHidden = cursorHidden;
 			Setup ();
 			cursorHidden = savedCursorHidden;
+
+			// DECCOLM semantics: erase the viewport, drop scrollback, home cursor.
+			var buffer = Buffer;
+			if (buffer.Lines.Length > 0) {
+				buffer.Lines.TrimStart (buffer.Lines.Length);
+			}
+			buffer.YBase = 0;
+			buffer.YDisp = 0;
+			for (var y = 0; y < Rows; y++) {
+				buffer.Lines.Push (buffer.GetBlankLine (EraseAttr ()));
+			}
+			SetCursor (0, 0);
+
 			Refresh (0, Rows - 1);
 			SyncScrollArea ();
 		}
