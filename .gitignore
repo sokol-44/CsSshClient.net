@@ -480,3 +480,10 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# 0.1.5 fuzzing: engine binary, publish dirs, working corpora, crash artifacts
+# (minimized reproducers are committed as regression tests instead)
+tools/.fuzz/
+tools/fuzz-corpus/
+tools/fuzz-findings/
+

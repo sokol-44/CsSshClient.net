@@ -1,0 +1,1 @@
+[{"name":"rig","host":"h","port":22,"username":"u","ciphers":["aes256-ctr"],"identityAgent":"none","fontSize":14.0,"scrollbackLines":5000}]

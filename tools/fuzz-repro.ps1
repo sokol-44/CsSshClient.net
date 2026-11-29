@@ -1,0 +1,29 @@
+# Replays one fuzz finding standalone (no instrumentation, no libFuzzer):
+# the uninstrumented driver runs the input exactly once; a non-zero exit or
+# exception output reproduces the crash. Used for triage + regression checks.
+#   tools/fuzz-repro.ps1 -Target terminal -InputFile tools/fuzz-findings/terminal/crash-...
+param(
+    [Parameter(Mandatory = $true)]
+    [ValidateSet('terminal', 'cli', 'json', 'agent')]
+    [string]$Target,
+    [Parameter(Mandatory = $true)]
+    [string]$InputFile
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+if (-not (Test-Path $InputFile)) { throw "input not found: $InputFile" }
+
+# Always rebuild uninstrumented: publish-* dirs contain instrumented dlls.
+$project = Join-Path $PSScriptRoot 'LightSshClient.Fuzz/LightSshClient.Fuzz.csproj'
+dotnet build $project -c Release --nologo | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "driver build failed (exit $LASTEXITCODE)" }
+
+$exe = Join-Path $PSScriptRoot 'LightSshClient.Fuzz/bin/Release/net10.0/LightSshClient.Fuzz.exe'
+# SharpFuzz replay mode reads args[1] as the input path — file FIRST.
+& $exe (Resolve-Path $InputFile).Path "--target=$Target"
+$code = $LASTEXITCODE
+if ($code -eq 0) { Write-Output "REPRO-CLEAN $Target (input did not crash)" }
+else { Write-Output "REPRO-CRASH $Target (exit $code)" }
+exit $code
