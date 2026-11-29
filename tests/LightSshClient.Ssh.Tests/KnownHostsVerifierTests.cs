@@ -166,6 +166,55 @@ public sealed class KnownHostsVerifierTests : IDisposable
         Assert.DoesNotContain("=", KnownHostsVerifier.ComputeFingerprint(key));
     }
 
+    /// <summary>
+    /// 0.1.1 T3 unhappy: storage failure during AcceptAndSave must surface the
+    /// error, never silently trust (fail closed on persistence errors).
+    /// </summary>
+    [Fact]
+    public async Task AcceptAndSave_StorageFailure_PropagatesNotSilentTrust()
+    {
+        // A file where the storage directory should be makes CreateDirectory throw.
+        var blockerDir = Path.Combine(Path.GetTempPath(), "tofu-block-" + Guid.NewGuid().ToString("N"));
+        File.WriteAllText(blockerDir, "not a directory");
+        try
+        {
+            using var storage = new JsonSessionStorage(blockerDir);
+            var verifier = new KnownHostsVerifier(storage);
+            await Assert.ThrowsAnyAsync<IOException>(() => verifier.VerifyAsync(
+                "blocked.example", 22, "ssh-ed25519", Fingerprint,
+                _ => Task.FromResult(HostKeyDecision.AcceptAndSave)));
+        }
+        finally
+        {
+            File.Delete(blockerDir);
+        }
+    }
+
+    /// <summary>0.1.1 T3 unhappy: corrupt known_hosts.json fails closed (throws), never trusts blindly.</summary>
+    [Fact]
+    public async Task CorruptKnownHostsFile_FailsClosed()
+    {
+        Directory.CreateDirectory(_directory);
+        await File.WriteAllTextAsync(Path.Combine(_directory, "known_hosts.json"), "{corrupt!", Ct);
+        await Assert.ThrowsAnyAsync<System.Text.Json.JsonException>(() => _verifier.VerifyAsync(
+            "any.example", 22, "ssh-ed25519", Fingerprint,
+            _ => Task.FromResult(HostKeyDecision.AcceptAndSave)));
+    }
+
+    /// <summary>0.1.1 T3 unhappy: mismatch with no UI callback fails closed without touching storage.</summary>
+    [Fact]
+    public async Task MismatchedKey_NoCallback_FailsClosed_NoOverwrite()
+    {
+        await _storage.SaveKnownHostAsync(
+            new HostFingerprint("guard.example", 22, "ssh-ed25519", Fingerprint, DateTimeOffset.UtcNow), Ct);
+
+        Assert.False(await _verifier.VerifyAsync("guard.example", 22, "ssh-ed25519", OtherFingerprint, null));
+
+        // The original anchor must be untouched (no silent overwrite).
+        var entry = Assert.Single(await _storage.LoadKnownHostsAsync(Ct));
+        Assert.Equal(Fingerprint, entry.Sha256Fingerprint);
+    }
+
     /// <summary>Removes the isolated storage directory after each test.</summary>
     public void Dispose()
     {
