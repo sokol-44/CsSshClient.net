@@ -114,6 +114,7 @@ $script:DevAllowedSwitches = @{
     analyze       = @('AnalyzeMode', 'Projects', 'List', 'NoRender')
     format        = @('Severity', 'NoRender')
     lint          = @('Path', 'Severity', 'Settings', 'List', 'SaveTo', 'OutputPath', 'NoRender')
+    'agent-env'   = @('Format', 'List', 'SaveTo', 'OutputPath', 'NoRender')
     clean         = @('SubTarget', 'CleanTarget', 'Target', 'OlderThanDays', 'List', 'Apply', 'DeleteRun', 'NoRender')
     test          = @('All', 'Group', 'Test', 'ListGroups', 'List', 'SaveTo', 'OutputPath', 'NoRender')
     'install-hooks' = @('NoRender')
@@ -147,6 +148,9 @@ $script:DevConflicts = @(
     @{ Command = 'lint';   A = 'List';      B = 'Severity';      Reason = '-List is read-only; drop the scan scope switches.' }
     @{ Command = 'lint';   A = 'List';      B = 'SaveTo';        Reason = '-List is read-only; remove the report path.' }
     @{ Command = 'lint';   A = 'List';      B = 'OutputPath';    Reason = '-List is read-only; remove the report path.' }
+    @{ Command = 'agent-env'; A = 'List';   B = 'Format';        Reason = '-List is read-only; remove output switches.' }
+    @{ Command = 'agent-env'; A = 'List';   B = 'SaveTo';        Reason = '-List is read-only; remove the report path.' }
+    @{ Command = 'agent-env'; A = 'List';   B = 'OutputPath';    Reason = '-List is read-only; remove the report path.' }
 )
 
 # Returns null when arguments are usable, otherwise a ready-to-print reason.
@@ -185,6 +189,9 @@ function Test-DevCommandArgument {
     }
     if ($Bound.ContainsKey('AnalyzeMode') -and $Bound['AnalyzeMode'] -notin @('Gate', 'Triage')) {
         return "invalid -AnalyzeMode '$($Bound['AnalyzeMode'])'. allowed: Gate, Triage"
+    }
+    if ($Bound.ContainsKey('Format') -and $Bound['Format'] -notin @('keyvalue', 'json')) {
+        return "invalid -Format '$($Bound['Format'])'. allowed: keyvalue, json"
     }
     # -Severity is shared: lint uses PSScriptAnalyzer severities, format uses
     # dotnet format severities. Validate per command before either body runs.
