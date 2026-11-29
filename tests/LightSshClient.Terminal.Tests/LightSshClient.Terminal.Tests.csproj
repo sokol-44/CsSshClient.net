@@ -36,4 +36,9 @@
     <ProjectReference Include="..\..\src\LightSshClient.Terminal\LightSshClient.Terminal.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- xterm.js escape sequence conformance fixtures (imported). -->
+    <None Include="XtermEscapeSequences\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
