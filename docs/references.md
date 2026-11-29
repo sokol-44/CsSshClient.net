@@ -352,6 +352,37 @@ Development/Testing, Reference (dictionaries, scripts).
 - **Used in**: `tools/RigProbe` live-rig acceptance (39 scenarios). Requires LAN test server; see
   `docs/project-prompts/0.1.0/06-testing-and-verification.md` §3.
 - **License**: BSD.
+- **Users**: `testbash`/`testbash` (bash), `testssh`/`testssh` (vttest), `pwshdotnet` (agent-only,
+  login shell `/usr/bin/pwsh`). `pwshdotnet` passwd entry:
+  `pwshdotnet:x:1004:1004::/home/pwshdotnet:/usr/bin/pwsh`.
+- **Agent login (verified 2026-11-27)**: Windows client `C:\Windows\System32\OpenSSH\ssh.exe`
+  (not on PATH) with password/kbd-interactive disabled:
+
+  ```powershell
+  & 'C:\Windows\System32\OpenSSH\ssh.exe' -o BatchMode=yes -o ConnectTimeout=5 `
+    -o StrictHostKeyChecking=yes -o PreferredAuthentications=publickey `
+    -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no `
+    pwshdotnet@192.168.0.12 'whoami; $PSVersionTable.PSVersion.ToString(); (Get-Process -Id $PID).ProcessName'
+  # pwshdotnet / 7.7.0 / pwsh, exit 0
+  ```
+
+  `-vv` confirms the server accepts the already-loaded agent ED25519 key
+  `msokolowski@WAW-MS SHA256:+SNpkNtLVduQkXOZ2x4gIcsH6Wdrj1tp510Zqxydpu4`; no `-i` and no
+  password prompt needed. `ssh-add -l` (read-only) is safe; adding a key via `ssh-add <file>` may
+  hang on KeeAgent GUI confirmation. Host key already trusted (`ssh-keygen -F 192.168.0.12`).
+- **Remote shell**: commands execute in PowerShell Core 7.7.0 (`$PSHOME=/opt/microsoft/powershell/7`,
+  `$PSEdition=Core`), so remote command strings use PowerShell syntax, not bash.
+- **linux-parity inventory (verified 2026-11-27, agent-only SSH)**: NOT all `dev.ps1 linux-parity`
+  tools are installed. Present: pwsh 7.7.0, dotnet SDK 10.0.404 + runtimes 10.0.15, git 2.47.3,
+  pandoc 3.1.11.1, apt-get 3.0.4, all Debian checklist X11/font libs. Global dotnet tools
+  (trace/counters/gcdump/dump 10.0.750501, outdated 4.9.0, Roslynator 1.0.1, SharpFuzz 2.3.0,
+  ilspycmd 11.2.0.10050) exist in `/home/pwshdotnet/.dotnet/tools` but are NOT on PATH.
+  Missing: `just`, `bun`, `cargo`, `dnf`, `wsl`, `speedscope`, standalone `dotnet-*` shims.
+  `ilspycmd` shim fails with `CPU ISA level is lower than required`. Remote env: HOME/PATH/SHELL/
+  PSModulePath/XDG_RUNTIME_DIR set; `SSH_AUTH_SOCK` and debug/tooling vars unset (no agent forwarding).
+  `powershell.config.json` cannot set PATH (verified via Microsoft Learn) — use a profile snippet or
+  symlinks; details in `.serena/memories/test_environment.md`.
+- **Account setup applied (2026-11-29)**: `~/.config/powershell/{profile.ps1,Microsoft.PowerShell_profile.ps1,powershell.config.json}` written; `speedscope 1.25.0` + `PSScriptAnalyzer 1.25.0` installed in user scope; `bunx` symlink to `bun`; repo cloned from a local git bundle to `~/git/LightSshClient` (HEAD `894fb4b`, branch `master`). `dev.ps1 linux-parity` now resolves just/bun/pandoc/dotnet-*; `cargo`/`dnf`/`wsl` remain absent by design.
 
 ## Profiling toolchain (dev-only, 0.1.19)
 
