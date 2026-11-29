@@ -117,7 +117,10 @@ namespace XtermSharp {
 
 			int baseLineIndex = 0;
 			int baseCount = 0;
-			var index = Text.IndexOf (txt, 0, StringComparison.CurrentCultureIgnoreCase);
+			// LightSshClient vendor edit (0.1.6): OrdinalIgnoreCase instead of
+			// CurrentCultureIgnoreCase — terminal search must be culture-invariant
+			// (Turkish-I and similar casing rules would hide/alter matches).
+			var index = Text.IndexOf (txt, 0, StringComparison.OrdinalIgnoreCase);
 			while (index >= 0) {
 				// found a result
 				var result = new SearchResult ();
@@ -172,8 +175,8 @@ namespace XtermSharp {
 					baseLineIndex++;
 				}
 
-				// search again
-				index = Text.IndexOf (txt, index + txt.Length, StringComparison.CurrentCultureIgnoreCase);
+				// search again (vendor edit 0.1.6: ordinal, see FindText above)
+				index = Text.IndexOf (txt, index + txt.Length, StringComparison.OrdinalIgnoreCase);
 			}
 
 			LastSearchResults = results.ToArray ();

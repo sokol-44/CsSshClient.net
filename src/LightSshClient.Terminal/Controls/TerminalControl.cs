@@ -44,6 +44,20 @@ public sealed class TerminalControl : Control
     private static readonly SKColor DefaultForeground = new(0xD4, 0xD4, 0xD4);
     private static readonly SKColor SelectionColor = new(0x26, 0x4F, 0x78);
     private static readonly SKColor CursorColor = new(0xAE, 0xAF, 0xAD);
+    private static readonly SKColor SearchMatchColor = new(0x51, 0x5C, 0x2B);       // dim olive: all matches
+    private static readonly SKColor SearchCurrentColor = new(0xA8, 0x7F, 0x1F);     // amber: current match
+
+    /// <summary>
+    /// 0.1.6: Ctrl+Shift+F pressed — the hosting view toggles its search bar
+    /// (control cannot reference Desktop; event is the MVVM seam).
+    /// </summary>
+    public event Action? SearchRequested;
+
+    /// <summary>
+    /// 0.1.6: zoom shortcut pressed. Delta +1/-1 steps the font size; 0 resets
+    /// to the profile size. The hosting view routes this to the tab VM.
+    /// </summary>
+    public event Action<int>? ZoomRequested;
 
     /// <summary>Pre-resolved 256-color ANSI palette (engine Color table → SKColor).</summary>
     private static readonly SKColor[] AnsiPalette = BuildPalette();
@@ -179,10 +193,21 @@ public sealed class TerminalControl : Control
         _lastKeyModifiers = e.KeyModifiers;
 
         // Ctrl+Shift+C / Ctrl+Shift+V: clipboard, not terminal input (docs/prompt/0.1.0/03 §5.3).
+        // Ctrl+Shift+F (0.1.6): search bar toggle — the view owns the bar.
         if (e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift))
         {
             if (e.Key == Key.C) { _ = CopySelectionAsync(); e.Handled = true; return; }
             if (e.Key == Key.V) { _ = PasteAsync(); e.Handled = true; return; }
+            if (e.Key == Key.F) { SearchRequested?.Invoke(); e.Handled = true; return; }
+        }
+
+        // 0.1.6 font zoom: Ctrl+= / Ctrl+- step, Ctrl+0 resets to the profile size.
+        // OemPlus/OemMinus are the unshifted keys; Add/Subtract cover the numpad.
+        if (e.KeyModifiers == KeyModifiers.Control)
+        {
+            if (e.Key is Key.OemPlus or Key.Add) { ZoomRequested?.Invoke(+1); e.Handled = true; return; }
+            if (e.Key is Key.OemMinus or Key.Subtract) { ZoomRequested?.Invoke(-1); e.Handled = true; return; }
+            if (e.Key is Key.D0 or Key.NumPad0) { ZoomRequested?.Invoke(0); e.Handled = true; return; }
         }
 
         bool appCursor, appKeypad;
@@ -509,6 +534,12 @@ public sealed class TerminalControl : Control
                 var selActive = selection.Active;
                 var (selStart, selEnd) = OrderSelection(selection.Start, selection.End);
 
+                // 0.1.6: search highlights per visible row (buffer coords). Snapshot
+                // taken under the same lock; stale searches return empty (no mis-draw).
+                var highlights = o._bridge.GetSearchHighlights();
+                var currentMatch = o._bridge.CurrentSearchMatch;
+                var currentMatchIndex = currentMatch is { } cm ? cm.Index - 1 : -1;
+
                 for (var row = 0; row < rows; row++)
                 {
                     var lineIndex = buffer.YDisp + row;
@@ -538,6 +569,23 @@ public sealed class TerminalControl : Control
 
                             runStart = col;
                             runColor = color;
+                        }
+                    }
+
+                    // Pass 1.5 (0.1.6): search-match highlight overlays. Semi-transparent
+                    // so SGR backgrounds/selection stay visible beneath; the current
+                    // match uses the stronger amber tint.
+                    for (var mi = 0; mi < highlights.Count; mi++)
+                    {
+                        foreach (var (hRow, hStart, hEnd) in highlights[mi])
+                        {
+                            if (hRow != lineIndex)
+                            {
+                                continue;
+                            }
+
+                            o._fillPaint.Color = (mi == currentMatchIndex ? SearchCurrentColor : SearchMatchColor).WithAlpha(140);
+                            canvas.DrawRect(hStart * cw, y, (hEnd - hStart) * cw, ch, o._fillPaint);
                         }
                     }
 

@@ -18,10 +18,12 @@ public sealed class TerminalBridge : ITerminalBridge, ITerminalDelegate
 {
     private readonly Lock _terminalLock = new();
     private readonly XtermSharp.Terminal _terminal;
+    private readonly SearchService _search; // 0.1.6: vendored search service, wired by the host
     private ISshSession? _session;
     private Action<ReadOnlyMemory<byte>>? _dataHandler;
     private Action<string>? _disconnectHandler;
     private int _dirtyFlag = 1; // start dirty: first frame must paint
+    private bool _searchStale;  // buffer changed since last search → snapshot/highlights unusable
     private bool _disposed;
 
     /// <inheritdoc/>
@@ -57,6 +59,7 @@ public sealed class TerminalBridge : ITerminalBridge, ITerminalDelegate
         _terminal.BellEvent += _ => BellRang?.Invoke();
         _terminal.Scrolled += (_, _) => MarkDirty();
         _terminal.CursorStyleChanged += (_, _) => MarkDirty();
+        _search = new SearchService(_terminal);
     }
 
     /// <summary>
@@ -145,6 +148,7 @@ public sealed class TerminalBridge : ITerminalBridge, ITerminalDelegate
         }
 
         ArrayPool<byte>.Shared.Return(rented);
+        _searchStale = true; // buffer content changed: search snapshot may no longer map to lines
         MarkDirty();
     }
 
@@ -217,9 +221,168 @@ public sealed class TerminalBridge : ITerminalBridge, ITerminalDelegate
             buffer.Lines.TrimStart(history);
             buffer.YBase = Math.Max(0, buffer.YBase - history);
             buffer.YDisp = Math.Max(0, buffer.YDisp - history);
+            _searchStale = true; // line indices shifted: search snapshot invalid
         }
 
         MarkDirty();
+    }
+
+    // ---- 0.1.6 search (scrollback + screen) ----
+
+    /// <summary>
+    /// Searches scrollback + visible screen for <paramref name="text"/> (case-insensitive,
+    /// ordinal). Returns the match count; 0 for empty text. Rebuilds the snapshot
+    /// when the buffer changed since the last search (stale-flag design: never
+    /// re-snapshot per network packet — that would starve the renderer).
+    /// The snapshot's SelectAll uses a private SelectionService inside the
+    /// engine's SearchService, so the user's visible selection is untouched.
+    /// </summary>
+    public int SearchText(string text)
+    {
+        lock (_terminalLock)
+        {
+            if (_searchStale)
+            {
+                _search.Invalidate();
+                _searchStale = false;
+            }
+
+            var count = _search.GetSnapshot().FindText(text);
+            MarkDirty();
+            return count;
+        }
+    }
+
+    /// <summary>
+    /// Advances to the next match (wrap-around), scrolls it into view and returns
+    /// its 1-based index + total; null when there are no matches. Scrolling uses
+    /// the engine's user-scroll path so live output does not yank the viewport.
+    /// </summary>
+    public SearchMatchInfo? FindNext() => StepSearch(forward: true);
+
+    /// <summary>Previous match (wrap-around); see <see cref="FindNext"/>.</summary>
+    public SearchMatchInfo? FindPrevious() => StepSearch(forward: false);
+
+    /// <summary>Shared next/prev implementation; must be called under no lock (acquires it).</summary>
+    private SearchMatchInfo? StepSearch(bool forward)
+    {
+        lock (_terminalLock)
+        {
+            var snapshot = _search.GetSnapshot();
+            var result = forward ? snapshot.FindNext() : snapshot.FindPrevious();
+            if (result is null)
+            {
+                return null;
+            }
+
+            ScrollMatchIntoView(result.Start.Y);
+            MarkDirty();
+            return new SearchMatchInfo(snapshot.CurrentSearchResult + 1, snapshot.LastSearchResults.Length);
+        }
+    }
+
+    /// <summary>
+    /// Centers the match row in the viewport via the user-scroll path
+    /// (negative deltas set engine userScrolling, keeping the view pinned
+    /// while output continues — spec: don't disturb the live cursor).
+    /// </summary>
+    private void ScrollMatchIntoView(int bufferRow)
+    {
+        var buffer = _terminal.Buffer;
+        var viewRow = bufferRow - buffer.YDisp;
+        if (viewRow >= 0 && viewRow < _terminal.Rows)
+        {
+            return; // already visible: no viewport move
+        }
+
+        var target = Math.Clamp(bufferRow - _terminal.Rows / 2, 0, buffer.YBase);
+        _terminal.ScrollLines(target - buffer.YDisp);
+    }
+
+    /// <summary>
+    /// Marks the search snapshot stale after direct engine manipulation
+    /// (tests, replay tools). The session feed path sets this internally.
+    /// </summary>
+    public void MarkBufferChanged() => _searchStale = true;
+
+    /// <summary>Clears search state and highlights (search bar closed / term emptied).</summary>
+    public void ClearSearch()
+    {
+        lock (_terminalLock)
+        {
+            _search.Invalidate();
+            _searchStale = false;
+        }
+
+        MarkDirty();
+    }
+
+    /// <summary>
+    /// Snapshot of current matches for the renderer: one entry per match, each a
+    /// list of per-row (row, startCol, endColExclusive) segments in buffer
+    /// coordinates (wrapped matches span rows). Caller MUST hold
+    /// <see cref="AcquireLock"/>. Returns empty when the buffer changed since
+    /// the search (stale highlights are hidden, not mis-drawn).
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<(int Row, int StartCol, int EndCol)>> GetSearchHighlights()
+    {
+        if (_searchStale)
+        {
+            return [];
+        }
+
+        var snapshot = _search.GetSnapshot();
+        var results = snapshot.LastSearchResults;
+        if (results is null || results.Length == 0)
+        {
+            return [];
+        }
+
+        var matches = new List<IReadOnlyList<(int, int, int)>>(results.Length);
+        var cols = _terminal.Cols;
+        foreach (var r in results)
+        {
+            var segments = new List<(int, int, int)>();
+            // SearchResult.End.X is exclusive-ish (index + len); clamp defensively.
+            var startRow = Math.Min(r.Start.Y, r.End.Y);
+            var endRow = Math.Max(r.Start.Y, r.End.Y);
+            for (var row = startRow; row <= endRow; row++)
+            {
+                var startCol = row == r.Start.Y ? Math.Clamp(r.Start.X, 0, cols) : 0;
+                var endCol = row == r.End.Y ? Math.Clamp(r.End.X, 0, cols) : cols;
+                if (endCol > startCol)
+                {
+                    segments.Add((row, startCol, endCol));
+                }
+            }
+
+            matches.Add(segments);
+        }
+
+        return matches;
+    }
+
+    /// <summary>
+    /// 1-based index of the currently selected match and total count, or null when
+    /// no active search results. Caller MUST hold <see cref="AcquireLock"/>.
+    /// </summary>
+    public SearchMatchInfo? CurrentSearchMatch
+    {
+        get
+        {
+            if (_searchStale)
+            {
+                return null;
+            }
+
+            var snapshot = _search.GetSnapshot();
+            if (snapshot.LastSearchResults is not { Length: > 0 } results || snapshot.CurrentSearchResult < 0)
+            {
+                return null;
+            }
+
+            return new SearchMatchInfo(snapshot.CurrentSearchResult + 1, results.Length);
+        }
     }
 
     /// <inheritdoc/>
@@ -235,6 +398,7 @@ public sealed class TerminalBridge : ITerminalBridge, ITerminalDelegate
             }
 
             _terminal.Resize(cols, rowCount);
+            _searchStale = true; // reflow changed line indices
         }
 
         // Outside the lock: network-adjacent call (threading rule).
