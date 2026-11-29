@@ -47,6 +47,7 @@ internal static class Program
             ("vttest-menu1", VttestMenu1),
             ("vttest-menu1-replay", VttestMenu1Replay),
             ("vttest-menu2", VttestMenu2),
+            ("vttest-menu3", VttestMenu3),
             ("wide-chars", WideChars),
             ("wrong-passphrase-retry", WrongPassphraseRetry),
             ("tofu-first-use-persist", TofuFirstUsePersist),
@@ -729,6 +730,69 @@ internal static class Program
 
         // All observed markers must have appeared; screens must have advanced.
         return screens.Count >= 8 && sawWrap && saw132 && sawSgr;
+    }
+
+    /// <summary>
+    /// 0.1.1 T10: vttest menu 3 (character sets), sequential drive. Items:
+    /// UK pound in 3rd position (51), US '#' (52), SO/SI G1 shift (53), DEC
+    /// special graphics real U+2500-range glyphs (54). Asserts the actual runes
+    /// in the buffer (not ASCII simulation). Raw stream saved for forensics.
+    /// </summary>
+    private static async Task<bool> VttestMenu3()
+    {
+        var (session, bridge, _) = CreateBundle();
+        await using var s = session;
+        using var b = bridge;
+        session.PromptSecretCallback = (prompt, secret) => Task.FromResult<string?>("testssh");
+
+        var capture = new List<byte>();
+        session.DataReceived += mem => { lock (capture) capture.AddRange(mem.ToArray()); };
+
+        await session.ConnectAsync(Profile(user: "testssh"), 80, 24);
+        if (!await AwaitBuffer(bridge, t => t.Contains("Choose test type"), 10000))
+        {
+            DumpScreen(bridge, "menu3-main-missing");
+            return false;
+        }
+
+        bridge.SendUserInput("3\r"u8);
+        await AwaitBuffer(bridge, t => !t.Contains("Choose test type"), 10000);
+
+        // Walk screens; collect rune-level evidence across the whole run.
+        var sawPound = false;
+        var sawHash = false;
+        var sawBoxDrawing = false;
+        var screens = 0;
+        for (var i = 0; i < 30; i++)
+        {
+            if (await AwaitBuffer(bridge, t => t.Contains("Choose test type"), 2500)) break;
+            screens++;
+            lock (bridge.AcquireLock())
+            {
+                var lines = bridge.Terminal.Buffer.Lines;
+                var end = Math.Min(bridge.Terminal.Buffer.YDisp + bridge.Terminal.Rows, lines.Length);
+                for (var y = bridge.Terminal.Buffer.YDisp; y < end; y++)
+                {
+                    for (var x = 0; x < lines[y].Length; x++)
+                    {
+                        var code = lines[y][x].Code;
+                        if (code == 0x00A3) sawPound = true;      // £ (UK charset)
+                        if (code == '#') sawHash = true;           // US ASCII
+                        if (code >= 0x2500 && code <= 0x257F) sawBoxDrawing = true;
+                    }
+                }
+            }
+
+            bridge.SendUserInput("\r"u8);
+        }
+
+        Console.WriteLine($"  screens={screens} pound={sawPound} hash={sawHash} box-drawing={sawBoxDrawing}");
+        lock (capture) File.WriteAllBytes(Path.Combine(Path.GetTempPath(), "vttest-menu3-stream.bin"), capture.ToArray());
+        bridge.SendUserInput("0\r"u8);
+        await Task.Delay(300);
+        // Menu 3 may draw all charset evidence on one screen — rune-level
+        // assertions (pound/hash/box-drawing) are the real gate.
+        return sawPound && sawHash && sawBoxDrawing;
     }
 
     /// <summary>Scenario 7: CJK wide glyphs over the wire land as 2-cell entries; box drawing stays 1-cell.</summary>

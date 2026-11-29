@@ -58,6 +58,11 @@ namespace XtermSharp {
 			// (DEC Alternate character ROM special graphics)
 			All [(byte)'2'] = All [(byte)'0'];
 
+			// LightSshClient vendor edit: DEC supplemental designators used by
+			// vttest menu 3 — '1' = alternate character ROM (standard graphics),
+			// '2' = alternate ROM special graphics (both map to the DEC line set).
+			All [(byte)'1'] = All [(byte)'0'];
+
 			/**
 			 * British character set
 			 * ESC (A

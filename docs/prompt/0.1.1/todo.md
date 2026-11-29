@@ -173,8 +173,14 @@ diamonds (48–50). SGR distinctness matrix (16–47) as attribute-flag unit tes
 Unit tests + rig scenario via vttest menu 3.
 
 **Acceptance criteria:**
-- [ ] `ESC ( A` vs `ESC ( 0` + SO/SI produce correct runes in buffer
-- [ ] `vttest-menu3` PASS
+- [x] `ESC ( A` vs `ESC ( 0` + SO/SI produce correct runes in buffer
+- [x] `vttest-menu3` PASS
+
+**Findings (2026-11-22):** vendor fix 7 — DEC supplemental designators `ESC (1`
+/ `ESC )2` (alternate ROM graphics, used by vttest menu 3) were unregistered →
+"Unknown ESC code" log noise; `CharSets.All['1'] = All['0']`. Tests:
+`VttestCharsetTests` (24 incl 17-glyph DEC graphics theory). Menu 3 draws all
+evidence on one screen — rune-level assertions are the gate. Suite 248/248.
 
 **Dependencies:** T1. **Files:** RigProbe + 1 test file. **Scope:** S.
 
