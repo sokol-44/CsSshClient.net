@@ -1,110 +1,123 @@
-# Dev command module 'clean' — extracted from tools/dev.ps1 in 0.1.28.
-# Source spec: docs/project-prompts/0.1.28-split-dev-commands-and-document.md
+# Dev command module 'clean' — dry-run/apply removal of dated run artifacts.
+# Source spec: docs/project-prompts/0.1.29-dev-help-errors-and-linux-guide.md
 . (Join-Path $PSScriptRoot '_common.ps1')
 
 function Invoke-DevClean {
             $ct = if ($SubTarget) { $SubTarget } elseif ($CleanTarget) { $CleanTarget } elseif ($Target -ne 'terminal') { $Target } else { '' }
-            if ($ct -notin @('fuzz', 'profile', 'bench', 'analyze', 'all')) { throw "clean target must be fuzz|profile|bench|analyze|all (got '$ct')" }
-
-            if ($List) {
-                Write-Output '--- fuzz runs ---'
-                Get-ChildItem -LiteralPath (Join-Path $toolsDir '.fuzz/runs') -Directory -ErrorAction SilentlyContinue | Sort-Object Name | ForEach-Object { Write-Output $_.FullName }
-                Write-Output '--- profile runs ---'
-                Get-ChildItem -LiteralPath (Join-Path $toolsDir '.profile/runs') -Directory -ErrorAction SilentlyContinue | Sort-Object Name | ForEach-Object { Write-Output $_.FullName }
-                Get-ChildItem -LiteralPath (Join-Path $toolsDir '.profile') -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^\d{8}-\d{6}' } | Sort-Object Name | ForEach-Object { Write-Output $_.FullName }
-                Write-Output '--- bench runs ---'
-                Get-ChildItem -LiteralPath (Join-Path $toolsDir '.bench/runs') -Directory -ErrorAction SilentlyContinue | Sort-Object Name | ForEach-Object { Write-Output $_.FullName }
-                Write-Output '--- analysis runs ---'
-                Get-ChildItem -LiteralPath (Join-Path $toolsDir '.analysis/runs') -Directory -ErrorAction SilentlyContinue | Sort-Object Name | ForEach-Object { Write-Output $_.FullName }
-                exit 0
+            # dev.ps1 validation requires a target unless -List; -List means all.
+            if (-not $ct) { $ct = 'all' }
+            if ($ct -notin @('fuzz', 'profile', 'bench', 'analyze', 'all')) {
+                throw "clean target must be fuzz|profile|bench|analyze|all (got '$ct')"
             }
 
             $cutoff = (Get-Date).AddDays(-$OlderThanDays)
-            # List object (not $script: array) so the nested helper mutates the same
-            # collection after this body moved out of dev.ps1's script scope.
-            $candidates = [System.Collections.Generic.List[string]]::new()
-            function Add-Candidate([string]$Path, [System.Collections.Generic.List[string]]$Sink) {
-                if (-not (Test-Path -LiteralPath $Path)) { return }
-                $full = (Resolve-Path -LiteralPath $Path).Path
-                $excluded = $false
-                foreach ($needle in @('fuzz-seeds', 'fuzz-corpus', 'fuzz-findings', '.profile\perfview', 'libfuzzer-dotnet-windows.exe', 'BenchmarkDotNet.Artifacts')) {
-                    if ($full -like "*$needle*") { $excluded = $true }
-                }
-                if ($excluded) { return }
-                if (-not $Sink.Contains($full)) { $Sink.Add($full) }
-            }
-
             $wantFuzz = $ct -in @('fuzz', 'all')
             $wantProfile = $ct -in @('profile', 'all')
             $wantBench = $ct -in @('bench', 'all')
             $wantAnalyze = $ct -in @('analyze', 'all')
 
+            # Age comes from a yyyyMMdd-HHmmss stamp in the name (a touched run
+            # keeps its original age); LastWriteTime is the fallback for other
+            # artifacts. This is what previously produced candidates=0 for
+            # runs whose directory mtime was newer than the stamp.
+            function Get-ArtifactDate {
+                param([System.IO.FileSystemInfo]$Item)
+                $m = [regex]::Match($Item.Name, '(\d{8}-\d{6})')
+                if ($m.Success) {
+                    try {
+                        return [datetime]::ParseExact($m.Groups[1].Value, 'yyyyMMdd-HHmmss', [Globalization.CultureInfo]::InvariantCulture)
+                    }
+                    catch { # Unparseable stamp: fall through to mtime.
+                    }
+                }
+                return $Item.LastWriteTime
+            }
+
+            function Test-Excluded([string]$Full) {
+                foreach ($needle in @('fuzz-seeds', 'fuzz-corpus', 'fuzz-findings', '.profile\perfview', 'libfuzzer-dotnet-windows.exe', 'BenchmarkDotNet.Artifacts')) {
+                    if ($Full -like "*$needle*") { return $true }
+                }
+                return $false
+            }
+
+            function Test-Selected([System.IO.FileSystemInfo]$Item) {
+                if ($DeleteRun) { return $Item.Name -like "$DeleteRun*" }
+                return (Get-ArtifactDate $Item) -lt $cutoff
+            }
+
+            $candidates = [System.Collections.Generic.List[string]]::new()
+            function Add-Candidate([System.IO.FileSystemInfo]$Item, [System.Collections.Generic.List[string]]$Sink) {
+                if (-not $Item) { return }
+                $full = (Resolve-Path -LiteralPath $Item.FullName).Path
+                if (Test-Excluded $full) { return }
+                if (-not $Sink.Contains($full)) { $Sink.Add($full) }
+            }
+
+            function Get-SectionItems([string]$Dir, [string]$Type, [string]$Filter = '*') {
+                if (-not (Test-Path -LiteralPath $Dir)) { return @() }
+                $params = @{ LiteralPath = $Dir; ErrorAction = 'SilentlyContinue' }
+                if ($Type -eq 'Directory') { $params.Directory = $true } else { $params.File = $true }
+                if ($Filter -ne '*') { $params.Filter = $Filter }
+                return @(Get-ChildItem @params | Where-Object { -not (Test-Excluded $_.FullName) -and (Test-Selected $_) } | Sort-Object Name)
+            }
+
+            $fuzzRuns = @(); $fuzzLogs = @(); $profileRuns = @(); $benchRuns = @()
+            $analyzeRuns = @(); $analyzeLogs = @()
+
             if ($wantFuzz) {
-                $runsRoot = Join-Path $toolsDir '.fuzz/runs'
-                if (Test-Path -LiteralPath $runsRoot) {
-                    Get-ChildItem -LiteralPath $runsRoot -Directory -ErrorAction SilentlyContinue | ForEach-Object {
-                        if ($DeleteRun -and $_.Name -like "$DeleteRun*") { Add-Candidate $_.FullName $candidates }
-                        elseif ((-not $DeleteRun) -and $_.LastWriteTime -lt $cutoff -and $_.Name -match '^\d{8}-\d{6}') { Add-Candidate $_.FullName $candidates }
-                    }
-                }
+                $fuzzRuns = @(Get-SectionItems (Join-Path $toolsDir '.fuzz/runs') 'Directory')
                 $fuzzRoot = Join-Path $toolsDir '.fuzz'
-                if (Test-Path -LiteralPath $fuzzRoot) {
-                    Get-ChildItem -LiteralPath $fuzzRoot -File -Filter 'campaign-*.log' -ErrorAction SilentlyContinue | ForEach-Object {
-                        if ($DeleteRun -or $_.LastWriteTime -lt $cutoff) { Add-Candidate $_.FullName $candidates }
-                    }
-                    Get-ChildItem -LiteralPath $fuzzRoot -Directory -Filter 'publish-*' -ErrorAction SilentlyContinue | ForEach-Object {
-                        if ($DeleteRun -or $_.LastWriteTime -lt $cutoff) { Add-Candidate $_.FullName $candidates }
-                    }
-                }
+                $fuzzLogs = @(Get-SectionItems $fuzzRoot 'File' 'campaign-*.log') +
+                            @(Get-SectionItems $fuzzRoot 'Directory' 'publish-*')
             }
-
             if ($wantProfile) {
-                $runsRoot = Join-Path $toolsDir '.profile/runs'
-                if (Test-Path -LiteralPath $runsRoot) {
-                    Get-ChildItem -LiteralPath $runsRoot -Directory -ErrorAction SilentlyContinue | ForEach-Object {
-                        if ($DeleteRun -and $_.Name -like "$DeleteRun*") { Add-Candidate $_.FullName $candidates }
-                        elseif ((-not $DeleteRun) -and $_.LastWriteTime -lt $cutoff -and $_.Name -match '^\d{8}-\d{6}') { Add-Candidate $_.FullName $candidates }
-                    }
-                }
-                $profileRoot = Join-Path $toolsDir '.profile'
-                if (Test-Path -LiteralPath $profileRoot) {
-                    Get-ChildItem -LiteralPath $profileRoot -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -ne 'perfview' -and $_.Name -match '^\d{8}-\d{6}' } | ForEach-Object {
-                        if ($DeleteRun -or $_.LastWriteTime -lt $cutoff) { Add-Candidate $_.FullName $candidates }
-                    }
-                }
+                $profileRuns = @(Get-SectionItems (Join-Path $toolsDir '.profile/runs') 'Directory') +
+                               @(Get-SectionItems (Join-Path $toolsDir '.profile') 'Directory' | Where-Object { $_.Name -match '^\d{8}-\d{6}' })
             }
-
-            if ($wantBench) {
-                $runsRoot = Join-Path $toolsDir '.bench/runs'
-                if (Test-Path -LiteralPath $runsRoot) {
-                    Get-ChildItem -LiteralPath $runsRoot -Directory -ErrorAction SilentlyContinue | ForEach-Object {
-                        if ($DeleteRun -and $_.Name -like "$DeleteRun*") { Add-Candidate $_.FullName $candidates }
-                        elseif ((-not $DeleteRun) -and $_.LastWriteTime -lt $cutoff -and $_.Name -match '^\d{8}-\d{6}') { Add-Candidate $_.FullName $candidates }
-                    }
-                }
-            }
-
+            if ($wantBench) { $benchRuns = @(Get-SectionItems (Join-Path $toolsDir '.bench/runs') 'Directory') }
             if ($wantAnalyze) {
-                $runsRoot = Join-Path $toolsDir '.analysis/runs'
-                if (Test-Path -LiteralPath $runsRoot) {
-                    Get-ChildItem -LiteralPath $runsRoot -Directory -ErrorAction SilentlyContinue | ForEach-Object {
-                        if ($DeleteRun -and $_.Name -like "$DeleteRun*") { Add-Candidate $_.FullName $candidates }
-                        elseif ((-not $DeleteRun) -and $_.LastWriteTime -lt $cutoff -and $_.Name -match '^\d{8}-\d{6}') { Add-Candidate $_.FullName $candidates }
+                $analyzeRuns = @(Get-SectionItems (Join-Path $toolsDir '.analysis/runs') 'Directory')
+                $analyzeLogs = @(Get-SectionItems (Join-Path $toolsDir '.analysis/logs') 'File')
+            }
+
+            if ($List) {
+                # Read-only view of every selected target, with report paths.
+                Write-Output "CLEAN-LIST target=$ct older_than_days=$OlderThanDays cutoff=$($cutoff.ToString('yyyy-MM-dd HH:mm'))"
+                function Show-ListSection {
+                    param([string]$Title, [array]$Items)
+                    Write-Output "--- $Title ---"
+                    foreach ($item in $Items) {
+                        $kind = if ($item.PSIsContainer) { 'RUN' } else { 'LOG' }
+                        Write-Output "$kind $($item.FullName) date=$((Get-ArtifactDate $item).ToString('yyyy-MM-dd HH:mm'))"
+                        if ($item.PSIsContainer) {
+                            Get-ChildItem -LiteralPath $item.FullName -Recurse -File -ErrorAction SilentlyContinue |
+                                Where-Object { $_.Name -like '*-for-agent.md' -or $_.Name -eq 'campaign.log' } |
+                                ForEach-Object { Write-Output "REPORT $($_.FullName)" }
+                        }
                     }
                 }
-                $logsRoot = Join-Path $toolsDir '.analysis/logs'
-                if (Test-Path -LiteralPath $logsRoot) {
-                    Get-ChildItem -LiteralPath $logsRoot -File -ErrorAction SilentlyContinue | ForEach-Object {
-                        $match = $false
-                        if ($DeleteRun -and $_.Name -like "*$DeleteRun*") { $match = $true }
-                        elseif ((-not $DeleteRun) -and $_.LastWriteTime -lt $cutoff -and $_.Name -match '-\d{8}-\d{6}-') { $match = $true }
-                        if ($match) { Add-Candidate $_.FullName $candidates }
-                    }
+                if ($wantFuzz) {
+                    Show-ListSection 'fuzz runs' $fuzzRuns
+                    Show-ListSection 'fuzz logs / publish' $fuzzLogs
                 }
+                if ($wantProfile) { Show-ListSection 'profile runs' $profileRuns }
+                if ($wantBench) { Show-ListSection 'bench runs' $benchRuns }
+                if ($wantAnalyze) {
+                    Show-ListSection 'analysis runs' $analyzeRuns
+                    Show-ListSection 'analysis logs' $analyzeLogs
+                }
+                exit 0
+            }
+
+            foreach ($item in @($fuzzRuns + $fuzzLogs + $profileRuns + $benchRuns + $analyzeRuns + $analyzeLogs)) {
+                Add-Candidate $item $candidates
             }
 
             Write-Output "clean-plan target=$ct older_than_days=$OlderThanDays apply=$Apply delete_run=$DeleteRun candidates=$($candidates.Count)"
             foreach ($c in ($candidates | Sort-Object)) { Write-Output "CANDIDATE $c" }
+            if ($candidates.Count -eq 0) {
+                Write-Output "NONE target=$ct older_than_days=$OlderThanDays reason=no dated artifacts older than cutoff (age: name stamp, fallback LastWriteTime)"
+            }
 
             $deleted = 0
             if ($Apply) {
