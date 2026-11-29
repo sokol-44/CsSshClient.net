@@ -112,6 +112,7 @@ $script:DevAllowedSwitches = @{
     bench         = @('Filter', 'Project', 'NoRender')
     analyze       = @('AnalyzeMode', 'Projects', 'List', 'NoRender')
     format        = @('Severity', 'NoRender')
+    lint          = @('Path', 'Severity', 'Settings', 'List', 'SaveTo', 'OutputPath', 'NoRender')
     clean         = @('SubTarget', 'CleanTarget', 'Target', 'OlderThanDays', 'List', 'Apply', 'DeleteRun', 'NoRender')
     test          = @('All', 'Group', 'Test', 'ListGroups', 'List', 'SaveTo', 'OutputPath', 'NoRender')
     'install-hooks' = @('NoRender')
@@ -141,6 +142,10 @@ $script:DevConflicts = @(
     @{ Command = 'analyze'; A = 'List';     B = 'Projects';      Reason = '-List only enumerates modes; remove analysis switches.' }
     @{ Command = 'build';  A = 'List';      B = 'Config';        Reason = '-List only enumerates configs/RIDs; remove publish switches.' }
     @{ Command = 'build';  A = 'List';      B = 'Rid';           Reason = '-List only enumerates configs/RIDs; remove publish switches.' }
+    @{ Command = 'lint';   A = 'List';      B = 'Path';          Reason = '-List is read-only; drop the scan scope switches.' }
+    @{ Command = 'lint';   A = 'List';      B = 'Severity';      Reason = '-List is read-only; drop the scan scope switches.' }
+    @{ Command = 'lint';   A = 'List';      B = 'SaveTo';        Reason = '-List is read-only; remove the report path.' }
+    @{ Command = 'lint';   A = 'List';      B = 'OutputPath';    Reason = '-List is read-only; remove the report path.' }
 )
 
 # Returns null when arguments are usable, otherwise a ready-to-print reason.
@@ -177,6 +182,16 @@ function Test-DevCommandArgs {
     }
     if ($Bound.ContainsKey('AnalyzeMode') -and $Bound['AnalyzeMode'] -notin @('Gate', 'Triage')) {
         return "invalid -AnalyzeMode '$($Bound['AnalyzeMode'])'. allowed: Gate, Triage"
+    }
+    # -Severity is shared: lint uses PSScriptAnalyzer severities, format uses
+    # dotnet format severities. Validate per command before either body runs.
+    if ($Bound.ContainsKey('Severity')) {
+        if ($key -eq 'lint' -and $Bound['Severity'] -notin @('Error', 'Warning', 'Information', 'All')) {
+            return "invalid lint -Severity '$($Bound['Severity'])'. allowed: Error, Warning, Information, All"
+        }
+        if ($key -eq 'format' -and $Bound['Severity'] -notin @('info', 'warn', 'error')) {
+            return "invalid format -Severity '$($Bound['Severity'])'. allowed: info, warn, error"
+        }
     }
     if ($Bound.ContainsKey('Config') -and $Bound['Config'] -notin @('Debug', 'Release', 'Both')) {
         return "invalid -Config '$($Bound['Config'])'. allowed: Debug, Release, Both"
@@ -218,6 +233,7 @@ function Show-DevEnumerations {
     Write-Output 'fuzz    - targets from tools/fuzz-targets.json (fuzz -List)'
     Write-Output 'profile - modes trace|counters|gcdump|dump|all (profile -List)'
     Write-Output 'analyze - modes Gate|Triage (analyze -List)'
+    Write-Output 'lint    - PSScriptAnalyzer rules/suppressions (lint -List)'
     Write-Output 'test    - groups from tools/test-groups.json (test -ListGroups / test -List)'
     Write-Output 'clean   - dated run artifacts by target (clean -List)'
 }

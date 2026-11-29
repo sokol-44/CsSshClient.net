@@ -26,6 +26,11 @@ param(
     [string]$Projects = 'CsSshClient.Core,CsSshClient.Ssh,CsSshClient.Desktop',
     [string]$Severity = 'warn',
 
+    # lint scope/settings (0.1.30). -Severity is shared with format, which uses
+    # dotnet values; lint interprets its default 'warn' as Error+Warning.
+    [string]$Path = '',
+    [string]$Settings = '',
+
     [switch]$All,
     [string[]]$Group = @(),
     [string]$Test = '',
@@ -58,14 +63,14 @@ Push-Location $repoRoot
 
 # Thin dispatcher: shared helpers + one module per command, all in-process.
 . (Join-Path $devLibDir '_common.ps1')
-$devCommands = @('build', 'fuzz', 'profile', 'bench', 'analyze', 'format', 'clean', 'test', 'install-hooks', 'linux-parity')
+$devCommands = @('build', 'fuzz', 'profile', 'bench', 'analyze', 'format', 'lint', 'clean', 'test', 'install-hooks', 'linux-parity')
 foreach ($module in $devCommands) { . (Join-Path $devLibDir "$module.ps1") }
 
 function Show-CommandHelp([string]$Key) {
     $body = Get-CommandHelp -Name $Key
     if (-not $body) {
         # Fail-safe when docs/development/dev-commands.md (or a key) is absent.
-        Write-Output 'dev.ps1 commands: build fuzz profile bench analyze format clean test install-hooks linux-parity'
+        Write-Output 'dev.ps1 commands: build fuzz profile bench analyze format lint clean test install-hooks linux-parity'
         Write-Output 'Help documentation: docs/development/dev-commands.md'
         exit 0
     }
@@ -116,6 +121,7 @@ try {
         'bench'          { Invoke-DevBench }
         'analyze'        { Invoke-DevAnalyze }
         'format'         { Invoke-DevFormat }
+        'lint'           { Invoke-DevLint }
         'clean'          { Invoke-DevClean }
         'test'           { Invoke-DevTest }
         'install-hooks'  { Invoke-DevInstallHooks }
