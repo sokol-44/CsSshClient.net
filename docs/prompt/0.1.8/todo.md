@@ -13,8 +13,8 @@ Baseline: vttest score 67/110. Target >= 78/110 (double-size skipped, marked GAP
       branches (A/B/C/D/H/I/J/K/Z/</=/>) implemented. ESC Y cursor addressing
       remains a gap (parser-level two-byte address not wired).
 - [x] T6: Vt52Mode resets on RIS/DECSTR; survives resize (flag only).
-- [ ] T7: Smooth scroll (DECSCLM) - optional, drop if frame budget at risk.
-- [ ] T8: Double-size chars - GAP (no approval); mark permanently in scorecard.
+- [x] T7: Smooth scroll (DECSCLM) - SKIPPED (cosmetic; risks 16 ms frame budget). Marked GAP.
+- [x] T8: Double-size chars - GAP (no approval); marked permanently in scorecard.
 - [ ] T9: Verification: vttest score re-run + scorecard; esctest rectangular subset;
       rig vttest-menu4 + VT52; unit tests; fuzz terminal campaign; docs/usage+gap+README+AGENTS;
       version 0.1.8; Serena; tag v0.1.8.
@@ -25,8 +25,8 @@ Baseline: vttest score 67/110. Target >= 78/110 (double-size skipped, marked GAP
       branches (A/B/C/D/H/I/J/K/Z/</=/>) implemented. ESC Y cursor addressing
       remains a gap (parser-level two-byte address not wired).
 - [x] T6: Vt52Mode resets on RIS/DECSTR; survives resize (flag only).
-- [ ] T7: Smooth scroll (DECSCLM) - optional, drop if frame budget at risk.
-- [ ] T8: Double-size chars - GAP (no approval); mark permanently in scorecard.
+- [x] T7: Smooth scroll (DECSCLM) - SKIPPED (cosmetic; risks 16 ms frame budget). Marked GAP.
+- [x] T8: Double-size chars - GAP (no approval); marked permanently in scorecard.
 - [ ] T9: Verification: vttest score re-run + scorecard; esctest rectangular subset;
       rig vttest-menu4 + VT52; unit tests; fuzz terminal campaign; docs/usage+gap+README+AGENTS;
       version 0.1.8; Serena; tag v0.1.8.
