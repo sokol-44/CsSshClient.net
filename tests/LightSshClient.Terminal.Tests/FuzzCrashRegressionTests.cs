@@ -49,6 +49,11 @@ public sealed class FuzzCrashRegressionTests
     public void CrashArtifact_PrintStaleCursorAfterShrink_NoCrash()
         => ReplayArtifact("crash-47430505703dbcf2b2c21725a306c339c9222bea");
 
+    /// <summary>Replays the REP after-cursor-mutation crash artifact; must not throw.</summary>
+    [Fact]
+    public void CrashArtifact_RepAfterCursorMutation_NoCrash()
+        => ReplayArtifact("crash-4808a807b516aafb0e14caeb177470a0c78e2847");
+
     /// <summary>Replays the ED1 last-row crash artifact; must not throw.</summary>
     [Fact]
     public void CrashArtifact_Ed1LastRow_NoCrash()

@@ -1010,7 +1010,9 @@ namespace XtermSharp {
 			// wrap logic as Print — htop REPs past the right margin.
 
 			// No preceding cell on this row → nothing to repeat (xterm no-op).
-			if (buffer.X == 0)
+			if (buffer.X <= 0 || buffer.X >= terminal.Cols)
+				return;
+			if (line == null)
 				return;
 
 			// Cursor sits behind a wide glyph's zero-width spacer: the glyph to
