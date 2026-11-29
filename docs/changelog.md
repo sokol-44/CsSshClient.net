@@ -3,6 +3,24 @@
 All notable changes of LightSshClient releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.1.25 (in development, dev-tooling)
+
+- Normalize first-party text files to CRLF via `.gitattributes`
+  (`* text=auto eol=crlf`); index stays LF.
+- Exclude vendored `src/LightSshClient.Terminal/XtermEngine/**`,
+  fuzz byte-exact inputs (`tools/fuzz-seeds/`, `tools/fuzz-findings/`,
+  `tools/fuzz-corpus/`, `tests/**/XtermEscapeSequences/`) and binary types
+  from conversion.
+- Add version-controlled pre-commit hook `tools/hooks/pre-commit` +
+  `Normalize-LineEndings.ps1`; install via `pwsh tools/dev.ps1 install-hooks`.
+- Spec: `docs/project-prompts/0.1.25-normalize-line-endings.md`.
+
+## 0.1.24 (complete)
+
+- Fuzz closures: Backspace X-floor guard + MatchColor nearest-256 matcher
+  (crash-97a76894, crash-69b76b43) with regression tests.
+- Spec: `docs/project-prompts/0.1.24-fix-open-fuzz-crash-97a76894.md`.
+
 ## 0.1.23 (in development, docs-only)
 
 - Docs reorganization: versioned build-prompts moved to `docs/project-prompts/`,

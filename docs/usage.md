@@ -361,3 +361,25 @@ pwsh tools/dev.ps1 clean all -OlderThanDays 7
 `winget install --id Casey.Just --exact` (1.59.0); the binary may need to be
 on `PATH` (copy `just.exe` to a directory already on `PATH` if winget does not
 create a shim).
+
+## Line endings policy (0.1.25)
+
+`.gitattributes` declares `* text=auto eol=crlf`: first-party text files use CRLF
+in the working tree and LF in the index. Vendored `XtermEngine/`, fuzz byte-exact
+inputs (`tools/fuzz-seeds/`, `tools/fuzz-findings/`, `tools/fuzz-corpus/`,
+`tests/**/XtermEscapeSequences/`) and binary types are marked `-text`/`binary`
+and are never converted.
+
+Install the version-controlled pre-commit hook once per clone:
+
+```powershell
+pwsh tools/dev.ps1 install-hooks
+```
+
+The hook (`tools/hooks/pre-commit` -> `Normalize-LineEndings.ps1`) converts
+bare LF to CRLF in staged first-party text files and re-stages them, so commits
+never trigger "LF will be replaced by CRLF" warnings. Run it manually with:
+
+```powershell
+pwsh tools/hooks/Normalize-LineEndings.ps1
+```
