@@ -11,7 +11,7 @@ namespace LightSshClient.Benchmarks;
 /// </summary>
 [MemoryDiagnoser]
 [SimpleJob(RuntimeMoniker.Net10_0, launchCount: 1, warmupCount: 3, iterationCount: 10)]
-public sealed class CommandLineParserBenchmarks
+public class CommandLineParserBenchmarks
 {
     private static readonly string[] FullMatrix =
     [

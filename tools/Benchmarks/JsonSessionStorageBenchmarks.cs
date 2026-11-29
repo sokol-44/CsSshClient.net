@@ -14,7 +14,7 @@ namespace LightSshClient.Benchmarks;
 /// </summary>
 [MemoryDiagnoser]
 [SimpleJob(RuntimeMoniker.Net10_0, launchCount: 1, warmupCount: 3, iterationCount: 10)]
-public sealed class JsonSessionStorageBenchmarks
+public class JsonSessionStorageBenchmarks
 {
     private const int KnownHostCount = 2000;
 

@@ -13,13 +13,13 @@ Verify: `dotnet build tools/Benchmarks/LightSshClient.Benchmarks.csproj -c Relea
 Commit: `Milestone 0.1.20 - T2 add standalone benchmark project`
 
 ## T3 Benchmark suites
-Status: [ ]
+Status: [x]
 Acceptance: TerminalBridge feed (512 B vs 8 KB via fake ISshSession), XtermEngine parse (CSI/OSC-heavy + committed 0.1.7 crash payloads), CommandLineParser (0.1.3 switch matrix), JsonSessionStorage (large known_hosts load/save with temp dir); all suites `[Benchmark]`-annotated; no product-code edits.
 Verify: `--list flat` enumerates all benchmarks; Release compile green.
 Commit: `Milestone 0.1.20 - T3 add four benchmark suites`
 
 ## T4 Release baseline
-Status: [ ]
+Status: [x]
 Acceptance: `docs/prompt/0.1.20/results.md` contains exact command, environment (SDK 10.0.404, CPU, OS), warmup/iteration counts, mean/ns + alloc/op table from an actual Release run; raw artifacts under gitignored `BenchmarkDotNet.Artifacts/`.
 Verify: BDN exit 0; CSV/Markdown reports non-empty; results table transcribed from that run.
 Commit: `Milestone 0.1.20 - T4 record release baseline`
