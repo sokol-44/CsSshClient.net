@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using LightSshClient.Core.CommandLine;
 using LightSshClient.Core.Interfaces;
 using LightSshClient.Core.Models;
 using LightSshClient.Desktop.Services;
@@ -44,6 +45,35 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _factory = factory;
         _dialogs = dialogs;
         NewConnectionTab();
+    }
+
+    /// <summary>
+    /// Applies a parsed CLI invocation (0.1.3) to the initial quick-connect
+    /// tab: pre-fills host/user/port/key/ciphers and auto-connects when the
+    /// target is complete (host AND user). Host-only → form pre-filled, user
+    /// completes it (recommended action: never guess a username).
+    /// </summary>
+    /// <param name="options">Parsed command line from Program.Main.</param>
+    public void ApplyStartupOptions(CommandLineOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        if (SelectedTab is not QuickConnectViewModel form)
+        {
+            return; // defensive: only the startup form can be pre-filled
+        }
+
+        form.Host = options.Host ?? string.Empty;
+        form.Username = options.Username ?? string.Empty;
+        form.Port = options.Port;
+        form.PrivateKeyPath = options.IdentityFile;
+        form.Ciphers = options.Ciphers;
+
+        // Auto-connect reuses the exact form→terminal swap path (validation,
+        // LastUsed bookkeeping, error display all stay in QuickConnectViewModel).
+        if (options.CanAutoConnect)
+        {
+            _ = form.ConnectCommand.ExecuteAsync(null);
+        }
     }
 
     /// <summary>Appends and selects a fresh quick-connect tab (Ctrl+Shift+T / + button).</summary>

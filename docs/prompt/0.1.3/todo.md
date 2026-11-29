@@ -61,16 +61,24 @@ opens a pre-filled QuickConnect tab and auto-connects when Host+Username
 present (reuses ConnectRequested swap). No args → unchanged behavior.
 
 **Acceptance criteria:**
-- [ ] -V prints version, exit 0, no window; parse error exit 2 + usage
-- [ ] Startup options pre-fill and auto-connect; missing user → form only
-- [ ] ≥6 headless tests; existing Desktop tests green
+- [x] -V prints version, exit 0, no window; parse error exit 2 + usage
+- [x] Startup options pre-fill and auto-connect; missing user → form only
+- [x] ≥6 headless tests; existing Desktop tests green
+
+**Findings (2026-11-23):** `CliStartupTests` (8). Avalonia classic lifetime
+re-parses args → bootstrap with `[]` (CLI fully handled in Main).
+`App.StartupOptions` static → `MainWindowViewModel.ApplyStartupOptions`
+reuses QuickConnect ConnectCommand path. Transport connect failure lands in
+TerminalViewModel.DisconnectReason banner (swap happens on validation, not
+connect success). WinExe exit codes invisible to pwsh direct invocation —
+verify via `Start-Process -PassThru -Wait`. Desktop 54/54.
 
 **Dependencies:** T1, T2. **Files:** `Desktop/Program.cs`, `App.axaml.cs`,
 `ViewModels/MainWindowViewModel.cs`, tests. **Scope:** M.
 
 ## Checkpoint A
-- [ ] Build 0 warnings; all tests green
-- [ ] Smoke: `-V` output; `-L 1:2:3` exit 2; `-p abc` exit 2
+- [x] Build 0 warnings; all tests green
+- [x] Smoke: `-V` output; `-L 1:2:3` exit 2; `-p abc` exit 2
 
 ## T4: Rig scenario + gap register
 

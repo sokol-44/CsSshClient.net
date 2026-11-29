@@ -33,6 +33,12 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     /// <summary>Form: terminal font size.</summary>
     [ObservableProperty] private double _fontSize = 14.0;
 
+    /// <summary>
+    /// Cipher preference order (0.1.3 CLI -c / -o Ciphers=); empty = library
+    /// default. Not shown in the form UI — set from the CLI or a saved profile.
+    /// </summary>
+    public IReadOnlyList<string> Ciphers { get; set; } = [];
+
     /// <summary>Validation/connect error shown under the action bar.</summary>
     [ObservableProperty] private string? _errorMessage;
 
@@ -74,6 +80,7 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         Username = value.Username;
         PrivateKeyPath = value.PrivateKeyPath;
         FontSize = value.FontSize;
+        Ciphers = value.Ciphers;
     }
 
     /// <summary>Loads profiles sorted by LastUsedUtc descending (docs/prompt/0.1.0/04 §2).</summary>
@@ -185,6 +192,7 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         Port = Port,
         Username = Username.Trim(),
         PrivateKeyPath = string.IsNullOrWhiteSpace(PrivateKeyPath) ? null : PrivateKeyPath.Trim(),
-        FontSize = FontSize
+        FontSize = FontSize,
+        Ciphers = Ciphers
     };
 }

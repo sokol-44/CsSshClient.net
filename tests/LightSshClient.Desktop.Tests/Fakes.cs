@@ -52,6 +52,9 @@ internal sealed class FakeSession : ISshSession
     /// <summary>ConnectAsync invocations (reconnect creates a fresh fake).</summary>
     public int ConnectCount { get; private set; }
 
+    /// <summary>Profile passed to the last ConnectAsync (CLI flow assertions).</summary>
+    public SessionProfile? LastProfile { get; private set; }
+
     /// <summary>When set, ConnectAsync throws it (simulates auth failure etc.).</summary>
     public Exception? ConnectError { get; set; }
 
@@ -76,6 +79,7 @@ internal sealed class FakeSession : ISshSession
     public async Task ConnectAsync(SessionProfile profile, uint initialColumns, uint initialRows, CancellationToken ct = default)
     {
         ConnectCount++;
+        LastProfile = profile;
         await ConnectGate.Task;
         if (ConnectError is { } error)
         {

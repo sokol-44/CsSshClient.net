@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using LightSshClient.Core.CommandLine;
 using LightSshClient.Core.Interfaces;
 using LightSshClient.Core.Services;
 using LightSshClient.Desktop.Services;
@@ -18,6 +19,13 @@ public partial class App : Application
 {
     /// <summary>Application-wide service provider (composition root).</summary>
     public static IServiceProvider Services { get; private set; } = null!;
+
+    /// <summary>
+    /// Parsed CLI invocation (0.1.3), set by Program.Main before bootstrap.
+    /// Null in headless tests / designer. The root VM applies it as a
+    /// pre-filled (and when complete, auto-connecting) first tab.
+    /// </summary>
+    public static CommandLineOptions? StartupOptions { get; set; }
 
     /// <summary>Loads the XAML-defined styles and resources.</summary>
     public override void Initialize()
@@ -44,6 +52,12 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var rootVm = Services.GetRequiredService<MainWindowViewModel>();
+            // 0.1.3: apply the CLI target to the first tab (pre-fill; auto-connect
+            // when host+user are present). No args → unchanged GUI behavior.
+            if (StartupOptions is { } cli)
+            {
+                rootVm.ApplyStartupOptions(cli);
+            }
             desktop.MainWindow = new MainWindow { DataContext = rootVm };
 
             // Dispose all SSH sessions on app exit (read-loop teardown order is
