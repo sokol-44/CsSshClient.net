@@ -103,7 +103,11 @@ $fuzzArgs = @(
     "--target_arg=--target=$Target",
     $corpusDir
 )
-& $libFuzzer @fuzzArgs
+# Tee to the campaign log so direct fuzz.ps1 runs also leave a fresh log
+# (fuzz-all.ps1 redirects console output too; a stale log from an earlier
+# run once caused mis-triage of a finding written by a newer process).
+$logFile = Join-Path $fuzzDir "campaign-$Target.log"
+& $libFuzzer @fuzzArgs 2>&1 | Tee-Object -FilePath $logFile
 $code = $LASTEXITCODE
 Write-Output "libFuzzer exit=$code (findings: $findingsDir)"
 exit $code

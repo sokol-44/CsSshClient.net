@@ -197,6 +197,211 @@ public sealed class ParserRobustnessTests
         AssertParserRecovers(bridge, sink);
     }
 
+    /// <summary>
+    /// 0.1.5 fuzz finding (crash-83c867f9): CAN (0x18) inside DCS passthrough
+    /// MUST abort the sequence (DEC "anywhere" rule). The vendored EXECUTABLES
+    /// range wrongly included 0x18, so DcsPut swallowed CAN as payload and the
+    /// DECRQSS handler stayed armed — the next request replayed a stale reply.
+    /// Contract: CAN discards the pending DCS silently; the FOLLOWING valid
+    /// DECRQSS produces exactly ONE DECRPSS reply.
+    /// </summary>
+    [Fact]
+    public void CanInsideDcs_Aborts_NoStaleReplay()
+    {
+        using var bridge = NewBridge(out var sink);
+        Feed(bridge, "\x1bP$qm");          // DECRQSS SGR request, unterminated
+        Feed(bridge, "\x18");              // CAN: abort, no reply expected
+        Assert.Empty(sink.Sent);
+        Feed(bridge, "\x1bP$qm\x1b\\");    // fresh request, properly terminated
+        var replies = string.Concat(sink.Sent.Select(s => Encoding.ASCII.GetString(s)));
+        // Exactly one DECRPSS (1$r...$r), not two.
+        Assert.Equal(1, CountOccurrences(replies, "$r"));
+        AssertParserRecovers(bridge, sink);
+    }
+
+    /// <summary>
+    /// 0.1.5 fuzz finding companion: SUB (0x1a) aborts a pending DCS the same
+    /// way CAN does; a later valid request answers exactly once.
+    /// </summary>
+    [Fact]
+    public void SubInsideDcs_Aborts_NoStaleReplay()
+    {
+        using var bridge = NewBridge(out var sink);
+        Feed(bridge, "\x1bP$qm");
+        Feed(bridge, "\x1a");              // SUB: abort
+        Assert.Empty(sink.Sent);
+        Feed(bridge, "\x1bP$qm\x1b\\");
+        var replies = string.Concat(sink.Sent.Select(s => Encoding.ASCII.GetString(s)));
+        Assert.Equal(1, CountOccurrences(replies, "$r"));
+        AssertParserRecovers(bridge, sink);
+    }
+
+    /// <summary>Counts non-overlapping occurrences of a marker in text.</summary>
+    private static int CountOccurrences(string text, string marker)
+    {
+        var count = 0;
+        var idx = 0;
+        while ((idx = text.IndexOf(marker, idx, StringComparison.Ordinal)) >= 0)
+        {
+            count++;
+            idx += marker.Length;
+        }
+        return count;
+    }
+
+    /// <summary>
+    /// 0.1.5 fuzz finding (crash-a90b27f3): truncated SGR extended-color
+    /// sequences must not throw IndexOutOfRangeException — "CSI 38 m",
+    /// "CSI 38;2;1;14 m", "CSI 48;5 m" all index past pars upstream.
+    /// Contract: no exception, attributes before the tail still apply,
+    /// parser recovers.
+    /// </summary>
+    [Theory]
+    [InlineData("\x1b[38m")]
+    [InlineData("\x1b[48m")]
+    [InlineData("\x1b[38;2m")]
+    [InlineData("\x1b[38;2;1m")]
+    [InlineData("\x1b[38;2;1;14m")]
+    [InlineData("\x1b[48;2;1;14m")]
+    [InlineData("\x1b[38;5m")]
+    [InlineData("\x1b[48;5m")]
+    [InlineData("\x1b[1;38;2;9m")]
+    public void TruncatedSgrExtendedColor_NoThrow(string sequence)
+    {
+        using var bridge = NewBridge(out var sink);
+        Feed(bridge, sequence + "text");
+        AssertParserRecovers(bridge, sink);
+    }
+
+    /// <summary>
+    /// 0.1.5 fuzz finding (slow-unit-2dbbd3e9): SU/SD with a huge count
+    /// (CSI 10491049 S) looped per line — 5.7 s for 33 bytes (DoS hang).
+    /// Clamped to the scroll-region height: full-region scroll is the
+    /// semantic ceiling. Contract: completes fast, rows blank, recovers.
+    /// </summary>
+    [Theory]
+    [InlineData('S')]
+    [InlineData('T')]
+    public void HugeScrollCount_Clamped_Fast(char final)
+    {
+        using var bridge = NewBridge(out var sink);
+        Feed(bridge, "a\r\nb\r\nc");
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        Feed(bridge, $"\x1b[10491049{final}");
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(2), $"SU/SD huge count hang: {sw.ElapsedMilliseconds} ms");
+        AssertParserRecovers(bridge, sink);
+    }
+
+    /// <summary>
+    /// 0.1.5 fuzz finding (timeout-b67f6ce6): IL/DL with a huge count
+    /// (CSI 333333333 L) spliced lines unboundedly — 24 s for 53 bytes.
+    /// Clamped to the rows between cursor and scroll bottom (inserting or
+    /// deleting more just blanks them all). Contract: fast, recovers.
+    /// </summary>
+    [Theory]
+    [InlineData('L')]
+    [InlineData('M')]
+    public void HugeLineCount_Clamped_Fast(char final)
+    {
+        using var bridge = NewBridge(out var sink);
+        Feed(bridge, "a\r\nb\r\nc");
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        Feed(bridge, $"\x1b[333333333{final}");
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(2), $"IL/DL huge count hang: {sw.ElapsedMilliseconds} ms");
+        AssertParserRecovers(bridge, sink);
+    }
+
+    /// <summary>
+    /// 0.1.5 fuzz finding companion: REP with wrap disabled pins the cursor
+    /// at the right margin; upstream spun the full count overwriting one
+    /// cell. Now breaks after the first overflow — huge counts stay fast.
+    /// </summary>
+    [Fact]
+    public void RepHugeCount_WrapOff_Fast()
+    {
+        using var bridge = NewBridge(out var sink);
+        Feed(bridge, "\x1b[?7l");          // DECAWM off
+        Feed(bridge, new string('x', 80)); // fill row to the margin
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        Feed(bridge, "\x1b[2000000000b");  // REP 2e9
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(2), $"REP wrap-off hang: {sw.ElapsedMilliseconds} ms");
+        AssertParserRecovers(bridge, sink);
+    }
+
+    /// <summary>
+    /// 0.1.5 fuzz finding (slow-unit-86493672): REP with wrap ON wrote ~1e8
+    /// cells plus a scroll per row from a hostile CSI 880260040 b (3.6 s for
+    /// 39 bytes). Clamped to one screenful of cells — visible state converges
+    /// after a region of repeats; extra iterations only churn scrollback.
+    /// </summary>
+    [Fact]
+    public void RepHugeCount_WrapOn_Fast()
+    {
+        using var bridge = NewBridge(out var sink);
+        Feed(bridge, "x");                 // preceding glyph, wrap ON (default)
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        Feed(bridge, "\x1b[880260040b");
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(2), $"REP wrap-on hang: {sw.ElapsedMilliseconds} ms");
+        AssertParserRecovers(bridge, sink);
+    }
+
+    /// <summary>
+    /// 0.1.5 fuzz finding (crash-2533eefc): CSI 20/21 t (report icon/window
+    /// title) dereferenced Title/IconTitle before any OSC set them — null
+    /// initial state threw NullReferenceException. Contract: empty-title
+    /// report (OSC l ST), no exception, parser recovers.
+    /// </summary>
+    [Theory]
+    [InlineData("\x1b[20t")]
+    [InlineData("\x1b[21t")]
+    public void ReportTitle_BeforeAnyOsc_NoThrow(string sequence)
+    {
+        using var bridge = NewBridge(out var sink);
+        Feed(bridge, sequence);
+        var reply = Encoding.ASCII.GetString(Assert.Single(sink.Sent));
+        Assert.Equal("\x1b]l\x1b\\", reply); // empty title report
+        AssertParserRecovers(bridge, sink);
+    }
+
+    /// <summary>
+    /// 0.1.5 fuzz finding (timeout-fb15e58f): CHT/CBT with a huge count
+    /// (CSI 9999999999082953610 I) spun the tab loop ~2e9 times — NextTabStop
+    /// pins at the margin after at most Cols stops. Clamped to Cols.
+    /// Contract: fast, cursor at margin, parser recovers.
+    /// </summary>
+    [Theory]
+    [InlineData('I')]
+    [InlineData('Z')]
+    public void HugeTabCount_Clamped_Fast(char final)
+    {
+        using var bridge = NewBridge(out var sink);
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        Feed(bridge, $"\x1b[2000000000{final}");
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(2), $"CHT/CBT huge count hang: {sw.ElapsedMilliseconds} ms");
+        AssertParserRecovers(bridge, sink);
+    }
+
+    /// <summary>
+    /// 0.1.5 fuzz finding (crash-240d56b7): RI (ESC M) with the cursor ABOVE
+    /// a non-zero scroll region (DECSTBM homes to 0,0 which can be &lt; top)
+    /// decremented Y to -1 → Lines[-1] on the next Print. Guarded Y &gt; 0
+    /// (xterm.js parity). Contract: cursor stays in bounds, text prints.
+    /// </summary>
+    [Fact]
+    public void ReverseIndex_AboveScrollRegion_StaysInBounds()
+    {
+        using var bridge = NewBridge(out var sink);
+        Feed(bridge, "\x1b[20;24r");   // region rows 20–24; cursor homes to row 1
+        Feed(bridge, "\x1bM");         // RI at row 0, above the region
+        Feed(bridge, "\x1bM");         // again — must not go negative
+        Feed(bridge, "ok");
+        lock (bridge.AcquireLock())
+        {
+            Assert.InRange(bridge.Terminal.Buffer.Y, 0, bridge.Terminal.Rows - 1);
+        }
+        AssertParserRecovers(bridge, sink);
+    }
+
     /// <summary>Unhappy: C1 controls (0x84 IND / 0x85 NEL / 0x88 HTS) execute without crashing.</summary>
     [Fact]
     public void C1Controls_Execute_NoCrash()

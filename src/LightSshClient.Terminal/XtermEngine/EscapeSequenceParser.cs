@@ -1,4 +1,4 @@
-﻿//
+//
 // This could use an audit for the use of Rune when dealing with "code" values,
 // in particular in Execute code paths
 //
@@ -137,7 +137,14 @@ namespace XtermSharp {
 			}
 		}
 		static int [] PRINTABLES = r (0x20, 0x7f);
-		static int [] EXECUTABLES = r (0x00, 0x19).Concat (r (0x1c, 0x20)).ToArray ();
+		// LightSshClient vendor edit (0.1.5 fuzz finding): EXECUTABLES must
+		// EXCLUDE CAN (0x18) and SUB (0x1a) — the "anywhere" rules abort the
+		// active sequence on those bytes. Upstream xterm.js uses 0x00-0x17 +
+		// 0x19 + 0x1c-0x1f; the vendored range 0x00-0x18 wrongly included CAN,
+		// so DcsPassthrough's DcsPut rule swallowed CAN as payload and a
+		// pending DCS could never be cancelled (stale handler → duplicate
+		// DECRPSS replies on the next request). EM (0x19) is executable.
+		static int [] EXECUTABLES = r (0x00, 0x18).Concat (new [] { 0x19 }).Concat (r (0x1c, 0x20)).ToArray ();
 
 		static int [] r (int low, int high)
 		{
@@ -478,7 +485,7 @@ namespace XtermSharp {
 			// process input string
 			for (var i = 0; i < len; ++i) {
 				code = data [i];
-
+				
 #if false
 				// shortcut for most chars (print action)
 				if (currentState == ParserState.Ground && code > 0x1f && code < 0x80) {
@@ -527,6 +534,20 @@ namespace XtermSharp {
 					if (~print != 0) {
 						printHandler (data, print, i);
 						print = -1;
+					}
+					// LightSshClient vendor edit (0.1.5 fuzz finding): CAN (0x18)
+					// and SUB (0x1a) abort the active escape/OSC/DCS sequence
+					// (vt100 parser "anywhere" rules). Without this, a DCS
+					// cancelled mid-passthrough left ActiveDcsHandler set, and
+					// the NEXT DCS $q unhook replayed the stale handler → two
+					// DECRPSS replies for one request (host protocol desync).
+					if ((code == 0x18 || code == 0x1a) && dcsHandler != null) {
+						dcsHandler = null;
+						dcs = -1;
+						osc = "";
+						pars.Clear ();
+						pars.Add (0);
+						collect = "";
 					}
 					if (ExecuteHandlers.TryGetValue (code, out var callback))
 						callback ();
@@ -621,13 +642,26 @@ namespace XtermSharp {
 					pars.Add (0);
 					collect = "";
 					dcs = -1;
+					// LightSshClient vendor edit (0.1.5 fuzz finding): ESC
+					// abandons any active DCS — the handler reference MUST die
+					// here too, or it is persisted to ActiveDcsHandler at feed
+					// end and the NEXT DCS unhook replays the stale handler
+					// (duplicate DECRPSS reply → host protocol desync).
+					dcsHandler = null;
 					PrintStateReset ();
 					break;
 				case ParserAction.DcsHook:
 					if (DcsHandlers.TryGetValue (collect + (char)code, out dcsHandler))
 						dcsHandler.Hook (collect, pars.ToArray (), code);
-					else
-						DcsHandlerFallback.Hook (collect, pars.ToArray (), code);
+					else {
+						// LightSshClient vendor edit (0.1.5 fuzz finding): the
+						// out-var above NULLS dcsHandler on a lookup miss; the
+						// dummy fallback must be assigned too, or a subsequent
+						// DcsUnhook replays the PREVIOUS persisted handler
+						// (duplicate DECRPSS → host protocol desync).
+						dcsHandler = DcsHandlerFallback;
+						dcsHandler.Hook (collect, pars.ToArray (), code);
+					}
 					break;
 				case ParserAction.DcsPut:
 					dcs = (~dcs != 0) ? dcs : i;
@@ -636,8 +670,13 @@ namespace XtermSharp {
 					if (dcsHandler != null) {
 						if (~dcs != 0)
 							dcsHandler.Put (data, dcs, i);
-						dcsHandler.Unhook ();
+						// LightSshClient vendor edit (0.1.5 fuzz finding): guard
+						// against a nested DCS introducer inside passthrough
+						// (Clear resets state but a stale handler reference could
+						// survive); never unhook twice for one request.
+						var hook = dcsHandler;
 						dcsHandler = null;
+						hook.Unhook ();
 					}
 					if (code == 0x1b)
 						transition |= (int)ParserState.Escape;

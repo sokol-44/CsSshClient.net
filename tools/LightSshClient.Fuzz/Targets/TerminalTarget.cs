@@ -57,6 +57,13 @@ internal static class TerminalTarget
             // Recovery probe: a valid DSR must round-trip after any hostile
             // stream — proves the parser state machine is not wedged.
             sink.Sent.Clear();
+            // CAN first: aborts any pending sequence WITHOUT side effects.
+            // Feeding the DSR's ESC directly into an unterminated DCS would
+            // legitimately unhook it (DEC/xterm.js semantics) and emit a
+            // DECRPSS reply alongside the CPR — a probe artifact, not a bug.
+            var can = new byte[] { 0x18 };
+            t.Feed(can, can.Length);
+            sink.Sent.Clear();
             var dsr = "\x1b[6n"u8.ToArray();
             t.Feed(dsr, dsr.Length);
         }
@@ -85,7 +92,11 @@ internal static class TerminalTarget
         return semicolons == 1;
     }
 
-    /// <summary>Captures engine replies (DSR/DA) for the recovery probe.</summary>
+    /// <summary>
+    /// Captures engine replies (DSR/DA) for the recovery probe. Synchronous
+    /// recording: SendAsync completes inline inside Feed, so replies are
+    /// visible before Feed returns — no async gap, no drain, max throughput.
+    /// </summary>
     private sealed class ResponseSink : ISshSession
     {
         /// <summary>Replies sent by the engine, in order.</summary>

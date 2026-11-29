@@ -316,9 +316,14 @@ namespace XtermSharp {
 		// 
 		private void InsertLines (int [] pars)
 		{
-			var p = Math.Max (pars.Length == 0 ? 1 : pars [0], 1);
 			var buffer = terminal.Buffer;
 			var row = buffer.Y + buffer.YBase;
+			// LightSshClient vendor edit (0.1.5 fuzz finding timeout-b67f6ce6):
+			// clamp to the rows between cursor and scroll bottom — inserting
+			// more blanks every line below the cursor is already blank, so a
+			// hostile count (CSI 333333333 L) was a pure DoS splice loop.
+			var p = Math.Min (Math.Max (pars.Length == 0 ? 1 : pars [0], 1),
+				Math.Max (buffer.ScrollBottom - buffer.Y + 1, 1));
 
 			var scrollBottomRowsOffset = terminal.Rows - 1 - buffer.ScrollBottom;
 			var scrollBottomAbsolute = terminal.Rows - 1 + buffer.YBase - scrollBottomRowsOffset + 1;
@@ -790,8 +795,12 @@ namespace XtermSharp {
 					// reset bg
 					bg = CharData.DefaultAttr & 0x1ff;
 				} else if (p == 38) {
-					// fg color 256
-					if (pars [i + 1] == 2) {
+					// fg color 256 / truecolor
+					// LightSshClient vendor edit (0.1.5 fuzz finding crash-a90b27f3):
+					// truncated extended-color sequences (e.g. "CSI 38 m",
+					// "CSI 38;2;1;14 m") must not index past pars. xterm consumes
+					// what is present and ignores the incomplete tail.
+					if (i + 1 < l && pars [i + 1] == 2 && i + 4 < l) {
 						i += 2;
 						fg = terminal.MatchColor (
 							pars [i] & 0xff,
@@ -800,14 +809,18 @@ namespace XtermSharp {
 						if (fg == -1)
 							fg = 0x1ff;
 						i += 2;
-					} else if (pars [i + 1] == 5) {
+					} else if (i + 1 < l && pars [i + 1] == 5 && i + 2 < l) {
 						i += 2;
 						p = pars [i] & 0xff;
 						fg = p;
+					} else {
+						// Truncated: stop parsing — remaining params belong to
+						// the incomplete color spec, not to new attributes.
+						break;
 					}
 				} else if (p == 48) {
-					// bg color 256
-					if (pars [i + 1] == 2) {
+					// bg color 256 / truecolor — same truncation guard as 38.
+					if (i + 1 < l && pars [i + 1] == 2 && i + 4 < l) {
 						i += 2;
 						bg = terminal.MatchColor (
 							pars [i] & 0xff,
@@ -816,10 +829,12 @@ namespace XtermSharp {
 						if (bg == -1)
 							bg = 0x1ff;
 						i += 2;
-					} else if (pars [i + 1] == 5) {
+					} else if (i + 1 < l && pars [i + 1] == 5 && i + 2 < l) {
 						i += 2;
 						p = pars [i] & 0xff;
 						bg = p;
+					} else {
+						break;
 					}
 				} else if (p == 100) {
 					// reset fg/bg
@@ -971,12 +986,23 @@ namespace XtermSharp {
 			if (cd.Width > 0) {
 				var width = Math.Max (cd.Width, 1);
 				var right = terminal.MarginMode ? buffer.MarginRight : terminal.Cols - 1;
+				// LightSshClient vendor edit (0.1.5 fuzz finding slow-unit-86493672):
+				// clamp to one screenful of cells. With wrap ON a hostile count
+				// (CSI 880260040 b from 8 bytes) wrote ~1e8 cells + per-row
+				// scrolls — amplification DoS. After a full region of repeats
+				// every visible row holds the same glyph, so extra iterations
+				// only churn scrollback; legit senders (htop bars) stay ≤ one row.
+				p = Math.Min (p, Math.Max (terminal.Rows * terminal.Cols, 1));
 				while (p-- != 0) {
 					// autowrap (DECAWM), mirroring Print's overflow handling
 					if (buffer.X + width - 1 > right) {
 						if (!terminal.Wraparound) {
+							// LightSshClient vendor edit (0.1.5 fuzz finding):
+							// with wrap off the cursor pins at the margin and
+							// further repeats overwrite the same cell — stop
+							// instead of spinning p (up to 2^31) iterations.
 							buffer.X = right;
-							continue;
+							break;
 						}
 
 						buffer.X = terminal.MarginMode ? buffer.MarginLeft : 0;
@@ -1052,8 +1078,14 @@ namespace XtermSharp {
 		// 
 		void ScrollDown (int [] pars)
 		{
-			var p = Math.Max (pars.Length == 0 ? 1 : pars [0], 1);
+			// LightSshClient vendor edit (0.1.5 fuzz finding slow-unit-2dbbd3e9):
+			// clamp the count to the scroll-region height. Scrolling >= region
+			// height leaves every line blank regardless of count, so the huge
+			// per-line splice loop (10M+ iterations on hostile CSI ?...S) was
+			// pure waste — a denial-of-service hang, not semantics.
 			var buffer = terminal.Buffer;
+			var region = buffer.ScrollBottom - buffer.ScrollTop + 1;
+			var p = Math.Min (Math.Max (pars.Length == 0 ? 1 : pars [0], 1), Math.Max (region, 1));
 
 			while (p-- != 0) {
 				buffer.Lines.Splice (buffer.YBase + buffer.ScrollBottom, 1);
@@ -1070,8 +1102,11 @@ namespace XtermSharp {
 		// 
 		void ScrollUp (int [] pars)
 		{
-			var p = Math.Max (pars.Length == 0 ? 1 : pars [0], 1);
+			// Same clamp as ScrollDown (0.1.5 fuzz finding): count beyond the
+			// region height is equivalent to a full-region scroll.
 			var buffer = terminal.Buffer;
+			var region = buffer.ScrollBottom - buffer.ScrollTop + 1;
+			var p = Math.Min (Math.Max (pars.Length == 0 ? 1 : pars [0], 1), Math.Max (region, 1));
 
 			while (p-- != 0) {
 				buffer.Lines.Splice (buffer.YBase + buffer.ScrollTop, 1);
@@ -1088,9 +1123,12 @@ namespace XtermSharp {
 		// 
 		void DeleteLines (int [] pars)
 		{
-			var p = Math.Max (pars.Length == 0 ? 1 : pars [0], 1);
 			var buffer = terminal.Buffer;
 			var row = buffer.Y + buffer.YBase;
+			// Same clamp as InsertLines (0.1.5 fuzz finding): deleting more
+			// than the rows below the cursor just blanks them all.
+			var p = Math.Min (Math.Max (pars.Length == 0 ? 1 : pars [0], 1),
+				Math.Max (buffer.ScrollBottom - buffer.Y + 1, 1));
 			int j;
 			j = terminal.Rows - 1 - buffer.ScrollBottom;
 			j = terminal.Rows - 1 + buffer.YBase - j;
@@ -1205,8 +1243,12 @@ namespace XtermSharp {
 		// 
 		void CursorForwardTab (int [] pars)
 		{
-			int param = Math.Max (pars.Length > 0 ? pars [0] : 1, 1);
 			var buffer = terminal.Buffer;
+			// LightSshClient vendor edit (0.1.5 fuzz finding timeout-fb15e58f):
+			// clamp the tab count to the column count — there are at most Cols
+			// tab stops, after which NextTabStop pins at the margin; a hostile
+			// CSI 9999999999082953610 I spun the loop ~2e9 times (DoS).
+			int param = Math.Min (Math.Max (pars.Length > 0 ? pars [0] : 1, 1), buffer.Cols);
 			while (param-- != 0)
 				buffer.X = buffer.NextTabStop ();
 		}

@@ -15,7 +15,12 @@ namespace LightSshClient.Terminal.Tests;
 /// </summary>
 public sealed class RandomByteFuzzTests
 {
-    /// <summary>Response sink capturing engine DSR replies (recovery probe).</summary>
+    /// <summary>
+    /// Response sink capturing engine DSR replies (recovery probe).
+    /// Synchronous recording: SendAsync completes inline, so replies emitted
+    /// during Feed are visible before it returns — no drain race under
+    /// parallel test load (thread-pool recording + bounded Drain starved).
+    /// </summary>
     private sealed class ResponseSink : ISshSession
     {
         public List<byte[]> Sent { get; } = new();
@@ -83,6 +88,15 @@ public sealed class RandomByteFuzzTests
         }
 
         // Recovery: a valid DSR must round-trip after the hostile stream.
+        // CAN-abort any pending sequence first: the DSR's ESC alone would
+        // legitimately unhook a pending DCS and emit DECRPSS — a probe
+        // artifact, not a parser wedge.
+        sink.Sent.Clear();
+        lock (bridge.AcquireLock())
+        {
+            var can = new byte[] { 0x18 };
+            bridge.Terminal.Feed(can, can.Length);
+        }
         sink.Sent.Clear();
         var dsr = "\x1b[6n"u8.ToArray();
         lock (bridge.AcquireLock())
@@ -151,7 +165,12 @@ public sealed class RandomByteFuzzTests
             Assert.InRange(t.Buffer.X, 0, t.Cols);
             Assert.InRange(t.Buffer.Y, 0, t.Rows - 1);
         }
-
+        sink.Sent.Clear();
+        lock (bridge.AcquireLock())
+        {
+            var can = new byte[] { 0x18 };
+            bridge.Terminal.Feed(can, can.Length);
+        }
         sink.Sent.Clear();
         var dsr = "\x1b[6n"u8.ToArray();
         lock (bridge.AcquireLock())

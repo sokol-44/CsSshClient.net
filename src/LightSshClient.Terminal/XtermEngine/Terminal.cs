@@ -68,14 +68,17 @@ namespace XtermSharp {
 		public ControlCodes ControlCodes => controlCodes;
 
 		/// <summary>
-		/// Gets the current title of the terminal
+		/// Gets the current title of the terminal.
+		/// LightSshClient vendor edit (0.1.5 fuzz finding crash-2533eefc):
+		/// defaults to "" — CSI 21 t (report title) dereferences it before
+		/// any OSC 0/2 has set a title; null threw NullReferenceException.
 		/// </summary>
-		public string Title { get; private set; }
+		public string Title { get; private set; } = "";
 
 		/// <summary>
-		/// Gets the current icon title of the terminal
+		/// Gets the current icon title of the terminal ("" default, see Title).
 		/// </summary>
-		public string IconTitle { get; private set; }
+		public string IconTitle { get; private set; } = "";
 
 		/// <summary>
 		/// Gets the currently active buffer
@@ -753,7 +756,12 @@ namespace XtermSharp {
 				buffer.Lines [buffer.Y + buffer.YBase] = buffer.GetBlankLine (EraseAttr ());
 				UpdateRange (buffer.ScrollTop);
 				UpdateRange (buffer.ScrollBottom);
-			} else {
+			} else if (buffer.Y > 0) {
+				// LightSshClient vendor edit (0.1.5 fuzz finding crash-240d56b7):
+				// guard Y > 0 (xterm.js parity). With a non-zero ScrollTop the
+				// cursor can sit ABOVE the region (DECSTBM homes to 0,0 which
+				// may be < top); RI there must not decrement past row 0 —
+				// Y=-1 indexed Lines[-1] on the next Print.
 				buffer.Y--;
 			}
 		}
@@ -872,6 +880,9 @@ namespace XtermSharp {
 		public void CursorBackwardTab (int tabs)
 		{
 			var buffer = Buffer;
+			// Same clamp as CursorForwardTab (0.1.5 fuzz finding): at most
+			// Cols tab stops exist; beyond that PreviousTabStop pins at 0.
+			tabs = Math.Min (Math.Max (tabs, 1), buffer.Cols);
 			while (tabs-- != 0) {
 				buffer.X = buffer.PreviousTabStop ();
 			}

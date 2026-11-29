@@ -92,6 +92,12 @@ public sealed class TerminalBridgeTests
         // CSI 6 n → engine must answer CSI row;col R (1-based).
         session.Emit("\x1b[6n"u8.ToArray());
 
+        // Fire-and-forget reply path: bounded wait under parallel load.
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        while (session.Sent.Count == 0 && sw.Elapsed < TimeSpan.FromSeconds(5))
+        {
+            Thread.Sleep(1);
+        }
         var response = Assert.Single(session.Sent);
         Assert.Equal("\x1b[1;1R", Encoding.ASCII.GetString(response));
     }
@@ -174,6 +180,14 @@ public sealed class TerminalBridgeTests
 
         bridge.SendUserInput("ls\r"u8);
 
+        // SendUserInput is fire-and-forget (SendAsyncSafe); under parallel
+        // test load the thread-pool continuation can lag — bounded wait
+        // instead of a flaky immediate assert.
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        while (session.Sent.Count == 0 && sw.Elapsed < TimeSpan.FromSeconds(5))
+        {
+            Thread.Sleep(1);
+        }
         Assert.Equal("ls\r"u8.ToArray(), Assert.Single(session.Sent));
     }
 
