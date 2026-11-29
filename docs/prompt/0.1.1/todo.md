@@ -309,8 +309,14 @@ error/log sanitization (no secrets in exception messages); oversized auth
 prompt bounded.
 
 **Acceptance criteria:**
-- [ ] Every checklist line annotated; N/A items cite architecture scope rule
-- [ ] ≥6 new tests (port-keyed lookup, disconnect cleanup, cancellation, sanitization, prompt bounds, algorithm policy)
+- [x] Every checklist line annotated; N/A items cite architecture scope rule
+- [x] ≥6 new tests (port-keyed lookup, disconnect cleanup, cancellation, sanitization, prompt bounds, algorithm policy)
+
+**Findings (2026-11-22):** `SshChecklistGapTests` (6). Vendor edit:
+`AuthenticationPromptBridge.MaxPromptLength = 4096` — oversized server prompts
+truncated for UI display (answer flows in full). Annotated checklist:
+`docs/prompt/0.1.1/ssh-checklist-annotated.md` (N/A: agent→0.1.4, forwarding/
+SFTP/exec/termios/auto-reconnect/certs per architecture scope). Suite 296/296.
 
 **Dependencies:** T3, T15. **Files:** 2 test files + annotated checklist. **Scope:** M.
 

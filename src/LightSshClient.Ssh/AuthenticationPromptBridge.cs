@@ -12,6 +12,13 @@ namespace LightSshClient.Ssh;
 internal static class AuthenticationPromptBridge
 {
     /// <summary>
+    /// Upper bound on a single server prompt shown to the UI (checklist §7
+    /// DoS limits). A hostile server could send megabytes of prompt text;
+    /// truncate for display — the answer is still sent in full.
+    /// </summary>
+    internal const int MaxPromptLength = 4096;
+
+    /// <summary>
     /// Answers every prompt in <paramref name="e"/> by invoking the UI callback.
     /// Runs on an SSH.NET worker thread, so the async callback is awaited
     /// synchronously (the SSH.NET event contract is synchronous).
@@ -34,7 +41,11 @@ internal static class AuthenticationPromptBridge
         {
             // IsEchoed=false means the server wants hidden input (password/OTP);
             // the UI must mask it. Echoed prompts (e.g. "confirm username") are plain text.
-            var response = callback(prompt.Request, !prompt.IsEchoed)
+            // Bound the displayed text (DoS limit); truncation is display-only.
+            var request = prompt.Request.Length > MaxPromptLength
+                ? prompt.Request[..MaxPromptLength] + "…"
+                : prompt.Request;
+            var response = callback(request, !prompt.IsEchoed)
                 .ConfigureAwait(false).GetAwaiter().GetResult();
 
             // A null response (user cancelled) becomes an empty answer, which the
