@@ -19,6 +19,15 @@
   `0.1.9-add-session-identity-management.md`, `0.1.10-add-hyperlinks.md`,
   `0.1.11-add-sftp-forwarding-proxyjump.md` (0.1.4/0.1.5 prompt format;
   implementation still needs docs/prompt/<version>/ plan+todo).
+- [roadmap-proposals2-analysis.md](roadmap-proposals2-analysis.md) —
+  feasibility triage of `roadmap-proposals2.md` (v0.2.0+ propositions):
+  specs drafted for the feasible subset at 0.1.x —
+  `0.1.12-add-security-hardening.md`, `0.1.13-add-hotpath-optimization.md`,
+  `0.1.14-add-visual-regression-tests.md`,
+  `0.1.15-add-crossplatform-publish.md`,
+  `0.1.16-add-a11y-diagnostics-bundle.md`; infeasible/stale items
+  (packaging pipelines, macOS runtime, NativeAOT, CodeQL/Dependabot,
+  nullability flip, "missing Core.Tests") documented with reasons.
 
 ## For developers / AI agents
 
