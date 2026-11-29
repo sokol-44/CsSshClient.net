@@ -16,6 +16,7 @@ $toolsDir = Split-Path -Parent $PSScriptRoot
 $registry = Get-Content -Raw (Join-Path $toolsDir 'fuzz-targets.json') | ConvertFrom-Json -AsHashtable
 $enabledTargets = @($registry.targets | Where-Object { $_.enabled })
 $targetCount = @($enabledTargets).Count
+$reportPaths = @()
 
 foreach ($t in $enabledTargets) {
     $ft = $t.name
@@ -30,7 +31,15 @@ foreach ($t in $enabledTargets) {
         Write-Output "FAIL $ft (exit $LASTEXITCODE; log: tools/.fuzz/campaign-$ft.log)"
         $failures++
     }
+    # Report paths are printed once at the end so an agent can collect every
+    # campaign log / findings dir without scanning the run tree.
+    $reportPaths += "tools/.fuzz/campaign-$ft.log"
+    $reportPaths += "tools/.fuzz/findings/$ft/"
 }
 
 Write-Output "campaigns: $failures failed / $targetCount total"
+if ($reportPaths.Count -gt 0) {
+    Write-Output '--- fuzz reports ---'
+    foreach ($p in $reportPaths) { Write-Output "REPORT $p" }
+}
 exit $failures

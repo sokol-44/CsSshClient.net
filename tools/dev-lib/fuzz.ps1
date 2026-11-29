@@ -11,6 +11,7 @@ function Invoke-DevFuzz {
             $enabledNames = @($registry.targets | Where-Object { $_.enabled } | ForEach-Object { $_.name })
             if ($Target -ne 'all' -and $Target -notin $enabledNames) { throw "fuzz target '$Target' is disabled in registry. enabled: $($enabledNames -join ', ')" }
             $fuzzTargets = if ($Target -eq 'all') { $enabledNames } else { @($Target) }
+            $reports = @()
             foreach ($ft in $fuzzTargets) {
                 $stamp = Stamp
                 $runDir = Join-Path $toolsDir ".fuzz/runs/$stamp-$ft"
@@ -108,9 +109,16 @@ $($excerpts -join "`n")
 "@
                 $reportPath = Join-Path $runDir 'findings-for-agent.md'
                 Write-Report -Path $reportPath -Content $report
+                # Collect every generated report so 'fuzz -Target all' can print
+                # the complete path list once all campaigns have finished.
+                $reports += $reportPath.Substring($repoRoot.Length + 1)
 
                 if ($code -eq 0) { Write-Output "NO FINDINGS target=$ft" }
                 else { Write-Output "FINDINGS target=$ft exit=$code count=$($artifacts.Count)" }
+            }
+            if ($reports.Count -gt 0) {
+                Write-Output '--- fuzz reports ---'
+                foreach ($r in $reports) { Write-Output "REPORT $r" }
             }
             exit 0
 }

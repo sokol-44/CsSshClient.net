@@ -496,4 +496,6 @@ tools/.bench/
 
 # 0.1.21 static analysis: raw Roslynator/dotnet-format check logs
 tools/.analysis/
+# 0.1.28 generated Debian 13 parity checklists
+tools/.parity/
 

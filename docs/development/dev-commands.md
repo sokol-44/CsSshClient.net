@@ -18,7 +18,7 @@ just <recipe> [args]
 ```
 
 <!-- help:start general -->
-dev.ps1 commands: build fuzz profile bench analyze format clean test install-hooks
+dev.ps1 commands: build fuzz profile bench analyze format clean test install-hooks linux-parity
 Help per command: pwsh -NoProfile -File tools/dev.ps1 <command> help
 Full documentation: docs/development/dev-commands.md
 Wrapper: just --list / just help
@@ -35,6 +35,7 @@ Wrapper: just --list / just help
 | `clean` | Dry-run/apply removal of dated run artifacts | `<target>`, `-OlderThanDays`, `-List`, `-Apply`, `-DeleteRun` |
 | `test` | Full suite or logical group / name filter | `-All`, `-Group`, `-Test` |
 | `install-hooks` | Point `core.hooksPath` at `tools/hooks` | none |
+| `linux-parity` | Windows host state + Debian 13 dev-env checklist | `-OutputPath` |
 
 ## Switches
 
@@ -63,6 +64,7 @@ Values apply only to the commands listed. Defaults match `tools/dev.ps1 param(..
 | `-All` | off | switch | test | Run the whole solution test suite. |
 | `-Group` | empty | group names from `tools/test-groups.json` | test | Logical test groups; repeatable. |
 | `-Test` | empty | `FullyQualifiedName` substring | test | Single-test filter. |
+| `-OutputPath` | empty | absolute or repo-relative path | linux-parity | Report file; default `tools/.parity/runs/<stamp>-linux-parity.md`. |
 | `-Help` | off | switch | all | Show help (equivalent to no args / `<cmd> help`). |
 
 ## Rough timings
@@ -81,6 +83,7 @@ gates — machine/IO/cache dependent. `-Seconds` dominates fuzz/profile.
 | `clean` | `-OlderThanDays 7` | < 1 s | Directory scan; `-Apply` time scales with deleted files. |
 | `test` | `-Group core` | ~1 min | Build (~50 s) + group; `-All` ~2-3 min (Ssh timeout flake adds ~10 s). |
 | `install-hooks` | default | < 1 s | One `git config` write. |
+| `linux-parity` | default | ~1-3 s | Host probes (`dotnet --list-*`, `git`, csproj XML scan). |
 
 ## Examples
 
@@ -112,6 +115,7 @@ Switches: -Target terminal|cli|json|agent|sshconfig|all (default terminal), -Sec
 Example: pwsh -NoProfile -File tools/dev.ps1 fuzz -Target terminal -Seconds 60
 Time: -Seconds N is libFuzzer -max_total_time (wall-clock campaign budget, default 60); publish/instrument runs before the timer, a crash ends the run early. Rough total ~1.5-2 min at default; -Seconds 1200 ~20-22 min.
 End: stdout NO FINDINGS/FINDINGS + findings-for-agent.md (requested_seconds, elapsed_seconds, result, exit_code), campaign.log final SUMMARY, findings/ artifacts.
+Fuzz all: final `--- fuzz reports ---` block prints `REPORT <path>` for every target (and fuzz-all.ps1 logs/findings dirs).
 Report: findings-for-agent.md (provenance headers, artifact SHA256, replay commands, log excerpts).
 Replay: pwsh -NoProfile -File tools/dev-lib/fuzz-repro.ps1 -Target <target> -InputFile <artifact>.
 <!-- help:end fuzz -->
@@ -152,7 +156,10 @@ report is the full `dev.ps1 fuzz` step and can be shorter or longer than
 Findings are written to `findings/` beside the report; replay them with
 `tools/dev-lib/fuzz-repro.ps1`. `fuzz-all.ps1` applies the same `-Seconds` to
 each enabled target sequentially, so its wall-clock time is roughly the sum of
-per-target campaigns plus publish/instrument overhead.
+per-target campaigns plus publish/instrument overhead. Both `dev.ps1 fuzz
+-Target all` and `fuzz-all.ps1` finish with a `--- fuzz reports ---` block
+listing every report (or campaign log / findings dir) path as
+`REPORT <path>`.
 
 ### profile
 
@@ -296,6 +303,28 @@ git config --get core.hooksPath
 The hook itself stays at `tools/hooks/pre-commit` ->
 `tools/hooks/Normalize-LineEndings.ps1` (fixed path).
 
+### linux-parity
+
+<!-- help:start linux-parity -->
+linux-parity — collect Windows host state (SDKs/runtimes/global tools/git/env,
+NuGet refs) and emit a Debian 13 build/test setup checklist.
+Switches: -OutputPath <path> (default tools/.parity/runs/<stamp>-linux-parity.md).
+Example: pwsh -NoProfile -File tools/dev.ps1 linux-parity
+Time: ~1-3 s. Output ends with `linux-parity-ok report=<path>`.
+<!-- help:end linux-parity -->
+
+```powershell
+pwsh -NoProfile -File tools/dev.ps1 linux-parity
+pwsh -NoProfile -File tools/dev.ps1 linux-parity -OutputPath docs/parity.md
+just linux-parity
+```
+
+The collector itself is `tools/dev-lib/collect-linux-parity.ps1` (user-added
+helper, integrated in 0.1.28). With no `-OutputPath` it prints the report to
+stdout; through `dev.ps1` the report is written to a dated, gitignored
+`tools/.parity/runs/` file and its path is printed. `SSH_AUTH_SOCK` is never
+copied verbatim (Linux uses a Unix socket path, not a Windows pipe).
+
 ## Agent-facing outputs
 
 | Command | Report path (under repo root) |
@@ -306,6 +335,7 @@ The hook itself stays at `tools/hooks/pre-commit` ->
 | analyze | `tools/.analysis/runs/<stamp>-<mode>/analyze-for-agent.md` |
 | format | newest `tools/.analysis/runs/<stamp>-*/format-for-agent.md` |
 | test | `tools/.analysis/logs/test-<group>-<stamp>.log` |
+| linux-parity | `tools/.parity/runs/<stamp>-linux-parity.md` |
 
 Reports are printed to stdout and written via `Write-Report`, so they are
 paste-ready for a coding agent. All run directories are gitignored.
@@ -316,7 +346,7 @@ paste-ready for a coding agent. All run directories are gitignored.
 (alias for `default`) and `just help` forward to the no-argument `dev.ps1`.
 Recipes: `build`, `build-release`, `fuzz`, `profile`, `bench`, `analyze`,
 `format`, `clean`, `clean-apply`, `test`, `test-group`, `test-one`,
-`install-hooks`. Aliases: `b` = build, `t` = test, `f` = fuzz. Install with
+`install-hooks`, `linux-parity`. Aliases: `b` = build, `t` = test, `f` = fuzz. Install with
 `winget install --id Casey.Just --exact` (1.59.0).
 
 ## Gotchas (0.1.19–0.1.27)

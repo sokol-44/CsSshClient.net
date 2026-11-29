@@ -53,10 +53,20 @@ Plan: `docs/project-prompts/0.1.28/plan.md`. Commit per task on completion.
 **Files:** docs + memory files listed above.
 **Scope:** M.
 
-## T7: Verification and wrap-up
-**Acceptance:** build 0 warnings; full test suite green; `just --list` works; no-arg/help/unknown-command/clean dry-run smoke pass; HARD-EXCLUSION integrity unchanged; no new campaign artifacts.
-**Verification:** `dotnet build LightSshClient.slnx -c Debug`; `dotnet test LightSshClient.slnx --no-build`; `just --list`; smoke commands.
+## T7: Integrate Linux parity helper + fuzz report paths
+**Acceptance:**
+- [ ] `tools/Collect-LinuxBuildParityInfo.ps1` moved/renamed to `tools/dev-lib/collect-linux-parity.ps1` (repo-root default, 0.1.28 header); exposed as `dev.ps1 linux-parity [-OutputPath <path>]` via a new command module; default report `tools/.parity/runs/<stamp>-linux-parity.md` gitignored.
+- [ ] `dev.ps1 fuzz -Target all` and `tools/dev-lib/fuzz-all.ps1` end with `--- fuzz reports ---` / `REPORT <path>` lines; docs cover fuzz time/completion and rough timings.
+- [ ] Spec/plan/todo/docs/just/changelog/AGENTS/memories updated for the 11th command.
+**Verification:** `dev.ps1 linux-parity` smoke (report printed); `<cmd> help` for linux-parity; `just --list` shows `linux-parity`; parse check all dev-lib ps1.
 **Dependencies:** T6.
+**Files:** `tools/dev.ps1`, `tools/dev-lib/{collect-linux-parity,linux-parity,fuzz,fuzz-all}.ps1`, `.gitignore`, `justfile`, docs + spec/plan/todo.
+**Scope:** M.
+
+## T8: Verification and wrap-up
+**Acceptance:** build 0 warnings; full test suite green; `just --list` works; no-arg/help/unknown-command/clean dry-run/linux-parity smoke pass; HARD-EXCLUSION integrity unchanged; no new campaign artifacts.
+**Verification:** `dotnet build LightSshClient.slnx -c Debug`; `dotnet test LightSshClient.slnx --no-build`; `just --list`; smoke commands.
+**Dependencies:** T7.
 **Files:** none (verification).
 **Scope:** S.
 
@@ -66,5 +76,5 @@ Plan: `docs/project-prompts/0.1.28/plan.md`. Commit per task on completion.
 ## Checkpoint: Relocation (after T3)
 - [ ] Scripts resolve data/config from new location; no stale call paths.
 
-## Checkpoint: Complete (after T7)
+## Checkpoint: Complete (after T8)
 - [ ] All acceptance criteria met; ready for review.

@@ -14,6 +14,11 @@ references the versioned spec / task log that produced it.
 - `docs/development/dev-commands.md` is the single source of truth for direct
   and `just` usage (Command line / Switches / Examples); generic and
   per-command help (`dev.ps1 <cmd> help`) extract marker-delimited sections.
+- User-added Windows→Debian 13 parity helper integrated as
+  `tools/dev-lib/collect-linux-parity.ps1` / `dev.ps1 linux-parity` (gitignored
+  dated report under `tools/.parity/runs/`); `just linux-parity` recipe added.
+- `fuzz -Target all` / `fuzz-all.ps1` end with a `--- fuzz reports ---` path
+  list; docs explain `-Seconds` semantics, early crash exit and rough timings.
 - Spec: `docs/project-prompts/0.1.28-split-dev-commands-and-document.md`;
   plan/todo: `docs/project-prompts/0.1.28/`.
 

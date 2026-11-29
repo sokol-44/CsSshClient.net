@@ -9,7 +9,8 @@ development, testing and validation.
   `dotnet test LightSshClient.slnx --no-build`.
 - Dev workflows: `tools/dev.ps1` (+ optional `just` wrapper). Full command line,
   switches, examples and help: [`dev-commands.md`](dev-commands.md); command
-  bodies and standalone tools live in `tools/dev-lib/` (0.1.28). Historical
+  bodies and standalone tools live in `tools/dev-lib/` (0.1.28), including
+  `dev.ps1 linux-parity` (Windows → Debian 13 setup checklist). Historical
   spec: `docs/project-prompts/0.1.22-add-dev-commands.md`.
 - Testing & validation detail: `docs/project-prompts/0.1.0/06-testing-and-verification.md`.
 

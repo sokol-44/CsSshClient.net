@@ -66,6 +66,10 @@ test-one name:
 install-hooks:
     pwsh -NoProfile -File {{dev}} install-hooks
 
+# Collect Windows host state and generate a Debian 13 setup checklist.
+linux-parity:
+    pwsh -NoProfile -File {{dev}} linux-parity
+
 alias b := build
 alias t := test
 alias f := fuzz

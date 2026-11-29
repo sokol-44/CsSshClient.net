@@ -11,7 +11,7 @@ line syntax, switches, examples and per-command help.
 - `tools/dev-lib/` - shared helpers (`_common.ps1`), per-command modules and
   standalone tools: `fuzz-campaign.ps1`, `fuzz-all.ps1`, `fuzz-repro.ps1`,
   `profile-capture.ps1`, `analyze-cli.ps1`, `format-check.ps1`, `publish.ps1`,
-  `audit.ps1`.
+  `audit.ps1`, `collect-linux-parity.ps1` (Debian 13 setup checklist).
 - `tools/.fuzz/`, `tools/.profile/`, `tools/.analysis/` - gitignored campaign /
   capture artifacts. Config stays in `tools/fuzz-config.json`,
   `tools/fuzz-targets.json`, `tools/test-groups.json`.
