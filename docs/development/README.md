@@ -7,8 +7,10 @@ development, testing and validation.
   SSH.NET `2026.0.1`, CommunityToolkit.Mvvm 8.4.2, NStack.Core 0.12.0.
 - Gates: `dotnet build LightSshClient.slnx -c Debug` (warnings as errors),
   `dotnet test LightSshClient.slnx --no-build`.
-- Dev workflows: `tools/dev.ps1` (+ optional `just` wrapper); see
-  `docs/project-prompts/0.1.22-add-dev-commands.md`.
+- Dev workflows: `tools/dev.ps1` (+ optional `just` wrapper). Full command line,
+  switches, examples and help: [`dev-commands.md`](dev-commands.md); command
+  bodies and standalone tools live in `tools/dev-lib/` (0.1.28). Historical
+  spec: `docs/project-prompts/0.1.22-add-dev-commands.md`.
 - Testing & validation detail: `docs/project-prompts/0.1.0/06-testing-and-verification.md`.
 
 Companion agent rules: `AGENTS.md`, `.opencode/instructions/`.

@@ -12,7 +12,7 @@ function Invoke-DevAnalyze {
             & dotnet build (Join-Path $repoRoot 'LightSshClient.slnx') -c Debug
             if ($LASTEXITCODE -ne 0) { throw "build failed (exit $LASTEXITCODE)" }
 
-            $analyzeScript = Join-Path $toolsDir 'analyze.ps1'
+            $analyzeScript = Join-Path $devLibDir 'analyze-cli.ps1'
             $args = @('-Mode', $AnalyzeMode, '-Projects', $Projects, '-ReportDir', $runDir, '-LogDir', (Join-Path $toolsDir '.analysis/logs'))
             Write-Output "analyze-start mode=$AnalyzeMode"
             $code = Invoke-PwshFile -File $analyzeScript -Arguments $args

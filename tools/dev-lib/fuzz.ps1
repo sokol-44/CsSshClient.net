@@ -16,7 +16,7 @@ function Invoke-DevFuzz {
                 $runDir = Join-Path $toolsDir ".fuzz/runs/$stamp-$ft"
                 New-Item -ItemType Directory -Force -Path $runDir | Out-Null
 
-                $fuzzScript = Join-Path $toolsDir 'fuzz.ps1'
+                $fuzzScript = Join-Path $devLibDir 'fuzz-campaign.ps1'
                 $args = @('-Target', $ft, '-Seconds', "$Seconds", '-MaxLen', "$MaxLen", '-CampaignDir', $runDir)
                 # 0.1.27 T5: capture provenance before the campaign. Without these
                 # headers a crash from stale instrumented binaries reads as a current
@@ -73,7 +73,7 @@ function Invoke-DevFuzz {
                 foreach ($a in $artifacts) {
                     $rel = $a.FullName.Substring($repoRoot.Length + 1)
                     $artifactLines += "- $($a.Name) bytes=$($a.Length) sha256=$(Sha256 $a.FullName)"
-                    $replayLines += "tools/fuzz-repro.ps1 -Target $ft -InputFile $rel"
+                    $replayLines += "tools/dev-lib/fuzz-repro.ps1 -Target $ft -InputFile $rel"
                 }
                 if ($artifacts.Count -eq 0) { $artifactLines += '- none' }
 

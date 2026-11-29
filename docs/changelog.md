@@ -3,6 +3,20 @@
 All notable changes of LightSshClient releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.1.28 (in development, dev-tooling)
+
+- `tools/dev.ps1` reduced to a thin dispatcher (<= 150 lines); command bodies
+  extracted to `tools/dev-lib/<command>.ps1` with `tools/dev-lib/_common.ps1`
+  for shared helpers and docs-derived help.
+- All top-level `tools/*.ps1` moved into `tools/dev-lib/` (engine scripts
+  renamed `fuzz-campaign.ps1`, `profile-capture.ps1`, `analyze-cli.ps1`);
+  config/artifact paths stay under `tools/`, hooks stay under `tools/hooks/`.
+- `docs/development/dev-commands.md` is the single source of truth for direct
+  and `just` usage (Command line / Switches / Examples); generic and
+  per-command help (`dev.ps1 <cmd> help`) extract marker-delimited sections.
+- Spec: `docs/project-prompts/0.1.28-split-dev-commands-and-document.md`;
+  plan/todo: `docs/project-prompts/0.1.28/`.
+
 ## 0.1.27 (in development)
 
 - Triage of two fuzz batches: 2026-11-26 terminal MatchColor crash confirmed STALE instrumented binaries (pre-0.1.24 fix; no product change); 2026-11-27 fresh re-run found a genuine `IndexOutOfRangeException` in vendored `XtermEngine` `InputHandler.RepeatPrecedingCharacter` (REP with wide glyph past row end).

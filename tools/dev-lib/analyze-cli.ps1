@@ -2,8 +2,8 @@
 # Plan: docs/prompt/0.1.21/plan.md. NOT a build/test gate by itself; no product code involved.
 #
 # Usage:
-#   tools/analyze.ps1 -Mode Triage [-Projects 'LightSshClient.Core,LightSshClient.Ssh,LightSshClient.Desktop']
-#   tools/analyze.ps1 -Mode Gate
+#   tools/dev-lib/analyze-cli.ps1 -Mode Triage [-Projects 'LightSshClient.Core,LightSshClient.Ssh,LightSshClient.Desktop']
+#   tools/dev-lib/analyze-cli.ps1 -Mode Gate
 #
 # CAVEATS:
 #   - The solution must be built first (`dotnet build LightSshClient.slnx -c Debug`):
@@ -27,7 +27,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$repoRoot = Split-Path -Parent $PSScriptRoot
+# Script lives in tools/dev-lib: default ReportDir/LogDir are repo-relative.
+$repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $reportRoot = if ([System.IO.Path]::IsPathRooted($ReportDir)) { $ReportDir } else { Join-Path $repoRoot $ReportDir }
 $logRoot = if ([System.IO.Path]::IsPathRooted($LogDir)) { $LogDir } else { Join-Path $repoRoot $LogDir }
 New-Item -ItemType Directory -Force -Path $reportRoot | Out-Null

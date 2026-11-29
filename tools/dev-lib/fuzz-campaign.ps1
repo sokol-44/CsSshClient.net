@@ -10,7 +10,7 @@
 #   (this script auto-downloads it when missing).
 #
 # Usage:
-#   tools/fuzz.ps1 -Target terminal [-Seconds 60] [-MaxLen 65536]
+#   tools/dev-lib/fuzz-campaign.ps1 -Target terminal [-Seconds 60] [-MaxLen 65536]
 #
 # Instrumentation ALLOWLIST (spec item 2: exclude external libraries):
 # only LightSshClient.Core.dll, LightSshClient.Terminal.dll,
@@ -33,12 +33,14 @@ $ErrorActionPreference = 'Stop'
 # and the native parser then misses --target_path. Windows mode passes raw.
 $PSNativeCommandArgumentPassing = 'Windows'
 
-$repoRoot = Split-Path -Parent $PSScriptRoot
-$fuzzDir = Join-Path $PSScriptRoot '.fuzz'
+# Script lives in tools/dev-lib: data/config stay in tools/ (0.1.28 relocation).
+$toolsDir = Split-Path -Parent $PSScriptRoot
+$repoRoot = Split-Path -Parent $toolsDir
+$fuzzDir = Join-Path $toolsDir '.fuzz'
 $publishDir = Join-Path $fuzzDir "publish-$Target"
-$findingsDir = if ($CampaignDir) { Join-Path $CampaignDir 'findings' } else { Join-Path $PSScriptRoot "fuzz-findings/$Target" }
-$corpusDir = if ($Corpus) { $Corpus } else { Join-Path $PSScriptRoot "fuzz-corpus/$Target" }
-$seedsDir = Join-Path $PSScriptRoot "fuzz-seeds/$Target"
+$findingsDir = if ($CampaignDir) { Join-Path $CampaignDir 'findings' } else { Join-Path $toolsDir "fuzz-findings/$Target" }
+$corpusDir = if ($Corpus) { $Corpus } else { Join-Path $toolsDir "fuzz-corpus/$Target" }
+$seedsDir = Join-Path $toolsDir "fuzz-seeds/$Target"
 $driverProject = Join-Path $repoRoot 'tools/LightSshClient.Fuzz/LightSshClient.Fuzz.csproj'
 
 if ($CampaignDir) { New-Item -ItemType Directory -Force -Path $CampaignDir, $findingsDir | Out-Null }
@@ -46,7 +48,7 @@ else { New-Item -ItemType Directory -Force -Path $fuzzDir, $findingsDir | Out-Nu
 New-Item -ItemType Directory -Force -Path $corpusDir | Out-Null
 
 # --- load + validate fuzz config (0.1.26 T2) --------------------------------
-$configPath = Join-Path $PSScriptRoot 'fuzz-config.json'
+$configPath = Join-Path $toolsDir 'fuzz-config.json'
 if (-not (Test-Path -LiteralPath $configPath)) { throw "fuzz config not found: $configPath" }
 $config = Get-Content -Raw $configPath | ConvertFrom-Json -AsHashtable
 if ($null -eq $config -or $config.Count -eq 0) { throw "fuzz config is empty or invalid: $configPath" }
@@ -74,7 +76,7 @@ $fuzzDirAbs = Join-Path $repoRoot $config.paths.fuzz_dir
 $driverProject = Join-Path $repoRoot $config.paths.driver_project
 
 # --- load + validate target registry (0.1.26 T2) ---------------------------
-$targetsPath = Join-Path $PSScriptRoot 'fuzz-targets.json'
+$targetsPath = Join-Path $toolsDir 'fuzz-targets.json'
 if (-not (Test-Path -LiteralPath $targetsPath)) { throw "fuzz target registry not found: $targetsPath" }
 $registry = Get-Content -Raw $targetsPath | ConvertFrom-Json -AsHashtable
 if ($null -eq $registry -or $registry.Count -eq 0) { throw "fuzz target registry is empty or invalid: $targetsPath" }
@@ -109,7 +111,7 @@ foreach ($f in @($overrides.extra_flags)) {
     $extraFlags += $f
 }
 
-$dictPath = if ($null -ne $defaults.dictionary -and $defaults.dictionary) { Join-Path $repoRoot $defaults.dictionary } else { Join-Path $PSScriptRoot 'fuzz.dict' }
+$dictPath = if ($null -ne $defaults.dictionary -and $defaults.dictionary) { Join-Path $repoRoot $defaults.dictionary } else { Join-Path $toolsDir 'fuzz.dict' }
 
 # --- engine bootstrap -------------------------------------------------------
 $libFuzzer = Join-Path $fuzzDirAbs $config.engine.exe

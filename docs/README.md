@@ -62,6 +62,8 @@
   reports such as `fuzz-report.md`; older sets used `plan.md`). A generated
   prompt's `Save generated files in ...` directive must name its own version —
   correct mismatches before execution.
+- [`development/dev-commands.md`](development/dev-commands.md) — authoritative
+  `tools/dev.ps1` + `just` command line, switches, explained examples, help.
 - Agent rules: `../AGENTS.md` and `../.opencode/instructions/`.
 - Commits: `../.opencode/instructions/git-commits.md` — template
   `Milestone [version] - T[X] [short comment]`, one commit per `Tx` step in

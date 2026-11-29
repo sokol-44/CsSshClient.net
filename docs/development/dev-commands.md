@@ -65,6 +65,23 @@ Values apply only to the commands listed. Defaults match `tools/dev.ps1 param(..
 | `-Test` | empty | `FullyQualifiedName` substring | test | Single-test filter. |
 | `-Help` | off | switch | all | Show help (equivalent to no args / `<cmd> help`). |
 
+## Rough timings
+
+Rules of thumb measured on this Windows host (SDK 10.0.404, i7-4600M); not
+gates — machine/IO/cache dependent. `-Seconds` dominates fuzz/profile.
+
+| Command | Typical invocation | Rough wall-clock | Why |
+|---|---|---|---|
+| `build` | `-Config Debug` | ~45-60 s | Self-contained publish + apphost `-V`; `Both` roughly doubles. |
+| `fuzz` | `-Target terminal -Seconds 60` | ~1.5-2 min | Publish + allowlist instrumentation before the 60 s libFuzzer budget; `-Seconds 1200` ~20-22 min, a crash ends early. |
+| `profile` | `-Mode all -Seconds 20` | ~30-90 s | Capture budget + tool startup + PerfView/SpeedScope conversion; `dump` pauses the target. |
+| `bench` | `-Filter '*'` | ~3-4 min | 13 BenchmarkDotNet cases (204 s baseline at 0.1.20); filtered cases ~10-60 s. |
+| `analyze` | `-AnalyzeMode Gate` | ~1-2 min | Debug build (~50 s) + Roslynator CLI pass. |
+| `format` | default | ~5-20 s | `dotnet format --verify-no-changes` on first-party paths only. |
+| `clean` | `-OlderThanDays 7` | < 1 s | Directory scan; `-Apply` time scales with deleted files. |
+| `test` | `-Group core` | ~1 min | Build (~50 s) + group; `-All` ~2-3 min (Ssh timeout flake adds ~10 s). |
+| `install-hooks` | default | < 1 s | One `git config` write. |
+
 ## Examples
 
 ### build
@@ -73,6 +90,7 @@ Values apply only to the commands listed. Defaults match `tools/dev.ps1 param(..
 build — self-contained publish into `release/debug` (Debug) or `release/prod` (Release).
 Switches: -Config Debug|Release|Both (default Debug), -Rid win-x64 (default).
 Example: pwsh -NoProfile -File tools/dev.ps1 build -Config Both
+Time: ~45-60 s (Debug); Both roughly doubles.
 Emits `build-ok config=... rid=... exe=... files=... version=...` after an apphost `-V` check.
 <!-- help:end build -->
 
@@ -92,6 +110,8 @@ as a post-publish smoke check; a missing apphost or non-zero launch aborts.
 fuzz — SharpFuzz/libFuzzer campaign; writes tools/.fuzz/runs/<stamp>-<target>/.
 Switches: -Target terminal|cli|json|agent|sshconfig|all (default terminal), -Seconds 60, -MaxLen 65536.
 Example: pwsh -NoProfile -File tools/dev.ps1 fuzz -Target terminal -Seconds 60
+Time: -Seconds N is libFuzzer -max_total_time (wall-clock campaign budget, default 60); publish/instrument runs before the timer, a crash ends the run early. Rough total ~1.5-2 min at default; -Seconds 1200 ~20-22 min.
+End: stdout NO FINDINGS/FINDINGS + findings-for-agent.md (requested_seconds, elapsed_seconds, result, exit_code), campaign.log final SUMMARY, findings/ artifacts.
 Report: findings-for-agent.md (provenance headers, artifact SHA256, replay commands, log excerpts).
 Replay: pwsh -NoProfile -File tools/dev-lib/fuzz-repro.ps1 -Target <target> -InputFile <artifact>.
 <!-- help:end fuzz -->
@@ -109,12 +129,38 @@ requested vs actual elapsed and `stale_binaries` (publish older than the newest
 commit touching instrumented sources) so stale binaries are not read as a new
 regression.
 
+**Fuzz time and completion.** `-Seconds N` is passed to libFuzzer as
+`-max_total_time=N` — a wall-clock budget for the fuzzing loop, not a guarantee
+of exact duration. The engine resolves it as CLI (`-Seconds`) > per-target
+`overrides.seconds` in `tools/fuzz-targets.json` > global `defaults.seconds` in
+`tools/fuzz-config.json`; with no CLI value (or `-Seconds 0`) the configured
+default applies, while `findings-for-agent.md: requested_seconds` records the
+CLI number. Self-contained publish + SharpFuzz instrumentation of the allowlist
+happen before the libFuzzer timer starts, and a crash (artifact written, exit
+77 / deadly signal) stops the campaign early — so `elapsed_seconds` in the
+report is the full `dev.ps1 fuzz` step and can be shorter or longer than
+`requested_seconds`. Completion is visible in three places:
+
+- stdout: `NO FINDINGS target=<name>` (exit 0) or
+  `FINDINGS target=<name> exit=<code> count=<n>`;
+- `tools/.fuzz/runs/<stamp>-<target>/findings-for-agent.md`: `result`,
+  `exit_code`, `requested_seconds`, `elapsed_seconds`, artifact list and log
+  excerpts from that run only;
+- `campaign.log` in the same run dir: libFuzzer's final `SUMMARY:` / `Done N
+  runs in N sec(s)` lines (or the crash summary).
+
+Findings are written to `findings/` beside the report; replay them with
+`tools/dev-lib/fuzz-repro.ps1`. `fuzz-all.ps1` applies the same `-Seconds` to
+each enabled target sequentially, so its wall-clock time is roughly the sum of
+per-target campaigns plus publish/instrument overhead.
+
 ### profile
 
 <!-- help:start profile -->
 profile — capture dotnet-trace/counters/gcdump/dump from a running process.
 Switches: -Mode trace|counters|gcdump|dump|all (default all), -ProcessId 0, -ProcessName LightSshClient, -Seconds 20.
 Example: pwsh -NoProfile -File tools/dev.ps1 profile -Mode all -ProcessId <pid> -Seconds 20
+Time: ~30-90 s for -Mode all -Seconds 20 (capture + tool startup + conversion).
 Report: tools/.profile/runs/<stamp>-<mode>-<target>/profile-for-agent.md.
 Caveat: dotnet-dump collect briefly pauses the target — local/manual use only.
 <!-- help:end profile -->
@@ -136,6 +182,7 @@ inside automated gates.
 bench — BenchmarkDotNet campaign via tools/Benchmarks/LightSshClient.Benchmarks.csproj.
 Switches: -Filter '*' (default), -Project <repo-relative csproj>.
 Example: pwsh -NoProfile -File tools/dev.ps1 bench -Filter '*CommandLineParser*'
+Time: ~3-4 min for -Filter '*' (13 cases, BDN baseline 204 s); filtered cases ~10-60 s.
 Report: tools/.bench/runs/<stamp>/bench-for-agent.md incl. baseline from docs/project-prompts/0.1.20/results.md.
 <!-- help:end bench -->
 
@@ -154,6 +201,7 @@ Release-only, not in `LightSshClient.slnx`. Benchmark classes must stay unsealed
 analyze — Roslynator Triage|Gate after `dotnet build LightSshClient.slnx -c Debug`.
 Switches: -AnalyzeMode Gate|Triage (default Gate), -Projects 'A,B,C'.
 Example: pwsh -NoProfile -File tools/dev.ps1 analyze -AnalyzeMode Gate
+Time: ~1-2 min (Debug build ~50 s + Roslynator pass).
 Report: tools/.analysis/runs/<stamp>-<mode>/analyze-for-agent.md; Gate counts warning/error lines only.
 <!-- help:end analyze -->
 
@@ -173,6 +221,7 @@ filters file-log lines to `warning|error` severity; Triage expects exit 1.
 format — check-only `dotnet format --verify-no-changes` gate; never rewrites files.
 Switches: -Severity warn (default).
 Example: pwsh -NoProfile -File tools/dev.ps1 format
+Time: ~5-20 s.
 Exit: 0 clean, 2 would change, 1/3/4 tool failure. Report: format-for-agent.md in newest .analysis run dir.
 <!-- help:end format -->
 
@@ -191,6 +240,7 @@ folder paths need trailing separators. No `--include-generated`.
 clean — dry-run removal of dated run artifacts under tools/.{fuzz,profile,bench,analysis}/.
 Switches: <target> fuzz|profile|bench|analyze|all, -OlderThanDays 7, -List, -Apply, -DeleteRun <stamp-prefix>.
 Example: pwsh -NoProfile -File tools/dev.ps1 clean all -OlderThanDays 7
+Time: < 1 s (dry-run); -Apply scales with deleted files.
 Default = dry-run (`clean-plan` / `CANDIDATE` lines); `-Apply` performs deletion.
 <!-- help:end clean -->
 
@@ -211,6 +261,7 @@ HARD EXCLUSIONS (never deleted): `fuzz-seeds`, `fuzz-corpus`, `fuzz-findings`,
 test — build then run all tests, logical groups, or a name filter.
 Switches: -All, -Group <name> (repeatable, from tools/test-groups.json), -Test <FullyQualifiedName substring>.
 Example: pwsh -NoProfile -File tools/dev.ps1 test -Group core
+Time: ~1 min for one group (build ~50 s + tests); -All ~2-3 min.
 Logs: tools/.analysis/logs/test-<group>-<stamp>.log; exit 0 pass / 1 fail.
 <!-- help:end test -->
 
@@ -232,6 +283,7 @@ matching tests is reported as FAIL.
 <!-- help:start install-hooks -->
 install-hooks — set `git config core.hooksPath tools/hooks`.
 Example: pwsh -NoProfile -File tools/dev.ps1 install-hooks
+Time: < 1 s (one `git config` write).
 The hook converts bare LF to CRLF in staged first-party text files.
 <!-- help:end install-hooks -->
 

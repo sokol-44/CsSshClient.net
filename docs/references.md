@@ -228,7 +228,8 @@ Contributors (build/test/architecture). Page 4.3.2 "Interactive Shell" most rele
   `tools/.fuzz/`), SharpFuzz 2.2.0 pinned. Driver `tools/LightSshClient.Fuzz/` NOT in slnx. Targets (0.1.26):
   terminal / cli / json / agent / sshconfig (5). Instrumentation ALLOWLIST Core/Terminal/Ssh dlls only (vendored XtermEngine IS
   project code; never SSH.NET/Avalonia/SkiaSharp/NStack).
-- Scripts: `tools/fuzz.ps1` (Tees own campaign log!), `fuzz-all.ps1`, `fuzz-repro.ps1`. Replay invocation
+- Scripts: `tools/dev-lib/fuzz-campaign.ps1` (Tees own campaign log!), `tools/dev-lib/fuzz-all.ps1`,
+  `tools/dev-lib/fuzz-repro.ps1`. Replay invocation
   `Fuzz.exe <file> --target=<name>` (file FIRST — SharpFuzz reads `args[1]` literally).
 - Every fixed fuzz crash MUST get a unit test (`FuzzCrashRegressionTests` replays committed artifacts under
   `tools/fuzz-findings/terminal/` with TerminalTarget slicing + synthetic triggers).
@@ -240,7 +241,7 @@ Contributors (build/test/architecture). Page 4.3.2 "Interactive Shell" most rele
   instrumentation/paths) + `tools/fuzz-targets.json` (ordered target registry; per-target `overrides` with
   `seconds`/`max_len`/`timeout`/`extra_flags`; per-target `seeds`/`corpus` dirs). Precedence CLI > per-target
   > global > script default; missing/invalid config → fail fast, no silent fallback; unknown target → fail fast
-  (runtime membership check in `fuzz.ps1`/`fuzz-repro.ps1`; `fuzz-all.ps1` + `dev.ps1 fuzz -Target all` iterate
+  (runtime membership check in `fuzz-campaign.ps1`/`fuzz-repro.ps1`; `fuzz-all.ps1` + `dev.ps1 fuzz -Target all` iterate
   enabled registry entries). `tools/fuzz.dict` stays a native `-dict=FILE`; seeds/corpus stay separate dirs.
   Dict extended post-0.1.5: CLI `-o` keys (KeepAlive/ConnectTimeout/Answerback/ProxyJump/Compression + values
   none|zlib@openssh.com|zlib|ask|accept-new), unsupported probes -A/-b/-f/-g/-L/-N/-R/-s/-T/-t, JSON field
@@ -332,7 +333,7 @@ Development/Testing, Reference (dictionaries, scripts).
 - **Binary**: `libfuzzer-dotnet-windows.exe` v2025.05.02.0904, auto-downloaded to gitignored `tools/.fuzz/`.
 - **Used in**: fuzz campaigns (dev only). Not shipped.
 - **License**: Apache-2.0.
-- **Windows run flow** (from our `tools/fuzz.ps1`):
+- **Windows run flow** (from our `tools/dev-lib/fuzz-campaign.ps1`):
   1. Publish target (`dotnet publish`).
   2. Instrument assemblies with `sharpfuzz` (allowlist above).
   3. Launch `libfuzzer-dotnet-windows.exe dotnet bin/Target.dll -corpus=...`.
@@ -354,7 +355,7 @@ Development/Testing, Reference (dictionaries, scripts).
 
 ## Profiling toolchain (dev-only, 0.1.19)
 
-- `tools/profile.ps1` wraps `dotnet-trace collect` (SampleProfiler + GC keyword, also emits
+- `tools/dev-lib/profile-capture.ps1` wraps `dotnet-trace collect` (SampleProfiler + GC keyword, also emits
   `.speedscope.json`), `dotnet-counters collect` (alloc-rate, gc-heap-size, GC counts),
   `dotnet-gcdump collect`, and `dotnet-dump collect`; artifacts in gitignored `tools/.profile/`.
 - `dotnet-dump` pauses the target -> local/manual runs only, never in test gates.
@@ -379,22 +380,22 @@ Development/Testing, Reference (dictionaries, scripts).
 ## Roslynator (`dotnet/roslynator`) — CLI 1.0.1 / Analyzers 5.0.1 (dev-only, 0.1.21)
 
 - **Used in**: root `Directory.Build.props` PackageReference (`PrivateAssets=all`) +
-  `.editorconfig` severity scope; wrappers `tools/analyze.ps1` / `tools/format-check.ps1`.
+  `.editorconfig` severity scope; wrappers `tools/dev-lib/analyze-cli.ps1` / `tools/dev-lib/format-check.ps1`.
 - **Install/pin**: `dotnet tool install -g Roslynator.DotNet.Cli --version 1.0.1`
   (installed 2026-11-24); `Roslynator.Analyzers` 5.0.1 confirmed on the nuget.org
   flat-container index. CLI 1.0.1 needs SDK 8/9/10 and targets Roslyn 5.0.
-- **PATH gotcha**: global tools are not on this shell's PATH — `tools/analyze.ps1`
+- **PATH gotcha**: global tools are not on this shell's PATH — `tools/dev-lib/analyze-cli.ps1`
   resolves `%USERPROFILE%\.dotnet\tools\roslynator.exe`.
 - **Syntax (official CLI docs + DeepWiki `dotnet/roslynator` + context7 `/dotnet/roslynator`)**:
   - `roslynator analyze <PROJECT|SOLUTION> [--projects <NAME> ...] [--severity-level hidden|info|warning|error] [--include <GLOB>] [--exclude <GLOB>] [--file-log <FILE>] [--file-log-verbosity q|m|n|d|diag] [-o <FILE> [--output-format xml|sarif|gitlab]] [-v <LEVEL>]`. `--projects` accepts MULTIPLE values after ONE flag — repeating the flag is an error. The solution must be built first. The CLI ships no analyzers: package refs or `--analyzer-assemblies` required.
   - `roslynator fix` adds `--fix-scope project|document`, `--max-iterations`, `--batch-size`, `--format`; only on OUR code, never `XtermEngine/`.
-  - Exit codes: 0 = no diagnostics, 1 = diagnostics found (including hidden ones in excluded scopes), 2 = error/canceled. `tools/analyze.ps1 -Mode Gate` therefore gates on `warning|error` severity lines in the file log.
+  - Exit codes: 0 = no diagnostics, 1 = diagnostics found (including hidden ones in excluded scopes), 2 = error/canceled. `tools/dev-lib/analyze-cli.ps1 -Mode Gate` therefore gates on `warning|error` severity lines in the file log.
 - **Config**: build-time severity MUST be `.editorconfig` (`dotnet_analyzer_diagnostic.category-roslynator.severity`, `dotnet_diagnostic.<ID>.severity`; values default|none|silent|suggestion|warning|error). `.roslynatorconfig` is VS/VS Code extension-only. The CLI does not honour section-scoped exclusions exactly like MSBuild: hidden vendor diagnostics still appear in CLI logs, while the build gate stays clean.
 - **Evidence**: `docs/project-prompts/0.1.21/analysis-triage.md`, `docs/todo/todo-static-analysis.md`.
 
 ## dotnet format (SDK-integrated 10.0.404, dev-only, 0.1.21)
 
-- **Used in**: `tools/format-check.ps1` — check-only gate on OUR code (Core/Ssh/Desktop
+- **Used in**: `tools/dev-lib/format-check.ps1` — check-only gate on OUR code (Core/Ssh/Desktop
   plus four hand-written Terminal files), explicit `--exclude` for `XtermEngine/`
   and `stash/`.
 - **Syntax (DeepWiki `dotnet/format`)**: `dotnet format [<PROJECT|SOLUTION>] [--verify-no-changes] [--severity info|warn|error] [--include <paths...>] [--exclude <paths...>] [--verbosity q|m|n|d|diag]`; subcommands `whitespace|style|analyzers` (root = all three). Folder paths in include/exclude must end with a separator; globbing supported; do not enable `--include-generated`.

@@ -1,7 +1,7 @@
 # Dev-only dotnet format verification gate (spec: docs/project-prompts/0.1.21-add-static-analysis-and-formatting.md).
 # Plan: docs/prompt/0.1.21/plan.md. Check ONLY - never rewrites source files.
 #
-# Usage: tools/format-check.ps1 [-Severity warn] [-Verbosity minimal]
+# Usage: tools/dev-lib/format-check.ps1 [-Severity warn] [-Verbosity minimal]
 #
 # VENDOR-PRISTINE RULE (0.1.1/0.1.5 vendor policy): XtermEngine/ is upstream code and
 # must stay byte-for-byte pristine; stash/ holds an abandoned adapter. Both are
@@ -21,7 +21,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$repoRoot = Split-Path -Parent $PSScriptRoot
+# Script lives in tools/dev-lib: default LogDir is repo-relative (tools/.analysis).
+$repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $logRoot = if ([System.IO.Path]::IsPathRooted($LogDir)) { $LogDir } else { Join-Path $repoRoot $LogDir }
 New-Item -ItemType Directory -Force -Path $logRoot | Out-Null
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'

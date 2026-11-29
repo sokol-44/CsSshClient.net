@@ -305,7 +305,8 @@ floods with responsive Ctrl+C (<40 ms).
 
 Since 0.1.5 the terminal parser, CLI parser, JSON storage loader, and SSH
 agent reply parser are covered by SharpFuzz/libFuzzer campaigns
-(`tools/fuzz.ps1`, `tools/fuzz-all.ps1`, `tools/fuzz-repro.ps1`). Since 0.1.26
+(`tools/dev-lib/fuzz-campaign.ps1`, `tools/dev-lib/fuzz-all.ps1`,
+`tools/dev-lib/fuzz-repro.ps1`; driven by `tools/dev.ps1 fuzz`). Since 0.1.26
 there are **5 targets**: `terminal`, `cli`, `json`, `agent`, `sshconfig`
 (`tools/LightSshClient.Fuzz/Targets/SshConfigTarget.cs` feeds
 `Core.Services.SshConfigParser.Parse` only — no real `~/.ssh/config` IO).
@@ -317,6 +318,14 @@ Campaign settings live in JSON (no script edits to change them):
 `-flag=value` / `-dict=FILE` / `-seed_inputs=@FILE`), so the PowerShell wrappers
 are the config layer. Precedence: CLI params > per-target overrides > globals
 > script defaults; missing/invalid config fails fast (no silent fallback).
+
+`-Seconds N` (default 60) is libFuzzer `-max_total_time=N`: a wall-clock budget
+for the fuzzing loop, resolved CLI > per-target `overrides.seconds` > global
+`defaults.seconds`. Publish/instrumentation happen before the timer starts, and
+a crash stops the run early. Results: stdout `NO FINDINGS`/`FINDINGS`, plus
+`tools/.fuzz/runs/<stamp>-<target>/findings-for-agent.md` (`requested_seconds`,
+`elapsed_seconds`, `result`, `exit_code`, artifacts) and `campaign.log` in the
+same directory. Full explanation: `docs/development/dev-commands.md` (fuzz).
 
 Only project assemblies are instrumented — never SSH.NET/Avalonia/SkiaSharp.
 The 0.1.5 campaigns found and fixed 8 vendored-engine bugs (crashes and
@@ -334,12 +343,12 @@ tokens, terminal OSC/SGR tokens and agent keytypes added since 0.1.5.
 
 ## For developers: profiling (0.1.19)
 
-`tools/profile.ps1` captures CPU/heap evidence from a running app during
-RigProbe flood/urandom stress (dev-only; no UI or test-gate change):
+`tools/dev-lib/profile-capture.ps1` captures CPU/heap evidence from a running
+app during RigProbe flood/urandom stress (dev-only; no UI or test-gate change):
 
 ```
-pwsh tools/profile.ps1 -Mode all -ProcessName LightSshClient -Seconds 20
-pwsh tools/profile.ps1 -Mode trace -ProcessId <pid> -Seconds 12
+pwsh tools/dev-lib/profile-capture.ps1 -Mode all -ProcessName LightSshClient -Seconds 20
+pwsh tools/dev-lib/profile-capture.ps1 -Mode trace -ProcessId <pid> -Seconds 12
 ```
 
 Modes: `trace` (`.nettrace` + SpeedScope JSON), `counters` (allocation rate,
@@ -359,7 +368,11 @@ only, never inside automated builds/tests. PerfView GCStats CLI syntax:
 
 `tools/dev.ps1` is the single source of truth for developer workflows. Humans may
 use the optional `just` wrapper (`just --list`) instead of calling PowerShell
-directly.
+directly. Full command line syntax, switches, explained examples and help forms
+are in [`docs/development/dev-commands.md`](development/dev-commands.md);
+`pwsh tools/dev.ps1 <command> help` prints the relevant section (incl. rough
+wall-clock estimates; the full timing table is in `dev-commands.md`). Command
+bodies and standalone tools were moved to `tools/dev-lib/` in 0.1.28.
 
 ```powershell
 pwsh tools/dev.ps1 build -Config Both

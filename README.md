@@ -69,9 +69,9 @@ Coverage-guided fuzzing (0.1.5; SharpFuzz 2.2.0 + libfuzzer-dotnet, see
 
 ```powershell
 dotnet tool install --global SharpFuzz.CommandLine --version 2.2.0  # one-time
-tools/fuzz-all.ps1 -Seconds 60                 # all 4 targets, PASS/FAIL summary
-tools/fuzz.ps1 -Target terminal -Seconds 180   # single target
-tools/fuzz-repro.ps1 -Target terminal -InputFile <artifact>  # replay a finding
+pwsh tools/dev-lib/fuzz-all.ps1 -Seconds 60                 # all 5 enabled targets, PASS/FAIL summary
+pwsh tools/dev-lib/fuzz-campaign.ps1 -Target terminal -Seconds 180  # single target
+pwsh tools/dev-lib/fuzz-repro.ps1 -Target terminal -InputFile <artifact>  # replay a finding
 ```
 
 Only project assemblies are instrumented (Core/Terminal/Ssh allowlist).
@@ -84,5 +84,6 @@ The libFuzzer engine auto-downloads to gitignored `tools/.fuzz/`.
 - `docs/terminal-compatibility.md` — vttest compatibility sheet (+ `docs/VT100-test.md` template).
 - `docs/changelog.md` — version history: what versions contained what changes, with references to the other docs.
 - `docs/references.md` — external references & dependencies quick index (+ DeepWiki MCP repo index).
+- `docs/development/dev-commands.md` — `dev.ps1` / `just` command line, switches, examples and help.
 - `docs/project-prompts/<version>-<slug>.md` — versioned build-prompt specs (moved from `docs/0.1.*.md`; governing sets under `docs/project-prompts/0.1.0/`).
 - `AGENTS.md` + `.opencode/instructions/` — rules for AI coding agents.

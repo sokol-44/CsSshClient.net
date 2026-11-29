@@ -2,8 +2,8 @@
 # Plan: docs/prompt/0.1.19/plan.md. NOT a build/test gate; no product code involved.
 #
 # Usage:
-#   tools/profile.ps1 -Mode all -ProcessId <pid> [-Seconds 20]
-#   tools/profile.ps1 -Mode trace -ProcessName LightSshClient -Seconds 30
+#   tools/dev-lib/profile-capture.ps1 -Mode all -ProcessId <pid> [-Seconds 20]
+#   tools/dev-lib/profile-capture.ps1 -Mode trace -ProcessName LightSshClient -Seconds 30
 #
 # Target: the Desktop app during RigProbe flood/urandom stress. A headless
 # RigProbe/fuzz process is equally valid - it drives the same TerminalBridge
@@ -31,8 +31,10 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$repoRoot = Split-Path -Parent $PSScriptRoot
-$profileRoot = Join-Path $PSScriptRoot '.profile'
+# Script lives in tools/dev-lib: capture artifacts stay in tools/.profile.
+$toolsDir = Split-Path -Parent $PSScriptRoot
+$repoRoot = Split-Path -Parent $toolsDir
+$profileRoot = Join-Path $toolsDir '.profile'
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $runDir = if ($OutputDir) { $OutputDir } else { Join-Path $profileRoot "$stamp-$Mode-$ProcessName" }
 New-Item -ItemType Directory -Force -Path $runDir | Out-Null

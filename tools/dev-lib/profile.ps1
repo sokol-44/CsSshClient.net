@@ -8,7 +8,7 @@ function Invoke-DevProfile {
             $runDir = Join-Path $toolsDir ".profile/runs/$stamp-$Mode-$targetName"
             New-Item -ItemType Directory -Force -Path $runDir | Out-Null
 
-            $profileScript = Join-Path $toolsDir 'profile.ps1'
+            $profileScript = Join-Path $devLibDir 'profile-capture.ps1'
             $args = @('-Mode', $Mode, '-ProcessId', "$ProcessId", '-ProcessName', $ProcessName, '-Seconds', "$Seconds", '-OutputDir', $runDir)
             Write-Output "profile-start mode=$Mode target=$targetName seconds=$Seconds run=$runDir"
             $code = Invoke-PwshFile -File $profileScript -Arguments $args

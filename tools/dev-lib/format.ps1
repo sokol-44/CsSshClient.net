@@ -4,7 +4,7 @@
 
 function Invoke-DevFormat {
             New-Item -ItemType Directory -Force -Path (Join-Path $toolsDir '.analysis/logs') | Out-Null
-            $formatScript = Join-Path $toolsDir 'format-check.ps1'
+            $formatScript = Join-Path $devLibDir 'format-check.ps1'
             $args = @('-Severity', $Severity, '-LogDir', (Join-Path $toolsDir '.analysis/logs'))
             Write-Output "format-start severity=$Severity"
             $code = Invoke-PwshFile -File $formatScript -Arguments $args
