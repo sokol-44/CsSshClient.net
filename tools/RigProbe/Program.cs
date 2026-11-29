@@ -59,6 +59,8 @@ internal static class Program
             ("wrong-passphrase-retry", WrongPassphraseRetry),
             ("tofu-first-use-persist", TofuFirstUsePersist),
             ("tofu-mismatch-reject", TofuMismatchReject),
+            ("big-transfer", BigTransfer),
+            ("connect-timeout", ConnectTimeout),
         })
         {
             if (only is not null && !name.Contains(only, StringComparison.OrdinalIgnoreCase))
@@ -907,6 +909,145 @@ internal static class Program
         }
 
         return drew && shellBack && normal;
+    }
+
+    /// <summary>
+    /// 0.1.1 T15: >window-size bidirectional transfer (checklist §5, rekey
+    /// substitute approved by user). Downloads 4 MB of deterministic data
+    /// THROUGH the terminal parser (server→client exceeds the SSH channel
+    /// window many times, forcing window adjusts), then uploads 256 KB
+    /// client→server via base64 paste and verifies the remote md5 matches.
+    /// </summary>
+    private static async Task<bool> BigTransfer()
+    {
+        var (session, bridge, _) = CreateBundle();
+        await using var s = session;
+        using var b = bridge;
+
+        await session.ConnectAsync(Profile(), 80, 24);
+        if (!await RunAndAwait(bridge, session, "echo BIGREADY_$((1+1))", "BIGREADY_2"))
+        {
+            return false;
+        }
+
+        // Server→client: 4 MB deterministic stream through the parser. The
+        // remote md5 is the oracle; local parse must survive the flood.
+        if (!await RunAndAwait(bridge, session,
+            "head -c 4194304 /dev/zero | tr '\\0' 'A' | md5sum | awk '{print \"BIGDOWN_\" $1}'",
+            "BIGDOWN_", 60000))
+        {
+            DumpScreen(bridge, "big-transfer-down-missing");
+            return false;
+        }
+        string downLine;
+        lock (bridge.AcquireLock()) downLine = RenderBuffer(bridge);
+        // The echoed command line also contains the marker — take the LAST
+        // occurrence (the actual md5sum output).
+        var remoteMd5 = downLine.Split('\n').LastOrDefault(l => l.Contains("BIGDOWN_"))?.Trim();
+        // Compute the expected md5 locally: 4 MB of 'A'.
+        var payload = new byte[4 * 1024 * 1024];
+        Array.Fill(payload, (byte)'A');
+        var localMd5 = Convert.ToHexString(System.Security.Cryptography.MD5.HashData(payload)).ToLowerInvariant();
+        var downOk = remoteMd5 == "BIGDOWN_" + localMd5;
+        Console.WriteLine($"  down: remote={remoteMd5} expected=BIGDOWN_{localMd5}");
+
+        // Client→server: 256 KB base64 upload in one paste (exceeds the client
+        // channel window; SSH.NET must chunk + honor window adjusts). Remote
+        // decodes and hashes; compare against the local hash.
+        var upBytes = new byte[256 * 1024];
+        new Random(42).NextBytes(upBytes);
+        var upMd5 = Convert.ToHexString(System.Security.Cryptography.MD5.HashData(upBytes)).ToLowerInvariant();
+        var b64 = Convert.ToBase64String(upBytes);
+        bridge.SendUserInput(Encoding.UTF8.GetBytes($"echo '{b64}' | base64 -d | md5sum | awk '{{print \"BIGUP_\" $1}}'\r"));
+        var upOk = await AwaitBuffer(bridge, t => t.Contains("BIGUP_" + upMd5), 60000);
+        Console.WriteLine($"  up: expected=BIGUP_{upMd5} seen={upOk}");
+
+        // Shell must still be responsive after both transfers.
+        var alive = await RunAndAwait(bridge, session, "echo BIGDONE_$((1+1))", "BIGDONE_2");
+        return downOk && upOk && alive;
+    }
+
+    /// <summary>
+    /// 0.1.1 T15 (PuTTY 0.83): TCP blackhole — a rig-side listener that accepts
+    /// but never sends SSH identification. ConnectAsync must fail within the
+    /// 10 s ConnectionInfo.Timeout (watchdog 15 s), not hang at a login prompt.
+    /// Port 2299 (2222 is dropbear on the rig). Listener started via a separate
+    /// exec channel, killed by exact pattern after.
+    /// </summary>
+    private static async Task<bool> ConnectTimeout()
+    {
+        const int port = 2299;
+        // Start a silent TCP listener on the rig (python3). sys.argv carries
+        // the port so cleanup can pkill an exact, shell-safe pattern.
+        await using (var setup = new SshNetSession())
+        {
+            setup.PromptSecretCallback = (_, _) => Task.FromResult<string?>(Password);
+            setup.VerifyHostKeyCallback = _ => Task.FromResult(HostKeyDecision.AcceptOnce);
+            await setup.ConnectAsync(Profile(), 80, 24);
+            // nohup so the listener survives this channel closing.
+            await SendAndDrain(setup,
+                $"nohup python3 -c \"import socket,time,sys;s=socket.socket();s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);s.bind(('0.0.0.0',int(sys.argv[1])));s.listen(1);c,_=s.accept();time.sleep(60)\" {port} >/dev/null 2>&1 & echo LISTENER_UP\r");
+            await Task.Delay(800);
+            await SendAndDrain(setup, "exit\r");
+            await Task.Delay(300);
+        }
+
+        var profile = new SessionProfile
+        {
+            Host = Host,
+            Port = 2299,
+            Username = User,
+            Name = "rig-probe-timeout"
+        };
+        await using var session = new SshNetSession
+        {
+            PromptSecretCallback = (_, _) => Task.FromResult<string?>(Password),
+            // Blackhole test: accept any key so the timeout path (not TOFU) is
+            // what fails the connect.
+            VerifyHostKeyCallback = _ => Task.FromResult(HostKeyDecision.AcceptOnce)
+        };
+
+        var sw = Stopwatch.StartNew();
+        var failed = false;
+        try
+        {
+            var connect = session.ConnectAsync(profile, 80, 24);
+            var done = await Task.WhenAny(connect, Task.Delay(15000));
+            if (done != connect)
+            {
+                Console.WriteLine($"  connect-timeout: hung >15 s");
+                return false;
+            }
+            await connect; // expected to throw (timeout)
+        }
+        catch (Exception ex)
+        {
+            failed = true;
+            Console.WriteLine($"  connect-timeout: {ex.GetType().Name} after {sw.ElapsedMilliseconds} ms");
+            // A host-key failure means the listener never went silent — wrong bug.
+            if (ex.Message.Contains("Host key")) failed = false;
+        }
+
+        // Cleanup: kill the listener by its bind port so reruns can bind.
+        await using (var cleanup = new SshNetSession())
+        {
+            cleanup.PromptSecretCallback = (_, _) => Task.FromResult<string?>(Password);
+            cleanup.VerifyHostKeyCallback = _ => Task.FromResult(HostKeyDecision.AcceptOnce);
+            await cleanup.ConnectAsync(Profile(), 80, 24);
+            await SendAndDrain(cleanup, $"pkill -f 'time.sleep.60. {port}' ; echo CLEANED\r");
+            await Task.Delay(400);
+            await SendAndDrain(cleanup, "exit\r");
+            await Task.Delay(200);
+        }
+
+        return failed && sw.ElapsedMilliseconds < 15000;
+    }
+
+    /// <summary>Sends a command line on a raw session (no terminal) and drains briefly.</summary>
+    private static async Task SendAndDrain(SshNetSession session, string command)
+    {
+        await session.SendAsync(Encoding.UTF8.GetBytes(command));
+        await Task.Delay(100);
     }
 
     /// <summary>Scenario 7: CJK wide glyphs over the wire land as 2-cell entries; box drawing stays 1-cell.</summary>

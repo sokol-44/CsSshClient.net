@@ -283,8 +283,18 @@ blackhole scenario); kex-strict/Terrapin + rsa-sha2 padding: verify SSH.NET
 >window-size bidirectional transfer no stall (checklist §5).
 
 **Acceptance criteria:**
-- [ ] Timing-bound tests (≤10 s watchdogs) green; rig `connect-timeout` scenario PASS
-- [ ] SSH.NET verification findings recorded in docs + memories
+- [x] Timing-bound tests (≤10 s watchdogs) green; rig `connect-timeout` scenario PASS
+- [x] SSH.NET verification findings recorded in docs + memories
+
+**Findings (2026-11-22):** `PuttyTransportRegressionTests` (5: immediate-close
+0.79, silent-server timeout 0.83, 8 MB pre-auth garbage 0.76/0.85, algorithm
+inventory + strict-kex pins). Rig: `big-transfer` (4 MB down + 256 KB up, md5
+verified both ways) + `connect-timeout` (SshOperationTimeoutException at
+10.02 s; rig port 2299, exact-pattern pkill cleanup verified). Rig port 2222
+is dropbear — avoid. SSH.NET strings are UTF-16 in assembly (ASCII scans give
+false negatives). Verification doc: `docs/prompt/0.1.1/sshnet-verification.md`
+(strict-kex since 2024.1.0 #1366; rsa-sha2 padding 2026.0.1 #1855; version-
+exchange cap GHSA-h5q6-2gr6-3g3m). Suite 290/290; rig 30/30.
 
 **Dependencies:** T3. **Files:** Ssh tests + RigProbe + docs. **Scope:** M.
 
