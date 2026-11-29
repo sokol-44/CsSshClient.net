@@ -1375,6 +1375,15 @@ namespace XtermSharp {
 			}
 			var bufferRow = buffer.Lines [buffer.Y + buffer.YBase];
 
+			// LightSshClient vendor edit (0.1.18 fuzz crash-a0e136db): hostile
+			// state can leave the line slot null (unfilled/trimmed buffer) -> NRE
+			// on the deref below. Substitute a blank line; no exception may escape
+			// the parser.
+			if (bufferRow == null) {
+				bufferRow = buffer.GetBlankLine (CharData.DefaultAttr, true);
+				buffer.Lines [buffer.Y + buffer.YBase] = bufferRow;
+			}
+
 			// LightSshClient vendor edit (0.1.7 fuzz finding crash-1423cf8f):
 			// hostile CSI can park X past the row (DECCOLM shrink) OR negative;
 			// clamp before printing. Also re-clamp per glyph below when the

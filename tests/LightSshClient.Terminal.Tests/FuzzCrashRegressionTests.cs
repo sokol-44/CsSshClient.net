@@ -64,6 +64,11 @@ public sealed class FuzzCrashRegressionTests
     public void CrashArtifact_EraseCharsReplaceCells_NoCrash()
         => ReplayArtifact("crash-fa92132a4f3825abfc6e7c18457efdbdf5daf115");
 
+    /// <summary>Replays the Print NullReferenceException crash artifact; must not throw.</summary>
+    [Fact]
+    public void CrashArtifact_PrintNullReference_NoCrash()
+        => ReplayArtifact("crash-a0e136dbac28065a2020602c5d8d24eb113db26e");
+
     /// <summary>Replays the ED1 last-row crash artifact; must not throw.</summary>
     [Fact]
     public void CrashArtifact_Ed1LastRow_NoCrash()

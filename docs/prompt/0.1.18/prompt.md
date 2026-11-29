@@ -13,9 +13,14 @@ test replay added per 0.1.7 directive.
 - Fix: source/dest count clamp before Array.Copy (vendor edit); FuzzCrashRegressionTests
   CrashArtifact_ReflowNarrowerSourceArray_NoCrash replay added (crash-a96495fe).
 
+## Findings (re-fuzz, third campaign)
+- crash-fa92132a4: NEW finding - IndexOutOfRangeException in BufferLine.ReplaceCells <- InputHandler.EraseChars (ECH via unclamped cursor state, negative start).
+- Fix: start/end clamp before cell replace (vendor edit); FuzzCrashRegressionTests
+  CrashArtifact_EraseCharsReplaceCells_NoCrash replay added (crash-fa92132a4).
+
 ## Tasks
 - T1 REP guard + regression test. (done)
-- T2 Full suite + fuzz re-run. (done: suite 636; re-fuzz campaign #3 running)
-- T3 Release docs/usage/AGENTS/tag. (pending: retag v0.1.18 to cb5475d after clean re-fuzz)
+- T2 Full suite + fuzz re-run. (done: suite 637; re-fuzz campaign #4 running)
+- T3 Release docs/usage/AGENTS/tag. (pending: retag v0.1.18 after clean re-fuzz)
 
 Terse machine-to-machine output only: facts, paths, and results; zero filler or narration.
