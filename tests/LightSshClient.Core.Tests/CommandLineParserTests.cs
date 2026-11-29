@@ -142,7 +142,7 @@ public sealed class CommandLineParserTests
     [InlineData("=22", "expected Key=Value")]
     [InlineData("ForwardAgent=yes", "unsupported option key")]
     [InlineData("Port=abc", "invalid port")]
-    [InlineData("Compression=yes", "only Compression=none")]
+    [InlineData("Compression=yes", "invalid Compression")]
     [InlineData("StrictHostKeyChecking=no", "TOFU policy")]
     [InlineData("User=", "expected Key=Value")]
     public void Option_Unhappy(string pair, string expected)
