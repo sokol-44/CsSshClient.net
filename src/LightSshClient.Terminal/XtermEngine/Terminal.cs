@@ -833,9 +833,44 @@ namespace XtermSharp {
 
 		}
 
+		// LightSshClient vendor edit (0.1.24 fuzz finding crash-69b76b43): MatchColor was an
+		// unimplemented stub (NotImplementedException) reachable via SGR 38/48;2;r;g;b truecolor.
+		// Implement nearest 256-color palette match so truecolor input degrades to the closest
+		// indexed color instead of throwing. Uses the standard xterm 256-color palette.
 		public int MatchColor (int r1, int g1, int b1)
 		{
-			throw new NotImplementedException ();
+			int best = 0;
+			int bestDist = int.MaxValue;
+			for (int i = 0; i < 256; i++) {
+				var (r, g, b) = IndexToPaletteRgb (i);
+				int dr = r - r1, dg = g - g1, db = b - b1;
+				int dist = dr * dr + dg * dg + db * db;
+				if (dist < bestDist) {
+					bestDist = dist;
+					best = i;
+				}
+			}
+			return best;
+		}
+
+		private static (int r, int g, int b) IndexToPaletteRgb (int i)
+		{
+			if (i < 16) {
+				int[] std = {
+					0x000000, 0x800000, 0x008000, 0x808000, 0x000080, 0x800080, 0x008080, 0xc0c0c0,
+					0x808080, 0xff0000, 0x00ff00, 0xffff00, 0x0000ff, 0xff00ff, 0x00ffff, 0xffffff
+				};
+				int v = std [i];
+				return ((v >> 16) & 0xff, (v >> 8) & 0xff, v & 0xff);
+			}
+			if (i < 232) {
+				int idx = i - 16;
+				int r = idx / 36, g = (idx / 6) % 6, b = idx % 6;
+				int[] levels = { 0, 95, 135, 175, 215, 255 };
+				return (levels [r], levels [g], levels [b]);
+			}
+			int gray = 8 + (i - 232) * 10;
+			return (gray, gray, gray);
 		}
 
 		internal void EmitData (string txt)
@@ -1175,9 +1210,11 @@ namespace XtermSharp {
 					}
 				}
 			} else {
-				if (buffer.X < left) {
+				if (buffer.X < left && buffer.X > 0) {
 					// This compensates for the scenario where backspace is supposed to move one step
 					// backwards if the "x" position is behind the left margin.
+					// LightSshClient vendor edit (0.1.24 fuzz finding): never decrement below 0
+					// (crash-97a76894: repeated/initial backspace at X=0 with left>0 drove X to -1).
 					// Test BS_MovesLeftWhenLeftOfLeftMargin
 					buffer.X--;
 				} else if (buffer.X > left) {

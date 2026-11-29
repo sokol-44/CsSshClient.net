@@ -165,6 +165,16 @@ public sealed class FuzzCrashRegressionTests
         }
     }
 
+    /// <summary>Replays the Backspace left-of-margin X-floor crash artifact; must not throw.</summary>
+    [Fact]
+    public void CrashArtifact_BackspaceXFloor_NoCrash()
+        => ReplayArtifact("crash-97a7689416ed4491d95efb7ee428bf7b4e84f23d");
+
+    /// <summary>Replays the MatchColor NotImplementedException truecolor crash artifact; must not throw.</summary>
+    [Fact]
+    public void CrashArtifact_MatchColorTruecolor_NoCrash()
+        => ReplayArtifact("crash-69b76b438138ad0558264fb3614054800860c049");
+
     /// <summary>Locates a committed crash artifact relative to the test binary.</summary>
     private static byte[] FindArtifact(string name)
     {
