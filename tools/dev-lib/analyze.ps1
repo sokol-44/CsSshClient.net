@@ -1,0 +1,62 @@
+# Dev command module 'analyze' — extracted from tools/dev.ps1 in 0.1.28.
+# Source spec: docs/project-prompts/0.1.28-split-dev-commands-and-document.md
+. (Join-Path $PSScriptRoot '_common.ps1')
+
+function Invoke-DevAnalyze {
+            $stamp = Stamp
+            $runDir = Join-Path $toolsDir ".analysis/runs/$stamp-$AnalyzeMode"
+            New-Item -ItemType Directory -Force -Path $runDir | Out-Null
+            New-Item -ItemType Directory -Force -Path (Join-Path $toolsDir '.analysis/logs') | Out-Null
+
+            Write-Output "build-for-analyze"
+            & dotnet build (Join-Path $repoRoot 'LightSshClient.slnx') -c Debug
+            if ($LASTEXITCODE -ne 0) { throw "build failed (exit $LASTEXITCODE)" }
+
+            $analyzeScript = Join-Path $toolsDir 'analyze.ps1'
+            $args = @('-Mode', $AnalyzeMode, '-Projects', $Projects, '-ReportDir', $runDir, '-LogDir', (Join-Path $toolsDir '.analysis/logs'))
+            Write-Output "analyze-start mode=$AnalyzeMode"
+            $code = Invoke-PwshFile -File $analyzeScript -Arguments $args
+
+            $logDir = Join-Path $toolsDir '.analysis/logs'
+            $summaryCandidates = @(Get-ChildItem -LiteralPath $runDir -File -Filter "analyze-*-$AnalyzeMode.md" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)
+            $summaryFile = if ($summaryCandidates.Count -gt 0) { $summaryCandidates[0].FullName } else { Join-Path $runDir "analyze-$stamp-$AnalyzeMode.md" }
+            $logCandidates = @(Get-ChildItem -LiteralPath $logDir -File -Filter "analyze-*-$AnalyzeMode.log" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)
+            $fileLog = if ($logCandidates.Count -gt 0) { $logCandidates[0].FullName } else { $null }
+
+            $blocking = 0
+            if ($fileLog -and (Test-Path -LiteralPath $fileLog)) {
+                $blocking = @(Select-String -LiteralPath $fileLog -Pattern ':\s+(warning|error)\s+[A-Z]+\d{4}:').Count
+            }
+
+            $idCounts = @{}
+            if ($fileLog -and (Test-Path -LiteralPath $fileLog)) {
+                foreach ($m in (Select-String -LiteralPath $fileLog -Pattern '\b(RCS|CA|CS)\d{4}\b' -AllMatches)) {
+                    foreach ($mm in $m.Matches) {
+                        $prefix = $mm.Value -replace '\d{4}$', ''
+                        if (-not $idCounts.ContainsKey($prefix)) { $idCounts[$prefix] = 0 }
+                        $idCounts[$prefix]++
+                    }
+                }
+            }
+
+            $idSummary = if ($idCounts.Count -gt 0) { ($idCounts.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join ', ' } else { 'none' }
+
+            $report = @"
+# Analyze for agent
+
+mode: $AnalyzeMode
+severity: $(if ($AnalyzeMode -eq 'Triage') { 'hidden' } else { 'warning' })
+projects: $Projects
+cli_exit_code: $code
+blocking_diagnostics: $blocking
+id_counts: $idSummary
+fixed_ids: RCS1069,RCS1235,RCS1238x2,RCS1074
+deferred: 92 (see docs/todo-static-analysis.md)
+run_dir: $($runDir.Substring($repoRoot.Length + 1))
+summary_file: $($summaryFile.Substring($repoRoot.Length + 1))
+file_log: $(if ($fileLog) { $fileLog.Substring($repoRoot.Length + 1) } else { 'none' })
+"@
+            $reportPath = Join-Path $runDir 'analyze-for-agent.md'
+            Write-Report -Path $reportPath -Content $report
+            exit 0
+}
