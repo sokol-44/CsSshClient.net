@@ -60,8 +60,14 @@ foreach (var inFile in inFiles)
         var actual = new string[bridge.Terminal.Rows];
         lock (bridge.AcquireLock())
         {
+            var disp = bridge.Terminal.Buffer.YDisp;
             for (var y = 0; y < bridge.Terminal.Rows; y++)
-                actual[y] = bridge.Terminal.Buffer.Lines[y].TranslateToString(true).ToString() ?? string.Empty;
+            {
+                var idx = disp + y;
+                actual[y] = (idx < bridge.Terminal.Buffer.Lines.Length
+                    ? bridge.Terminal.Buffer.Lines[idx].TranslateToString(true).ToString()
+                    : string.Empty) ?? string.Empty;
+            }
         }
 
         bool ok = true;
