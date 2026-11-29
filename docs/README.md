@@ -76,6 +76,9 @@
     `../0.1.6-add-terminal-ux.md`; search/zoom/keepalive/timeout/auto-reconnect)
   - `prompt/0.1.7/` — color & clipboard OSC plan + task log (source spec:
     `../0.1.7-add-color-and-clipboard-osc.md`; gap register: `../todo-color-osc.md`)
+  - `prompt/0.1.19/` — profiling toolchain plan + task log + `capture-report.md` /
+    `analysis.md` (source spec: `../0.1.19-add-profiling-toolchain.md`; wrapper:
+    `../../tools/profile.ps1`)
   - `00-architecture-and-boundaries.md` — project DAG, DI, threading contract
   - `01-core-contracts.md` — domain models and interfaces
   - `02-ssh-and-ppk-spec.md` — SSH transport, auth, host keys, key formats

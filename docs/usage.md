@@ -282,3 +282,26 @@ count-amplification DoS hangs); every fix has a regression test in
 Practical effect for users: hostile escape sequences (e.g. `cat` of a
 binary, malicious MOTD) can no longer crash or hang the terminal via
 huge CSI counts, truncated SGR colors, or cancelled DCS strings.
+
+## For developers: profiling (0.1.19)
+
+`tools/profile.ps1` captures CPU/heap evidence from a running app during
+RigProbe flood/urandom stress (dev-only; no UI or test-gate change):
+
+```
+pwsh tools/profile.ps1 -Mode all -ProcessName LightSshClient -Seconds 20
+pwsh tools/profile.ps1 -Mode trace -ProcessId <pid> -Seconds 12
+```
+
+Modes: `trace` (`.nettrace` + SpeedScope JSON), `counters` (allocation rate,
+GC heap, GC counts CSV), `gcdump` (heap snapshot), `dump` (manual thread/lock
+inspection), `all`. Artifacts land in dated, gitignored `tools/.profile/`
+directories. Installed locally: `dotnet-trace`/`counters`/`gcdump`/`dump`
+10.0.750501, PerfView 4.0.2 (single-file exe downloaded to `tools/.profile/perfview/`),
+SpeedScope 1.25.0 (`bun add -g speedscope`, or https://www.speedscope.app).
+
+Caveats: `dotnet-dump collect` briefly pauses the target — local profiling
+only, never inside automated builds/tests. PerfView GCStats CLI syntax:
+`PerfView.exe /NoGui UserCommand GCStats <trace>`. Open traces in SpeedScope via
+`speedscope <trace.speedscope.json>`. Evidence and findings:
+`docs/prompt/0.1.19/capture-report.md`, `analysis.md`.

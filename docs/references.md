@@ -333,6 +333,18 @@ Development/Testing, Reference (dictionaries, scripts).
   `docs/prompt/0.1.0/06-testing-and-verification.md` §3.
 - **License**: BSD.
 
+## Profiling toolchain (dev-only, 0.1.19)
+
+- `tools/profile.ps1` wraps `dotnet-trace collect` (SampleProfiler + GC keyword, also emits
+  `.speedscope.json`), `dotnet-counters collect` (alloc-rate, gc-heap-size, GC counts),
+  `dotnet-gcdump collect`, and `dotnet-dump collect`; artifacts in gitignored `tools/.profile/`.
+- `dotnet-dump` pauses the target -> local/manual runs only, never in test gates.
+- Global tools not on this shell's PATH -> script resolves `%USERPROFILE%\.dotnet\tools`.
+- PerfView 4.0.2 CLI: `/NoGui UserCommand GCStats <trace>` (qualifiers first, command token has
+  no dash); produces `.gcStats.html` + per-PID CSV. PerfView is NOT a NuGet global tool.
+- SpeedScope 1.25.0: `speedscope <trace.speedscope.json>` (local browser), or https://www.speedscope.app.
+- Evidence: `docs/prompt/0.1.19/capture-report.md`, `analysis.md`.
+
 ## .NET SDK / toolchain
 
 - .NET 10 SDK, `net10.0`, `TreatWarningsAsErrors=true` (from `Directory.Build.props`); Terminal project
