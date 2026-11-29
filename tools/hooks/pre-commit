@@ -1,0 +1,4 @@
+#!/bin/sh
+# Normalize line endings (LF -> CRLF) for staged first-party text files.
+repo_root=$(git rev-parse --show-toplevel)
+exec pwsh -NoProfile -File "$repo_root/tools/hooks/Normalize-LineEndings.ps1" "$@"

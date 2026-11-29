@@ -630,8 +630,21 @@ $($firings -join "`n")
             if ($anyFailure) { exit 1 } else { exit 0 }
         }
 
+        'install-hooks' {
+            $hooksPath = Join-Path $repoRoot 'tools/hooks'
+            if (-not (Test-Path -LiteralPath (Join-Path $hooksPath 'pre-commit'))) {
+                throw "pre-commit hook missing at $hooksPath"
+            }
+            & git config core.hooksPath 'tools/hooks'
+            if ($LASTEXITCODE -ne 0) { throw 'git config core.hooksPath failed' }
+            $configured = (& git config --get core.hooksPath).Trim()
+            Write-Output "install-hooks: core.hooksPath=$configured"
+            Write-Output "install-hooks: run 'git config --get core.hooksPath' to verify; hook converts LF->CRLF on commit."
+            exit 0
+        }
+
         default {
-            throw "unknown command '$Command'. use: build fuzz profile bench analyze format clean test"
+            throw "unknown command '$Command'. use: build fuzz profile bench analyze format clean test install-hooks"
         }
     }
 }
