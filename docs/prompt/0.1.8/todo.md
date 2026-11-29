@@ -6,10 +6,9 @@ Baseline: vttest score 67/110. Target >= 78/110 (double-size skipped, marked GAP
 - [x] T1: Answerback/ENQ engine + profile + factory wiring complete. (CLI -o Answerback=
       and Desktop UI field pending -> T1b.)
 - [ ] T1b: CLI `-o Answerback=` + Desktop UI field + unit tests.
-- [ ] T2: DECSCA selective-erase attribute + cell support.
-- [ ] T3: DECFRA / DECERA / DECSERA handlers + GetRectangleFromRequest clamp fix
-      (origin-mode offset after clamp).
-- [ ] T4: DECCRA verify + rectangular copy loop guards.
+- [x] T2: DECSCA selective-erase protection (CSI Ps " q) + protected bit on cells + RIS/DECSTR reset; DECSERA skips protected.
+- [x] T3: DECFRA/DECERA/DECSERA handlers present; GetRectangleFromRequest clamp-after-offset already fixed (0.1.7).
+- [x] T4: DECCRA present with per-line length guards (0.1.7).
 - [ ] T5: VT52 submode: DECANM + parser branch (ESC Y/H/J/K/=/>/A/B/C/D/Z).
 - [ ] T6: VT52 survives resize + RIS exit + tests.
 - [ ] T7: Smooth scroll (DECSCLM) - optional, drop if frame budget at risk.
@@ -17,10 +16,9 @@ Baseline: vttest score 67/110. Target >= 78/110 (double-size skipped, marked GAP
 - [ ] T9: Verification: vttest score re-run + scorecard; esctest rectangular subset;
       rig vttest-menu4 + VT52; unit tests; fuzz terminal campaign; docs/usage+gap+README+AGENTS;
       version 0.1.8; Serena; tag v0.1.8.
-- [ ] T2: DECSCA selective-erase attribute + cell support.
-- [ ] T3: DECFRA / DECERA / DECSERA handlers + GetRectangleFromRequest clamp fix
-      (origin-mode offset after clamp).
-- [ ] T4: DECCRA verify + rectangular copy loop guards.
+- [x] T2: DECSCA selective-erase protection (CSI Ps " q) + protected bit on cells + RIS/DECSTR reset; DECSERA skips protected.
+- [x] T3: DECFRA/DECERA/DECSERA handlers present; GetRectangleFromRequest clamp-after-offset already fixed (0.1.7).
+- [x] T4: DECCRA present with per-line length guards (0.1.7).
 - [ ] T5: VT52 submode: DECANM + parser branch (ESC Y/H/J/K/=/>/A/B/C/D/Z).
 - [ ] T6: VT52 survives resize + RIS exit + tests.
 - [ ] T7: Smooth scroll (DECSCLM) - optional, drop if frame budget at risk.
