@@ -96,6 +96,15 @@ namespace XtermSharp {
 		{
 			var len = Length;
 
+			// LightSshClient vendor edit: clamp hostile erase indices (fuzz
+			// crash-fa92132a4: ECH via unclamped cursor state reached ReplaceCells
+			// with a negative start -> IndexOutOfRangeException). No exception may
+			// escape the parser; out-of-range replaces become bounded no-ops.
+			if (start < 0)
+				start = 0;
+			if (end > len)
+				end = len;
+
 			while (start < end && start < len)
 				data [start++] = fillCharData;
 		}

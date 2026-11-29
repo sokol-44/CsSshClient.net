@@ -59,6 +59,11 @@ public sealed class FuzzCrashRegressionTests
     public void CrashArtifact_ReflowNarrowerSourceArray_NoCrash()
         => ReplayArtifact("crash-a96495fe496f411943fd011ef5456177aec987a4");
 
+    /// <summary>Replays the ECH ReplaceCells crash artifact; must not throw.</summary>
+    [Fact]
+    public void CrashArtifact_EraseCharsReplaceCells_NoCrash()
+        => ReplayArtifact("crash-fa92132a4f3825abfc6e7c18457efdbdf5daf115");
+
     /// <summary>Replays the ED1 last-row crash artifact; must not throw.</summary>
     [Fact]
     public void CrashArtifact_Ed1LastRow_NoCrash()
