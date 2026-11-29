@@ -2,73 +2,105 @@ set shell := ["pwsh", "-NoLogo", "-NoProfile", "-Command"]
 
 dev := "tools/dev.ps1"
 
-# Show available recipes (same catalog as tools/dev.ps1).
+# Show available recipes (same catalog as tools/dev.ps1); full switches: docs/development/dev-commands.md.
 default:
     pwsh -NoProfile -File {{dev}} 2>&1 | Out-Host
 
-# Show dev.ps1 command help.
-help:
-    pwsh -NoProfile -File {{dev}} 2>&1 | Out-Host
+# Show general help; append a command for its help, e.g. just help fuzz (full docs: docs/development/dev-commands.md).
+help command="":
+    pwsh -NoProfile -File {{dev}} {{command}} help
 
-# Show help for one command (e.g. just command-help build).
+# Show help for one command, e.g. just command-help build; identical to just build help (docs/development/dev-commands.md).
 command-help command:
     pwsh -NoProfile -File {{dev}} {{command}} help
 
-# Build self-contained release dirs (Debug|Release|Both).
-build config="Debug" rid="win-x64":
-    pwsh -NoProfile -File {{dev}} build -Config {{config}} -Rid {{rid}}
+# Raw passthrough to dev.ps1: just dev <command> [-Switch value ...]; see docs/development/dev-commands.md.
+dev *args:
+    pwsh -NoProfile -File {{dev}} {{args}}
 
-# Build both Debug and Release self-contained dirs.
-build-release:
-    pwsh -NoProfile -File {{dev}} build -Config Both -Rid win-x64
+# Build release dirs: dev.ps1 build -Config Debug|Release|Both -Rid <RID>. Append 'help' for full switches.
+build *args:
+    pwsh -NoProfile -File {{dev}} build {{ if args == "help" { "help" } else { args } }}
 
-# Run a fuzz campaign.
-fuzz target="terminal" seconds="60" maxlen="65536":
-    pwsh -NoProfile -File {{dev}} fuzz -Target {{target}} -Seconds {{seconds}} -MaxLen {{maxlen}}
+# Build both Debug and Release self-contained dirs for win-x64; append 'help' for build switches.
+build-release *args:
+    pwsh -NoProfile -File {{dev}} build {{ if args == "help" { "help" } else { "-Config Both -Rid win-x64" } }}
 
-# Capture profiling data from a running process.
-profile mode="all" seconds="20" pid="0":
-    pwsh -NoProfile -File {{dev}} profile -Mode {{mode}} -Seconds {{seconds}} -ProcessId {{pid}}
+# List build configs (Debug|Release|Both) and the default RID; no publish runs.
+build-list *args:
+    pwsh -NoProfile -File {{dev}} build {{ if args == "help" { "help" } else { "-List" } }}
 
-# Run BenchmarkDotNet campaign.
-bench filter="*":
-    pwsh -NoProfile -File {{dev}} bench -Filter {{filter}}
+# Fuzz campaign: dev.ps1 fuzz -Target terminal|cli|json|agent|sshconfig|all -Seconds N -MaxLen N. Append 'help'.
+fuzz *args:
+    pwsh -NoProfile -File {{dev}} fuzz {{ if args == "help" { "help" } else { args } }}
 
-# Run Roslynator analysis (Triage|Gate).
-analyze mode="Gate":
-    pwsh -NoProfile -File {{dev}} analyze -AnalyzeMode {{mode}}
+# List fuzz targets with seeds/corpus/description from tools/fuzz-targets.json; no campaign runs.
+fuzz-list *args:
+    pwsh -NoProfile -File {{dev}} fuzz {{ if args == "help" { "help" } else { "-List" } }}
 
-# Verify formatting (check only).
-format:
-    pwsh -NoProfile -File {{dev}} format
+# Capture profile: dev.ps1 profile -Mode trace|counters|gcdump|dump|all -ProcessId N -Seconds N. Append 'help'.
+profile *args:
+    pwsh -NoProfile -File {{dev}} profile {{ if args == "help" { "help" } else { args } }}
 
-# Dry-run clean old artifacts.
-clean days="7":
-    pwsh -NoProfile -File {{dev}} clean -OlderThanDays {{days}}
+# List profile modes (-Mode) with caveats; no capture runs.
+profile-list *args:
+    pwsh -NoProfile -File {{dev}} profile {{ if args == "help" { "help" } else { "-List" } }}
 
-# Apply clean.
-clean-apply days="7":
-    pwsh -NoProfile -File {{dev}} clean -OlderThanDays {{days}} -Apply
+# Benchmark campaign: dev.ps1 bench -Filter '*BDN filter*' -Project <csproj>. Append 'help' for switches.
+bench *args:
+    pwsh -NoProfile -File {{dev}} bench {{ if args == "help" { "help" } else { args } }}
 
-# Run all tests.
-test:
-    pwsh -NoProfile -File {{dev}} test -All
+# Roslynator gate/triage: dev.ps1 analyze -AnalyzeMode Gate|Triage -Projects 'A,B'. Append 'help'.
+analyze *args:
+    pwsh -NoProfile -File {{dev}} analyze {{ if args == "help" { "help" } else { args } }}
 
-# Run a logical test group.
-test-group group:
-    pwsh -NoProfile -File {{dev}} test -Group {{group}}
+# List analyze modes (Gate|Triage) and exit-code semantics; no build or analysis runs.
+analyze-list *args:
+    pwsh -NoProfile -File {{dev}} analyze {{ if args == "help" { "help" } else { "-List" } }}
 
-# Run tests matching a FullyQualifiedName substring.
-test-one name:
-    pwsh -NoProfile -File {{dev}} test -Test {{name}}
+# Verify formatting only (dotnet format --verify-no-changes); append 'help' for switches.
+format *args:
+    pwsh -NoProfile -File {{dev}} format {{ if args == "help" { "help" } else { "" } }}
 
-# Install the LF->CRLF pre-commit hook (tools/hooks).
-install-hooks:
-    pwsh -NoProfile -File {{dev}} install-hooks
+# Clean dry-run: with no args lists all dated runs; else pass clean args (target, -OlderThanDays N, -Apply). Append 'help'.
+clean *args:
+    pwsh -NoProfile -File {{dev}} clean {{ if args == "" { "-List" } else { if args == "help" { "help" } else { args } } }}
 
-# Collect Windows host state and generate a Debian 13 setup checklist.
-linux-parity:
-    pwsh -NoProfile -File {{dev}} linux-parity
+# Apply clean to all targets with a 7-day cutoff; pass a target/flags to restrict, e.g. just clean-apply fuzz -OlderThanDays 1.
+clean-apply *args:
+    pwsh -NoProfile -File {{dev}} clean {{ if args == "help" { "help" } else { if args == "" { "all -Apply" } else { args + " -Apply" } } }}
+
+# List dated run artifacts: no args = all targets, or pass a target and -OlderThanDays N. Append 'help'.
+clean-list *args:
+    pwsh -NoProfile -File {{dev}} clean {{ if args == "help" { "help" } else { args + " -List" } }}
+
+# Run all tests (-All) by default; pass test switches instead, e.g. just test -Group core. Append 'help'.
+test *args:
+    pwsh -NoProfile -File {{dev}} test {{ if args == "" { "-All" } else { if args == "help" { "help" } else { args } } }}
+
+# Run one test group from tools/test-groups.json: just test-group terminal-parser; append 'help'.
+test-group *args:
+    pwsh -NoProfile -File {{dev}} test {{ if args == "help" { "help" } else { "-Group " + args } }}
+
+# Run tests matching a FullyQualifiedName substring: just test-one KeyMapper; append 'help'.
+test-one *args:
+    pwsh -NoProfile -File {{dev}} test {{ if args == "help" { "help" } else { "-Test " + args } }}
+
+# List test groups from tools/test-groups.json (15 groups); no build or tests run.
+test-groups *args:
+    pwsh -NoProfile -File {{dev}} test {{ if args == "help" { "help" } else { "-ListGroups" } }}
+
+# Run the full suite and save raw output + summary: just test-save <path>; append 'help'.
+test-save *args:
+    pwsh -NoProfile -File {{dev}} test {{ if args == "help" { "help" } else { "-All -SaveTo " + args } }}
+
+# Install the LF->CRLF pre-commit hook from tools/hooks; append 'help' for details.
+install-hooks *args:
+    pwsh -NoProfile -File {{dev}} install-hooks {{ if args == "help" { "help" } else { "" } }}
+
+# Collect Windows host state and write a Debian 13/Fedora dev-env checklist (tools/.parity/runs/).
+linux-parity *args:
+    pwsh -NoProfile -File {{dev}} linux-parity {{ if args == "help" { "help" } else { "" } }}
 
 alias b := build
 alias t := test

@@ -45,8 +45,8 @@ just help                         # general help
 just help <command>               # per-command help
 just command-help <command>       # per-command help (same output as above)
 just <command> help               # per-command help (same output as above)
-just <command> [args]             # run a recipe; more switches are documented here
-just dev <command> [args]         # passthrough to dev.ps1 with raw arguments
+just <command> [args]             # run a recipe; switches are passed to dev.ps1 as-is
+just dev <command> [args]         # raw passthrough for any dev.ps1 invocation
 ```
 
 All three per-command help forms (`just help <cmd>`, `just command-help <cmd>`,
@@ -136,7 +136,7 @@ pwsh -NoProfile -File tools/dev.ps1 build -Config Debug
 pwsh -NoProfile -File tools/dev.ps1 build -Config Both -Rid win-x64
 # Enumeration only: allowed configs and the default RID; no publish.
 pwsh -NoProfile -File tools/dev.ps1 build -List
-just build config=Release rid=win-x64
+just build -Config Release -Rid win-x64
 just build-release
 ```
 
@@ -162,7 +162,7 @@ pwsh -NoProfile -File tools/dev.ps1 fuzz -Target terminal -Seconds 60 -MaxLen 65
 pwsh -NoProfile -File tools/dev.ps1 fuzz -Target all -Seconds 1200
 # Enumeration only: name/enabled/seeds/corpus/description for each target.
 pwsh -NoProfile -File tools/dev.ps1 fuzz -List
-just fuzz target=cli seconds=60
+just fuzz -Target cli -Seconds 60
 just fuzz-list
 ```
 
@@ -217,7 +217,7 @@ pwsh -NoProfile -File tools/dev.ps1 profile -Mode all -ProcessId 1234 -Seconds 2
 pwsh -NoProfile -File tools/dev.ps1 profile -Mode trace -ProcessName LightSshClient -Seconds 12
 # Enumeration only: allowed -Mode values and their purpose.
 pwsh -NoProfile -File tools/dev.ps1 profile -List
-just profile mode=counters seconds=20 pid=1234
+just profile -Mode counters -Seconds 20 -ProcessId 1234
 just profile-list
 ```
 
@@ -238,7 +238,7 @@ Report: tools/.bench/runs/<stamp>/bench-for-agent.md incl. baseline from docs/pr
 pwsh -NoProfile -File tools/dev.ps1 bench -Filter '*'
 # One case; -Project points at the standalone harness csproj.
 pwsh -NoProfile -File tools/dev.ps1 bench -Filter '*CommandLineParser*'
-just bench filter='*'
+just bench -Filter '*'
 ```
 
 Release-only, not in `LightSshClient.slnx`. Benchmark classes must stay unsealed
@@ -259,7 +259,7 @@ pwsh -NoProfile -File tools/dev.ps1 analyze -AnalyzeMode Gate
 pwsh -NoProfile -File tools/dev.ps1 analyze -AnalyzeMode Triage -Projects 'LightSshClient.Core,LightSshClient.Ssh'
 # Enumeration only: Gate|Triage with their exit-code semantics.
 pwsh -NoProfile -File tools/dev.ps1 analyze -List
-just analyze mode=Triage
+just analyze -AnalyzeMode Triage
 just analyze-list
 ```
 
@@ -305,9 +305,9 @@ pwsh -NoProfile -File tools/dev.ps1 clean all -OlderThanDays 7
 pwsh -NoProfile -File tools/dev.ps1 clean all -OlderThanDays 7 -Apply
 # Delete one run by stamp prefix (cannot combine with -OlderThanDays or -List).
 pwsh -NoProfile -File tools/dev.ps1 clean fuzz -DeleteRun 20261127-083631 -Apply
-just clean days=7
-just clean-apply days=7
-just clean-list target=fuzz days=1
+just clean all -OlderThanDays 7
+just clean-apply all -OlderThanDays 7
+just clean-list fuzz -OlderThanDays 1
 ```
 
 Age comes from the stamp in a run name (`yyyyMMdd-HHmmss`), with the directory's
@@ -342,7 +342,7 @@ just test
 just test-group terminal-parser
 just test-one KeyMapper
 just test-groups
-just test-save path=tools/test-results.md
+just test-save tools/test-results.md
 ```
 
 Without `-All`, `-Group`, `-Test` or `-ListGroups` the command fails fast. A group
@@ -411,15 +411,18 @@ paste-ready for a coding agent. All run directories are gitignored.
 ## `just` wrapper
 
 `just --list` shows recipes with descriptions naming value ranges and pointing
-here for the full switch set. Recipes accept an optional trailing `help`
-(`just <recipe> help`), `just help <command>` and `just command-help <command>`
-all forward to the same per-command help text. `just dev <command> [args]` is a
-passthrough for any `dev.ps1` call not covered by a recipe.
+here for the full switch set. Recipe parameters are positional and forwarded to
+`dev.ps1` verbatim (e.g. `just build -Config Release -Rid win-x64`), so the
+recipe feels like calling `dev.ps1` directly. Appending `help` to any recipe,
+`just help <command>` and `just command-help <command>` all print the same
+per-command help text. `just dev <command> [args]` is a raw passthrough for any
+`dev.ps1` call. With no arguments, `just clean` lists all dated runs and
+`just test` runs the full suite.
 
-Recipes: `build`, `build-release`, `fuzz`, `profile`, `bench`, `analyze`,
-`format`, `clean`, `clean-apply`, `clean-list`, `test`, `test-group`, `test-one`,
-`test-groups`, `test-save`, `build-list`, `fuzz-list`, `profile-list`,
-`analyze-list`, `install-hooks`, `linux-parity`. Aliases: `b` = build,
+Recipes: `build`, `build-release`, `build-list`, `fuzz`, `fuzz-list`, `profile`,
+`profile-list`, `bench`, `analyze`, `analyze-list`, `format`, `clean`,
+`clean-apply`, `clean-list`, `test`, `test-group`, `test-one`, `test-groups`,
+`test-save`, `install-hooks`, `linux-parity`. Aliases: `b` = build,
 `t` = test, `f` = fuzz. Install with `winget install --id Casey.Just --exact`
 (1.59.0); on Linux see [`dev-linux.md`](dev-linux.md).
 
