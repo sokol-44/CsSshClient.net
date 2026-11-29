@@ -32,7 +32,9 @@
   - [`mcp/`](mcp/) — MCP servers/connectors in use, how configured.
   - [`tools/`](tools/) — additional helper scripts not integral part of the project.
   - [`development/`](development/) — development environment, libraries and tools,
-    running development/testing.
+    running development/testing; [`dev-commands.md`](development/dev-commands.md)
+    (command reference) and [`dev-linux.md`](development/dev-linux.md)
+    (Linux/WSL setup and `linux-parity` usage).
   - [`skills/`, `notes/`](.) — reserved for custom skills / notes.
 
 ## For users

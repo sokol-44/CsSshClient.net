@@ -11,6 +11,7 @@ function Invoke-DevLinuxParity {
     Write-Output "linux-parity-start output=$report"
     $code = Invoke-PwshFile -File (Join-Path $devLibDir 'collect-linux-parity.ps1') -Arguments @('-RepoRoot', $repoRoot, '-OutputPath', $report)
     if ($code -ne 0) { throw "linux-parity collector failed (exit $code)" }
-    Write-Output "linux-parity-ok report=$($report.Substring($repoRoot.Length + 1))"
+    $rel = if ($report.StartsWith($repoRoot, [StringComparison]::OrdinalIgnoreCase)) { $report.Substring($repoRoot.Length + 1) } else { $report }
+    Write-Output "linux-parity-ok report=$rel"
     exit 0
 }

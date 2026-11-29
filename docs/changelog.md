@@ -3,6 +3,29 @@
 All notable changes of LightSshClient releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.1.29 (in development, dev-tooling)
+
+- `docs/development/dev-commands.md` is now the sole help source: HTML markers
+  removed, `## Command line` split into `### dev.ps1`/`### via just`, full
+  Switches table with conflicts, commented per-command examples. Help is
+  extracted by heading in `tools/dev-lib/_common.ps1` and rendered with
+  `Show-Markdown` only on an interactive TTY (plain text on redirect/`-NoRender`).
+- `tools/dev.ps1` prints `ERROR <reason>` + help hint on stderr (exit 2) for
+  unknown commands/switches, invalid values and conflicting switches; no visible
+  exceptions. Read-only `-List` catalogs added for build/fuzz/profile/analyze/
+  test plus a bare `-List` directory.
+- `test` gains `-ListGroups`, `-SaveTo`/`-OutputPath` and `-NoRender`; `clean`
+  honours target + `-OlderThanDays` in `-List`, uses stamp-based age, prints
+  `DELETED`/`NONE`, and rejects conflicting selectors.
+- `justfile` recipes pass switches through to `dev.ps1`; `just <cmd> help`,
+  `just help <cmd>` and `just command-help <cmd>` are identical; added
+  `just dev ...` passthrough and list/save recipes with descriptive catalog text.
+- `linux-parity` scans dev tooling, RIDs, test groups, fuzz targets and a wider
+  redacted env set (Debian + Fedora + WSL checklist); new
+  [`docs/development/dev-linux.md`](development/dev-linux.md).
+- Spec: `docs/project-prompts/0.1.29-dev-help-errors-and-linux-guide.md`;
+  plan/todo: `docs/project-prompts/0.1.29/`.
+
 ## 0.1.28 (in development, dev-tooling)
 
 - `tools/dev.ps1` reduced to a thin dispatcher (<= 150 lines); command bodies
