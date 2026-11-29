@@ -8,4 +8,11 @@
     <!-- Semantic Versioning (see README "Versioning"); specs live in docs/prompt/<Version>/. -->
     <Version>0.1.18</Version>
   </PropertyGroup>
+
+  <!-- Roslynator ruleset (0.1.21). Dev-only analyzer: PrivateAssets keeps it out of
+       shipped dependencies. Severity is scoped in .editorconfig; triage mode keeps
+       firings non-fatal until T4 reaches zero unresolved diagnostics. -->
+  <ItemGroup>
+    <PackageReference Include="Roslynator.Analyzers" Version="5.0.1" PrivateAssets="all" />
+  </ItemGroup>
 </Project>

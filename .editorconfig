@@ -1,0 +1,17 @@
+# Roslynator analyzer severity (0.1.21).
+# Build-time analyzer config must live here: .roslynatorconfig keys are honoured
+# only by the VS/VS Code extensions, not by MSBuild.
+# Triage mode ('silent'): TreatWarningsAsErrors=true stays green while CLI
+# `analyze --severity-level hidden` still enumerates every firing. T5 flips the
+# enabled scopes to 'warning' only after T4 records zero unresolved firings.
+# Only Roslynator keys are set here - no IDE/style settings, so `dotnet format`
+# behaviour is not silently changed for any project.
+root = true
+
+[*]
+dotnet_analyzer_diagnostic.category-roslynator.severity = silent
+
+# Vendor-pristine boundary: upstream XtermSharp is never fixed or reported on
+# (0.1.1/0.1.5 vendor policy). Terminal project compile settings stay untouched.
+[src/LightSshClient.Terminal/XtermEngine/**/*.cs]
+dotnet_analyzer_diagnostic.category-roslynator.severity = none
