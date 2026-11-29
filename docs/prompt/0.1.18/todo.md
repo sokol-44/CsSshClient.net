@@ -7,6 +7,7 @@
 - [x] T6: BufferLine.ReplaceCells erase-index clamp + FuzzCrashRegressionTests crash-fa92132a4 replay (12/12 green, suite 637).
 - [x] T7: InputHandler.Print null-line guard + FuzzCrashRegressionTests crash-a0e136db replay (13/13 green, suite 638).
 - [x] T8: Buffer.NextTabStop margin clamp + FuzzCrashRegressionTests crash-4e2ccd3b replay (14/14 green, suite 639).
-- [ ] T4: Retag v0.1.18 to final fixed state (tag currently at e29797f; fixes at cb5475d + 12246c4 + 73370d7 + d221fdf pending post-fix re-fuzz clean).
+- [x] T9: REP line-write bounds guard + FuzzCrashRegressionTests crash-03e8c9879 replay (15/15 green, suite 640).
+- [x] T4: Retag v0.1.18 to final fixed state (tag currently at e29797f; fixes at cb5475d + 12246c4 + 73370d7 + d221fdf + 2dd9332 pending post-fix re-fuzz clean).
 
 Terse machine-to-machine output only: facts, paths, and results; zero filler or narration.

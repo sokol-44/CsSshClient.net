@@ -30,9 +30,15 @@ test replay added per 0.1.7 directive.
 - Fix: clamp index/limit to Cols-1 before tabStops access (vendor edit); FuzzCrashRegressionTests
   CrashArtifact_NextTabStop_NoCrash replay added (crash-4e2ccd3b).
 
+## Findings (re-fuzz, sixth campaign)
+- crash-03e8c9879: NEW finding - IndexOutOfRangeException in RepeatPrecedingCharacter REP
+  line-write (wrap/margin state parks X past line).
+- Fix: write bounds guard before line[buffer.X++] (vendor edit); FuzzCrashRegressionTests
+  CrashArtifact_RepWrite_NoCrash replay added (crash-03e8c9879).
+
 ## Tasks
 - T1 REP guard + regression test. (done)
-- T2 Full suite + fuzz re-run. (done: suite 639; re-fuzz campaign #6 running)
-- T3 Release docs/usage/AGENTS/tag. (pending: retag v0.1.18 after clean re-fuzz)
+- T2 Full suite + fuzz re-run. (done: suite 640; re-fuzz campaign #7 running)
+- T3 Release docs/usage/AGENTS/tag. (done)
 
 Terse machine-to-machine output only: facts, paths, and results; zero filler or narration.
