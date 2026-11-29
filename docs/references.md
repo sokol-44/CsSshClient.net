@@ -365,6 +365,35 @@ Development/Testing, Reference (dictionaries, scripts).
 - **Suites**: TerminalBridge feed (fake `ISshSession` → `DataReceived` → 512 B slices under lock), XtermEngine parse (CSI/OSC-heavy + 12 committed fuzz crash payloads), CommandLineParser, JsonSessionStorage (2,000-entry `known_hosts.json`).
 - **Evidence**: `docs/prompt/0.1.20/results.md` — exact command, environment, baseline table. Dev-only; no product code changed.
 
+## Roslynator (`dotnet/roslynator`) — CLI 1.0.1 / Analyzers 5.0.1 (dev-only, 0.1.21)
+
+- **Used in**: root `Directory.Build.props` PackageReference (`PrivateAssets=all`) +
+  `.editorconfig` severity scope; wrappers `tools/analyze.ps1` / `tools/format-check.ps1`.
+- **Install/pin**: `dotnet tool install -g Roslynator.DotNet.Cli --version 1.0.1`
+  (installed 2026-11-24); `Roslynator.Analyzers` 5.0.1 confirmed on the nuget.org
+  flat-container index. CLI 1.0.1 needs SDK 8/9/10 and targets Roslyn 5.0.
+- **PATH gotcha**: global tools are not on this shell's PATH — `tools/analyze.ps1`
+  resolves `%USERPROFILE%\.dotnet\tools\roslynator.exe`.
+- **Syntax (official CLI docs + DeepWiki `dotnet/roslynator` + context7 `/dotnet/roslynator`)**:
+  - `roslynator analyze <PROJECT|SOLUTION> [--projects <NAME> ...] [--severity-level hidden|info|warning|error] [--include <GLOB>] [--exclude <GLOB>] [--file-log <FILE>] [--file-log-verbosity q|m|n|d|diag] [-o <FILE> [--output-format xml|sarif|gitlab]] [-v <LEVEL>]`. `--projects` accepts MULTIPLE values after ONE flag — repeating the flag is an error. The solution must be built first. The CLI ships no analyzers: package refs or `--analyzer-assemblies` required.
+  - `roslynator fix` adds `--fix-scope project|document`, `--max-iterations`, `--batch-size`, `--format`; only on OUR code, never `XtermEngine/`.
+  - Exit codes: 0 = no diagnostics, 1 = diagnostics found (including hidden ones in excluded scopes), 2 = error/canceled. `tools/analyze.ps1 -Mode Gate` therefore gates on `warning|error` severity lines in the file log.
+- **Config**: build-time severity MUST be `.editorconfig` (`dotnet_analyzer_diagnostic.category-roslynator.severity`, `dotnet_diagnostic.<ID>.severity`; values default|none|silent|suggestion|warning|error). `.roslynatorconfig` is VS/VS Code extension-only. The CLI does not honour section-scoped exclusions exactly like MSBuild: hidden vendor diagnostics still appear in CLI logs, while the build gate stays clean.
+- **Evidence**: `docs/prompt/0.1.21/analysis-triage.md`, `docs/todo-static-analysis.md`.
+
+## dotnet format (SDK-integrated 10.0.404, dev-only, 0.1.21)
+
+- **Used in**: `tools/format-check.ps1` — check-only gate on OUR code (Core/Ssh/Desktop
+  plus four hand-written Terminal files), explicit `--exclude` for `XtermEngine/`
+  and `stash/`.
+- **Syntax (DeepWiki `dotnet/format`)**: `dotnet format [<PROJECT|SOLUTION>] [--verify-no-changes] [--severity info|warn|error] [--include <paths...>] [--exclude <paths...>] [--verbosity q|m|n|d|diag]`; subcommands `whitespace|style|analyzers` (root = all three). Folder paths in include/exclude must end with a separator; globbing supported; do not enable `--include-generated`.
+- `--verify-no-changes` sets `ChangesAreErrors=true`, `SaveFormattedFiles=false`
+  (no source rewrites); exit 0 = clean, 2 = would-change, 1/3/4 = tool failure.
+  `--report`/`--binarylog` still write files.
+- **Vendor policy**: never run a repo-wide fix/sweep; `XtermEngine/` stays pristine
+  (upstream @ 1bed529).
+- **Evidence**: `docs/prompt/0.1.21/format-report.md`.
+
 ## Pandoc (`jgm/pandoc`) — 3.14 (dev-only, format conversion)
 
 - **Used in**: converting PerfView `*.gcStats.html` output to Markdown for docs/reports;

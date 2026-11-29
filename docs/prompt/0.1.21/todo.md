@@ -49,7 +49,7 @@ Files: `docs/prompt/0.1.21/format-report.md`, touched OUR files from targeted fo
 Commit: `Milestone 0.1.21 - T6 adopt dotnet format verify gate`
 
 ## T7 Docs + final verification
-Status: [ ]
+Status: [x]
 Acceptance: `docs/references.md` detailed Roslynator/dotnet-format sections (syntax, exit codes, config limitations, PATH gotcha) added to existing inventory rows; `docs/README.md` indexes `prompt/0.1.21/` + `todo-static-analysis.md`; `AGENTS.md` current state updated to 0.1.21 complete; `docs/prompt/0.1.21/report.md` records commands/results; gap register complete.
 Verify: `dotnet build LightSshClient.slnx -c Debug`; `dotnet test LightSshClient.slnx --no-build`; rig via `tools/RigProbe` green (expected 39/39; exact invocation from `tools/RigProbe/Program.cs`); no UI/behavior change; vendor diff empty.
 Dependencies: T5, T6. Scope: M (4 docs files).

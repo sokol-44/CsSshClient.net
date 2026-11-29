@@ -15,6 +15,9 @@
   Pageant WM_COPYDATA, sk-/dss keys, key management ops; environment findings.
 - [todo-color-osc.md](todo-color-osc.md) — color/clipboard OSC gap register:
   X11 color names, remaining no-op OSCs, selection targets, UI toggles.
+- [todo-static-analysis.md](todo-static-analysis.md) — static-analysis gap register:
+  deferred Roslynator rules with justifications, Terminal/tests/tools scope
+  exclusions, no-CI/no-sweep constraints.
 - [roadmap-proposals.md](roadmap-proposals.md) — deep-analysis snapshot at
   0.1.5 + proposed versions beyond (0.1.6 UX, 0.1.7 colors/OSC 52,
   0.1.8 vttest fidelity, 0.1.9 identity/schema + export/import,
@@ -82,6 +85,11 @@
   - `prompt/0.1.20/` — BenchmarkDotNet harness plan + task log + `results.md`
     (source spec: `../0.1.20-add-benchmarking.md`; standalone project:
     `../../tools/Benchmarks/`, Release-only, out of the solution)
+  - `prompt/0.1.21/` — Roslynator + dotnet-format gate plan + task log + triage/
+    format/verification reports (source spec:
+    `../0.1.21-add-static-analysis-and-formatting.md`; wrappers:
+    `../../tools/analyze.ps1`, `../../tools/format-check.ps1`; gap register:
+    `../todo-static-analysis.md`)
   - `00-architecture-and-boundaries.md` — project DAG, DI, threading contract
   - `01-core-contracts.md` — domain models and interfaces
   - `02-ssh-and-ppk-spec.md` — SSH transport, auth, host keys, key formats
