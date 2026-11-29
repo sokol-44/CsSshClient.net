@@ -37,6 +37,14 @@ public sealed record SessionProfile
     /// </summary>
     public IReadOnlyList<string> Ciphers { get; init; } = [];
 
+    /// <summary>
+    /// SSH agent endpoint selection (0.1.4, mirrors OpenSSH <c>IdentityAgent</c>):
+    /// null = default resolution (SSH_AUTH_SOCK, else the Windows OpenSSH pipe);
+    /// "none" = agent auth disabled; any other value = explicit endpoint path
+    /// (named pipe or AF_UNIX socket). Non-secret metadata — a path, never keys.
+    /// </summary>
+    public string? IdentityAgent { get; init; }
+
     /// <summary>Comma-separated monospace font fallback chain for the terminal renderer.</summary>
     public string FontFamily { get; init; } = "Cascadia Mono, Consolas, Monospace";
 

@@ -42,11 +42,20 @@ when enabled, graceful skip on unreachable/empty; source disposed with
 session. Diagnostics level 1/2 per plan; no secrets.
 
 **Acceptance criteria:**
-- [ ] Agent → keyfile → kbd-interactive → password order
-- [ ] Unreachable agent falls through (connect still succeeds offline path)
-- [ ] IdentityAgent=none disables; custom path honored
-- [ ] Round-trips JsonSessionStorage; legacy files load
-- [ ] ≥8 tests incl. unhappy
+- [x] Agent → keyfile → kbd-interactive → password order
+- [x] Unreachable agent falls through (connect still succeeds offline path)
+- [x] IdentityAgent=none disables; custom path honored
+- [x] Round-trips JsonSessionStorage; legacy files load
+- [x] ≥8 tests incl. unhappy
+
+**Findings (2026-11-23):** `AgentAuthIntegrationTests` (8, in-proc pipe agent
+double). SSH.NET ClientAuthentication does NOT catch exceptions from auth
+methods → `AgentAuthenticationMethod` subclass converts SshAgentException to
+Failure (base always Signs BEFORE SendMessage — no orphaned USERAUTH reply).
+Explicit IdentityAgent beats SSH_AUTH_SOCK. GOTCHA: dev machine has a LIVE
+agent pipe (KeeAgent) → default-on agent prepends publickey in offline tests;
+SessionDiagnostics/CipherPreference tests now pin IdentityAgent=none.
+Suite 426/426.
 
 **Dependencies:** T1. **Files:** `Ssh/Agent/AgentPrivateKeySource.cs`,
 `Core/Models/SessionProfile.cs`, `Ssh/SshNetSession.cs`, tests. **Scope:** M.

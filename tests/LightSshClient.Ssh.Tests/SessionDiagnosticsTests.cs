@@ -59,7 +59,9 @@ public sealed class SessionDiagnosticsTests : IDisposable
         {
             PromptSecretCallback = (_, _) => Task.FromResult<string?>("SuperSecret42!")
         };
-        var profile = new SessionProfile { Host = "127.0.0.1", Port = 1, Username = "diaguser" };
+        // 0.1.4: agent disabled for deterministic offline assertions — the dev
+        // machine's live agent would otherwise prepend a publickey method.
+        var profile = new SessionProfile { Host = "127.0.0.1", Port = 1, Username = "diaguser", IdentityAgent = "none" };
         await Assert.ThrowsAnyAsync<Exception>(() => session.ConnectAsync(profile, 80, 24, CT));
 
         var log = Captured();
@@ -76,7 +78,8 @@ public sealed class SessionDiagnosticsTests : IDisposable
     {
         var ppk = Path.Combine(AppContext.BaseDirectory, "TestVectors", "ed25519-v3-unencrypted.ppk");
         await using var session = new SshNetSession();
-        var profile = new SessionProfile { Host = "127.0.0.1", Port = 1, Username = "u", PrivateKeyPath = ppk };
+        // 0.1.4: agent disabled — assertions target the keyfile path only.
+        var profile = new SessionProfile { Host = "127.0.0.1", Port = 1, Username = "u", PrivateKeyPath = ppk, IdentityAgent = "none" };
         await Assert.ThrowsAnyAsync<Exception>(() => session.ConnectAsync(profile, 80, 24, CT));
 
         var log = Captured();

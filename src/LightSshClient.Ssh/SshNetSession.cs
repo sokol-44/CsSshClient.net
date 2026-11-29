@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using LightSshClient.Core.Interfaces;
 using LightSshClient.Core.Models;
 using LightSshClient.Core.Services;
+using LightSshClient.Ssh.Agent;
 using Renci.SshNet;
 using Renci.SshNet.Common;
 
@@ -32,6 +33,7 @@ public sealed class SshNetSession : ISshSession
     private byte[]? _readBuffer;
     private int _disconnectRaised; // 0/1 flag; Interlocked guarantees single Disconnected event
     private bool _disposed;
+    private AgentPrivateKeySource? _agentSource; // agent connection lifetime = session lifetime
 
     /// <inheritdoc/>
     public bool IsConnected
@@ -174,14 +176,23 @@ public sealed class SshNetSession : ISshSession
     }
 
     /// <summary>
-    /// Builds authentication methods per spec §2.1: private key when configured
+    /// Builds authentication methods per spec §2.1 + 0.1.4: agent identities
+    /// first (when enabled and reachable), then the configured private key
     /// (SSH.NET 2026.0.1 parses OpenSSH/PEM AND PuTTY .ppk v2/v3 natively),
     /// always keyboard-interactive so password/2FA prompts reach the UI callback.
+    /// Internal for unit testing (InternalsVisibleTo): auth order assertions.
     /// </summary>
-    private ConnectionInfo BuildConnectionInfo(SessionProfile profile)
+    internal ConnectionInfo BuildConnectionInfo(SessionProfile profile)
     {
         var methods = new List<AuthenticationMethod>();
 
+        // 0.1.4: agent auth first (OpenSSH parity — agent keys are the user's
+        // preferred identities). Unreachable/empty agent → graceful skip.
+        var agentMethod = TryBuildAgentMethod(profile);
+        if (agentMethod is not null)
+        {
+            methods.Add(agentMethod);
+        }
         if (!string.IsNullOrWhiteSpace(profile.PrivateKeyPath))
         {
             // Spec F (level 1): identity file offered — path only, never key material.
@@ -255,6 +266,69 @@ public sealed class SshNetSession : ISshSession
 
         DebugLog.Emit(DiagnosticLevel.Basic,
             $"{connectionInfo.Host}:{connectionInfo.Port} cipher preference: {string.Join(", ", ciphers)}");
+    }
+
+    /// <summary>
+    /// 0.1.4: builds agent publickey auth when enabled and reachable.
+    /// IdentityAgent semantics (OpenSSH parity): null = default resolution
+    /// (SSH_AUTH_SOCK → Windows default pipe), "none" = disabled, other =
+    /// explicit endpoint. Every failure path logs a level-1 line and returns
+    /// null so connect falls back to keyfile/keyboard-interactive/password
+    /// (spec §4: stopped service must not break other auth).
+    /// </summary>
+    private AuthenticationMethod? TryBuildAgentMethod(SessionProfile profile)
+    {
+        if (string.Equals(profile.IdentityAgent, "none", StringComparison.OrdinalIgnoreCase))
+        {
+            DebugLog.Emit(DiagnosticLevel.Detailed, "agent authentication disabled (IdentityAgent=none)");
+            return null;
+        }
+
+        // Explicit IdentityAgent path takes precedence over SSH_AUTH_SOCK;
+        // resolver applies the same pipe-vs-socket rules to both.
+        var sock = profile.IdentityAgent ?? Environment.GetEnvironmentVariable("SSH_AUTH_SOCK");
+        if (!AgentEndpoint.TryResolve(sock, OperatingSystem.IsWindows(), out var endpoint, out var resolveError))
+        {
+            DebugLog.Emit(DiagnosticLevel.Basic, $"agent unavailable: {resolveError}");
+            return null;
+        }
+
+        SshAgentClient client;
+        IReadOnlyList<AgentIdentity> identities;
+        try
+        {
+            client = new SshAgentClient(AgentConnection.Open(endpoint!));
+        }
+        catch (SshAgentException ex)
+        {
+            // Spec §4: stopped/disabled service, ACL denial, busy pipe →
+            // actionable message already embedded; fall through to other auth.
+            DebugLog.Emit(DiagnosticLevel.Basic, $"agent unavailable: {ex.Message}");
+            return null;
+        }
+
+        try
+        {
+            identities = client.ListIdentities();
+        }
+        catch (SshAgentException ex)
+        {
+            // Malformed/hostile agent or mid-list disconnect: abandon the agent.
+            client.Dispose();
+            DebugLog.Emit(DiagnosticLevel.Basic, $"agent identity listing failed: {ex.Message}");
+            return null;
+        }
+
+        if (identities.Count == 0)
+        {
+            client.Dispose();
+            DebugLog.Emit(DiagnosticLevel.Basic, $"agent {endpoint!.Path}: no usable identities; using other auth");
+            return null;
+        }
+
+        SshAgentClient.LogIdentities(endpoint!.Path, identities);
+        _agentSource = new AgentPrivateKeySource(client, identities);
+        return new AgentAuthenticationMethod(profile.Username, _agentSource);
     }
 
     /// <summary>
@@ -474,6 +548,11 @@ public sealed class SshNetSession : ISshSession
             client.Dispose();
             _client = null;
         }
+
+        // 0.1.4: close the agent connection AFTER the client (auth may still
+        // reference the source while the client tears down).
+        _agentSource?.Dispose();
+        _agentSource = null;
 
         if (_readBuffer is not null)
         {
