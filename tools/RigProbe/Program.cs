@@ -44,6 +44,9 @@ internal static class Program
             ("flood-ctrl-c", FloodCtrlC),
             ("vttest-first-screen", VttestFirstScreen),
             ("wide-chars", WideChars),
+            ("wrong-passphrase-retry", WrongPassphraseRetry),
+            ("tofu-first-use-persist", TofuFirstUsePersist),
+            ("tofu-mismatch-reject", TofuMismatchReject),
         })
         {
             if (only is not null && !name.Contains(only, StringComparison.OrdinalIgnoreCase))
@@ -563,6 +566,127 @@ internal static class Program
                 Console.WriteLine("  |" + text.Replace('\u0200', ' '));
             }
         }
+    }
+
+    /// <summary>
+    /// Scenario: wrong key passphrase then correct one — SshNetSession must
+    /// classify the plain SshException ("random check bytes") as a wrong
+    /// passphrase, re-prompt, and succeed on the retry (docs/06 §3 recorded bug).
+    /// </summary>
+    private static async Task<bool> WrongPassphraseRetry()
+    {
+        var keyPath = Path.Combine(KeyDir, "id_ed25519");
+        if (!File.Exists(keyPath))
+        {
+            Console.WriteLine("  (skip: key missing)");
+            return true;
+        }
+
+        var (session, bridge, state) = CreateBundle(keyPath);
+        await using var s = session;
+        using var b = bridge;
+
+        var attempts = 0;
+        session.PromptSecretCallback = (_, _) =>
+        {
+            state.SecretPrompts.Add("passphrase");
+            // First answer wrong, second correct.
+            return Task.FromResult<string?>(++attempts == 1 ? "WRONG-pass" : Password);
+        };
+
+        await session.ConnectAsync(Profile(keyPath: keyPath), 80, 24);
+        var ok = await RunAndAwait(bridge, session, "echo RETRY_OK_$((40+2))", "RETRY_OK_42");
+        return ok && attempts == 2;
+    }
+
+    /// <summary>
+    /// Scenario: live TOFU first contact prompts once, AcceptAndSave persists the
+    /// real fingerprint, and a second connection to the same host is silent.
+    /// </summary>
+    private static async Task<bool> TofuFirstUsePersist()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "rigprobe-tofu-" + Guid.NewGuid().ToString("N"));
+        var storage = new JsonSessionStorage(dir);
+
+        HostKeyVerificationRequest? seen = null;
+        SshNetSession MakeSession()
+        {
+            var s = new SshNetSession { HostKeyVerifier = new KnownHostsVerifier(storage) };
+            s.VerifyHostKeyCallback = req =>
+            {
+                seen = req;
+                return Task.FromResult(HostKeyDecision.AcceptAndSave);
+            };
+            s.PromptSecretCallback = (_, _) => Task.FromResult<string?>(Password);
+            return s;
+        }
+
+        // First contact: exactly one prompt, not flagged as mismatch.
+        await using (var s1 = MakeSession())
+        {
+            await s1.ConnectAsync(Profile(), 80, 24);
+        }
+
+        if (seen is null || seen.IsKeyMismatch)
+        {
+            return false;
+        }
+
+        // The persisted fingerprint must match the rig's recorded TOFU anchor.
+        var stored = await storage.LoadKnownHostsAsync();
+        var entry = stored.SingleOrDefault(k => k.Host == Host && k.Port == 22);
+        if (entry is null || entry.Sha256Fingerprint != "SHA256:8venokV7E8CDjMB5u/poD7TcJKgfOtgekJ2fvqcSnhc")
+        {
+            return false;
+        }
+
+        // Second contact: silent trust (no callback invocation).
+        seen = null;
+        await using (var s2 = MakeSession())
+        {
+            await s2.ConnectAsync(Profile(), 80, 24);
+        }
+
+        return seen is null;
+    }
+
+    /// <summary>
+    /// Scenario: live TOFU mismatch — a stored (wrong) fingerprint makes the real
+    /// server key look changed; the request must be flagged IsKeyMismatch with the
+    /// previous fingerprint, and Reject must abort the connection (fail closed).
+    /// Uses a bogus stored anchor instead of changing the rig's host key.
+    /// </summary>
+    private static async Task<bool> TofuMismatchReject()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "rigprobe-tofu-" + Guid.NewGuid().ToString("N"));
+        var storage = new JsonSessionStorage(dir);
+        // Pre-seed a bogus anchor for the rig's host:port (simulates a key change).
+        await storage.SaveKnownHostAsync(new HostFingerprint(Host, 22, "ssh-ed25519", "SHA256:BOGUSANCHORBOGUSANCHOR", DateTimeOffset.UtcNow));
+
+        var session = new SshNetSession { HostKeyVerifier = new KnownHostsVerifier(storage) };
+        await using var s = session;
+        HostKeyVerificationRequest? seen = null;
+        session.VerifyHostKeyCallback = req =>
+        {
+            seen = req;
+            return Task.FromResult(HostKeyDecision.Reject);
+        };
+        session.PromptSecretCallback = (_, _) => Task.FromResult<string?>(Password);
+
+        var rejected = false;
+        try
+        {
+            await session.ConnectAsync(Profile(), 80, 24);
+        }
+        catch (Exception)
+        {
+            // Host-key rejection surfaces as a connect failure — expected (fail closed).
+            rejected = true;
+        }
+
+        return rejected
+            && seen is { IsKeyMismatch: true }
+            && seen.PreviousFingerprint == "SHA256:BOGUSANCHORBOGUSANCHOR";
     }
 
     /// <summary>Scripted-dialog counters for auth assertions.</summary>

@@ -3,9 +3,9 @@ using Avalonia;
 namespace LightSshClient.Desktop;
 
 /// <summary>
-/// Application entry point and Avalonia bootstrap. This project is the
-/// composition root: DI registrations (Microsoft.Extensions.DependencyInjection)
-/// and root view-model wiring will be added here in Milestone 4
+/// Application entry point and Avalonia bootstrap. The composition root (DI
+/// registrations via Microsoft.Extensions.DependencyInjection and root VM
+/// wiring) lives in <see cref="App.OnFrameworkInitializationCompleted"/>
 /// (see docs/00-architecture-and-boundaries.md).
 /// </summary>
 internal sealed class Program

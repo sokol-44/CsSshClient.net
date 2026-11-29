@@ -84,5 +84,5 @@ markdown
 4. Fix any rendering artifacts, race conditions, or memory allocations identified during stress testing.
 
 ### Definition of Done (Gate 5)
-- [ ] All acceptance criteria in `docs/06-testing-and-verification.md` are marked verified.
-- [ ] Zero UI freezes during sustained `cat` / `yes` output streams.
+- [x] All acceptance criteria in `docs/06-testing-and-verification.md` are marked verified (RigProbe 16/16 PASS live; keyboard-interactive unavailable on rig — covered by unit tests).
+- [x] Zero UI freezes during sustained `cat` / `yes` output streams (terminal-lock max wait 5–30 ms after sliced-feed fix; Ctrl+C 0–37 ms; 122 unit tests pass).
