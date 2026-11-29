@@ -1,6 +1,7 @@
 # 0.1.1 Task List — Test Coverage Expansion
 
-Plan: `docs/prompt/0.1.1/plan.md`. Commit convention per task:
+Plan: `docs/prompt/0.1.1/plan.md`. Governing specs: `docs/prompt/0.1.0/00–07`
+(linked, not copied — PATCH rule). Commit convention per task:
 `git add -A; git commit -m "Milestone 0.1.1 - <part>"`.
 Verification baseline every task: `dotnet build LightSshClient.slnx -c Debug`
 (0 warnings) + `dotnet test LightSshClient.slnx --no-build`; rig tasks also
@@ -8,20 +9,21 @@ Verification baseline every task: `dotnet build LightSshClient.slnx -c Debug`
 
 ---
 
-## T1: Version scaffold 0.1.1
+## T1: Version scaffold 0.1.1 (link-only, no spec copy — user directive 2026-11-22)
 
-**Description:** Copy spec set `docs/prompt/0.1.0/00–07` → `docs/prompt/0.1.1/`,
-bump `<Version>` in `Directory.Build.props` to `0.1.1`, update spec-path
-references (AGENTS.md, `.opencode/instructions/architecture.md`, README,
-Serena memories) per `07-versioning-and-spec-schema.md`. Keep plan.md/todo.md.
+**Description:** PATCH versions do not duplicate the spec set. Bump `<Version>`
+in `Directory.Build.props` to `0.1.1`; `docs/prompt/0.1.1/` holds only
+`plan.md` + `todo.md` linking to the governing `docs/prompt/0.1.0/` specs.
+Spec references (AGENTS.md, instructions, README, XML docs) stay on 0.1.0.
+Erratum recorded in `docs/prompt/0.1.0/07-versioning-and-spec-schema.md`.
 
 **Acceptance criteria:**
-- [ ] `docs/prompt/0.1.1/` contains 00–07 + plan.md + todo.md
-- [ ] Assembly FileVersion = 0.1.1.0
-- [ ] No stale `0.1.0` spec references outside frozen `docs/prompt/0.1.0/`
+- [x] `docs/prompt/0.1.1/` contains only plan.md + todo.md (links to 0.1.0 specs)
+- [x] Assembly FileVersion = 0.1.1.0
+- [x] Schema erratum: PATCH = links, MINOR/MAJOR = copy
 
-**Verification:** build + tests; `git grep "prompt/0.1.0"` outside frozen dir empty.
-**Dependencies:** none. **Scope:** M (mechanical, many files).
+**Verification:** build + tests.
+**Dependencies:** none. **Scope:** S.
 
 ## T2: Core storage/model unhappy paths (new test project)
 
@@ -145,17 +147,18 @@ Unit tests + rig scenario via vttest menu 3.
 
 **Dependencies:** T1. **Files:** RigProbe + 1 test file. **Scope:** S.
 
-## T11: vttest menu 4 + known-gap register (items 55–64)
+## T11: Known-gap register (vttest menu 4 / items 55–64 — SKIPPED per user 2026-11-22)
 
 **Description:** Double-height/width are empty stubs in InputHandler — NOT
-supported. Add no-crash/no-corruption tests: `ESC #3/#4/#5/#6/#8` leave buffer
-sane, subsequent output normal. Record gap in score card + plan (0.2.0 candidate).
+supported. User decision: ignore tests for now (no no-crash tests either).
+Record gap in score card + plan (0.2.0 candidate). Rekey substitute
+(>window-size transfer + documentation) approved by user.
 
 **Acceptance criteria:**
-- [ ] `ESC #`-family no-op safety tests green; `vttest-menu4` documented SKIP (unsupported), not FAIL
-- [ ] Gap register lists: double-size chars, VT52, answerback/ENQ, LEDs, smooth scroll, DECRCRA
+- [ ] Gap register lists: double-size chars (tests skipped), VT52, answerback/ENQ, LEDs, smooth scroll, DECRCRA
+- [ ] `vttest-menu4` documented SKIP (unsupported)
 
-**Dependencies:** T4. **Files:** 1 test file + score card doc. **Scope:** S.
+**Dependencies:** none. **Files:** score card doc. **Scope:** XS.
 
 ## T12: Score card remainder + filled score card
 

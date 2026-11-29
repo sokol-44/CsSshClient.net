@@ -1,7 +1,16 @@
 # Implementation Plan: 0.1.1 — Test Coverage Expansion
 
-Source specs: `docs/prompt/0.1.0/06-testing-and-verification.md`, `docs/VT100-test.md`,
-`docs/ssh_client_test_checklist.md`, PuTTY change log (https://www.chiark.greenend.org.uk/~sgtatham/putty/changes.html).
+Source specs (governing set, linked — PATCH does not copy):
+[00-architecture](../0.1.0/00-architecture-and-boundaries.md) ·
+[01-contracts](../0.1.0/01-core-contracts.md) ·
+[02-ssh-ppk](../0.1.0/02-ssh-and-ppk-spec.md) ·
+[03-terminal-skia](../0.1.0/03-terminal-and-skia-rendering.md) ·
+[04-ui-mvvm](../0.1.0/04-avalonia-ui-and-mvvm.md) ·
+[05-roadmap](../0.1.0/05-implementation-roadmap.md) ·
+[06-testing](../0.1.0/06-testing-and-verification.md) ·
+[07-versioning](../0.1.0/07-versioning-and-spec-schema.md).
+Inputs: `docs/VT100-test.md`, `docs/ssh_client_test_checklist.md`,
+PuTTY change log (https://www.chiark.greenend.org.uk/~sgtatham/putty/changes.html).
 Task list: `docs/prompt/0.1.1/todo.md` (user-designated location; supersedes default `tasks/`).
 
 ## Overview
@@ -67,13 +76,16 @@ with regression tests (PATCH bumps stay within 0.1.1).
 - Known-gap items (double-size chars, VT52, answerback, LEDs, smooth scroll) get
   **no-crash regression tests only** and are recorded as gaps in the score card;
   implementing them is 0.2.0 work (MINOR).
-- Version bump to 0.1.1 + spec-set copy per `07-versioning-and-spec-schema.md`
-  happens in Task 1; every subsequent task commits `Milestone 0.1.1 - <part>`.
+- Version bump to 0.1.1 happens in Task 1. **PATCH versions link to the base
+  spec set instead of copying it** (user directive 2026-11-22; erratum in
+  `docs/prompt/0.1.0/07-versioning-and-spec-schema.md`): `docs/prompt/0.1.1/`
+  holds only plan.md + todo.md; governing specs stay `docs/prompt/0.1.0/`.
+  Every subsequent task commits `Milestone 0.1.1 - <part>`.
 
 ## Task list (ordered; details + acceptance criteria in todo.md)
 
 ### Phase 0: Version scaffold
-- T1: copy spec set 0.1.0 → 0.1.1, bump `<Version>`, references, plan/todo files.
+- T1: bump `<Version>` to 0.1.1; plan/todo link to 0.1.0 specs (no copy).
 
 ### Phase 1: Unhappy paths (offline)
 - T2: Core storage/model unhappy paths (new Core.Tests project).
@@ -84,7 +96,7 @@ with regression tests (PATCH bumps stay within 0.1.1).
 - Checkpoint A: build 0 warnings, all tests green.
 
 ### Phase 2: Robustness
-- T7: random-byte fuzz (unit seeded 64 KiB + rig urandom scenario, watchdog).
+- T7: 4 runs of random-byte fuzz (unit seeded 512 KiB + rig urandom scenario, watchdog).
 
 ### Phase 3: vttest + score card
 - T8: vttest menu 1 (cursor movements, items 1–4).
@@ -117,9 +129,9 @@ with regression tests (PATCH bumps stay within 0.1.1).
 | Rig unavailable mid-work | Med | Offline tests independent; rig scenarios skip-with-message pattern already in RigProbe |
 | 132-col tests conflict with control grid sizing | Low | Headless engine-level tests; DECCOLM GUI behavior documented, not forced |
 
-## Open questions
+## Open questions — RESOLVED (user, 2026-11-22)
 
-- Should double-height/wide (vttest menu 4) be *implemented* in 0.1.1? Plan says
-  no (PATCH = tests/fixes only); escalate to 0.2.0 if user wants the feature.
-- Rekey test: rig sshd default rekey thresholds are large; plan uses >window-size
-  transfers + documentation instead of forcing a rekey. Confirm acceptable.
+- Double-height/wide (vttest menu 4, items 55–64): **ignore tests for now**;
+  recorded as GAP only. Feature implementation deferred (0.2.0 candidate).
+- Rekey substitute (>window-size transfer test + documentation instead of
+  forcing a rekey): **approved**.

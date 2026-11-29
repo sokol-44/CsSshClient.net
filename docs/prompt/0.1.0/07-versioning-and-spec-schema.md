@@ -43,13 +43,18 @@ docs/prompt/
 Rules:
 - A spec directory is **frozen at release**: after tagging `vX.Y.Z`, do not edit
   `docs/prompt/X.Y.Z/` except for factual errata (annotate, don't rewrite).
-- New development work starts by copying the latest set to `docs/prompt/<new-version>/`
-  and amending it there; update `<Version>` and all spec references
-  (`AGENTS.md`, `.opencode/instructions/`, README, XML doc comments) in the same commit.
+- **Erratum 2026-11-22 (user directive): PATCH versions do NOT copy the spec
+  set.** A `docs/prompt/<patch-version>/` directory contains only `plan.md` +
+  `todo.md`, which **link** to the governing base specs (e.g. 0.1.1 → 0.1.0).
+  Only MINOR/MAJOR work (spec changes) copies the latest set to
+  `docs/prompt/<new-version>/` and amends it there; update `<Version>` and all
+  spec references (`AGENTS.md`, `.opencode/instructions/`, README, XML doc
+  comments) in the same commit.
 - Code comments reference specs as `docs/prompt/<version>/NN-…` so the trail from any
   source line to its governing spec stays resolvable after later versions ship.
 
 ## Current version
 
-**0.1.0** — initial development release. All five milestones complete
-(Gates 1–5 in `05-implementation-roadmap.md`); RigProbe 16/16 live PASS.
+**0.1.1** (PATCH, in progress) — test-coverage expansion; plan/tasks in
+`docs/prompt/0.1.1/plan.md` + `todo.md`, specs remain this 0.1.0 set.
+0.1.0 baseline: all five milestones complete (Gates 1–5); RigProbe 16/16 live PASS.

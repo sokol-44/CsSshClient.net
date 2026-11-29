@@ -91,20 +91,23 @@ The project follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.h
 - **PATCH** — backwards-compatible bug fixes (rendering artifacts, transport
   fixes, vendor-engine corrections).
 
-Current version: **0.1.0** (initial development release — all five roadmap
-milestones complete; the public surface may still change before 1.0.0).
+Current version: **0.1.1** (PATCH in progress: test-coverage expansion —
+unhappy paths, fuzz, vttest/ncurses/PuTTY-changelog regressions; see
+`docs/prompt/0.1.1/plan.md`). 0.1.0 baseline: all five roadmap milestones
+complete; the public surface may still change before 1.0.0.
 The version is set centrally in `Directory.Build.props` (`<Version>`) and
 propagates to every assembly.
 
 Specs are versioned alongside releases: `docs/prompt/<version>/` holds the
-specification set that produced that version (current: `docs/prompt/0.1.0/`).
-A new version's work starts by copying the previous set to
-`docs/prompt/<new-version>/` and amending it there.
+specification set that produced that version (governing set: `docs/prompt/0.1.0/`).
+MINOR/MAJOR work copies the previous set to `docs/prompt/<new-version>/` and
+amends it there; PATCH work adds only `plan.md`/`todo.md` linking to the base set.
 
 ## Documentation
 
 - `docs/usage.md` — user guide: connecting, authentication, shortcuts, data files.
 - `docs/README.md` — documentation index.
 - `docs/prompt/0.1.0/00`–`07` — architecture, contracts, SSH/PPK spec, rendering, UI,
-  roadmap, test vectors, and versioning schema for version 0.1.0.
+  roadmap, test vectors, and versioning schema (governing set).
+- `docs/prompt/0.1.1/plan.md` + `todo.md` — current PATCH work plan (links to 0.1.0 specs).
 - `AGENTS.md` + `.opencode/instructions/` — rules for AI coding agents.
