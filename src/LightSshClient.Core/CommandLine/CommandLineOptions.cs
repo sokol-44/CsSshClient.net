@@ -1,0 +1,53 @@
+using LightSshClient.Core.Models;
+
+namespace LightSshClient.Core.CommandLine;
+
+/// <summary>
+/// Parsed command-line invocation (docs/0.1.3-add-command-line.md). Immutable
+/// result of <see cref="CommandLineParser.TryParse"/>; BCL-only so the parser
+/// is testable without Avalonia/SSH.NET. Only switches for already-implemented
+/// features are accepted — everything else fails fast (see docs/todo-command-line.md).
+/// </summary>
+public sealed record CommandLineOptions
+{
+    /// <summary>Target host from positional <c>[user@]host</c> or <c>-o HostName=</c>; null = open the GUI form.</summary>
+    public string? Host { get; init; }
+
+    /// <summary>Login user from <c>-l</c>, <c>user@host</c>, or <c>-o User=</c>.</summary>
+    public string? Username { get; init; }
+
+    /// <summary>TCP port from <c>-p</c> or <c>-o Port=</c>; default 22.</summary>
+    public int Port { get; init; } = 22;
+
+    /// <summary>Identity file from <c>-i</c> (OpenSSH or .ppk); null = interactive auth.</summary>
+    public string? IdentityFile { get; init; }
+
+    /// <summary>Cipher preference order from <c>-c</c>/<c>-o Ciphers=</c>; empty = library default order.</summary>
+    public IReadOnlyList<string> Ciphers { get; init; } = [];
+
+    /// <summary>Verbosity from <c>-v/-vv/-vvv</c> (0 = off); feeds SshDiagnostics in Desktop.</summary>
+    public int Verbosity { get; init; }
+
+    /// <summary><c>-V</c>: print the client version and exit without opening a window.</summary>
+    public bool ShowVersion { get; init; }
+
+    /// <summary>
+    /// True when enough target info exists to auto-connect (host AND user).
+    /// Host-only invocations pre-fill the form and wait for the user.
+    /// </summary>
+    public bool CanAutoConnect => !string.IsNullOrWhiteSpace(Host) && !string.IsNullOrWhiteSpace(Username);
+
+    /// <summary>
+    /// Builds the connection profile for the transport layer (non-secret
+    /// metadata only; secrets are prompted at connect time).
+    /// </summary>
+    public SessionProfile ToProfile() => new()
+    {
+        Host = Host ?? string.Empty,
+        Port = Port,
+        Username = Username ?? string.Empty,
+        PrivateKeyPath = IdentityFile,
+        Ciphers = Ciphers,
+        Name = CanAutoConnect ? $"{Username}@{Host}" : string.Empty,
+    };
+}

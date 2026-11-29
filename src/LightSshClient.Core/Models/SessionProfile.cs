@@ -30,6 +30,13 @@ public sealed record SessionProfile
     /// </summary>
     public string? PrivateKeyPath { get; init; }
 
+    /// <summary>
+    /// Cipher preference order (0.1.3 CLI <c>-c</c>/<c>-o Ciphers=</c>); empty =
+    /// transport-library default order. Non-secret metadata (algorithm names
+    /// only). The transport validates names against its supported set.
+    /// </summary>
+    public IReadOnlyList<string> Ciphers { get; init; } = [];
+
     /// <summary>Comma-separated monospace font fallback chain for the terminal renderer.</summary>
     public string FontFamily { get; init; } = "Cascadia Mono, Consolas, Monospace";
 

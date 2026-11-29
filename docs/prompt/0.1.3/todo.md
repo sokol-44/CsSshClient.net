@@ -19,9 +19,14 @@ later -o wins. Port range 1–65535 validated. Every happy path paired with
 unhappy tests (spec item 1).
 
 **Acceptance criteria:**
-- [ ] All implemented switches parse; user@host split; `--` honored
-- [ ] Every happy path has ≥1 unhappy pair (missing value, bad port, unknown switch, unsupported switch, trailing args, bad -o)
-- [ ] ≥20 tests; BCL-only (no new packages)
+- [x] All implemented switches parse; user@host split; `--` honored
+- [x] Every happy path has ≥1 unhappy pair (missing value, bad port, unknown switch, unsupported switch, trailing args, bad -o)
+- [x] ≥20 tests; BCL-only (no new packages)
+
+**Findings (2026-11-23):** `CommandLineParserTests` (46 incl. theories).
+SessionProfile.Ciphers added here (T1 compile dependency). Record equality
+compares IReadOnlyList by REFERENCE — JsonSessionStorageTests round-trip now
+compares the cipher sequence separately. Core 69/69.
 
 **Dependencies:** none. **Files:** `Core/CommandLine/*`,
 `tests/LightSshClient.Core.Tests/CommandLineParserTests.cs`. **Scope:** M.
@@ -35,9 +40,14 @@ supported dictionary (unknown → ArgumentException before TCP). Parser `-c`
 / `-o Ciphers=` feed it. Persisted as non-secret metadata.
 
 **Acceptance criteria:**
-- [ ] Restricted order applied; unknown cipher rejected pre-connect
-- [ ] Round-trips through JsonSessionStorage; old sessions.json still loads
-- [ ] ≥5 tests incl. unhappy (unknown name, empty list element)
+- [x] Restricted order applied; unknown cipher rejected pre-connect
+- [x] Round-trips through JsonSessionStorage; old sessions.json still loads
+- [x] ≥5 tests incl. unhappy (unknown name, empty list element)
+
+**Findings (2026-11-23):** `CipherPreferenceTests` (7). SSH.NET 2026.0.1
+`ConnectionInfo.Encryptions` is `IOrderedDictionary<string, CipherInfo>`
+(NOT Func&lt;Cipher&gt; — older API). Validate-then-Clear-then-reinsert keeps
+rejected lists from partial mutation. Ssh 66/66.
 
 **Dependencies:** T1. **Files:** `Core/Models/SessionProfile.cs`,
 `Ssh/SshNetSession.cs`, tests. **Scope:** S.

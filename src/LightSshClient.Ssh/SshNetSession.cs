@@ -214,7 +214,47 @@ public sealed class SshNetSession : ISshSession
             Timeout = TimeSpan.FromSeconds(10)
         };
 
+        ApplyCipherPreference(connectionInfo, profile.Ciphers);
         return connectionInfo;
+    }
+
+    /// <summary>
+    /// Applies the profile's cipher preference order (0.1.3 CLI -c) by
+    /// reordering SSH.NET's supported-encryption dictionary. Unknown names are
+    /// rejected BEFORE any TCP connect (fail fast; a typo must not silently
+    /// fall back to the default order). Internal for unit testing.
+    /// </summary>
+    /// <param name="connectionInfo">Connection being configured.</param>
+    /// <param name="ciphers">Preference order; empty leaves the library default.</param>
+    internal static void ApplyCipherPreference(ConnectionInfo connectionInfo, IReadOnlyList<string> ciphers)
+    {
+        if (ciphers.Count == 0)
+        {
+            return; // library default order (security-reviewed in 0.1.1 T15)
+        }
+
+        var supported = connectionInfo.Encryptions;
+        var reordered = new List<KeyValuePair<string, CipherInfo>>();
+        foreach (var name in ciphers)
+        {
+            if (!supported.TryGetValue(name, out var factory))
+            {
+                throw new ArgumentException(
+                    $"unknown cipher '{name}'; supported: {string.Join(", ", supported.Keys)}", nameof(ciphers));
+            }
+            reordered.Add(new KeyValuePair<string, CipherInfo>(name, factory));
+        }
+
+        // Replace the dictionary contents in the requested order; SSH.NET
+        // negotiates by iterating this dictionary's insertion order.
+        supported.Clear();
+        foreach (var (name, factory) in reordered)
+        {
+            supported[name] = factory;
+        }
+
+        DebugLog.Emit(DiagnosticLevel.Basic,
+            $"{connectionInfo.Host}:{connectionInfo.Port} cipher preference: {string.Join(", ", ciphers)}");
     }
 
     /// <summary>

@@ -192,12 +192,15 @@ public sealed class JsonSessionStorageTests : IDisposable
         {
             Name = "rig", Host = "192.168.0.12", Port = 2222, Username = "u",
             PrivateKeyPath = @"C:\keys\id_ed25519", FontSize = 16, ScrollbackLines = 9000,
-            FontFamily = "Consolas",
+            FontFamily = "Consolas", Ciphers = ["aes256-ctr", "aes128-ctr"],
         };
         await storage.SaveProfilesAsync([profile], CT);
 
         var loaded = Assert.Single(await storage.LoadProfilesAsync(CT));
-        Assert.Equal(profile, loaded with { LastUsedUtc = loaded.LastUsedUtc });
+        // Record equality compares IReadOnlyList by reference; compare the
+        // cipher sequence separately (0.1.3 added the collection field).
+        Assert.Equal(profile.Ciphers, loaded.Ciphers);
+        Assert.Equal(profile, loaded with { LastUsedUtc = loaded.LastUsedUtc, Ciphers = profile.Ciphers });
 
         // Security invariant: the serialized form has no password/passphrase/secret keys.
         var json = (await File.ReadAllTextAsync(Path.Combine(_dir, "sessions.json"), CT)).ToLowerInvariant();

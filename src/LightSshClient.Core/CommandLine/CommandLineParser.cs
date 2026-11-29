@@ -1,0 +1,333 @@
+namespace LightSshClient.Core.CommandLine;
+
+/// <summary>
+/// OpenSSH/Dropbear-style CLI parser (docs/0.1.3-add-command-line.md),
+/// BCL-only. Pure function: no environment, no I/O — Desktop's Program.Main
+/// applies the result. Design decisions (recommended actions, user directive):
+/// unsupported-but-recognized switches (-A -b -f -g -L -N -R -s -T -t) and
+/// unknown switches FAIL FAST with a message (exit 2 in Desktop) instead of
+/// being silently ignored — a typo'd tunnel flag must never look like a
+/// tunnel is up. Arguments after the host are rejected: this client has no
+/// remote-exec support (architecture scope).
+/// Precedence: explicit flags (-l/-p/-i/-c) override -o values regardless of
+/// order; later -o wins over earlier -o; positional user@ overrides -o User
+/// but not explicit -l.
+/// </summary>
+public static class CommandLineParser
+{
+    /// <summary>
+    /// Spec switches recognized but NOT implemented (feature gaps). Mapping to
+    /// the reason shown in the error; full register: docs/todo-command-line.md.
+    /// </summary>
+    private static readonly Dictionary<string, string> UnsupportedSwitches = new(StringComparer.Ordinal)
+    {
+        ["-A"] = "agent forwarding (SSH agent support arrives in 0.1.4)",
+        ["-b"] = "local bind address",
+        ["-f"] = "background/fork mode (GUI client)",
+        ["-g"] = "gateway ports (no port forwarding)",
+        ["-L"] = "local port forwarding",
+        ["-N"] = "no-shell mode (GUI terminal always opens a shell)",
+        ["-R"] = "remote port forwarding",
+        ["-s"] = "subsystem request (no sftp/exec support)",
+        ["-T"] = "PTY disable (GUI terminal always allocates a PTY)",
+        ["-t"] = "PTY force (GUI terminal always allocates a PTY)",
+    };
+
+    /// <summary>-o keys accepted (ssh_config-style subset for implemented features).</summary>
+    private static readonly HashSet<string> SupportedOptionKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "HostName", "Port", "User", "Cipher", "Ciphers", "Compression", "StrictHostKeyChecking",
+    };
+
+    /// <summary>
+    /// Parses <paramref name="args"/> into options or a human-readable error.
+    /// Never throws; every failure path returns false with <paramref name="error"/> set.
+    /// </summary>
+    /// <param name="args">Process arguments (without the executable name).</param>
+    /// <param name="options">Parsed options on success.</param>
+    /// <param name="error">Failure reason on error; null on success.</param>
+    /// <returns>True when the invocation is valid.</returns>
+    public static bool TryParse(string[] args, out CommandLineOptions options, out string? error)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        options = new CommandLineOptions();
+        error = null;
+
+        string? host = null, user = null, identity = null;
+        var port = 22;
+        var verbosity = 0;
+        var showVersion = false;
+        var ciphers = new List<string>();
+        // Explicit-flag tracking implements the precedence rule (flags > -o).
+        bool flagUser = false, flagPort = false, flagCipher = false;
+        // -o accumulations applied only where no explicit flag exists.
+        string? optHost = null, optUser = null;
+        int? optPort = null;
+        List<string>? optCiphers = null;
+        var endOfSwitches = false;
+
+        for (var i = 0; i < args.Length; i++)
+        {
+            var arg = args[i];
+
+            // After `--` or the positional host, only the host itself may remain.
+            if (endOfSwitches || !arg.StartsWith('-') || arg == "-")
+            {
+                if (host is not null)
+                {
+                    // Only one positional target is allowed; extra args would be
+                    // a remote command in OpenSSH — not supported here.
+                    error = endOfSwitches
+                        ? $"unexpected argument '{arg}' after '--' (one host only)"
+                        : $"unexpected argument '{arg}' after host (remote commands are not supported; see docs/todo-command-line.md)";
+                    return false;
+                }
+
+                // Positional [user@]host — OpenSSH target syntax.
+                var at = arg.LastIndexOf('@');
+                if (at >= 0)
+                {
+                    host = arg[(at + 1)..];
+                    // Positional user beats -o User but not explicit -l.
+                    if (!flagUser)
+                    {
+                        user = arg[..at];
+                    }
+                    if (string.IsNullOrEmpty(user) && !flagUser)
+                    {
+                        error = "empty username in user@host";
+                        return false;
+                    }
+                }
+                else
+                {
+                    host = arg;
+                }
+
+                if (string.IsNullOrWhiteSpace(host))
+                {
+                    error = "empty host";
+                    return false;
+                }
+                continue;
+            }
+
+            if (arg == "--")
+            {
+                endOfSwitches = true;
+                continue;
+            }
+
+            // Recognized-but-unimplemented spec switches: explicit failure.
+            if (UnsupportedSwitches.TryGetValue(arg, out var reason))
+            {
+                error = $"{arg} is not supported: {reason} (see docs/todo-command-line.md)";
+                return false;
+            }
+
+            switch (arg)
+            {
+                case "-V":
+                    showVersion = true;
+                    continue;
+
+                case "-v":
+                case "-vv":
+                case "-vvv":
+                    // OpenSSH-style stacked verbosity; max wins.
+                    verbosity = Math.Max(verbosity, arg.Length - 1);
+                    continue;
+
+                case "-l":
+                case "-p":
+                case "-i":
+                case "-c":
+                case "-o":
+                    // Value-taking switches: consume the next argument.
+                    if (i + 1 >= args.Length)
+                    {
+                        error = $"{arg} requires a value";
+                        return false;
+                    }
+                    var value = args[++i];
+                    switch (arg)
+                    {
+                        case "-l":
+                            if (string.IsNullOrWhiteSpace(value)) { error = "-l requires a non-empty username"; return false; }
+                            user = value;
+                            flagUser = true;
+                            break;
+                        case "-p":
+                            if (!TryParsePort(value, out var p)) { error = $"invalid port '{value}' (must be 1-65535)"; return false; }
+                            port = p;
+                            flagPort = true;
+                            break;
+                        case "-i":
+                            if (string.IsNullOrWhiteSpace(value)) { error = "-i requires a key file path"; return false; }
+                            identity = value;
+                            break;
+                        case "-c":
+                            if (!TryParseCipherList(value, out var cs, out var cipherError)) { error = $"-c: {cipherError}"; return false; }
+                            ciphers = cs;
+                            flagCipher = true;
+                            break;
+                        case "-o":
+                            if (!ApplyOption(value, ref optHost, ref optUser, ref optPort, ref optCiphers, out var optError))
+                            {
+                                error = $"-o {value}: {optError}";
+                                return false;
+                            }
+                            break;
+                    }
+                    continue;
+
+                default:
+                    error = $"unknown switch '{arg}' (see docs/todo-command-line.md for supported switches)";
+                    return false;
+            }
+        }
+
+        // Precedence merge: explicit flags > positional/-o > defaults.
+        host ??= optHost;
+        user ??= optUser;
+        if (!flagPort && optPort is { } op)
+        {
+            port = op;
+        }
+        if (!flagCipher && optCiphers is { } oc)
+        {
+            ciphers = oc;
+        }
+
+        options = new CommandLineOptions
+        {
+            Host = host,
+            Username = user,
+            Port = port,
+            IdentityFile = identity,
+            Ciphers = ciphers,
+            Verbosity = verbosity,
+            ShowVersion = showVersion,
+        };
+        return true;
+    }
+
+    /// <summary>Strict port parse: digits only, 1–65535 (no whitespace/signs).</summary>
+    private static bool TryParsePort(string value, out int port)
+    {
+        port = 0;
+        return int.TryParse(value, System.Globalization.NumberStyles.None,
+            System.Globalization.CultureInfo.InvariantCulture, out port) && port is >= 1 and <= 65535;
+    }
+
+    /// <summary>Comma-separated cipher list (OpenSSH -c syntax); rejects empty entries.</summary>
+    private static bool TryParseCipherList(string value, out List<string> ciphers, out string? error)
+    {
+        ciphers = [];
+        error = null;
+        foreach (var part in value.Split(',', StringSplitOptions.TrimEntries))
+        {
+            if (part.Length == 0)
+            {
+                error = "empty cipher name in list";
+                return false;
+            }
+            ciphers.Add(part);
+        }
+        if (ciphers.Count == 0)
+        {
+            error = "empty cipher list";
+            return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Applies one ssh_config-style <c>Key=Value</c> (or <c>Key Value</c>) pair.
+    /// Whitelist-only: unknown keys fail (explicit beats silent). Later -o
+    /// values overwrite earlier ones (deterministic precedence, spec note 3).
+    /// </summary>
+    private static bool ApplyOption(string pair, ref string? host, ref string? user, ref int? port,
+        ref List<string>? ciphers, out string? error)
+    {
+        error = null;
+        var sep = pair.IndexOf('=');
+        if (sep < 0)
+        {
+            // ssh_config also allows "Key Value" spacing inside one -o argument.
+            sep = pair.IndexOf(' ');
+        }
+        if (sep <= 0 || sep == pair.Length - 1)
+        {
+            error = "expected Key=Value";
+            return false;
+        }
+
+        var key = pair[..sep].Trim();
+        var value = pair[(sep + 1)..].Trim();
+
+        if (!SupportedOptionKeys.Contains(key))
+        {
+            error = $"unsupported option key '{key}' (see docs/todo-command-line.md)";
+            return false;
+        }
+
+        switch (key.ToLowerInvariant())
+        {
+            case "hostname":
+                if (value.Length == 0) { error = "empty HostName"; return false; }
+                host = value;
+                return true;
+            case "user":
+                if (value.Length == 0) { error = "empty User"; return false; }
+                user = value;
+                return true;
+            case "port":
+                if (!TryParsePort(value, out var p)) { error = $"invalid port '{value}'"; return false; }
+                port = p;
+                return true;
+            case "cipher":
+            case "ciphers":
+                if (!TryParseCipherList(value, out var cs, out var ce)) { error = ce; return false; }
+                ciphers = cs;
+                return true;
+            case "compression":
+                // SSH.NET 2026.0.1 offers no compression algorithms; only 'none'
+                // is honest. Anything else would silently not compress.
+                if (!value.Equals("none", StringComparison.OrdinalIgnoreCase))
+                {
+                    error = "only Compression=none is supported (no compression in the transport)";
+                    return false;
+                }
+                return true;
+            case "stricthostkeychecking":
+                // TOFU is the only host-key policy. 'no' would silently trust
+                // unknown keys — a security regression, so reject explicitly.
+                if (value.Equals("ask", StringComparison.OrdinalIgnoreCase)
+                    || value.Equals("accept-new", StringComparison.OrdinalIgnoreCase))
+                {
+                    return true; // both map to the existing TOFU prompt behavior
+                }
+                error = "only StrictHostKeyChecking=ask|accept-new supported (TOFU policy; 'no' would disable host-key verification)";
+                return false;
+            default:
+                error = $"unsupported option key '{key}'";
+                return false;
+        }
+    }
+
+    /// <summary>Usage text printed on parse errors (Desktop stderr, exit 2).</summary>
+    public const string Usage =
+        """
+        Usage: LightSshClient [options] [user@]host
+          -l <user>        login name
+          -p <port>        TCP port (default 22)
+          -i <keyfile>     OpenSSH or PuTTY .ppk identity file
+          -c <ciphers>     comma-separated cipher preference list
+          -o <Key=Value>   HostName, Port, User, Ciphers, Compression=none,
+                           StrictHostKeyChecking=ask|accept-new (repeatable)
+          -v / -vv / -vvv  debug verbosity (stderr + diagnostics window)
+          -V               print version and exit
+        Unsupported switches fail with an error; see docs/todo-command-line.md.
+        """;
+}
