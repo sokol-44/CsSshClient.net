@@ -1,0 +1,100 @@
+# 0.1.4 Task List — Windows OpenSSH Agent Support
+
+Plan: `plan.md` (this dir). Source spec: `docs/0.1.4-add-agents.md`.
+Gates per task: `dotnet build LightSshClient.slnx -c Debug` then
+`dotnet test LightSshClient.slnx --no-build` (0 warnings, all green).
+Commit per task: `Milestone 0.1.4 - T<N> <summary>`.
+
+## T1: Agent endpoint + transport + protocol client
+
+**Description:** `Ssh/Agent/AgentEndpoint.cs` (pure resolver per plan),
+`AgentConnection.cs` (uint32 BE framing, 256 KB cap, serialized
+request/response, 2 s connect / 5 s I/O timeouts, Stream seam),
+`SshAgentClient.cs` (ListIdentities, Sign with RSA SHA-2 flags, FAILURE
+handling, key-type filter). Mock-pipe unit tests: happy framing, busy
+retry, FILE_NOT_FOUND, malformed length (0 / >max), partial reads,
+truncated answers, FAILURE, resolver theories (SSH_AUTH_SOCK pipe/unix/
+unset/cygwin).
+
+**Acceptance criteria:**
+- [ ] Resolver: SSH_AUTH_SOCK precedence, Windows default pipe, Unix unset error
+- [ ] Framing rejects malformed lengths; partial reads handled
+- [ ] Pipe-not-found → actionable error (Get-Service hint), no crash
+- [ ] ≥15 tests; every happy path paired with unhappy
+
+**Dependencies:** none. **Files:** `Ssh/Agent/*`,
+`tests/LightSshClient.Ssh.Tests/Agent*Tests.cs`. **Scope:** M.
+
+## T2: Auth integration
+
+**Description:** `AgentPrivateKeySource : IPrivateKeySource, IDisposable` +
+`AgentHostAlgorithm : HostAlgorithm` (Sign → agent; Data = blob;
+VerifySignature false). `SessionProfile.IdentityAgent` (null default /
+"none" / path; persisted). `SshNetSession.BuildConnectionInfo`: agent first
+when enabled, graceful skip on unreachable/empty; source disposed with
+session. Diagnostics level 1/2 per plan; no secrets.
+
+**Acceptance criteria:**
+- [ ] Agent → keyfile → kbd-interactive → password order
+- [ ] Unreachable agent falls through (connect still succeeds offline path)
+- [ ] IdentityAgent=none disables; custom path honored
+- [ ] Round-trips JsonSessionStorage; legacy files load
+- [ ] ≥8 tests incl. unhappy
+
+**Dependencies:** T1. **Files:** `Ssh/Agent/AgentPrivateKeySource.cs`,
+`Core/Models/SessionProfile.cs`, `Ssh/SshNetSession.cs`, tests. **Scope:** M.
+
+## T3: CLI + Desktop flow-through
+
+**Description:** `-o IdentityAgent=none|SSH_AUTH_SOCK|<path>` whitelist
+extension (parser + usage text); `CommandLineOptions.IdentityAgent` →
+profile; QuickConnectViewModel field (not in form UI, like Ciphers).
+Checkpoint A: build+tests green; `-o IdentityAgent=nope` behavior decided
+(treated as endpoint path → graceful skip at connect, NOT parse error —
+OpenSSH parity).
+
+**Acceptance criteria:**
+- [ ] Parser accepts IdentityAgent values; later -o wins; flags unaffected
+- [ ] CLI → profile → session path tested headless
+- [ ] ≥5 new tests; existing suites green
+
+**Dependencies:** T1, T2. **Files:** `Core/CommandLine/*`,
+`Desktop/ViewModels/*`, tests. **Scope:** S.
+
+## Checkpoint A
+- [ ] Build 0 warnings; all tests green
+- [ ] Smoke: `-o IdentityAgent=none -V` ok; usage shows IdentityAgent
+
+## T4: Rig scenarios + gap register
+
+**Description:** RigProbe: `agent-custom-pipe` (in-proc agent server with
+real rig key on random pipe, SSH_AUTH_SOCK override, live sshd publickey
+auth, asserts agent path via debug sink), `agent-auth` (system pipe:
+ssh-add rig key → connect → ssh-add -d in finally), `agent-fallback`
+(dead SSH_AUTH_SOCK → password auth succeeds). `docs/todo-agents.md`:
+forwarding/-A, Pageant WM_COPYDATA, sk-/dss keys, extension query,
+ssh-add UI, Cygwin sockets.
+
+**Acceptance criteria:**
+- [ ] 3 scenarios PASS live; full rig suite green (36/36)
+- [ ] Gap register covers spec items not implemented
+- [ ] System-agent key removed after scenario (ssh-add -l unchanged)
+
+**Dependencies:** T2, T3. **Files:** `tools/RigProbe/*`,
+`docs/todo-agents.md`. **Scope:** M.
+
+## Checkpoint B
+- [ ] Rig suite green; agent state restored
+
+## T5: Release wrap-up
+
+**Description:** Version 0.1.4; README/AGENTS/usage (agent section)/docs
+index; Serena memories; Release build+tests; commit; tag v0.1.4.
+
+**Acceptance criteria:**
+- [ ] Debug + Release 0 warnings; all tests green both configs; rig green
+- [ ] Docs/memories current; tag created
+
+**Dependencies:** all. **Scope:** S.
+
+Terse machine-to-machine output only: facts, paths, and results; zero filler or narration.
