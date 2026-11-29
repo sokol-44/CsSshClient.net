@@ -72,14 +72,27 @@ public sealed partial class TerminalViewModel : TabItemViewModel
             _bundle.Bridge.TitleChanged += OnTitleChanged;
 
             await session.ConnectAsync(_profile, (uint)_bundle.Bridge.Terminal.Cols, (uint)_bundle.Bridge.Terminal.Rows);
+
+            // Close-during-connect race (0.1.1): the tab may have been disposed
+            // while the connect was in flight — a late success must not resurrect
+            // IsConnected on a dead VM.
+            if (Volatile.Read(ref _disposed) != 0)
+            {
+                return;
+            }
+
             IsConnected = true;
         }
         catch (Exception ex)
         {
             // Connect failures (auth rejected, host unreachable, cancelled prompts)
             // are user-facing state, not crashes: show the banner with Reconnect.
-            DisconnectReason = ex.Message;
-            IsConnected = false;
+            // A disposed VM ignores late failures for the same race reason.
+            if (Volatile.Read(ref _disposed) == 0)
+            {
+                DisconnectReason = ex.Message;
+                IsConnected = false;
+            }
         }
         finally
         {

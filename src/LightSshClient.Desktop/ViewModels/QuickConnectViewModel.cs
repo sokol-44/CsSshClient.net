@@ -149,14 +149,24 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         {
             var profile = BuildProfile();
 
-            // Update LastUsedUtc for a saved profile (match by name).
-            var saved = (await _storage.LoadProfilesAsync()).FirstOrDefault(p => p.Name == SessionName && SessionName != string.Empty);
-            if (saved is not null)
+            // Update LastUsedUtc for a saved profile (match by name). Storage
+            // failure here must not block the connect (0.1.1): degrade to an
+            // ad-hoc session — the transport does not need persisted metadata.
+            try
             {
-                var updated = saved with { LastUsedUtc = DateTimeOffset.UtcNow };
-                var all = (await _storage.LoadProfilesAsync()).Select(p => p.Id == saved.Id ? updated : p).ToList();
-                await _storage.SaveProfilesAsync(all);
-                profile = profile with { Id = saved.Id, Name = saved.Name };
+                var saved = (await _storage.LoadProfilesAsync()).FirstOrDefault(p => p.Name == SessionName && SessionName != string.Empty);
+                if (saved is not null)
+                {
+                    var updated = saved with { LastUsedUtc = DateTimeOffset.UtcNow };
+                    var all = (await _storage.LoadProfilesAsync()).Select(p => p.Id == saved.Id ? updated : p).ToList();
+                    await _storage.SaveProfilesAsync(all);
+                    profile = profile with { Id = saved.Id, Name = saved.Name };
+                }
+            }
+            catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException)
+            {
+                // Best-effort bookkeeping: corrupt/locked storage is already
+                // surfaced by LoadProfilesAsync's inline error; connect anyway.
             }
 
             ConnectRequested?.Invoke(profile);

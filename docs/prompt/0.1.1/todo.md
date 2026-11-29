@@ -32,10 +32,10 @@ Erratum recorded in `docs/prompt/0.1.0/07-versioning-and-spec-schema.md`.
 and `SessionProfile`.
 
 **Acceptance criteria:**
-- [ ] Corrupt/truncated/empty `sessions.json` + `known_hosts.json` → defined recovery (no crash, no data loss of other file)
-- [ ] Read-only/missing directory, concurrent save/load, duplicate Id upsert, unknown JSON fields forward-compat
-- [ ] Host/port validation edge cases (port 0/65536, empty host, whitespace) per model rules
-- [ ] ≥2 unhappy tests per existing happy behavior; secrets-never-persisted invariant asserted on hostile input
+- [x] Corrupt/truncated/empty `sessions.json` + `known_hosts.json` → defined recovery (no crash, no data loss of other file)
+- [x] Read-only/missing directory, concurrent save/load, duplicate Id upsert, unknown JSON fields forward-compat
+- [x] Host/port validation edge cases (port 0/65536, empty host, whitespace) per model rules
+- [x] ≥2 unhappy tests per existing happy behavior; secrets-never-persisted invariant asserted on hostile input
 
 **Verification:** `dotnet test tests/LightSshClient.Core.Tests/... --no-build`.
 **Dependencies:** T1. **Files:** new test project + slnx. **Scope:** M.
@@ -45,9 +45,9 @@ and `SessionProfile`.
 **Description:** Extend `OpenSshKeyLoadingTests` + `AuthenticationPromptBridgeTests`.
 
 **Acceptance criteria:**
-- [ ] Malformed key files: garbage bytes, truncated PEM/OpenSSH/.ppk (each format), zero-length, wrong passphrase, empty passphrase on encrypted key, .ppk v3 wrong-MAC → clean error, no hang (PuTTY 0.76/0.85 regressions)
-- [ ] Passphrase retry limit respected (no infinite prompt loop); user-cancel aborts connect
-- [ ] Host-key verifier: Reject fails closed; storage I/O failure during save surfaces error, does not silently trust
+- [x] Malformed key files: garbage bytes, truncated PEM/OpenSSH/.ppk (each format), zero-length, wrong passphrase, empty passphrase on encrypted key, .ppk v3 wrong-MAC → clean error, no hang (PuTTY 0.76/0.85 regressions)
+- [x] Passphrase retry limit respected (no infinite prompt loop); user-cancel aborts connect
+- [x] Host-key verifier: Reject fails closed; storage I/O failure during save surfaces error, does not silently trust
 
 **Verification:** focused `--filter FullyQualifiedName~Ssh`.
 **Dependencies:** T1. **Files:** 2 test files (+ fixtures). **Scope:** M.
@@ -57,9 +57,9 @@ and `SessionProfile`.
 **Description:** New `ParserRobustnessTests` in Terminal.Tests.
 
 **Acceptance criteria:**
-- [ ] Malformed/truncated CSI (missing final byte, >16 params, params >65535, private-marker soup), OSC (unterminated, huge title, embedded BEL/ST/0x9C), DCS (unterminated `$q`, garbage) → no exception, parser recovers on next valid sequence
-- [ ] Cursor/erase/scroll ops with out-of-range params clamp (CUU 9999, DECSTBM inverted, IL/DL beyond region, ECH huge — PuTTY 0.66 vuln-ech-overflow class)
-- [ ] C1 controls (0x84/0x85/0x88) mid-UTF-8 don't corrupt decoder
+- [x] Malformed/truncated CSI (missing final byte, >16 params, params >65535, private-marker soup), OSC (unterminated, huge title, embedded BEL/ST/0x9C), DCS (unterminated `$q`, garbage) → no exception, parser recovers on next valid sequence
+- [x] Cursor/erase/scroll ops with out-of-range params clamp (CUU 9999, DECSTBM inverted, IL/DL beyond region, ECH huge — PuTTY 0.66 vuln-ech-overflow class)
+- [x] C1 controls (0x84/0x85/0x88) mid-UTF-8 don't corrupt decoder
 
 **Verification:** focused filter; each case asserts recovery via subsequent `CSI 6n` DSR round-trip.
 **Dependencies:** T1. **Files:** 1 new test file. **Scope:** M.
@@ -69,9 +69,9 @@ and `SessionProfile`.
 **Description:** Extend KeyMapperTests/TerminalBridgeTests/TerminalControlTests.
 
 **Acceptance criteria:**
-- [ ] Paste: empty clipboard, huge paste (>64 KB), paste containing ESC/bracketed-paste delimiters (PuTTY 0.73 injection class) with mode on/off
-- [ ] Selection: inverted drag, drag beyond bounds, clear-scrollback during active selection (PuTTY 0.73 line==NULL class), copy empty selection
-- [ ] Resize to 1x1 and 500x200; resize dedup; feed after dispose; detach/reattach session
+- [x] Paste: empty clipboard, huge paste (>64 KB), paste containing ESC/bracketed-paste delimiters (PuTTY 0.73 injection class) with mode on/off
+- [x] Selection: inverted drag, drag beyond bounds, clear-scrollback during active selection (PuTTY 0.73 line==NULL class), copy empty selection
+- [x] Resize to 1x1 and 500x200; resize dedup; feed after dispose; detach/reattach session
 
 **Verification:** focused filters (headless Avalonia where needed).
 **Dependencies:** T1. **Files:** 3 test files. **Scope:** M.
@@ -81,16 +81,16 @@ and `SessionProfile`.
 **Description:** Extend QuickConnect/Terminal/MainWindow VM tests.
 
 **Acceptance criteria:**
-- [ ] Connect validation: empty host/username, port bounds, nonexistent key path → ErrorMessage, no tab created
-- [ ] Failed connect → tab shows disconnect banner, Reconnect uses fresh bundle; host-key Reject → no session leak; secret-dialog cancel → clean abort
-- [ ] Close last tab returns to QuickConnect; close during connect cancels cleanly; double-click stale profile after deletion
+- [x] Connect validation: empty host/username, port bounds, nonexistent key path → ErrorMessage, no tab created
+- [x] Failed connect → tab shows disconnect banner, Reconnect uses fresh bundle; host-key Reject → no session leak; secret-dialog cancel → clean abort
+- [x] Close last tab returns to QuickConnect; close during connect cancels cleanly; double-click stale profile after deletion
 
 **Verification:** `dotnet test tests/LightSshClient.Desktop.Tests/...`.
 **Dependencies:** T1. **Files:** 3 test files. **Scope:** M.
 
 ## Checkpoint A (after T2–T6)
-- [ ] Build 0 warnings; all unit tests green; commit per task done
-- [ ] Review unhappy/happy ratio per test file ≥ 2:1 for new coverage
+- [x] Build 0 warnings; all unit tests green; commit per task done
+- [x] Review unhappy/happy ratio per test file ≥ 2:1 for new coverage
 
 ## T7: Random-byte robustness (fuzz)
 
