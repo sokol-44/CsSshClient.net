@@ -131,6 +131,9 @@
 					break;
 				case 6:
 					terminal.OriginMode = true;
+					// LightSshClient vendor edit: DECOM homes the cursor on set
+					// (xterm behavior; vttest menu-2 origin test relies on it).
+					terminal.SetCursor (0, 0);
 					break;
 				case 7:
 					terminal.Wraparound = true;
@@ -335,6 +338,8 @@
 					break;
 				case 6:
 					terminal.OriginMode = false;
+					// LightSshClient vendor edit: DECOM homes on reset too (xterm).
+					terminal.SetCursor (0, 0);
 					break;
 				case 7:
 					terminal.Wraparound = false;

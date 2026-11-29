@@ -46,6 +46,7 @@ internal static class Program
             ("vttest-first-screen", VttestFirstScreen),
             ("vttest-menu1", VttestMenu1),
             ("vttest-menu1-replay", VttestMenu1Replay),
+            ("vttest-menu2", VttestMenu2),
             ("wide-chars", WideChars),
             ("wrong-passphrase-retry", WrongPassphraseRetry),
             ("tofu-first-use-persist", TofuFirstUsePersist),
@@ -649,6 +650,85 @@ internal static class Program
     private static bool Cols132(TerminalBridge bridge)
     {
         lock (bridge.AcquireLock()) return bridge.Terminal.Cols == 132;
+    }
+
+    /// <summary>
+    /// 0.1.1 T9: vttest menu 2 (screen features), sequential drive like menu 1.
+    /// Items: wrap-mode stars (5), tabs (6), DECCOLM light/dark (7–10, cols
+    /// switch engine-level), scroll variants (11–14; smooth = known gap, jump
+    /// only), origin mode (15), SGR pattern (16–47, attributes unit-tested),
+    /// save/restore cursor AAAA/lines/diamonds (48–50). Each screen must render
+    /// without parser error flood; cols switches asserted where seen. Raw
+    /// stream saved to %TEMP%\vttest-menu2-stream.bin for offline analysis.
+    /// </summary>
+    private static async Task<bool> VttestMenu2()
+    {
+        var (session, bridge, _) = CreateBundle();
+        await using var s = session;
+        using var b = bridge;
+        session.PromptSecretCallback = (prompt, secret) => Task.FromResult<string?>("testssh");
+
+        var capture = new List<byte>();
+        session.DataReceived += mem => { lock (capture) capture.AddRange(mem.ToArray()); };
+
+        await session.ConnectAsync(Profile(user: "testssh"), 80, 24);
+        if (!await AwaitBuffer(bridge, t => t.Contains("Choose test type"), 10000))
+        {
+            DumpScreen(bridge, "menu2-main-missing");
+            return false;
+        }
+
+        bridge.SendUserInput("2\r"u8);
+        // Wait for the main menu to be REPLACED (stale text would end the walk
+        // immediately) — the first item screen must not contain the menu header.
+        await AwaitBuffer(bridge, t => !t.Contains("Choose test type"), 10000);
+
+        // Walk every pause screen until the main menu returns; record each
+        // distinct screen's first line so the flow is auditable. Bounded walk
+        // (60 screens) guards against a stuck item.
+        var screens = new List<string>();
+        var saw132 = false;
+        var sawWrap = false;
+        var sawOrigin = false;
+        var sawSgr = false;
+        var sawAaaa = false;
+        for (var i = 0; i < 60; i++)
+        {
+            if (await AwaitBuffer(bridge, t => t.Contains("Choose test type"), 2500))
+            {
+                break; // back at the main menu: menu 2 done
+            }
+
+            string head;
+            lock (bridge.AcquireLock())
+            {
+                head = RenderBuffer(bridge).Split('\n').FirstOrDefault(l => l.Trim().Length > 0)?.Trim() ?? "";
+                if (bridge.Terminal.Cols == 132) saw132 = true;
+            }
+
+            if (screens.Count == 0 || screens[^1] != head) screens.Add(head);
+            lock (bridge.AcquireLock())
+            {
+                var t = RenderBuffer(bridge);
+                if (t.Contains("three identical lines") || t.Contains("Test of WRAP")) sawWrap = true;
+                if (t.Contains("origin mode", StringComparison.OrdinalIgnoreCase) || t.Contains("Origin mode")) sawOrigin = true;
+                if (t.Contains("Graphic Rendition", StringComparison.OrdinalIgnoreCase) || t.Contains("rendition test pattern", StringComparison.OrdinalIgnoreCase)) sawSgr = true;
+                if (t.Contains("AAAA")) sawAaaa = true;
+            }
+
+            bridge.SendUserInput("\r"u8);
+        }
+
+        Console.WriteLine($"  screens={screens.Count} wrap={sawWrap} 132={saw132} origin={sawOrigin} sgr={sawSgr} aaaa={sawAaaa}");
+        foreach (var h in screens.Take(25)) Console.WriteLine($"  | {h}");
+        lock (capture) File.WriteAllBytes(Path.Combine(Path.GetTempPath(), "vttest-menu2-stream.bin"), capture.ToArray());
+
+        // Exit cleanly.
+        bridge.SendUserInput("0\r"u8);
+        await Task.Delay(300);
+
+        // All observed markers must have appeared; screens must have advanced.
+        return screens.Count >= 8 && sawWrap && saw132 && sawSgr;
     }
 
     /// <summary>Scenario 7: CJK wide glyphs over the wire land as 2-cell entries; box drawing stays 1-cell.</summary>

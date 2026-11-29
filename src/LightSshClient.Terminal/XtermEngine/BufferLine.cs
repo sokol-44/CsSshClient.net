@@ -173,11 +173,13 @@ namespace XtermSharp {
 			// LightSshClient vendor edit: skip zero-width spacer cells behind wide
 			// glyphs (their Null rune U+0200 would render as garbage in copy/paste
 			// and text extraction); the wide glyph itself already counts 2 columns.
+			// Also map null cells (Code 0) to spaces — their U+0200 placeholder
+			// rune leaked into extracted text on erase/tab screens (vttest menu 2).
 			var runes = new List<Rune> (endCol - startCol);
 			for (int i = startCol; i < endCol && i < data.Length; i++) {
 				if (data [i].Width == 0)
 					continue;
-				runes.Add (data [i].Rune);
+				runes.Add (data [i].Code == 0 ? (Rune)' ' : data [i].Rune);
 			}
 
 			return ustring.Make (runes.ToArray ());

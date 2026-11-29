@@ -149,8 +149,20 @@ diamonds (48–50). SGR distinctness matrix (16–47) as attribute-flag unit tes
 (rendering distinctness: bold/underline/blink/inverse combinations).
 
 **Acceptance criteria:**
-- [ ] `vttest-menu2` scenario(s) PASS for supported items; smooth-scroll gap recorded
-- [ ] SGR combination matrix test: all 16 flag combos produce distinct attribute values
+- [x] `vttest-menu2` scenario PASS (11 screens: wrap/tabs/DECCOLM light+dark/
+      scroll/origin/SGR dark+light/save-restore); smooth-scroll gap recorded (T11)
+- [x] SGR combination matrix test: all 16 flag combos produce distinct attribute values
+
+**Findings (2026-11-22):**
+- Vendor fix 4: `TranslateToString` emitted U+0200 (null-cell placeholder rune)
+  as 'Ȁ' garbage in extracted text — null cells (Code 0) now map to spaces.
+- Vendor fix 5: origin-mode CUP outside the scroll region (vttest sends CUP 99)
+  indexed past the buffer in Print → crash. `SetCursor` now clamps origin-mode
+  rows to ScrollBottom (xterm behavior).
+- Vendor fix 6: DECOM (?6h/?6l) now homes the cursor on set/reset (xterm).
+- Tests: `VttestScreenTests` (9). SGR flags bit order == combo order
+  (BOLD=1, UNDERLINE=2, BLINK=4, INVERSE=8); ?5h light bg = CurAttr palette
+  concern, not flags. Suite 224/224.
 
 **Dependencies:** T8. **Files:** RigProbe + 1–2 test files. **Scope:** M.
 

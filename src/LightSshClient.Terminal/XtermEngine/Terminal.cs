@@ -762,7 +762,11 @@ namespace XtermSharp {
 
 			if (OriginMode) {
 				buffer.X = col + (IsUsingMargins () ? buffer.MarginLeft : 0);
-				buffer.Y = buffer.ScrollTop + row;
+				// LightSshClient vendor edit: clamp to the scroll region — an
+				// out-of-region row (vttest menu-2 origin test sends CUP 99)
+				// otherwise indexes past the buffer in Print (xterm clamps to
+				// ScrollBottom).
+				buffer.Y = Math.Min (buffer.ScrollTop + row, buffer.ScrollBottom);
 			} else {
 				buffer.X = col;
 				buffer.Y = row;
