@@ -910,11 +910,56 @@ namespace XtermSharp {
 
 			var buffer = terminal.Buffer;
 			var line = buffer.Lines [buffer.YBase + buffer.Y];
-			CharData cd = buffer.X - 1 < 0 ? new CharData (CharData.DefaultAttr) : line [buffer.X - 1];
-			line.ReplaceCells (buffer.X,
-				  buffer.X + p,
-				      cd);
-			// FIXME: no UpdateRange here?
+
+			// LightSshClient vendor edit: upstream never advanced the cursor after
+			// REP, so ncurses cursor-addressed writes (htop bars) landed one cell
+			// left of where the app expected. Repeats must go through the same
+			// wrap logic as Print — htop REPs past the right margin.
+
+			// No preceding cell on this row → nothing to repeat (xterm no-op).
+			if (buffer.X == 0)
+				return;
+
+			// Cursor sits behind a wide glyph's zero-width spacer: the glyph to
+			// repeat is one cell further left (same lookup as combining chars).
+			var prev = buffer.X - 1;
+			if (line [prev].Width == 0 && prev > 0)
+				prev--;
+			var cd = line [prev];
+
+			if (cd.Width > 0) {
+				var width = Math.Max (cd.Width, 1);
+				var right = terminal.MarginMode ? buffer.MarginRight : terminal.Cols - 1;
+				while (p-- != 0) {
+					// autowrap (DECAWM), mirroring Print's overflow handling
+					if (buffer.X + width - 1 > right) {
+						if (!terminal.Wraparound) {
+							buffer.X = right;
+							continue;
+						}
+
+						buffer.X = terminal.MarginMode ? buffer.MarginLeft : 0;
+						if (buffer.Y >= buffer.ScrollBottom) {
+							terminal.Scroll (isWrapped: true);
+						} else {
+							buffer.Lines [++buffer.Y].IsWrapped = true;
+						}
+
+						line = buffer.Lines [buffer.YBase + buffer.Y];
+					}
+
+					line [buffer.X++] = cd;
+					// wide glyph: zero-width spacer, same convention as Print
+					for (var w = width; --w != 0;) {
+						var spacer = cd;
+						spacer.Width = 0;
+						line [buffer.X++] = spacer;
+					}
+				}
+			}
+
+			// REP dirties the row exactly like a normal print (upstream FIXME).
+			terminal.UpdateRange (buffer.Y);
 		}
 
 		//

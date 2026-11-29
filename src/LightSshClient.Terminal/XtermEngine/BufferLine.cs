@@ -147,7 +147,10 @@ namespace XtermSharp {
 				if (data [i].Code != 0) {
 					int width = 0;
 					for (int j = 0; j <= i; j++)
-						width += data [i].Width;
+						// LightSshClient vendor edit: upstream summed data[i].Width
+						// (typo for data[j]) — wrong whenever the last cell is wide
+						// or a zero-width spacer; selection/copy relies on this.
+						width += data [j].Width;
 					return width;
 				}
 			return 0;
@@ -167,11 +170,17 @@ namespace XtermSharp {
 				endCol = Math.Max (Math.Min (endCol, GetTrimmedLength ()), startCol);
 			}
 
-			Rune [] runes = new Rune [endCol - startCol];
-			for (int i = startCol; i < endCol; i++)
-				runes [i - startCol] = data [i].Rune;
+			// LightSshClient vendor edit: skip zero-width spacer cells behind wide
+			// glyphs (their Null rune U+0200 would render as garbage in copy/paste
+			// and text extraction); the wide glyph itself already counts 2 columns.
+			var runes = new List<Rune> (endCol - startCol);
+			for (int i = startCol; i < endCol && i < data.Length; i++) {
+				if (data [i].Width == 0)
+					continue;
+				runes.Add (data [i].Rune);
+			}
 
-			return ustring.Make (runes);
+			return ustring.Make (runes.ToArray ());
 		}
 	}
 }

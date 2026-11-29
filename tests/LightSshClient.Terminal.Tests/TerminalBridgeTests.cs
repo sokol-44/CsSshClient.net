@@ -96,6 +96,74 @@ public sealed class TerminalBridgeTests
         Assert.Equal("\x1b[1;1R", Encoding.ASCII.GetString(response));
     }
 
+    /// <summary>
+    /// Milestone 5: large packets are fed in lock-released slices; the parser
+    /// state machine must survive slice boundaries mid-sequence. A single
+    /// 12 KB packet of interleaved text + SGR + CJK must land byte-perfect.
+    /// </summary>
+    [Fact]
+    public void Feed_LargePacket_SlicedMidSequence_ParsesCorrectly()
+    {
+        using var bridge = new TerminalBridge();
+        var session = new FakeSession();
+        bridge.Attach(session);
+
+        // ~12 KB: forces multiple 512-byte slices with arbitrary boundaries.
+        var chunk = Encoding.UTF8.GetBytes("abc\x1b[31m漢字\x1b[0m def\r\n");
+        var packet = new byte[chunk.Length * 300];
+        for (var i = 0; i < 300; i++)
+        {
+            chunk.CopyTo(packet, i * chunk.Length);
+        }
+
+        session.Emit(packet);
+
+        lock (bridge.AcquireLock())
+        {
+            // Every written row must contain the exact repeated pattern; a
+            // broken slice boundary would corrupt colors or split glyphs.
+            // Assert cell-by-cell: wide-glyph spacers (Width=0) are not text.
+            var lines = bridge.Terminal.Buffer.Lines;
+            var row = lines[^2]; // last written row (cursor sits on the next)
+            Assert.Equal('a', (char)row[0].Code);
+            Assert.Equal('b', (char)row[1].Code);
+            Assert.Equal('c', (char)row[2].Code);
+            Assert.Equal(0x6F22, row[3].Code); // 漢
+            Assert.Equal(2, row[3].Width);     // wide glyph intact
+            Assert.Equal(0, row[4].Width);     // spacer
+            Assert.Equal(0x5B57, row[5].Code); // 字
+            Assert.Equal(2, row[5].Width);
+            Assert.Equal(' ', (char)row[7].Code);
+            Assert.Equal('d', (char)row[8].Code);
+            Assert.Equal(0, row[0].Attribute >> 18); // SGR reset applied (no flags)
+        }
+    }
+
+    /// <summary>UTF-8 multibyte sequence split across two callbacks still decodes.</summary>
+    [Fact]
+    public void Feed_SplitUtf8AcrossPackets_Decodes()
+    {
+        using var bridge = new TerminalBridge();
+        var session = new FakeSession();
+        bridge.Attach(session);
+
+        var bytes = Encoding.UTF8.GetBytes("x漢y");
+        // Split inside 漢 (E6 BC A2): first packet ends after E6 BC.
+        session.Emit(bytes[..4]);
+        session.Emit(bytes[4..]);
+
+        lock (bridge.AcquireLock())
+        {
+            var row = bridge.Terminal.Buffer.Lines[0];
+            Assert.Equal('x', (char)row[0].Code);
+            Assert.Equal(0x6F22, row[1].Code); // full glyph, not a replacement char
+            Assert.Equal(2, row[1].Width);
+            Assert.Equal(0, row[2].Width);     // spacer
+            Assert.Equal('y', (char)row[3].Code);
+            Assert.Equal(4, bridge.Terminal.Buffer.X);
+        }
+    }
+
     /// <summary>User input forwards verbatim to the session.</summary>
     [Fact]
     public void SendUserInput_ForwardsBytes()

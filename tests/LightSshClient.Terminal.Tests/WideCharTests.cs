@@ -95,6 +95,18 @@ public sealed class WideCharTests
         }
     }
 
+    /// <summary>Extracted text skips wide-glyph spacers (copy/paste fidelity).</summary>
+    [Fact]
+    public void TranslateToString_SkipsWideSpacers()
+    {
+        using var bridge = Feed("a漢b");
+        lock (bridge.AcquireLock())
+        {
+            var text = bridge.Terminal.Buffer.Lines[0].TranslateToString(true).ToString();
+            Assert.Equal("a漢b", text); // no U+0200 spacer garbage
+        }
+    }
+
     /// <summary>SGR 7 (INVERSE) sets the flag bit the renderer swaps colors on.</summary>
     [Fact]
     public void InverseVideo_SetsFlag()

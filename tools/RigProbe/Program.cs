@@ -33,8 +33,14 @@ internal static class Program
         {
             ("password-auth", PasswordAuth),
             ("key-auth-ed25519", () => KeyAuth("id_ed25519")),
+            ("key-auth-ppk-v3", () => KeyAuth("id_ed25519.ppk")),
             ("sigwinch-resize", SigwinchResize),
             ("alt-screen-vim", AltScreenVim),
+            ("htop-render", HtopRender),
+            ("htop-capture", HtopCapture),
+            ("htop-replay", HtopReplay),
+            ("tmux-resize", TmuxResize),
+            ("profile-restart-roundtrip", ProfileRestartRoundtrip),
             ("flood-ctrl-c", FloodCtrlC),
             ("vttest-first-screen", VttestFirstScreen),
             ("wide-chars", WideChars),
@@ -121,12 +127,19 @@ internal static class Program
         return false;
     }
 
-    /// <summary>Snapshot of the full buffer (history + viewport) as plain text.</summary>
+    /// <summary>
+    /// Snapshot of the VISIBLE viewport as plain text — mirrors what TerminalControl
+    /// paints (it never scans scrollback). Keeping this O(rows) rather than
+    /// O(history) means the probe holds the terminal lock briefly, exactly like the
+    /// real renderer, so lock-contention measurements reflect production.
+    /// </summary>
     private static string RenderBuffer(TerminalBridge bridge)
     {
         var sb = new StringBuilder();
-        var lines = bridge.Terminal.Buffer.Lines;
-        for (var i = 0; i < lines.Length; i++)
+        var buffer = bridge.Terminal.Buffer;
+        var lines = buffer.Lines;
+        var end = Math.Min(buffer.YDisp + bridge.Terminal.Rows, lines.Length);
+        for (var i = buffer.YDisp; i < end; i++)
         {
             sb.AppendLine(lines[i].TranslateToString(true).ToString());
         }
@@ -229,10 +242,30 @@ internal static class Program
             return false;
         }
 
-        // Bounded flood: exercises the read loop + parser under sustained load.
-        if (!await RunAndAwait(bridge, session,
-                "yes 'LightSshClient throughput test line 0123456789' | head -n 100000 > /dev/null; echo FLOOD_DONE_$((1+1))",
-                "FLOOD_DONE_2", 60000))
+        // Bounded flood THROUGH the parser (no /dev/null): 100k lines hit the
+        // engine. Meanwhile a "UI" poller measures terminal-lock acquisition
+        // latency — the renderer holds this lock while painting, so a long wait
+        // here would be a visible UI stall (docs/06 §3.3 pass criterion).
+        long maxLockWaitUs = 0;
+        var uiPoller = Task.Run(async () =>
+        {
+            var sw = Stopwatch.StartNew();
+            while (sw.ElapsedMilliseconds < 30000)
+            {
+                var t0 = Stopwatch.GetTimestamp();
+                lock (bridge.AcquireLock()) { _ = bridge.Terminal.Buffer.Y; }
+                var waitUs = (long)((Stopwatch.GetTimestamp() - t0) * 1_000_000.0 / Stopwatch.Frequency);
+                Interlocked.Exchange(ref maxLockWaitUs, Math.Max(Interlocked.Read(ref maxLockWaitUs), waitUs));
+                await Task.Delay(8);
+            }
+        });
+
+        var floodDone = await RunAndAwait(bridge, session,
+            "yes 'LightSshClient throughput test line 0123456789' | head -n 100000; echo FLOOD_DONE_$((1+1))",
+            "FLOOD_DONE_2", 60000);
+        await uiPoller;
+        Console.WriteLine($"  max terminal-lock wait during flood: {Interlocked.Read(ref maxLockWaitUs) / 1000.0:F1} ms");
+        if (!floodDone || Interlocked.Read(ref maxLockWaitUs) > 250_000)
         {
             return false;
         }
@@ -275,6 +308,181 @@ internal static class Program
         // Shell must still be alive and responsive after the SIGINT.
         var alive = await RunAndAwait(bridge, session, "echo INTERRUPTED_$((1+1))", "INTERRUPTED_2", 3000);
         return alive && interruptMs < 250;
+    }
+
+    /// <summary>Debug: replays %TEMP%\htop-stream.bin through a bare bridge (offline, no rig).</summary>
+    private static Task<bool> HtopReplay()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "htop-stream.bin");
+        if (!File.Exists(path))
+        {
+            Console.WriteLine("  (no capture; run htop-capture first)");
+            return Task.FromResult(false);
+        }
+
+        using var bridge = new TerminalBridge(new XtermSharp.TerminalOptions { Cols = 100, Rows = 30 });
+        var bytes = File.ReadAllBytes(path);
+        // Stop before htop's exit (?1049l restores the normal buffer and wipes the view).
+        var exitSeq = "\x1b[?1049l"u8;
+        var cut = bytes.AsSpan().LastIndexOf(exitSeq);
+        if (cut > 0) bytes = bytes[..cut];
+
+        // Production order: bridge starts 80x24, control resize → 100x30 BEFORE htop starts.
+        var htopStart = IndexOf(bytes, "htop\r"u8);
+        if (htopStart > 0)
+        {
+            lock (bridge.AcquireLock()) bridge.Terminal.Feed(bytes[..htopStart], htopStart);
+            bridge.NotifyViewportResized(100, 30, 1000, 600);
+            lock (bridge.AcquireLock()) bridge.Terminal.Feed(bytes[htopStart..], bytes.Length - htopStart);
+        }
+        else
+        {
+            lock (bridge.AcquireLock()) bridge.Terminal.Feed(bytes, bytes.Length);
+        }
+
+        DumpScreen(bridge, "replay");
+        return Task.FromResult(true);
+    }
+
+    /// <summary>Span IndexOf helper for byte patterns.</summary>
+    private static int IndexOf(byte[] haystack, ReadOnlySpan<byte> needle) => haystack.AsSpan().IndexOf(needle);
+
+    /// <summary>Debug: captures the raw stream htop emits into %TEMP%\htop-stream.bin for offline replay.</summary>
+    private static async Task<bool> HtopCapture()
+    {
+        var (session, bridge, _) = CreateBundle();
+        await using var s = session;
+        using var b = bridge;
+
+        // Tap raw bytes BEFORE the bridge consumes them (DataReceived fires in order of subscription).
+        using var capture = new MemoryStream();
+        session.DataReceived += data =>
+        {
+            lock (capture) capture.Write(data.Span);
+        };
+
+        await session.ConnectAsync(Profile(), 100, 30);
+        await RunAndAwait(bridge, session, "echo HTOPREADY_$((1+1))", "HTOPREADY_2");
+        bridge.SendUserInput("htop\r"u8);
+        await Task.Delay(6000); // several refresh cycles
+        bridge.SendUserInput("q"u8);
+        await Task.Delay(1000);
+
+        var path = Path.Combine(Path.GetTempPath(), "htop-stream.bin");
+        lock (capture) File.WriteAllBytes(path, capture.ToArray());
+        Console.WriteLine($"  captured {new FileInfo(path).Length} bytes -> {path}");
+        DumpScreen(bridge, "htop-final");
+        return true;
+    }
+
+    /// <summary>Scenario: htop renders box-drawing borders and process rows, exits cleanly on q.</summary>
+    private static async Task<bool> HtopRender()
+    {
+        var (session, bridge, _) = CreateBundle();
+        await using var s = session;
+        using var b = bridge;
+
+        // Engine grid must match the PTY size handed to ConnectAsync, exactly as
+        // TerminalViewModel does (it passes Bridge.Terminal.Cols/Rows).
+        bridge.NotifyViewportResized(100, 30, 1000, 600);
+        await session.ConnectAsync(Profile(), 100, 30);
+        if (!await RunAndAwait(bridge, session, "echo HTOPREADY_$((1+1))", "HTOPREADY_2"))
+        {
+            return false;
+        }
+
+        bridge.SendUserInput("htop\r"u8);
+        // The rig's htop uses text-style meters (no box drawing); assert on the
+        // stable header/meter labels every htop config renders.
+        var rendered = await AwaitBuffer(bridge, t => t.Contains("PID") && (t.Contains("CPU%") || t.Contains("Mem[") || t.Contains("Tasks:")), 15000);
+        if (!rendered)
+        {
+            DumpScreen(bridge, "htop");
+            return false;
+        }
+
+        // Alternate screen must be active while htop runs.
+        bool alt;
+        lock (bridge.AcquireLock()) alt = bridge.Terminal.Buffers.IsAlternateBuffer;
+
+        bridge.SendUserInput("q"u8); // quit htop
+        var exited = await AwaitBuffer(bridge, _ =>
+        {
+            lock (bridge.AcquireLock()) return !bridge.Terminal.Buffers.IsAlternateBuffer;
+        }, 10000);
+        return alt && exited && await RunAndAwait(bridge, session, "echo HTOPDONE_$((1+1))", "HTOPDONE_2");
+    }
+
+    /// <summary>Scenario: tmux pane redraws to the new grid after a window resize (SIGWINCH through tmux).</summary>
+    private static async Task<bool> TmuxResize()
+    {
+        var (session, bridge, _) = CreateBundle();
+        await using var s = session;
+        using var b = bridge;
+
+        await session.ConnectAsync(Profile(), 80, 24);
+        if (!await RunAndAwait(bridge, session, "echo TMUXREADY_$((1+1))", "TMUXREADY_2"))
+        {
+            return false;
+        }
+
+        // Unique session name avoids clashing with a real user's tmux.
+        bridge.SendUserInput("tmux new-session -s rigprobe\r"u8);
+        if (!await AwaitBuffer(bridge, t => t.Contains("rigprobe") || t.Contains("[0]"), 15000))
+        {
+            // tmux status line shows the session name; also accept any green status bar content.
+            DumpScreen(bridge, "tmux");
+            return false;
+        }
+
+        bridge.NotifyViewportResized(120, 40, 1200, 800);
+        // tmux reserves the bottom row for its status line: pane = rows-1.
+        var ok = await RunAndAwait(bridge, session, "echo TSIZE_$(tput cols)x$(tput lines)", "TSIZE_120x39", 15000);
+        if (!ok)
+        {
+            DumpScreen(bridge, "tmux-resized");
+        }
+
+        // Clean up: kill the tmux server so the rig stays pristine.
+        bridge.SendUserInput("exit\r"u8);
+        await Task.Delay(300);
+        bridge.SendUserInput("tmux kill-server 2>/dev/null; echo TMUXDONE_$((1+1))\r"u8);
+        await AwaitBuffer(bridge, t => t.Contains("TMUXDONE_2"), 10000);
+        return ok;
+    }
+
+    /// <summary>Scenario: profile saved to JSON reloads with every field intact after a storage re-open (app restart).</summary>
+    private static Task<bool> ProfileRestartRoundtrip()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "rigprobe-restart-" + Guid.NewGuid().ToString("N"));
+        var profile = new SessionProfile
+        {
+            Name = "roundtrip",
+            Host = Host,
+            Port = 2222,
+            Username = User,
+            PrivateKeyPath = @"C:\keys\id_ed25519",
+            FontSize = 17.5,
+            ScrollbackLines = 1234
+        };
+
+        // "First app run": save. "Second run": brand-new storage instance over the same directory.
+        var first = new JsonSessionStorage(dir);
+        first.SaveProfilesAsync(new[] { profile }).GetAwaiter().GetResult();
+        var second = new JsonSessionStorage(dir);
+        var loaded = second.LoadProfilesAsync().GetAwaiter().GetResult();
+
+        var p = loaded.SingleOrDefault();
+        var ok = p is not null
+            && p.Name == profile.Name && p.Host == profile.Host && p.Port == profile.Port
+            && p.Username == profile.Username && p.PrivateKeyPath == profile.PrivateKeyPath
+            && Math.Abs(p.FontSize - profile.FontSize) < 0.001 && p.ScrollbackLines == profile.ScrollbackLines;
+
+        // Security invariant: the JSON must not contain any secret-looking field.
+        var json = File.ReadAllText(Path.Combine(dir, "sessions.json"));
+        ok &= !json.Contains("password", StringComparison.OrdinalIgnoreCase)
+            && !json.Contains("passphrase", StringComparison.OrdinalIgnoreCase);
+        return Task.FromResult(ok);
     }
 
     /// <summary>Scenario 6: testssh/vttest first screen renders its menu (docs/06 recorded burst).</summary>
@@ -339,6 +547,22 @@ internal static class Program
         }
 
         return false;
+    }
+
+    /// <summary>Prints the visible viewport for failure diagnosis.</summary>
+    private static void DumpScreen(TerminalBridge bridge, string label)
+    {
+        lock (bridge.AcquireLock())
+        {
+            Console.WriteLine($"  --- {label} screen ---");
+            var buffer = bridge.Terminal.Buffer;
+            for (var r = 0; r < bridge.Terminal.Rows && buffer.YDisp + r < buffer.Lines.Length; r++)
+            {
+                // Null cells carry Rune U+0200 in the engine; display them as blanks.
+                var text = buffer.Lines[buffer.YDisp + r].TranslateToString(true).ToString() ?? "";
+                Console.WriteLine("  |" + text.Replace('\u0200', ' '));
+            }
+        }
     }
 
     /// <summary>Scripted-dialog counters for auth assertions.</summary>

@@ -1,5 +1,6 @@
 #nullable enable
 using System.Buffers;
+using System.Diagnostics;
 using System.Text;
 using LightSshClient.Core.Interfaces;
 using XtermSharp;
@@ -106,11 +107,43 @@ public sealed class TerminalBridge : ITerminalBridge, ITerminalDelegate
     {
         var rented = ArrayPool<byte>.Shared.Rent(data.Length);
         data.CopyTo(rented);
-        lock (_terminalLock)
+
+        // Feed in bounded slices, releasing the lock between them: a 16 KB
+        // packet can take tens of ms to parse, and holding the lock for the
+        // whole packet starves the 60 FPS renderer (visible UI stalls during
+        // `yes` floods). The parser keeps its state machine across Feed calls,
+        // so slicing mid-escape-sequence is safe. Slice boundaries may split a
+        // UTF-8 sequence; the engine's reading buffer putback handles that.
+        const int sliceSize = 512;
+        var offset = 0;
+        var sliceSw = Stopwatch.StartNew();
+        while (offset < data.Length)
         {
-            // Feed(byte[], len) is the only span-safe overload in the vendored engine.
-            _terminal.Feed(rented, data.Length);
+            var slice = Math.Min(sliceSize, data.Length - offset);
+            lock (_terminalLock)
+            {
+                // Feed(byte[], len) parses from index 0, so slice via the
+                // IntPtr overload instead of copying per slice.
+                unsafe
+                {
+                    fixed (byte* p = &rented[offset])
+                    {
+                        _terminal.Feed((IntPtr)p, slice);
+                    }
+                }
+            }
+
+            offset += slice;
+            // Budget ~4 ms of parsing per 16 ms frame, then yield so a waiting
+            // renderer acquires the lock instead of the reader re-entering it
+            // back-to-back (Windows locks are not fair queues).
+            if (sliceSw.ElapsedMilliseconds >= 4 && offset < data.Length)
+            {
+                Thread.Sleep(1);
+                sliceSw.Restart();
+            }
         }
+
         ArrayPool<byte>.Shared.Return(rented);
         MarkDirty();
     }

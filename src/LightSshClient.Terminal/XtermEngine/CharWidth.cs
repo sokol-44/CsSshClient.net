@@ -83,7 +83,10 @@ namespace XtermSharp {
 				return 0;
 			if (rune < 127)
 				return 1;
-			if (rune >= 0x7f && rune <= 0xa0)
+			// LightSshClient vendor edit: C1 range ends BEFORE 0xA0 (Kuhn's original:
+			// ucs >= 0x7f && ucs < 0xa0). NBSP (0xA0) is a spacing char, width 1 —
+			// upstream <= 0xa0 merged htop's NBSPs into neighbors, shifting columns.
+			if (rune >= 0x7f && rune < 0xa0)
 				return 0;
 			/* binary search in table of non-spacing characters */
 			// LightSshClient vendor edit: bisearch's max is the last valid row INDEX,
