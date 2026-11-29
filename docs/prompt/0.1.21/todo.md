@@ -41,7 +41,7 @@ Files: `.editorconfig`, `docs/todo-static-analysis.md`.
 Commit: `Milestone 0.1.21 - T5 enable Roslynator build gate`
 
 ## T6 Format gate on OUR code
-Status: [ ]
+Status: [x]
 Acceptance: `tools/format-check.ps1` exit 0; any would-change files in included OUR paths fixed via targeted `dotnet format` runs with explicit vendor exclusions or justified in `docs/prompt/0.1.21/format-report.md`; `format-report.md` contains exact command, exit code, and `git status`/`git diff` proof that `XtermEngine/` and `stash/` are untouched.
 Verify: format-check exit 0; vendor diff empty; Debug build + tests green after any formatting edits.
 Dependencies: T3, T5. Scope: S–M (report + targeted formatting edits).

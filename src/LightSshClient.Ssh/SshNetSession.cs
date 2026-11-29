@@ -190,28 +190,27 @@ public sealed class SshNetSession : ISshSession
     {
         var methods = new List<AuthenticationMethod>();
 
-        // 0.1.4: agent auth first (OpenSSH parity — agent keys are the user's
-          // 0.1.4: agent auth first (OpenSSH parity - agent keys are the user's
-          // preferred identities). Unreachable/empty agent -> graceful skip.
-          // 0.1.9: IdentitiesOnly=yes skips the agent sweep entirely.
-          if (!profile.IdentitiesOnly)
-          {
-              var agentMethod = TryBuildAgentMethod(profile);
-              if (agentMethod is not null)
-              {
-                  methods.Add(agentMethod);
-              }
-          }
-          // 0.1.9: ordered multi-identity support.
-          foreach (var identityPath in profile.EffectiveIdentityFiles)
-          {
-              if (string.IsNullOrWhiteSpace(identityPath))
-                  continue;
-              DebugLog.Emit(DiagnosticLevel.Basic,
-                  $"{profile.Host}:{profile.Port} offering identity file {identityPath}");
-              var keyFile = LoadKeyWithPassphrasePrompt(identityPath);
-              methods.Add(new PrivateKeyAuthenticationMethod(profile.Username, keyFile));
-          }
+        // 0.1.4: agent auth first (OpenSSH parity - agent keys are the user's
+        // preferred identities). Unreachable/empty agent -> graceful skip.
+        // 0.1.9: IdentitiesOnly=yes skips the agent sweep entirely.
+        if (!profile.IdentitiesOnly)
+        {
+            var agentMethod = TryBuildAgentMethod(profile);
+            if (agentMethod is not null)
+            {
+                methods.Add(agentMethod);
+            }
+        }
+        // 0.1.9: ordered multi-identity support.
+        foreach (var identityPath in profile.EffectiveIdentityFiles)
+        {
+            if (string.IsNullOrWhiteSpace(identityPath))
+                continue;
+            DebugLog.Emit(DiagnosticLevel.Basic,
+                $"{profile.Host}:{profile.Port} offering identity file {identityPath}");
+            var keyFile = LoadKeyWithPassphrasePrompt(identityPath);
+            methods.Add(new PrivateKeyAuthenticationMethod(profile.Username, keyFile));
+        }
 
         // Keyboard-interactive covers server-side password and OTP/2FA prompts
         // without ever persisting the secret (PromptSecretCallback contract).
