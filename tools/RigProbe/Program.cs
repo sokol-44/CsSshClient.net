@@ -5,6 +5,7 @@ using LightSshClient.Core.Interfaces;
 using LightSshClient.Core.Models;
 using LightSshClient.Core.Services;
 using LightSshClient.Ssh;
+using LightSshClient.Ssh.Agent;
 using LightSshClient.Terminal.Bridge;
 
 namespace RigProbe;
@@ -73,6 +74,9 @@ internal static class Program
             ("urandom-replay", UrandomReplay),
             ("debug-events", DebugEvents),
             ("cli-options", CliOptions),
+            ("agent-custom-pipe", AgentCustomPipe),
+            ("agent-system-listing", AgentSystemListing),
+            ("agent-fallback", AgentFallback),
         })
         {
             if (only is not null && !name.Contains(only, StringComparison.OrdinalIgnoreCase))
@@ -127,7 +131,11 @@ internal static class Program
         Port = 22,
         Username = user,
         PrivateKeyPath = keyPath,
-        Name = "rig-probe"
+        Name = "rig-probe",
+        // 0.1.4: agent OFF by default for deterministic scenarios — the dev
+        // machine's live agent (KeeAgent) would offer the user's personal keys
+        // and pop confirmation dialogs. Agent scenarios opt in explicitly.
+        IdentityAgent = "none",
     };
 
     /// <summary>Sends a command line and waits for a marker to appear in the terminal buffer.</summary>
@@ -235,6 +243,180 @@ internal static class Program
         {
             SshDiagnostics.Disable();
             DebugLog.RemoveSink(Sink);
+        }
+    }
+
+    /// <summary>
+    /// 0.1.4 T4: live agent publickey auth via SSH_AUTH_SOCK override. An
+    /// in-proc agent server holds the REAL rig ed25519 key (loaded through
+    /// SSH.NET with the rig passphrase) on a custom named pipe; the profile
+    /// uses default IdentityAgent so the env-var precedence path is exercised
+    /// end-to-end against the real sshd. Asserts: auth succeeded, ZERO secret
+    /// prompts (agent replaced the passphrase prompt), agent sign happened.
+    /// </summary>
+    private static async Task<bool> AgentCustomPipe()
+    {
+        var keyPath = Path.Combine(KeyDir, "id_ed25519");
+        if (!File.Exists(keyPath))
+        {
+            Console.WriteLine($"  (skip: {keyPath} missing)");
+            return true;
+        }
+
+        // Real private-key crypto behind the agent protocol (passphrase stays
+        // inside this process; the agent wire carries only public data).
+        var keyFile = new Renci.SshNet.PrivateKeyFile(keyPath, Password);
+        await using var agent = new RealKeyAgentServer(keyFile);
+
+        var lines = new List<string>();
+        void Sink(int level, string message)
+        {
+            lock (lines) lines.Add(message);
+        }
+        DebugLog.AddSink(Sink);
+        DebugLog.Level = DiagnosticLevel.Detailed;
+        var oldSock = Environment.GetEnvironmentVariable("SSH_AUTH_SOCK");
+        try
+        {
+            // Env override: default IdentityAgent (null) must resolve to this pipe.
+            Environment.SetEnvironmentVariable("SSH_AUTH_SOCK", agent.EndpointPath);
+            var (session, bridge, state) = CreateBundle();
+            await using var s = session;
+            using var b = bridge;
+
+            var profile = Profile() with { IdentityAgent = null };
+            await session.ConnectAsync(profile, 80, 24);
+            var ok = await RunAndAwait(bridge, session, "echo AGENT_OK_$((40+2))", "AGENT_OK_42");
+            await session.DisposeAsync();
+
+            string log;
+            lock (lines) log = string.Join("\n", lines);
+            if (state.SecretPrompts.Count != 0)
+            {
+                Console.WriteLine($"  expected 0 secret prompts, got {state.SecretPrompts.Count}");
+                ok = false;
+            }
+            if (!log.Contains(agent.EndpointPath) || !log.Contains("usable identities"))
+            {
+                Console.WriteLine("  agent endpoint/identity listing not logged");
+                ok = false;
+            }
+            if (!log.Contains("agent: signed with ssh-ed25519"))
+            {
+                Console.WriteLine("  no agent sign recorded");
+                ok = false;
+            }
+            if (agent.SignCount == 0)
+            {
+                Console.WriteLine("  agent server received no sign request");
+                ok = false;
+            }
+            return ok;
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("SSH_AUTH_SOCK", oldSock);
+            DebugLog.RemoveSink(Sink);
+            DebugLog.Reset();
+        }
+    }
+
+    /// <summary>
+    /// 0.1.4 T4: READ-ONLY integration with the machine's system agent pipe
+    /// (spec §5: SSH_AUTH_SOCK unset → default pipe). Lists identities through
+    /// the production resolver+client. Deliberately does NOT ssh-add: this
+    /// machine's pipe owner is KeeAgent, whose add/confirm pops a GUI dialog
+    /// that a headless probe cannot answer (verified 2026-11-23: ssh-add
+    /// blocks indefinitely). Auth against the real sshd is covered by
+    /// agent-custom-pipe with real key crypto.
+    /// </summary>
+    private static async Task<bool> AgentSystemListing()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Console.WriteLine("  (skip: Windows-only scenario)");
+            return true;
+        }
+
+        var oldSock = Environment.GetEnvironmentVariable("SSH_AUTH_SOCK");
+        try
+        {
+            // Spec §5: unset → \\.\pipe\openssh-ssh-agent must be selected.
+            Environment.SetEnvironmentVariable("SSH_AUTH_SOCK", null);
+            if (!AgentEndpoint.TryResolve(null, isWindows: true, out var endpoint, out var error))
+            {
+                Console.WriteLine($"  resolve failed: {error}");
+                return false;
+            }
+            if (endpoint!.Path != AgentEndpoint.WindowsDefaultPipe)
+            {
+                Console.WriteLine($"  unexpected default endpoint {endpoint.Path}");
+                return false;
+            }
+
+            try
+            {
+                using var client = new SshAgentClient(AgentConnection.Open(endpoint));
+                var identities = await Task.Run(client.ListIdentities);
+                Console.WriteLine($"  system agent: {identities.Count} usable identities");
+                return true;
+            }
+            catch (SshAgentException ex)
+            {
+                // Spec §4: no agent running is a VALID environment; the
+                // requirement is the actionable message, not a crash.
+                Console.WriteLine($"  (no live system agent: {ex.Message.Split('.')[0]})");
+                return ex.Message.Contains("Get-Service ssh-agent");
+            }
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("SSH_AUTH_SOCK", oldSock);
+        }
+    }
+
+    /// <summary>
+    /// 0.1.4 T4: dead agent endpoint → graceful fallback to password auth
+    /// (spec §4/§5). SSH_AUTH_SOCK points at a nonexistent pipe; connect must
+    /// still succeed via the scripted password prompt, with an "agent
+    /// unavailable" diagnostic.
+    /// </summary>
+    private static async Task<bool> AgentFallback()
+    {
+        var lines = new List<string>();
+        void Sink(int level, string message)
+        {
+            lock (lines) lines.Add(message);
+        }
+        DebugLog.AddSink(Sink);
+        DebugLog.Level = DiagnosticLevel.Basic;
+        var oldSock = Environment.GetEnvironmentVariable("SSH_AUTH_SOCK");
+        try
+        {
+            Environment.SetEnvironmentVariable("SSH_AUTH_SOCK",
+                @"\\.\pipe\lsc-rig-dead-" + Guid.NewGuid().ToString("N"));
+            var (session, bridge, state) = CreateBundle();
+            await using var s = session;
+            using var b = bridge;
+
+            await session.ConnectAsync(Profile() with { IdentityAgent = null }, 80, 24);
+            var ok = await RunAndAwait(bridge, session, "echo FALLBACK_OK_$((40+2))", "FALLBACK_OK_42");
+            await session.DisposeAsync();
+
+            string log;
+            lock (lines) log = string.Join("\n", lines);
+            if (!log.Contains("agent unavailable"))
+            {
+                Console.WriteLine("  missing agent-unavailable diagnostic");
+                ok = false;
+            }
+            return ok && state.SecretPrompts.Count >= 1; // password prompt happened
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("SSH_AUTH_SOCK", oldSock);
+            DebugLog.RemoveSink(Sink);
+            DebugLog.Reset();
         }
     }
 
@@ -1557,5 +1739,162 @@ internal static class Program
 
         /// <summary>Secret prompts in order (password / passphrase).</summary>
         public List<string> SecretPrompts { get; } = new();
+    }
+
+    /// <summary>
+    /// 0.1.4: in-proc OpenSSH-protocol agent server holding REAL private keys
+    /// (SSH.NET crypto). Serves identity listing + signing on a unique named
+    /// pipe so live scenarios exercise the full production agent path without
+    /// touching the user's system agent. Test-harness only, never shipped.
+    /// </summary>
+    private sealed class RealKeyAgentServer : IAsyncDisposable
+    {
+        private readonly IReadOnlyList<Renci.SshNet.Security.HostAlgorithm> _algorithms;
+        private readonly CancellationTokenSource _cts = new();
+        private readonly Task _loop;
+        private int _signCount;
+
+        /// <summary>Full pipe path clients connect to.</summary>
+        public string EndpointPath { get; }
+
+        /// <summary>Sign requests served (asserted by scenarios).</summary>
+        public int SignCount => Volatile.Read(ref _signCount);
+
+        /// <summary>Starts the agent with the key's algorithms (first = preferred).</summary>
+        public RealKeyAgentServer(Renci.SshNet.PrivateKeyFile keyFile)
+        {
+            _algorithms = keyFile.HostKeyAlgorithms.ToList();
+            var name = "lsc-rig-agent-" + Guid.NewGuid().ToString("N");
+            EndpointPath = @"\\.\pipe\" + name;
+            _loop = Task.Run(ServeAsync);
+        }
+
+        /// <summary>Accepts one client at a time; answers framed requests until cancelled.</summary>
+        private async Task ServeAsync()
+        {
+            var name = EndpointPath[@"\\.\pipe\".Length..];
+            while (!_cts.IsCancellationRequested)
+            {
+                var server = new System.IO.Pipes.NamedPipeServerStream(name, System.IO.Pipes.PipeDirection.InOut, 1);
+                try
+                {
+                    await server.WaitForConnectionAsync(_cts.Token);
+                    while (!_cts.IsCancellationRequested)
+                    {
+                        var header = await ReadExactAsync(server, 4, _cts.Token);
+                        var payload = await ReadExactAsync(server,
+                            (int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(header), _cts.Token);
+                        var reply = Handle(payload);
+                        var len = new byte[4];
+                        System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(len, (uint)reply.Length);
+                        await server.WriteAsync(len, _cts.Token);
+                        await server.WriteAsync(reply, _cts.Token);
+                        await server.FlushAsync(_cts.Token);
+                    }
+                }
+                catch (Exception ex) when (ex is OperationCanceledException or IOException or ObjectDisposedException)
+                {
+                    // Client gone or shutdown: accept the next connection.
+                }
+                finally
+                {
+                    await server.DisposeAsync();
+                }
+            }
+        }
+
+        /// <summary>Builds the protocol reply for one request payload.</summary>
+        private byte[] Handle(byte[] payload)
+        {
+            switch (payload[0])
+            {
+                case 11: // REQUEST_IDENTITIES → one identity per key file.
+                {
+                    var blob = _algorithms[0].Data;
+                    var comment = Encoding.UTF8.GetBytes("rig-agent-key");
+                    return Concat([12], U32(1), U32((uint)blob.Length), blob, U32((uint)comment.Length), comment);
+                }
+                case 13: // SIGN_REQUEST: blob, data, flags.
+                {
+                    var offset = 1;
+                    var blobLen = (int)ReadU32(payload, ref offset);
+                    offset += blobLen; // blob echo not needed: single key
+                    var dataLen = (int)ReadU32(payload, ref offset);
+                    var data = payload.AsSpan(offset, dataLen).ToArray();
+                    offset += dataLen;
+                    var flags = ReadU32(payload, ref offset);
+
+                    // Pick the algorithm matching the requested SHA-2 flag
+                    // (RSA); otherwise the key's native algorithm.
+                    var algorithm = _algorithms[0];
+                    if (flags != 0)
+                    {
+                        var wanted = flags == 0x04 ? "rsa-sha2-512" : "rsa-sha2-256";
+                        algorithm = _algorithms.FirstOrDefault(a => a.Name == wanted) ?? algorithm;
+                    }
+                    var signature = algorithm.Sign(data); // REAL private-key crypto
+                    Interlocked.Increment(ref _signCount);
+                    return Concat([14], U32((uint)signature.Length), signature);
+                }
+                default:
+                    return [5]; // FAILURE for anything else
+            }
+        }
+
+        /// <summary>Reads exactly count bytes from the pipe.</summary>
+        private static async Task<byte[]> ReadExactAsync(Stream stream, int count, CancellationToken ct)
+        {
+            var buffer = new byte[count];
+            await stream.ReadExactlyAsync(buffer, ct);
+            return buffer;
+        }
+
+        /// <summary>Reads a uint32 BE and advances the offset.</summary>
+        private static uint ReadU32(byte[] data, ref int offset)
+        {
+            var value = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(offset, 4));
+            offset += 4;
+            return value;
+        }
+
+        /// <summary>uint32 big-endian bytes.</summary>
+        private static byte[] U32(uint value)
+        {
+            var result = new byte[4];
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(result, value);
+            return result;
+        }
+
+        /// <summary>Concatenates byte chunks.</summary>
+        private static byte[] Concat(params byte[][] chunks)
+        {
+            var result = new byte[chunks.Sum(c => c.Length)];
+            var offset = 0;
+            foreach (var chunk in chunks)
+            {
+                chunk.CopyTo(result, offset);
+                offset += chunk.Length;
+            }
+            return result;
+        }
+
+        /// <summary>Stops the server loop and unblocks the pending accept.</summary>
+        public async ValueTask DisposeAsync()
+        {
+            _cts.Cancel();
+            try
+            {
+                using var poke = new System.IO.Pipes.NamedPipeClientStream(".", EndpointPath[@"\\.\pipe\".Length..], System.IO.Pipes.PipeDirection.InOut);
+                poke.Connect(200);
+            }
+            catch (Exception ex) when (ex is TimeoutException or IOException)
+            {
+                // Server already gone; nothing to unblock.
+            }
+            try { await _loop.WaitAsync(TimeSpan.FromSeconds(3)); }
+            catch (TimeoutException) { // Cancellation already requested; loop wedged on a pipe op.
+            }
+            _cts.Dispose();
+        }
     }
 }

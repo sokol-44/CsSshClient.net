@@ -90,22 +90,34 @@ endpoint degrades gracefully at connect, not a parse error. Suite 430/430.
 
 **Description:** RigProbe: `agent-custom-pipe` (in-proc agent server with
 real rig key on random pipe, SSH_AUTH_SOCK override, live sshd publickey
-auth, asserts agent path via debug sink), `agent-auth` (system pipe:
-ssh-add rig key → connect → ssh-add -d in finally), `agent-fallback`
+auth, asserts agent path via debug sink), `agent-system-listing` (READ-ONLY
+default-pipe listing — plan adjusted: ssh-add hangs on this machine's
+KeeAgent confirmation dialog, headless cannot answer), `agent-fallback`
 (dead SSH_AUTH_SOCK → password auth succeeds). `docs/todo-agents.md`:
 forwarding/-A, Pageant WM_COPYDATA, sk-/dss keys, extension query,
 ssh-add UI, Cygwin sockets.
 
 **Acceptance criteria:**
-- [ ] 3 scenarios PASS live; full rig suite green (36/36)
-- [ ] Gap register covers spec items not implemented
-- [ ] System-agent key removed after scenario (ssh-add -l unchanged)
+- [x] 3 scenarios PASS live; full rig suite green (36/36)
+- [x] Gap register covers spec items not implemented
+- [x] System agent untouched (read-only scenario; no key added/removed)
+
+**Findings (2026-11-23):** `RealKeyAgentServer` in RigProbe serves REAL
+SSH.NET private-key crypto over the agent protocol (rig ed25519, passphrase
+`testbash` stays in-proc). agent-custom-pipe asserts: 0 secret prompts,
+endpoint+listing logged, "agent: signed with ssh-ed25519", server SignCount>0.
+GOTCHA: `ssh-add` to the live pipe (KeeAgent) blocks indefinitely on a GUI
+confirmation → system scenario is listing-only (spec §5 ssh-add integration
+not executable headless here; documented). All other rig scenarios pin
+IdentityAgent=none (default-on agent would offer personal KeeAgent keys).
+pwsh `-N '""'` passes literal quotes → passphrase `""` (ssh-keygen -y -P
+verifies). Rig 36/36.
 
 **Dependencies:** T2, T3. **Files:** `tools/RigProbe/*`,
 `docs/todo-agents.md`. **Scope:** M.
 
 ## Checkpoint B
-- [ ] Rig suite green; agent state restored
+- [x] Rig suite green; agent state untouched
 
 ## T5: Release wrap-up
 
