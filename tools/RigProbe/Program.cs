@@ -37,6 +37,7 @@ internal static class Program
             ("alt-screen-vim", AltScreenVim),
             ("flood-ctrl-c", FloodCtrlC),
             ("vttest-first-screen", VttestFirstScreen),
+            ("wide-chars", WideChars),
         })
         {
             if (only is not null && !name.Contains(only, StringComparison.OrdinalIgnoreCase))
@@ -290,6 +291,54 @@ internal static class Program
         // Exit vttest cleanly: menu 0 = exit.
         bridge.SendUserInput("0\r"u8);
         return ok && state.HostKeyPrompts <= 1;
+    }
+
+    /// <summary>Scenario 7: CJK wide glyphs over the wire land as 2-cell entries; box drawing stays 1-cell.</summary>
+    private static async Task<bool> WideChars()
+    {
+        var (session, bridge, _) = CreateBundle();
+        await using var s = session;
+        using var b = bridge;
+
+        await session.ConnectAsync(Profile(), 80, 24);
+        if (!await RunAndAwait(bridge, session, "echo WIDEREADY_$((1+1))", "WIDEREADY_2"))
+        {
+            return false;
+        }
+
+        // printf keeps the exact bytes; the shell echoes them back through the PTY.
+        bridge.SendUserInput("printf '\\u6f22\\u5b57\\u250c\\u2500\\u2510'; echo; echo WIDE_DONE_$((1+1))\r"u8);
+        if (!await AwaitBuffer(bridge, t => t.Contains("WIDE_DONE_2"), 15000))
+        {
+            return false;
+        }
+
+        lock (bridge.AcquireLock())
+        {
+            var lines = bridge.Terminal.Buffer.Lines;
+            for (var i = 0; i < lines.Length; i++)
+            {
+                var text = lines[i].TranslateToString(true).ToString() ?? string.Empty;
+                if (!text.Contains('漢'))
+                {
+                    continue;
+                }
+
+                // Find the wide glyph's cell and verify width/spacer/box-drawing.
+                for (var c = 0; c < lines[i].Length; c++)
+                {
+                    if (lines[i][c].Code == 0x6F22)
+                    {
+                        return lines[i][c].Width == 2
+                            && lines[i][c + 1].Width == 0
+                            && lines[i][c + 2].Code == 0x5B57 && lines[i][c + 2].Width == 2
+                            && lines[i][c + 4].Code == 0x250C && lines[i][c + 4].Width == 1;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Scripted-dialog counters for auth assertions.</summary>

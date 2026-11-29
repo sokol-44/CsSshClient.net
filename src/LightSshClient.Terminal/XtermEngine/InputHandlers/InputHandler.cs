@@ -1236,13 +1236,11 @@ namespace XtermSharp {
 				// calculate print space
 				// expensive call, therefore we save width in line buffer
 
-				// TODO: This is wrong, we only have one byte at this point, we do not have a full rune.
-				// The correct fix includes the upper parser tracking the "pending" data across invocations
-				// until a valid UTF-8 string comes in, and *then* we can call this method
-				// var chWidth = Rune.ColumnWidth ((Rune)code);
-
-				// 1 until we get a fixed NStack
-				var chWidth = 1;
+				// LightSshClient vendor edit: upstream hardcoded width 1 ("until we get
+				// a fixed NStack"); the vendored wcwidth table (RuneHelper.ConsoleWidth)
+				// is correct for CJK/combining marks, so use it. `code` is the fully
+				// decoded codepoint here (the upstream TODO about single bytes is stale).
+				var chWidth = ((uint)code).ConsoleWidth ();
 
 				// get charset replacement character
 				// charset are only defined for ASCII, therefore we only
@@ -1345,7 +1343,11 @@ namespace XtermSharp {
 				// we already made sure above, that buffer.x + chWidth will not overflow right
 				if (chWidth > 0) {
 					while (--chWidth != 0) {
-						bufferRow [buffer.X++] = empty;
+						// LightSshClient vendor edit: spacer cells must be Width=0 (xterm.js
+						// convention) so renderers can skip them; CharData.Null defaults to 1.
+						var spacer = empty;
+						spacer.Width = 0;
+						bufferRow [buffer.X++] = spacer;
 					}
 				}
 			}

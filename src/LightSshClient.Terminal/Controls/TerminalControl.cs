@@ -541,7 +541,9 @@ public sealed class TerminalControl : Control
                         }
                     }
 
-                    // Pass 2: glyph runs grouped by (fg, bold, italic, underline, strike).
+                    // Pass 2: glyph runs grouped by attribute. Runs are flushed at
+                    // attribute changes AND wide-char boundaries so every glyph lands
+                    // on its exact cell x (font advances ≠ integer cell widths).
                     var textStart = 0;
                     var sb = new System.Text.StringBuilder();
                     var runAttr = line[0].Attribute;
@@ -550,15 +552,17 @@ public sealed class TerminalControl : Control
                         var cell = col < cols ? line[Math.Min(col, line.Length - 1)] : default;
                         var attr = col < cols ? cell.Attribute : -1;
 
-                        // Wide-char spacer cells (Width==0 following a wide glyph) are skipped;
-                        // the wide glyph's run advances by 2 cells naturally via its string width.
-                        var isSpacer = col < cols && cell.Width == 0 && cell.Code == 0 && col > 0;
+                        // Spacer cell after a wide glyph (Width==0): contributes nothing.
+                        var isSpacer = col < cols && cell.Width == 0;
+                        // A wide glyph must start its own run: it occupies 2 cells and
+                        // the following cell is a spacer, never part of the same string.
+                        var isWide = col < cols && cell.Width == 2;
 
-                        if (attr != runAttr || col == cols)
+                        if (attr != runAttr || isWide || col == cols)
                         {
                             if (sb.Length > 0)
                             {
-                                DrawGlyphRun(canvas, o, sb.ToString(), textStart * cw, y, runAttr);
+                                DrawGlyphRun(canvas, o, sb.ToString(), textStart, y, runAttr);
                                 sb.Clear();
                             }
 
@@ -570,6 +574,14 @@ public sealed class TerminalControl : Control
                         {
                             // CharData.Code==0 means blank cell; render as space to keep run alignment.
                             sb.Append(cell.Code == 0 ? ' ' : cell.Rune.ToString());
+
+                            if (isWide)
+                            {
+                                // Flush the wide glyph alone; next iteration starts after its spacer.
+                                DrawGlyphRun(canvas, o, sb.ToString(), textStart, y, runAttr);
+                                sb.Clear();
+                                textStart = col + 2;
+                            }
                         }
                     }
                 }
@@ -579,16 +591,29 @@ public sealed class TerminalControl : Control
             }
         }
 
-        /// <summary>Draws one attribute-homogeneous glyph run with decorations.</summary>
-        private static void DrawGlyphRun(SKCanvas canvas, TerminalControl o, string text, float x, float y, int attribute)
+        /// <summary>
+        /// Draws one attribute-homogeneous glyph run starting at cell <paramref name="startCol"/>.
+        /// Each character is positioned at its exact cell x (font advance widths drift from the
+        /// integer cell grid over long runs). Handles INVERSE fg/bg swap, DIM, BLINK, decorations.
+        /// </summary>
+        private static void DrawGlyphRun(SKCanvas canvas, TerminalControl o, string text, int startCol, float y, int attribute)
         {
             var flags = (FLAGS)(attribute >> 18);
-            var fg = ResolveColor((attribute >> 9) & 0x1FF, isForeground: true);
             if (flags.HasFlag(FLAGS.INVISIBLE))
             {
                 return; // hidden text: skip glyphs entirely
             }
 
+            if (flags.HasFlag(FLAGS.BLINK) && !o._blinkOn)
+            {
+                return; // blink-off phase shares the cursor's 530 ms clock
+            }
+
+            var fgIndex = (attribute >> 9) & 0x1FF;
+            var bgIndex = attribute & 0x1FF;
+            var fg = flags.HasFlag(FLAGS.INVERSE)
+                ? ResolveColor(bgIndex, isForeground: false) // inverse: paint the background color as text
+                : ResolveColor(fgIndex, isForeground: true);
             if (flags.HasFlag(FLAGS.DIM))
             {
                 fg = fg.WithAlpha(160);
@@ -600,21 +625,36 @@ public sealed class TerminalControl : Control
             o._font.SkewX = flags.HasFlag(FLAGS.ITALIC) ? -0.2f : 0f;
 
             var baselineY = y + o._baselineOffset;
-            canvas.DrawText(text, x, baselineY, o._font, o._textPaint);
+            var cell = 0;
+            foreach (var rune in text.EnumerateRunes())
+            {
+                var cells = Math.Max(1, XtermSharp.RuneHelper.ConsoleWidth((uint)rune.Value));
+                var x = (startCol + cell) * o._cellWidth;
+                var glyph = rune.ToString();
 
-            var width = o._font.MeasureText(text);
+                // Blank cells are alignment padding — no glyph, no decorations.
+                if (glyph != " ")
+                {
+                    canvas.DrawText(glyph, x, baselineY, o._font, o._textPaint);
+                }
+
+                cell += cells;
+            }
+
+            var runX = startCol * o._cellWidth;
+            var runWidth = cell * o._cellWidth;
             if (flags.HasFlag(FLAGS.UNDERLINE))
             {
                 o._textPaint.IsStroke = true;
                 o._textPaint.StrokeWidth = 1;
-                canvas.DrawLine(x, baselineY + 2, x + width, baselineY + 2, o._textPaint);
+                canvas.DrawLine(runX, baselineY + 2, runX + runWidth, baselineY + 2, o._textPaint);
             }
 
             if (flags.HasFlag(FLAGS.CrossedOut))
             {
                 o._textPaint.IsStroke = true;
                 o._textPaint.StrokeWidth = 1;
-                canvas.DrawLine(x, y + o._cellHeight / 2, x + width, y + o._cellHeight / 2, o._textPaint);
+                canvas.DrawLine(runX, y + o._cellHeight / 2, runX + runWidth, y + o._cellHeight / 2, o._textPaint);
             }
         }
 

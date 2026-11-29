@@ -86,7 +86,9 @@ namespace XtermSharp {
 			if (rune >= 0x7f && rune <= 0xa0)
 				return 0;
 			/* binary search in table of non-spacing characters */
-			if (bisearch (rune, combining, combining.GetLength (0)) != 0)
+			// LightSshClient vendor edit: bisearch's max is the last valid row INDEX,
+			// not the row count (upstream off-by-one → IndexOutOfRangeException).
+			if (bisearch (rune, combining, combining.GetLength (0) - 1) != 0)
 				return 0;
 			/* if we arrive here, ucs is not a combining or C0/C1 control character */
 			return 1 +
