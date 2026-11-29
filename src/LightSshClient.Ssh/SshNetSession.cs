@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Net.Sockets;
 using LightSshClient.Core.Interfaces;
 using LightSshClient.Core.Models;
+using LightSshClient.Core.Services;
 using Renci.SshNet;
 using Renci.SshNet.Common;
 
@@ -78,12 +79,20 @@ public sealed class SshNetSession : ISshSession
             throw new InvalidOperationException("Session is already connecting or connected.");
         }
 
+        // Spec A/B (level 1): resolved target + client identity. SSH.NET logs
+        // the TCP/DNS detail and version banners itself (bridged via SshDiagnostics).
+        DebugLog.Emit(DiagnosticLevel.Basic,
+            $"Connecting to {profile.Host}:{profile.Port} as '{profile.Username}' (SSH.NET {typeof(SshClient).Assembly.GetName().Version})");
+
         var connectionInfo = BuildConnectionInfo(profile);
         var client = new SshClient(connectionInfo)
         {
             // Keep-alives prevent NAT/firewall idle drops on quiet sessions.
             KeepAliveInterval = TimeSpan.FromSeconds(15)
         };
+        // Spec H (level 2): keepalive configuration for this session.
+        DebugLog.Emit(DiagnosticLevel.Detailed,
+            $"{profile.Host}:{profile.Port} keepalive interval 15 s, connect timeout 10 s");
 
         // Subscribe BEFORE connecting: the event fires during the key exchange.
         client.HostKeyReceived += (_, e) => OnHostKeyReceived(profile, e);
@@ -93,6 +102,9 @@ public sealed class SshNetSession : ISshSession
         try
         {
             await client.ConnectAsync(ct).ConfigureAwait(false);
+            // Spec F (level 1): transport up + authenticated.
+            DebugLog.Emit(DiagnosticLevel.Basic,
+                $"{profile.Host}:{profile.Port} authenticated; opening shell");
 
             // xterm-256color matches the terminal emulator's capabilities.
             _shellStream = client.CreateShellStream(
@@ -102,6 +114,9 @@ public sealed class SshNetSession : ISshSession
                 width: 0,   // pixel size unknown until the view reports it; resized later
                 height: 0,
                 bufferSize: ShellBufferSize);
+            // Spec G (level 2): PTY/shell request parameters.
+            DebugLog.Emit(DiagnosticLevel.Detailed,
+                $"{profile.Host}:{profile.Port} shell + pty-req: TERM=xterm-256color {initialColumns}x{initialRows}");
 
             _readBuffer = ArrayPool<byte>.Shared.Rent(ReadBufferSize);
             _readCts = new CancellationTokenSource();
@@ -110,8 +125,12 @@ public sealed class SshNetSession : ISshSession
             // run on the caller's (UI) thread or the thread pool via fake-async.
             _readLoop = Task.Run(() => ReadLoopAsync(_readCts.Token), CancellationToken.None);
         }
-        catch
+        catch (Exception ex)
         {
+            // Spec H (level 1): connect failure reason. SSH.NET exception
+            // messages are secret-free (verified by SshChecklistGapTests).
+            DebugLog.Emit(DiagnosticLevel.Basic,
+                $"{profile.Host}:{profile.Port} connect failed: {ex.GetType().Name}: {ex.Message}");
             // Connect failed: tear down partial state so the instance can be discarded cleanly.
             await DisposeCoreAsync().ConfigureAwait(false);
             throw;
@@ -146,6 +165,9 @@ public sealed class SshNetSession : ISshSession
             return;
         }
 
+        // Spec G (level 2): window-change request (server-side SIGWINCH).
+        DebugLog.Emit(DiagnosticLevel.Detailed, $"window-change: {columns}x{rows} ({widthPx}x{heightPx} px)");
+
         // ChangeWindowSize sends the SSH "window-change" request, which makes the
         // server deliver SIGWINCH to the foreground process (htop/vim redraw).
         _shellStream?.ChangeWindowSize(columns, rows, widthPx, heightPx);
@@ -162,6 +184,9 @@ public sealed class SshNetSession : ISshSession
 
         if (!string.IsNullOrWhiteSpace(profile.PrivateKeyPath))
         {
+            // Spec F (level 1): identity file offered — path only, never key material.
+            DebugLog.Emit(DiagnosticLevel.Basic,
+                $"{profile.Host}:{profile.Port} offering identity file {profile.PrivateKeyPath}");
             var keyFile = LoadKeyWithPassphrasePrompt(profile.PrivateKeyPath);
             methods.Add(new PrivateKeyAuthenticationMethod(profile.Username, keyFile));
         }
@@ -179,6 +204,10 @@ public sealed class SshNetSession : ISshSession
         {
             methods.Add(new PromptPasswordAuthenticationMethod(profile.Username, prompt));
         }
+
+        // Spec F (level 2): configured auth method order (server may pick any).
+        DebugLog.Emit(DiagnosticLevel.Detailed,
+            $"{profile.Host}:{profile.Port} auth methods configured: {string.Join(", ", methods.Select(m => m.Name))}");
 
         var connectionInfo = new ConnectionInfo(profile.Host, profile.Port, profile.Username, methods.ToArray())
         {
@@ -218,6 +247,10 @@ public sealed class SshNetSession : ISshSession
                     throw;
                 }
 
+                // Spec F (level 2): retry count only — the passphrase value is
+                // never logged at any level (redaction by construction).
+                DebugLog.Emit(DiagnosticLevel.Detailed,
+                    $"key {Path.GetFileName(keyPath)} encrypted or wrong passphrase; prompting (attempt {attempt + 2}/{maxAttempts})");
                 passphrase = PromptSecretCallback($"Passphrase for {Path.GetFileName(keyPath)}:", true)
                     .ConfigureAwait(false).GetAwaiter().GetResult()
                     ?? throw new SshAuthenticationException("Passphrase prompt was cancelled.");
@@ -254,6 +287,9 @@ public sealed class SshNetSession : ISshSession
             e.CanTrust = HostKeyVerifier
                 .VerifyAsync(profile.Host, profile.Port, e, VerifyHostKeyCallback)
                 .ConfigureAwait(false).GetAwaiter().GetResult();
+            // Spec E (level 1): final decision (TOFU detail logged by the verifier).
+            DebugLog.Emit(DiagnosticLevel.Basic,
+                $"{profile.Host}:{profile.Port} host key {e.HostKeyName}: {(e.CanTrust ? "accepted" : "REJECTED")}");
             return;
         }
 
@@ -274,6 +310,9 @@ public sealed class SshNetSession : ISshSession
 
         var decision = VerifyHostKeyCallback(request).ConfigureAwait(false).GetAwaiter().GetResult();
         e.CanTrust = decision != HostKeyDecision.Reject;
+        // Spec E (level 1): fingerprint + decision, no verifier configured.
+        DebugLog.Emit(DiagnosticLevel.Basic,
+            $"{profile.Host}:{profile.Port} host key {e.HostKeyName} {request.Sha256Fingerprint}: {decision}");
     }
 
     /// <summary>
@@ -328,6 +367,8 @@ public sealed class SshNetSession : ISshSession
         // Interlocked guard: read-loop exit and DisposeAsync can race.
         if (Interlocked.Exchange(ref _disconnectRaised, 1) == 0)
         {
+            // Spec H (level 1): final disconnect reason for the status bar/log.
+            DebugLog.Emit(DiagnosticLevel.Basic, $"Disconnected: {reason}");
             Disconnected?.Invoke(reason);
         }
     }
@@ -380,6 +421,8 @@ public sealed class SshNetSession : ISshSession
             {
                 if (client.IsConnected)
                 {
+                    // Spec H (level 2): graceful SSH_MSG_DISCONNECT path.
+                    DebugLog.Emit(DiagnosticLevel.Detailed, "sending SSH_MSG_DISCONNECT (graceful shutdown)");
                     client.Disconnect();
                 }
             }

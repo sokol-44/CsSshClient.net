@@ -1,3 +1,4 @@
+using LightSshClient.Core.Services;
 using Renci.SshNet;
 using Renci.SshNet.Common;
 
@@ -41,12 +42,18 @@ internal sealed class PromptPasswordAuthenticationMethod : AuthenticationMethod
     /// <returns>The server's authentication result.</returns>
     public override AuthenticationResult Authenticate(Session session)
     {
+        // Spec F (level 1): the server selected password auth. Only the fact is
+        // logged — the password value never reaches DebugLog (redaction by construction).
+        DebugLog.Emit(DiagnosticLevel.Basic, $"server selected password authentication for '{_username}'; prompting");
+
         // Runs on an SSH.NET worker thread; block on the UI callback deliberately.
         var password = _promptCallback($"Password for {_username}:", true)
             .ConfigureAwait(false).GetAwaiter().GetResult();
 
         if (password is null)
         {
+            // Spec F (level 1): cancellation is a lifecycle event worth logging.
+            DebugLog.Emit(DiagnosticLevel.Basic, "password prompt cancelled by user");
             // User cancelled: fail authentication instead of sending an empty guess.
             throw new SshAuthenticationException("Password prompt was cancelled.");
         }

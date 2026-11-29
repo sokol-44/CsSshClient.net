@@ -1,3 +1,4 @@
+using LightSshClient.Core.Services;
 using Renci.SshNet.Common;
 
 namespace LightSshClient.Ssh;
@@ -45,6 +46,12 @@ internal static class AuthenticationPromptBridge
             var request = prompt.Request.Length > MaxPromptLength
                 ? prompt.Request[..MaxPromptLength] + "…"
                 : prompt.Request;
+
+            // Spec F (level 2): prompt text (bounded like the UI display) + count.
+            // Server prompt text is public information; the user's RESPONSE is
+            // never logged at any level (redaction by construction).
+            DebugLog.Emit(DiagnosticLevel.Detailed,
+                $"keyboard-interactive: {e.Prompts.Count} prompt(s): {request}");
             var response = callback(request, !prompt.IsEchoed)
                 .ConfigureAwait(false).GetAwaiter().GetResult();
 

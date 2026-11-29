@@ -15,10 +15,16 @@ never-throwing dispatch. Spec §3: stderr default, consistent prefix,
 structured context is the caller's job.
 
 **Acceptance criteria:**
-- [ ] Level filter: Emit below Level produces nothing; ≥ Level reaches sinks
-- [ ] Default sink writes `debug1: …`/`debug2: …`/`debug3: …` to stderr (Console.Error)
-- [ ] Sink exception swallowed (session unaffected); thread-safe add/remove/emit
-- [ ] ≥6 unit tests in new/existing Core test project
+- [x] Level filter: Emit below Level produces nothing; ≥ Level reaches sinks
+- [x] Default sink writes `debug1: …`/`debug2: …`/`debug3: …` to stderr (Console.Error)
+- [x] Sink exception swallowed (session unaffected); thread-safe add/remove/emit
+- [x] ≥6 unit tests in new/existing Core test project
+
+**Findings (2026-11-22):** `DebugLogTests` (8). Per-sink isolation: Emit walks
+`GetInvocationList()` so a throwing sink neither propagates nor starves later
+sinks. `RemoveSink` null-coalesces back to the stderr default (CS8601 otherwise).
+xUnit1031: concurrent test must `await Task.WhenAll(...).WaitAsync(ct)`, not
+`Task.WaitAll`. Core 23/23.
 
 **Dependencies:** none. **Files:** `Core/Services/DebugLog.cs`,
 `Core/Services/DiagnosticLevel.cs`, `tests/LightSshClient.Core.Tests/DebugLogTests.cs`. **Scope:** S.
@@ -36,9 +42,18 @@ fingerprint + decision (1). SSH.NET-internal events (banners, KEX lists,
 ciphers, disconnect codes) arrive via T3 — do not duplicate them here.
 
 **Acceptance criteria:**
-- [ ] Every listed event emitted at its level with host:port context
-- [ ] Secret-redaction test: password/passphrase/user-response values never appear in captured output at level 3
-- [ ] Existing Ssh tests unchanged and green; ≥6 new tests
+- [x] Every listed event emitted at its level with host:port context
+- [x] Secret-redaction test: password/passphrase/user-response values never appear in captured output at level 3
+- [x] Existing Ssh tests unchanged and green; ≥6 new tests
+
+**Findings (2026-11-22):** `SessionDiagnosticsTests` (9). Keyboard-interactive
+prompt logging lives in `AuthenticationPromptBridge.Respond` (the testable
+seam), bounded to MaxPromptLength like the UI display. Password-method
+selection + cancel logged in `PromptPasswordAuthenticationMethod.Authenticate`
+(cancel path throws before touching the session → `Authenticate(null!)` is a
+valid offline test). Ssh test assembly runs serially
+(`AssemblyInfo.cs` CollectionBehavior) because DebugLog is process-wide static.
+Ssh 52/52.
 
 **Dependencies:** T1. **Files:** `Ssh/SshNetSession.cs`,
 `Ssh/KnownHostsVerifier.cs`, `tests/LightSshClient.Ssh.Tests/SessionDiagnosticsTests.cs`. **Scope:** M.

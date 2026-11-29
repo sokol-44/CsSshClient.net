@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using LightSshClient.Core.Interfaces;
 using LightSshClient.Core.Models;
+using LightSshClient.Core.Services;
 using Renci.SshNet.Common;
 
 namespace LightSshClient.Ssh;
@@ -57,6 +58,9 @@ public sealed class KnownHostsVerifier(ISessionStorage storage)
         // Case 1: known host, key unchanged — silent trust, no prompt.
         if (stored is not null && string.Equals(stored.Sha256Fingerprint, sha256Fingerprint, StringComparison.Ordinal))
         {
+            // Spec E (level 1): known_hosts match outcome.
+            DebugLog.Emit(DiagnosticLevel.Basic,
+                $"{host}:{port} host key {keyAlgorithm} {sha256Fingerprint}: known_hosts match, trusted");
             return true;
         }
 
@@ -64,8 +68,15 @@ public sealed class KnownHostsVerifier(ISessionStorage storage)
         // Without a UI decision path we must fail closed.
         if (userCallback is null)
         {
+            DebugLog.Emit(DiagnosticLevel.Basic,
+                $"{host}:{port} host key {keyAlgorithm}: {(stored is null ? "unknown" : "MISMATCH")}, no decision path — rejected");
             return false;
         }
+
+        // Spec E (level 1): first-use vs mismatch, with both fingerprints on mismatch.
+        DebugLog.Emit(DiagnosticLevel.Basic, stored is null
+            ? $"{host}:{port} host key {keyAlgorithm} {sha256Fingerprint}: first use, prompting"
+            : $"{host}:{port} host key {keyAlgorithm} {sha256Fingerprint}: MISMATCH (stored {stored.Sha256Fingerprint}), prompting");
 
         var request = new HostKeyVerificationRequest(
             host,
@@ -76,6 +87,8 @@ public sealed class KnownHostsVerifier(ISessionStorage storage)
             PreviousFingerprint: stored?.Sha256Fingerprint);
 
         var decision = await userCallback(request).ConfigureAwait(false);
+        // Spec E (level 1): the user's TOFU decision.
+        DebugLog.Emit(DiagnosticLevel.Basic, $"{host}:{port} host key decision: {decision}");
 
         switch (decision)
         {
