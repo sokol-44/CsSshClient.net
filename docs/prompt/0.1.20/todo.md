@@ -9,7 +9,7 @@ Commit: `Milestone 0.1.20 - T1 plan and verify benchmark tool syntax`
 ## T2 Standalone benchmark project
 Status: [ ]
 Acceptance: `tools/Benchmarks/LightSshClient.Benchmarks.csproj` net10.0/Exe, `BenchmarkDotNet` 0.15.8, refs Core+Ssh+Terminal, no Desktop/Avalonia; out of `LightSshClient.slnx`; `Program.cs` uses `BenchmarkSwitcher` + shared `[MemoryDiagnoser]`/`[SimpleJob(RuntimeMoniker.Net10_0, ...)]` config with documented counts.
-Verify: `dotnet build tools/Benchmarks/LightSshClient.Benchmarks.csproj -c Release` green; `dotnet run -c Release --project tools/Benchmarks/LightSshClient.Benchmarks.csproj -- --list flat` succeeds; slnx unchanged.
+Verify: `dotnet build tools/Benchmarks/LightSshClient.Benchmarks.csproj -c Release` green; slnx unchanged. (`--list flat` moves to T3 once suites exist.)
 Commit: `Milestone 0.1.20 - T2 add standalone benchmark project`
 
 ## T3 Benchmark suites
