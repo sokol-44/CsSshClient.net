@@ -20,28 +20,28 @@ Dev-tooling/docs-only increment. Replace marker-delimited help in `docs/developm
 ## Task list
 
 ### Phase 1: Help foundation
-- [ ] T1: write version plan + task list (`docs/project-prompts/0.1.29/`).
-- [ ] T2: restructure `dev-commands.md` (no markers, `### dev.ps1`/`### via just`, full Switches + conflicts, commented examples) and rewrite help extraction/rendering in `_common.ps1`.
+- [x] T1: write version plan + task list (`docs/project-prompts/0.1.29/`).
+- [x] T2: restructure `dev-commands.md` (no markers, `### dev.ps1`/`### via just`, full Switches + conflicts, commented examples) and rewrite help extraction/rendering in `_common.ps1`.
 
 ### Checkpoint: Help foundation
-- [ ] No marker strings remain; no-arg/`-Help`/`<cmd> help` identical; redirected output has no VT100 escapes.
+- [x] No marker strings remain; no-arg/`-Help`/`<cmd> help` identical; redirected output has no VT100 escapes.
 
 ### Phase 2: Tooling
-- [ ] T3: friendly error/validation layer (unknown command, allowed switches, conflict matrix, top-level catch, exit 2).
-- [ ] T4: enumeration options (`fuzz -List`, `analyze -List`, `profile -List`, `build -List`, `test -ListGroups`, bare `-List`).
-- [ ] T5: `test` results display/save (`-SaveTo`/`-OutputPath`, `-NoRender`, `-ListGroups` wiring).
-- [ ] T6: fix `clean` target/days/list/apply/delete-run behavior + docs.
+- [x] T3: friendly error/validation layer (unknown command, allowed switches, conflict matrix, top-level catch, exit 2).
+- [x] T4: enumeration options (`fuzz -List`, `analyze -List`, `profile -List`, `build -List`, `test -ListGroups`, bare `-List`).
+- [x] T5: `test` results display/save (`-SaveTo`/`-OutputPath`, `-NoRender`, `-ListGroups` wiring).
+- [x] T6: fix `clean` target/days/list/apply/delete-run behavior + docs.
 
 ### Checkpoint: Tooling
-- [ ] Error/list/clean smoke pass with no exceptions; hard exclusions intact.
+- [x] Error/list/clean smoke pass with no exceptions; hard exclusions intact.
 
 ### Phase 3: Wrapper, Linux guide, wrap-up
-- [ ] T7: `just` help parity, passthrough, improved descriptions and new recipes.
-- [ ] T8: expand `linux-parity`, author `docs/development/dev-linux.md`, update cross-links/changelog/memory.
-- [ ] T9: final verification (help/error/list/clean/test-save/parity smoke, build, tests, `just --list`).
+- [x] T7: `just` help parity, passthrough, improved descriptions and new recipes.
+- [x] T8: expand `linux-parity`, author `docs/development/dev-linux.md`, update cross-links/changelog/memory.
+- [x] T9: final verification (help/error/list/clean/test-save/parity smoke, build, tests, `just --list`).
 
 ### Checkpoint: Complete
-- [ ] All acceptance criteria in spec §9 met; ready for review.
+- [x] All acceptance criteria in spec §9 met; ready for review.
 
 ## Risks and mitigations
 | Risk | Impact | Mitigation |
