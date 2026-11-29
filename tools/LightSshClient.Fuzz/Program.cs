@@ -36,10 +36,13 @@ internal static class Program
             case "agent":
                 Fuzzer.LibFuzzer.Run(AgentTarget.Run);
                 return 0;
+            case "sshconfig":
+                Fuzzer.LibFuzzer.Run(SshConfigTarget.Run);
+                return 0;
             default:
                 // Fail fast on typos — fuzzing the wrong surface silently would
                 // waste the whole campaign budget.
-                Console.Error.WriteLine("usage: LightSshClient.Fuzz [inputfile] --target=terminal|cli|json|agent");
+                Console.Error.WriteLine("usage: LightSshClient.Fuzz [inputfile] --target=terminal|cli|json|agent|sshconfig");
                 return 2;
         }
     }
