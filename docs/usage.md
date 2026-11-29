@@ -51,10 +51,21 @@ The start screen is the Quick Connect form:
 4. **Private key file** (optional) — path to an OpenSSH private key or PuTTY
    `.ppk` (v2 and v3, including Argon2-encrypted v3). Use **Browse…** or type the
    path. If the key is passphrase-protected, you are prompted at connect time.
-5. **Font size** (10–28) for the terminal.
+5. **Font size** (10-28) for the terminal.
 
 Click **Connect** (or press Enter) to open the session in a new tab. Click
 **Save Session** to store the profile without connecting.
+
+### Compression (0.1.17)
+
+`-o Compression=<none|zlib@openssh.com|zlib>` selects the SSH transport
+compression algorithm (default `none`; `zlib@openssh.com` is preferred by OpenSSH
+servers). Applies per connection; persisted with the saved profile.
+
+### Answerback / ENQ (0.1.8)
+
+`-o Answerback=<string>` sets the string returned to the host on
+<Esc>ENQ</Esc> (0x05). Empty (default) means ENQ is ignored.
 
 ### Saved sessions
 
