@@ -1,0 +1,1 @@
+[{"name":"rig","host":"h","port":22,"username":"u","ciphers":["aes256-ctr"],"identityFiles":["/tmp/a"],"identitiesOnly":true,"keepAliveInterval":30,"connectTimeout":5,"autoReconnect":true,"allowOsc52Write":false,"allowOsc52Read":true,"answerback":"ab","proxyJump":"bastion","compression":"zlib","linkHandling":true}]

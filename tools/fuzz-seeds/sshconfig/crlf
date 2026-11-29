@@ -1,0 +1,7 @@
+Host bastion*
+    HostName 10.1.2.3
+    Port 2222
+    User admin
+    IdentityFile ~/.ssh/id_ed25519
+    IdentityAgent /tmp/sock
+    ForwardAgent yes
