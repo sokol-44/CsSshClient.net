@@ -1,4 +1,3 @@
-t0003-line_wrap
 t0005-CR
 t0007-space_at_end
 t0008-BS
@@ -39,3 +38,4 @@ t600-DECSTBM_SR
 t601-DECSTBM_SL
 t602-DECSTBM_DECIC
 t603-DECSTBM_DECDC
+t0003-line_wrap
