@@ -43,3 +43,4 @@ Gotchas discovered this round (also persisted in Serena `core`/`task_completion`
 - `.opencode/instructions/threading.md` — SSH/terminal/UI thread contract
 - `.opencode/instructions/documentation.md` — required docs and comment rules
 - `.opencode/instructions/references.md` — external references & dependencies quick index (full: `docs/references.md`)
+- `.opencode/instructions/git-commits.md` — commit template `Milestone [version] - T[X] [short comment]`; one commit per `Tx` step in `todo.md`; short comment from change description, not `docs/prompt`

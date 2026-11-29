@@ -86,3 +86,8 @@
   - `07-versioning-and-spec-schema.md` — SemVer rules and spec-directory schema
 
 Agent rules: `../AGENTS.md` and `../.opencode/instructions/`.
+  Commits: `../.opencode/instructions/git-commits.md` — template
+  `Milestone [version] - T[X] [short comment]`, one commit per `Tx` step in
+  `todo.md` (`[version]` = version under development, `[X]` = task number,
+  `[short comment]` = generated from a short description of the actual changes,
+  not from `docs/prompt` text).
