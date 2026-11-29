@@ -1054,6 +1054,13 @@ namespace XtermSharp {
 						line = buffer.Lines [buffer.YBase + buffer.Y];
 					}
 
+					// LightSshClient vendor edit (0.1.18 fuzz crash-03e8c9879):
+					// REP wrote line[buffer.X++] without re-checking the cell was
+					// in range; hostile wrap/margin state can park X past the line.
+					// No exception may escape the parser; stop the repeat instead.
+					if (buffer.X < 0 || buffer.X >= line.Length)
+						break;
+
 					line [buffer.X++] = cd;
 					// wide glyph: zero-width spacer, same convention as Print
 					for (var w = width; --w != 0;) {

@@ -24,9 +24,15 @@ test replay added per 0.1.7 directive.
 - Fix: null-line substitution in Print (vendor edit); FuzzCrashRegressionTests
   CrashArtifact_PrintNullReference_NoCrash replay added (crash-a0e136db).
 
+## Findings (re-fuzz, fifth campaign)
+- crash-4e2ccd3b: NEW finding - ArgumentOutOfRangeException in Buffer.NextTabStop (Tab ->
+  BitArray index via hostile margin state).
+- Fix: clamp index/limit to Cols-1 before tabStops access (vendor edit); FuzzCrashRegressionTests
+  CrashArtifact_NextTabStop_NoCrash replay added (crash-4e2ccd3b).
+
 ## Tasks
 - T1 REP guard + regression test. (done)
-- T2 Full suite + fuzz re-run. (done: suite 638; re-fuzz campaign #5 running)
+- T2 Full suite + fuzz re-run. (done: suite 639; re-fuzz campaign #6 running)
 - T3 Release docs/usage/AGENTS/tag. (pending: retag v0.1.18 after clean re-fuzz)
 
 Terse machine-to-machine output only: facts, paths, and results; zero filler or narration.
