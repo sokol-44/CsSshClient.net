@@ -3,6 +3,23 @@
 All notable changes of LightSshClient releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.1.26 (in development, dev-tooling)
+
+- Refresh SharpFuzz/libFuzzer campaign config for post-0.1.5 code: new 5th target
+  `sshconfig` (`SshConfigParser.Parse`, no real `~/.ssh/config` IO); `tools/fuzz.dict`
+  extended (CLI `-o` keys + values, unsupported probes, JSON field tokens, terminal
+  OSC/SGR/RIS tokens, agent rsa-sha2-256/RSA cert keytypes); seeds extended/added
+  (sshconfig host blocks/CRLF/malformed-UTF-8, cli options/unsupported probes, json
+  post-0.1.5 profile fields, terminal OSC/SGR/RIS).
+- Externalize fuzz settings: `tools/fuzz-config.json` + `tools/fuzz-targets.json`; wrappers
+  `fuzz.ps1`, `fuzz-all.ps1`, `fuzz-repro.ps1`, `dev.ps1 fuzz` read them; precedence CLI >
+  per-target > global > script default; fail-fast on unknown/invalid config or target.
+- Extend Cli/Json/Terminal fuzz targets to exercise post-0.1.5 code paths (ToProfile mappings,
+  SessionExportService.Import round-trip, OSC 8/52 gate/color/SGR/RIS/ENQ).
+- Dev tooling only; no product behavior change; tests/rig unchanged.
+
+- Spec: `docs/project-prompts/0.1.26-refresh-the-015-sharpfuzz-libfuzzer.md`.
+
 ## 0.1.25 (in development, dev-tooling)
 
 - Normalize first-party text files to CRLF via `.gitattributes`

@@ -61,6 +61,8 @@ For library *API syntax* prefer `context7`; for repository *architecture* prefer
 | SharpFuzz.CommandLine | fuzz instrumentation CLI | 2.2.0 (global tool) | MIT | tools/ (dev only) | Metalnem/sharpfuzz |
 | libFuzzer-dotnet | fuzz engine | v2025.05.02.0904 | Apache-2.0 | tools/ (dev only) | (libfuzzer-dotnet) |
 | SharpFuzz (core) | fuzz runtime | 2.x | MIT | Fuzz target harness | Metalnem/sharpfuzz |
+| fuzz-config.json | fuzz campaign config (engine/defaults/instrumentation/paths) | 1 | — | tools/ (dev only) | — |
+| fuzz-targets.json | fuzz target registry (enabled/seeds/corpus/overrides) | 1 | — | tools/ (dev only) | — |
 | PuTTY (external) | reference client / keygen | installed at `C:\Program Files\Internet\PuTTY` | MIT | manual testing, .ppk v2/v3 | (PuTTY) |
 | OpenSSH sshd | test server | LAN rig | BSD | tools/RigProbe | openssh |
 | PerfView | profiling viewer | 4.0.2 (winget) | MIT | dev-only, local profiling | microsoft/perfview |
@@ -220,11 +222,11 @@ Contributors (build/test/architecture). Page 4.3.2 "Interactive Shell" most rele
 - Renderer: per-frame `ColorContext` under lock, palette cached by `ColorVersion`, `canvas.Clear(effectiveBg)`.
 - Gap register: `docs/todo/todo-color-osc.md` (X11 names, OSC 5/6/13-19/105/106/113-116 no-ops, no UI toggles).
 
-### Fuzzing (0.1.5)
+### Fuzzing (0.1.5 / 0.1.26 refresh)
 
 - libFuzzer via prebuilt `libfuzzer-dotnet-windows.exe` v2025.05.02.0904 (auto-download to gitignored
-  `tools/.fuzz/`), SharpFuzz 2.2.0 pinned. Driver `tools/LightSshClient.Fuzz/` NOT in slnx. Targets:
-  terminal / cli / json / agent. Instrumentation ALLOWLIST Core/Terminal/Ssh dlls only (vendored XtermEngine IS
+  `tools/.fuzz/`), SharpFuzz 2.2.0 pinned. Driver `tools/LightSshClient.Fuzz/` NOT in slnx. Targets (0.1.26):
+  terminal / cli / json / agent / sshconfig (5). Instrumentation ALLOWLIST Core/Terminal/Ssh dlls only (vendored XtermEngine IS
   project code; never SSH.NET/Avalonia/SkiaSharp/NStack).
 - Scripts: `tools/fuzz.ps1` (Tees own campaign log!), `fuzz-all.ps1`, `fuzz-repro.ps1`. Replay invocation
   `Fuzz.exe <file> --target=<name>` (file FIRST — SharpFuzz reads `args[1]` literally).
@@ -234,6 +236,15 @@ Contributors (build/test/architecture). Page 4.3.2 "Interactive Shell" most rele
   SYNCHRONOUSLY (async `Task.Run`+Drain starved/false-crashed); stale campaign logs mis-triage — check
   artifact timestamps/PIDs.
 - cli/json/agent targets clean. json ~65 exec/s = temp-file IO, not hang.
+- 0.1.26 refresh: campaign config externalized to JSON — `tools/fuzz-config.json` (version/engine/defaults/
+  instrumentation/paths) + `tools/fuzz-targets.json` (ordered target registry; per-target `overrides` with
+  `seconds`/`max_len`/`timeout`/`extra_flags`; per-target `seeds`/`corpus` dirs). Precedence CLI > per-target
+  > global > script default; missing/invalid config → fail fast, no silent fallback; unknown target → fail fast
+  (runtime membership check in `fuzz.ps1`/`fuzz-repro.ps1`; `fuzz-all.ps1` + `dev.ps1 fuzz -Target all` iterate
+  enabled registry entries). `tools/fuzz.dict` stays a native `-dict=FILE`; seeds/corpus stay separate dirs.
+  Dict extended post-0.1.5: CLI `-o` keys (KeepAlive/ConnectTimeout/Answerback/ProxyJump/Compression + values
+  none|zlib@openssh.com|zlib|ask|accept-new), unsupported probes -A/-b/-f/-g/-L/-N/-R/-s/-T/-t, JSON field
+  tokens, terminal OSC/SGR/RIS tokens, agent rsa-sha2-256 + RSA cert keytypes.
 
 ### Compatibility sheet
 

@@ -305,14 +305,32 @@ floods with responsive Ctrl+C (<40 ms).
 
 Since 0.1.5 the terminal parser, CLI parser, JSON storage loader, and SSH
 agent reply parser are covered by SharpFuzz/libFuzzer campaigns
-(`tools/fuzz.ps1`, `tools/fuzz-all.ps1`, `tools/fuzz-repro.ps1`). Only
-project assemblies are instrumented — never SSH.NET/Avalonia/SkiaSharp.
+(`tools/fuzz.ps1`, `tools/fuzz-all.ps1`, `tools/fuzz-repro.ps1`). Since 0.1.26
+there are **5 targets**: `terminal`, `cli`, `json`, `agent`, `sshconfig`
+(`tools/LightSshClient.Fuzz/Targets/SshConfigTarget.cs` feeds
+`Core.Services.SshConfigParser.Parse` only — no real `~/.ssh/config` IO).
+
+Campaign settings live in JSON (no script edits to change them):
+`tools/fuzz-config.json` (`engine`, `defaults`, `instrumentation`, `paths`) and
+`tools/fuzz-targets.json` (ordered per-target registry with `enabled`,
+`seeds`, `corpus`, `overrides`). libFuzzer has no native options file (only
+`-flag=value` / `-dict=FILE` / `-seed_inputs=@FILE`), so the PowerShell wrappers
+are the config layer. Precedence: CLI params > per-target overrides > globals
+> script defaults; missing/invalid config fails fast (no silent fallback).
+
+Only project assemblies are instrumented — never SSH.NET/Avalonia/SkiaSharp.
 The 0.1.5 campaigns found and fixed 8 vendored-engine bugs (crashes and
 count-amplification DoS hangs); every fix has a regression test in
-`ParserRobustnessTests`. Details: `docs/project-prompts/0.1.5/fuzz-report.md`.
+`ParserRobustnessTests`. Details: `docs/project-prompts/0.1.5/fuzz-report.md`,
+`docs/project-prompts/0.1.26/`.
 Practical effect for users: hostile escape sequences (e.g. `cat` of a
 binary, malicious MOTD) can no longer crash or hang the terminal via
 huge CSI counts, truncated SGR colors, or cancelled DCS strings.
+
+Fuzz seeds (`tools/fuzz-seeds/`) are byte-exact inputs (`-text` in
+`.gitattributes`); corpus grows in gitignored `tools/fuzz-corpus/`.
+Dictionary: `tools/fuzz.dict` (`-dict=FILE`); CLI `-o` keys, JSON field
+tokens, terminal OSC/SGR tokens and agent keytypes added since 0.1.5.
 
 ## For developers: profiling (0.1.19)
 
