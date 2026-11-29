@@ -24,16 +24,16 @@ function Invoke-DevBuild {
                 $outAbs = Join-Path $repoRoot $outRel
                 New-Item -ItemType Directory -Force -Path $outAbs | Out-Null
                 Write-Output "=== publish $cfg ($Rid) -> $outRel ==="
-                & dotnet publish (Join-Path $repoRoot 'src/LightSshClient.Desktop/LightSshClient.Desktop.csproj') -c $cfg -r $Rid --self-contained -o $outAbs
+                & dotnet publish (Join-Path $repoRoot 'src/CsSshClient.Desktop/CsSshClient.Desktop.csproj') -c $cfg -r $Rid --self-contained -o $outAbs
                 if ($LASTEXITCODE -ne 0) { throw "publish failed for $cfg (exit $LASTEXITCODE)" }
 
-                $exeCandidates = @('LightSshClient.exe', 'LightSshClient.Desktop.exe')
+                $exeCandidates = @('CsSshClient.exe', 'CsSshClient.Desktop.exe')
                 $exe = $null
                 foreach ($name in $exeCandidates) {
                     $candidate = Join-Path $outAbs $name
                     if (Test-Path -LiteralPath $candidate) { $exe = $candidate; break }
                 }
-                if (-not $exe) { throw "apphost missing in $outAbs (expected LightSshClient.exe or LightSshClient.Desktop.exe)" }
+                if (-not $exe) { throw "apphost missing in $outAbs (expected CsSshClient.exe or CsSshClient.Desktop.exe)" }
                 & $exe -V 2>&1 | Tee-Object -Variable versionOut | Out-Null
                 if ($LASTEXITCODE -ne 0) { throw "launch check failed for $cfg (exit $LASTEXITCODE)" }
                 $fileCount = (Get-ChildItem -LiteralPath $outAbs -Recurse -File | Measure-Object).Count

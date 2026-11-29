@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace LightSshClient.Ssh;
+namespace CsSshClient.Ssh;
 
 /// <summary>
 /// Serializes a decrypted PuTTY key into the unencrypted OpenSSH

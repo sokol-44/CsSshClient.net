@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\CsSshClient.Core\CsSshClient.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Skia" Version="12.1.6" />
+    <PackageReference Include="NStack.Core" Version="0.12.0" />
+  </ItemGroup>
+
+  <!--
+    Vendored XtermSharp engine (github.com/migueldeicaza/XtermSharp @ 1bed529,
+    MIT — see XtermEngine/LICENSE). Upstream targets netstandard2.0 and predates
+    nullable reference types. To keep the vendor source 100% pristine (trivial
+    re-vendoring, no per-file edits), the whole Terminal project compiles with
+    Nullable=disable. Our own new files opt back in with "#nullable enable".
+    Warnings stay non-fatal here for upstream style noise (CS0168 etc.); our
+    own code is kept clean by review. (Per-file <Nullable> metadata does not
+    affect compilation, and a nested Directory.Build.props is never read for
+    files inside another project — both approaches were tried and failed.)
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- Upstream style noise (unused fields, unreachable code): suppressed so Gate 3's 0-warning build holds. -->
+    <NoWarn>$(NoWarn);CS0162;CS0168;CS0169;CS0414;CS0649</NoWarn>
+  </PropertyGroup>
+
+</Project>

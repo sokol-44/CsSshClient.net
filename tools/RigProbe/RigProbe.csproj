@@ -11,9 +11,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\LightSshClient.Core\LightSshClient.Core.csproj" />
-    <ProjectReference Include="..\..\src\LightSshClient.Ssh\LightSshClient.Ssh.csproj" />
-    <ProjectReference Include="..\..\src\LightSshClient.Terminal\LightSshClient.Terminal.csproj" />
+    <ProjectReference Include="..\..\src\CsSshClient.Core\CsSshClient.Core.csproj" />
+    <ProjectReference Include="..\..\src\CsSshClient.Ssh\CsSshClient.Ssh.csproj" />
+    <ProjectReference Include="..\..\src\CsSshClient.Terminal\CsSshClient.Terminal.csproj" />
   </ItemGroup>
 
 </Project>

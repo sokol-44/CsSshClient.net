@@ -40,7 +40,7 @@ Agent FORWARDING (`-A`) stays out of scope (architecture: no forwarding);
 
 ## Architecture
 
-All agent code in `src/LightSshClient.Ssh/Agent/` (Ssh layer; Core stays
+All agent code in `src/CsSshClient.Ssh/Agent/` (Ssh layer; Core stays
 BCL-only, no SSH.NET types leak to Terminal/Desktop):
 
 - `AgentEndpoint.Resolve(string? sshAuthSock, bool isWindows)` — pure

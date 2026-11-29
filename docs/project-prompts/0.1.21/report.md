@@ -14,13 +14,13 @@ Scope: dev tooling only. No UI/behavior change. Source spec:
 
 | Command | Result |
 |---|---|
-| `dotnet build LightSshClient.slnx -c Debug` | Build succeeded, 0 Warning(s), 0 Error(s) |
-| `dotnet test LightSshClient.slnx --no-build` | 640 passed / 0 failed (87 Core, 105 Ssh, 369 Terminal, 79 Desktop) |
-| `pwsh -File tools/analyze.ps1 -Mode Triage -Projects 'LightSshClient.Core,LightSshClient.Ssh,LightSshClient.Desktop'` | exit 1 expected; 131 diagnostics (96 RCS, 5 CA, 8 CS); full log in gitignored `tools/.analysis/` |
+| `dotnet build CsSshClient.slnx -c Debug` | Build succeeded, 0 Warning(s), 0 Error(s) |
+| `dotnet test CsSshClient.slnx --no-build` | 640 passed / 0 failed (87 Core, 105 Ssh, 369 Terminal, 79 Desktop) |
+| `pwsh -File tools/analyze.ps1 -Mode Triage -Projects 'CsSshClient.Core,CsSshClient.Ssh,CsSshClient.Desktop'` | exit 1 expected; 131 diagnostics (96 RCS, 5 CA, 8 CS); full log in gitignored `tools/.analysis/` |
 | `pwsh -File tools/analyze.ps1 -Mode Gate` | CLI exit 1 from hidden vendor diagnostics only; `blocking-diagnostics: 0`; script exit 0 |
 | `pwsh -File tools/format-check.ps1` | `exit-code: 0`, `FORMAT CHECK: clean` |
 | `dotnet run --project tools/RigProbe/RigProbe.csproj -c Debug` | 39/39 PASS, exit 0 |
-| `git diff --name-only -- src/LightSshClient.Terminal/XtermEngine/ stash/` | empty |
+| `git diff --name-only -- src/CsSshClient.Terminal/XtermEngine/ stash/` | empty |
 
 ## Disposition
 
@@ -28,7 +28,7 @@ Scope: dev tooling only. No UI/behavior change. Source spec:
   fixed in T4; RCS1074 (1, disabled-by-default, surfaced only when the gate was
   enabled) fixed in T5; 92 deferred with justification in `docs/todo/todo-static-analysis.md`.
 - 22 WHITESPACE firings from the initial format check: all in
-  `src/LightSshClient.Ssh/SshNetSession.cs`; corrected by hand (indentation +
+  `src/CsSshClient.Ssh/SshNetSession.cs`; corrected by hand (indentation +
   duplicated comment); final format check clean. No repo-wide sweep.
 - Vendored XtermSharp and `stash/` untouched in every diff.
 

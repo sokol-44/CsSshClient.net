@@ -12,7 +12,7 @@
 # --verify-no-changes sets ChangesAreErrors=true / SaveFormattedFiles=false:
 # exit 0 = clean, 2 = would change files, 1/3/4 = tool failure. No --include-generated.
 param(
-    [string]$Workspace = 'LightSshClient.slnx',
+    [string]$Workspace = 'CsSshClient.slnx',
     [string]$Severity = 'warn',
     [string]$Verbosity = 'minimal',
     [string]$LogDir = 'tools/.analysis'
@@ -30,16 +30,16 @@ $log = Join-Path $logRoot "format-$stamp.log"
 
 # Folder paths end with a separator (required by dotnet format's path matcher).
 $include = @(
-    './src/LightSshClient.Core/',
-    './src/LightSshClient.Ssh/',
-    './src/LightSshClient.Desktop/',
-    './src/LightSshClient.Terminal/Input/KeyMapper.cs',
-    './src/LightSshClient.Terminal/Bridge/TerminalBridge.cs',
-    './src/LightSshClient.Terminal/Bridge/SearchMatchInfo.cs',
-    './src/LightSshClient.Terminal/Controls/TerminalControl.cs'
+    './src/CsSshClient.Core/',
+    './src/CsSshClient.Ssh/',
+    './src/CsSshClient.Desktop/',
+    './src/CsSshClient.Terminal/Input/KeyMapper.cs',
+    './src/CsSshClient.Terminal/Bridge/TerminalBridge.cs',
+    './src/CsSshClient.Terminal/Bridge/SearchMatchInfo.cs',
+    './src/CsSshClient.Terminal/Controls/TerminalControl.cs'
 )
 $exclude = @(
-    './src/LightSshClient.Terminal/XtermEngine/',
+    './src/CsSshClient.Terminal/XtermEngine/',
     './stash/'
 )
 $formatArgs = @('format', $Workspace, '--verify-no-changes', '--severity', $Severity,

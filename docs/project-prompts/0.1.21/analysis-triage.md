@@ -1,7 +1,7 @@
 # 0.1.21 Roslynator triage - Core/Ssh/Desktop
 
-Source: `tools/analyze.ps1 -Mode Triage -Projects 'LightSshClient.Core,LightSshClient.Ssh,LightSshClient.Desktop'`
-Command: `%USERPROFILE%\.dotnet\tools\roslynator.exe analyze LightSshClient.slnx --severity-level hidden --file-log tools/.analysis/analyze-20261124-204437-Triage.log --file-log-verbosity normal --verbosity minimal --projects LightSshClient.Core LightSshClient.Ssh LightSshClient.Desktop`
+Source: `tools/analyze.ps1 -Mode Triage -Projects 'CsSshClient.Core,CsSshClient.Ssh,CsSshClient.Desktop'`
+Command: `%USERPROFILE%\.dotnet\tools\roslynator.exe analyze CsSshClient.slnx --severity-level hidden --file-log tools/.analysis/analyze-20261124-204437-Triage.log --file-log-verbosity normal --verbosity minimal --projects CsSshClient.Core CsSshClient.Ssh CsSshClient.Desktop`
 Severity level: hidden (triage also reports rules configured silent/none).
 CLI reported 131 diagnostics: 96 RCS + 5 CA (pre-existing) + 8 CS hidden. Only RCS is in scope for this increment.
 After the four FIX edits: rerun (`tools/.analysis/analyze-20261124-204815-Triage.log`) reports 127 diagnostics = 92 RCS + 5 CA + 8 CS. RCS1069/RCS1235/RCS1238 are at zero; the remaining 92 are all DEFER entries below.

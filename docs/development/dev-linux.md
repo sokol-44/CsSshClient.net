@@ -1,6 +1,6 @@
 # Linux development environment
 
-Dev-tooling only: how to build, test and profile LightSshClient on Linux
+Dev-tooling only: how to build, test and profile C#sshClient.net on Linux
 (Debian 13 "Trixie" primary, Fedora notes below), and how to consume the report
 from [`dev.ps1 linux-parity`](dev-commands.md). No product behavior changes.
 Commands were checked against Microsoft Learn (`Show-Markdown`, PowerShell on
@@ -94,8 +94,8 @@ The dev wrappers resolve these from `PATH` with a fallback to
 All gates work on Linux; `tools/dev.ps1` and `just` are cross-platform:
 
 ```bash
-dotnet build LightSshClient.slnx -c Debug
-dotnet test LightSshClient.slnx --no-build
+dotnet build CsSshClient.slnx -c Debug
+dotnet test CsSshClient.slnx --no-build
 pwsh -NoProfile -File tools/dev.ps1            # general help
 just --list                                    # recipe catalog
 just dev test -ListGroups                      # raw passthrough

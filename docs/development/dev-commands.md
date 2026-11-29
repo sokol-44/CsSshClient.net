@@ -81,11 +81,11 @@ reason printed as `ERROR ...` (exit 2).
 | `-MaxLen` | `65536` | int | fuzz | Maximum input length fed to libFuzzer. | `fuzz -List` |
 | `-Mode` | `all` | `trace\|counters\|gcdump\|dump\|all` | profile | Capture set. | `profile -List` |
 | `-ProcessId` | `0` | int (0 = resolve by name) | profile | Target process id. | `profile -List` |
-| `-ProcessName` | `LightSshClient` | string | profile | Process name used when `-ProcessId 0`. | `profile -List` |
+| `-ProcessName` | `CsSshClient` | string | profile | Process name used when `-ProcessId 0`. | `profile -List` |
 | `-Filter` | `*` | BDN filter string | bench | Benchmark filter, e.g. `*CommandLineParser*`. | none |
-| `-Project` | `tools/Benchmarks/LightSshClient.Benchmarks.csproj` | repo-relative path | bench | Benchmark harness project. | none |
+| `-Project` | `tools/Benchmarks/CsSshClient.Benchmarks.csproj` | repo-relative path | bench | Benchmark harness project. | none |
 | `-AnalyzeMode` | `Gate` | `Gate\|Triage` | analyze | Gate = warning/error only; Triage = hidden severity (diagnostics found). | `analyze -List` |
-| `-Projects` | `LightSshClient.Core,LightSshClient.Ssh,LightSshClient.Desktop` | comma-separated | analyze | Roslynator `--projects` scope. | `analyze -List` |
+| `-Projects` | `CsSshClient.Core,CsSshClient.Ssh,CsSshClient.Desktop` | comma-separated | analyze | Roslynator `--projects` scope. | `analyze -List` |
 | `-Severity` | `warn` | severity string | format | `dotnet format --severity`. | none |
 | `<target>` (position 1) | empty | `fuzz\|profile\|bench\|analyze\|all` | clean | Which dated run dirs to consider. | required unless `-List`; empty + `-List` = all |
 | `-OlderThanDays` | `7` | int | clean | Age cutoff in days; also honored by `-List`. | `clean -DeleteRun` |
@@ -204,7 +204,7 @@ listing every report (or campaign log / findings dir) path as `REPORT <path>`.
 
 profile — capture dotnet-trace/counters/gcdump/dump from a running process.
 Switches: `-Mode trace|counters|gcdump|dump|all` (default all), `-ProcessId 0`,
-`-ProcessName LightSshClient`, `-Seconds 20`, `-List` (list modes). `-List`
+`-ProcessName CsSshClient`, `-Seconds 20`, `-List` (list modes). `-List`
 conflicts with all capture switches.
 Time: ~30-90 s for `-Mode all -Seconds 20` (capture + tool startup + conversion).
 Report: tools/.profile/runs/<stamp>-<mode>-<target>/profile-for-agent.md.
@@ -214,7 +214,7 @@ Caveat: `dotnet-dump collect` briefly pauses the target — local/manual use onl
 # Capture all four modes for 20 s from PID 1234; -Mode selects the capture set.
 pwsh -NoProfile -File tools/dev.ps1 profile -Mode all -ProcessId 1234 -Seconds 20
 # Trace-only capture; -ProcessName resolves the PID when -ProcessId is 0.
-pwsh -NoProfile -File tools/dev.ps1 profile -Mode trace -ProcessName LightSshClient -Seconds 12
+pwsh -NoProfile -File tools/dev.ps1 profile -Mode trace -ProcessName CsSshClient -Seconds 12
 # Enumeration only: allowed -Mode values and their purpose.
 pwsh -NoProfile -File tools/dev.ps1 profile -List
 just profile -Mode counters -Seconds 20 -ProcessId 1234
@@ -228,7 +228,7 @@ inside automated gates.
 
 ### bench
 
-bench — BenchmarkDotNet campaign via tools/Benchmarks/LightSshClient.Benchmarks.csproj.
+bench — BenchmarkDotNet campaign via tools/Benchmarks/CsSshClient.Benchmarks.csproj.
 Switches: `-Filter '*'` (default), `-Project <repo-relative csproj>`.
 Time: ~3-4 min for `-Filter '*'` (13 cases, BDN baseline 204 s); filtered cases ~10-60 s.
 Report: tools/.bench/runs/<stamp>/bench-for-agent.md incl. baseline from docs/project-prompts/0.1.20/results.md.
@@ -241,12 +241,12 @@ pwsh -NoProfile -File tools/dev.ps1 bench -Filter '*CommandLineParser*'
 just bench -Filter '*'
 ```
 
-Release-only, not in `LightSshClient.slnx`. Benchmark classes must stay unsealed
+Release-only, not in `CsSshClient.slnx`. Benchmark classes must stay unsealed
 (BDN generates subclasses). Raw `BenchmarkDotNet.Artifacts/` stay gitignored.
 
 ### analyze
 
-analyze — Roslynator `Gate|Triage` after `dotnet build LightSshClient.slnx -c Debug`.
+analyze — Roslynator `Gate|Triage` after `dotnet build CsSshClient.slnx -c Debug`.
 Switches: `-AnalyzeMode Gate|Triage` (default Gate), `-Projects 'A,B,C'`,
 `-List` (list modes). `-List` conflicts with `-AnalyzeMode`/`-Projects`.
 Time: ~1-2 min (Debug build ~50 s + Roslynator pass).
@@ -256,7 +256,7 @@ Report: tools/.analysis/runs/<stamp>-<mode>/analyze-for-agent.md; Gate counts wa
 # Gate pass: only warning/error diagnostics are fatal; -Projects scopes the run.
 pwsh -NoProfile -File tools/dev.ps1 analyze -AnalyzeMode Gate
 # Triage pass: all severities, restricted to two projects.
-pwsh -NoProfile -File tools/dev.ps1 analyze -AnalyzeMode Triage -Projects 'LightSshClient.Core,LightSshClient.Ssh'
+pwsh -NoProfile -File tools/dev.ps1 analyze -AnalyzeMode Triage -Projects 'CsSshClient.Core,CsSshClient.Ssh'
 # Enumeration only: Gate|Triage with their exit-code semantics.
 pwsh -NoProfile -File tools/dev.ps1 analyze -List
 just analyze -AnalyzeMode Triage

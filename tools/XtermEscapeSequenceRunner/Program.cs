@@ -1,5 +1,5 @@
 using System.Text;
-using LightSshClient.Terminal.Bridge;
+using CsSshClient.Terminal.Bridge;
 using XtermSharp;
 
 // .NET port of xterm.js test/fixtures/escape_sequence_files/run_tests3.py.

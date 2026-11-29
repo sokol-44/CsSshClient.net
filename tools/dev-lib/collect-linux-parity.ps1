@@ -273,8 +273,8 @@ $lines.Add("# Skip PATH/HOME/USERPROFILE/SHELL/PSModulePath/proxies/SSH_AUTH_SOC
 $lines.Add("")
 $lines.Add("# 4. Build and test solution as user (no root needed once SDK + libs are installed)")
 $lines.Add("dotnet --info")
-$lines.Add("dotnet build LightSshClient.slnx -c Debug")
-$lines.Add("dotnet test LightSshClient.slnx --no-build")
+$lines.Add("dotnet build CsSshClient.slnx -c Debug")
+$lines.Add("dotnet test CsSshClient.slnx --no-build")
 $lines.Add("# Windows-only PerfView alternative: dotnet-trace convert trace.nettrace --format Speedscope")
 $lines.Add('```')
 

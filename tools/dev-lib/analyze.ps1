@@ -17,7 +17,7 @@ function Invoke-DevAnalyze {
             New-Item -ItemType Directory -Force -Path (Join-Path $toolsDir '.analysis/logs') | Out-Null
 
             Write-Output "build-for-analyze"
-            & dotnet build (Join-Path $repoRoot 'LightSshClient.slnx') -c Debug
+            & dotnet build (Join-Path $repoRoot 'CsSshClient.slnx') -c Debug
             if ($LASTEXITCODE -ne 0) { throw "build failed (exit $LASTEXITCODE)" }
 
             $analyzeScript = Join-Path $devLibDir 'analyze-cli.ps1'

@@ -22,7 +22,7 @@
 
 ## 3. Potential Bug Finding & Code Quality
 
-* **Nullability Audit:** Remove `#nullable disable` from `LightSshClient.Terminal` by refactoring the vendored `XtermSharp` engine files to fully comply with C# nullable reference types.
+* **Nullability Audit:** Remove `#nullable disable` from `CsSshClient.Terminal` by refactoring the vendored `XtermSharp` engine files to fully comply with C# nullable reference types.
 * **Concurrency & Deadlock Audits:** Continuously profile `_terminalLock` contention under high-throughput data streams (`cat`/`yes` stress tests) to ensure zero UI thread starvation.
 * **Dependency Auditing:** Automate vulnerability scanning for `SSH.NET`, `Avalonia`, and transitive packages via `dotnet audit` and Dependabot.
 
@@ -30,8 +30,8 @@
 
 ## 4. Unit & Visual Testing Expansion
 
-* **`LightSshClient.Core.Tests`:** Establish the missing unit test project for `LightSshClient.Core` (storage schema migration, configuration parsing, session profile validation).
-* **Headless UI Testing:** Expand `tests/LightSshClient.Desktop.Tests` using `Avalonia.Headless.XUnit` to cover complex MVVM interactions, dialog prompts (TOFU, secret prompts), and tab lifecycle management.
+* **`CsSshClient.Core.Tests`:** Establish the missing unit test project for `CsSshClient.Core` (storage schema migration, configuration parsing, session profile validation).
+* **Headless UI Testing:** Expand `tests/CsSshClient.Desktop.Tests` using `Avalonia.Headless.XUnit` to cover complex MVVM interactions, dialog prompts (TOFU, secret prompts), and tab lifecycle management.
 * **Visual Regression Testing:** Implement automated snapshot/pixel-diff testing for `TerminalControl` SkiaSharp rendering against reference VT100 screen captures (e.g., verifying correct SGR color rendering and box-drawing alignments).
 
 ---

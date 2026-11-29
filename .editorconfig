@@ -30,10 +30,10 @@ dotnet_diagnostic.RCS1194.severity = none
 # Scope exclusions (last matching section wins for the category key).
 # Terminal deliberately compiles Nullable=disable / TreatWarningsAsErrors=false
 # to keep vendored XtermSharp pristine; own Terminal files stay out of scope.
-[src/LightSshClient.Terminal/**/*.cs]
+[src/CsSshClient.Terminal/**/*.cs]
 dotnet_analyzer_diagnostic.category-roslynator.severity = silent
 
-[src/LightSshClient.Terminal/XtermEngine/**/*.cs]
+[src/CsSshClient.Terminal/XtermEngine/**/*.cs]
 dotnet_analyzer_diagnostic.category-roslynator.severity = none
 
 [tests/**/*.cs]

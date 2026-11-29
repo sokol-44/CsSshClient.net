@@ -8,8 +8,8 @@ Commit: `Milestone 0.1.20 - T1 plan and verify benchmark tool syntax`
 
 ## T2 Standalone benchmark project
 Status: [ ]
-Acceptance: `tools/Benchmarks/LightSshClient.Benchmarks.csproj` net10.0/Exe, `BenchmarkDotNet` 0.15.8, refs Core+Ssh+Terminal, no Desktop/Avalonia; out of `LightSshClient.slnx`; `Program.cs` uses `BenchmarkSwitcher` + shared `[MemoryDiagnoser]`/`[SimpleJob(RuntimeMoniker.Net10_0, ...)]` config with documented counts.
-Verify: `dotnet build tools/Benchmarks/LightSshClient.Benchmarks.csproj -c Release` green; slnx unchanged. (`--list flat` moves to T3 once suites exist.)
+Acceptance: `tools/Benchmarks/CsSshClient.Benchmarks.csproj` net10.0/Exe, `BenchmarkDotNet` 0.15.8, refs Core+Ssh+Terminal, no Desktop/Avalonia; out of `CsSshClient.slnx`; `Program.cs` uses `BenchmarkSwitcher` + shared `[MemoryDiagnoser]`/`[SimpleJob(RuntimeMoniker.Net10_0, ...)]` config with documented counts.
+Verify: `dotnet build tools/Benchmarks/CsSshClient.Benchmarks.csproj -c Release` green; slnx unchanged. (`--list flat` moves to T3 once suites exist.)
 Commit: `Milestone 0.1.20 - T2 add standalone benchmark project`
 
 ## T3 Benchmark suites
@@ -27,7 +27,7 @@ Commit: `Milestone 0.1.20 - T4 record release baseline`
 ## T5 Docs + gates
 Status: [x]
 Acceptance: `docs/references.md` inventory + detailed BenchmarkDotNet section, `docs/README.md` index, `AGENTS.md` current state updated; no optimization bundled; Debug build + full test suite green.
-Verify: `dotnet build LightSshClient.slnx -c Debug`; `dotnet test LightSshClient.slnx --no-build`; `git diff LightSshClient.slnx` empty.
+Verify: `dotnet build CsSshClient.slnx -c Debug`; `dotnet test CsSshClient.slnx --no-build`; `git diff CsSshClient.slnx` empty.
 Commit: `Milestone 0.1.20 - T5 document tool and verify gates`
 
 Terse machine-to-machine output only: facts, paths, and results; zero filler or narration.

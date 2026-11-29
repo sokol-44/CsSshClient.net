@@ -2,7 +2,7 @@
 
 ## Semantic Versioning
 
-LightSshClient follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html):
+C#sshClient.net follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html):
 `MAJOR.MINOR.PATCH`, no build metadata in released versions.
 
 | Component | Bump when… | Examples |

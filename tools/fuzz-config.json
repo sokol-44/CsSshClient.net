@@ -15,13 +15,13 @@
   },
   "instrumentation": {
     "allowlist": [
-      "LightSshClient.Core.dll",
-      "LightSshClient.Terminal.dll",
-      "LightSshClient.Ssh.dll"
+      "CsSshClient.Core.dll",
+      "CsSshClient.Terminal.dll",
+      "CsSshClient.Ssh.dll"
     ]
   },
   "paths": {
     "fuzz_dir": "tools/.fuzz",
-    "driver_project": "tools/LightSshClient.Fuzz/LightSshClient.Fuzz.csproj"
+    "driver_project": "tools/CsSshClient.Fuzz/CsSshClient.Fuzz.csproj"
   }
 }

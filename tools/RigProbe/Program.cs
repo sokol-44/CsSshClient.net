@@ -1,12 +1,12 @@
 using System.Diagnostics;
 using System.Text;
-using LightSshClient.Core.CommandLine;
-using LightSshClient.Core.Interfaces;
-using LightSshClient.Core.Models;
-using LightSshClient.Core.Services;
-using LightSshClient.Ssh;
-using LightSshClient.Ssh.Agent;
-using LightSshClient.Terminal.Bridge;
+using CsSshClient.Core.CommandLine;
+using CsSshClient.Core.Interfaces;
+using CsSshClient.Core.Models;
+using CsSshClient.Core.Services;
+using CsSshClient.Ssh;
+using CsSshClient.Ssh.Agent;
+using CsSshClient.Terminal.Bridge;
 
 namespace RigProbe;
 
@@ -629,7 +629,7 @@ internal static class Program
         });
 
         var floodDone = await RunAndAwait(bridge, session,
-            "yes 'LightSshClient throughput test line 0123456789' | head -n 100000; echo FLOOD_DONE_$((1+1))",
+            "yes 'CsSshClient throughput test line 0123456789' | head -n 100000; echo FLOOD_DONE_$((1+1))",
             "FLOOD_DONE_2", 60000);
         await uiPoller;
         Console.WriteLine($"  max terminal-lock wait during flood: {Interlocked.Read(ref maxLockWaitUs) / 1000.0:F1} ms");

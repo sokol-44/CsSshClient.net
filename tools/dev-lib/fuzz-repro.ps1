@@ -21,11 +21,11 @@ if ($Target -notin $known) { throw "unknown fuzz target '$Target'. known targets
 if (-not (Test-Path -LiteralPath $InputFile)) { throw "input not found: $InputFile" }
 
 # Always rebuild uninstrumented: publish-* dirs contain instrumented dlls.
-$project = Join-Path $toolsDir 'LightSshClient.Fuzz/LightSshClient.Fuzz.csproj'
+$project = Join-Path $toolsDir 'CsSshClient.Fuzz/CsSshClient.Fuzz.csproj'
 dotnet build $project -c Release --nologo | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "driver build failed (exit $LASTEXITCODE)" }
 
-$exe = Join-Path $toolsDir 'LightSshClient.Fuzz/bin/Release/net10.0/LightSshClient.Fuzz.exe'
+$exe = Join-Path $toolsDir 'CsSshClient.Fuzz/bin/Release/net10.0/CsSshClient.Fuzz.exe'
 # SharpFuzz replay mode reads args[1] as the input path — file FIRST.
 & $exe (Resolve-Path -LiteralPath $InputFile).Path "--target=$Target"
 $code = $LASTEXITCODE

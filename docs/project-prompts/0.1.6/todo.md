@@ -2,17 +2,17 @@
 
 - [x] T1: TerminalBridge search API (SearchText/FindNext/FindPrevious/ClearSearch, stale invalidation),
       vendor edit OrdinalIgnoreCase, TerminalControl match highlight rendering + ZoomRequested/SearchRequested events
-      — commit e10362d; 9 TerminalBridgeSearchTests. StepSearch rebuilds stale snapshot preserving position.
+      — commit 30a0a29; 9 TerminalBridgeSearchTests. StepSearch rebuilds stale snapshot preserving position.
 - [x] T2: TerminalViewModel search properties/commands, TerminalView search bar (Ctrl+Shift+F toggle,
-      Enter/Shift+Enter next/prev, Esc close), status text — commit 2e7376b.
+      Enter/Shift+Enter next/prev, Esc close), status text — commit 0178786.
 - [x] T3: Zoom commands (6–72 clamp, reset to profile), persistence via ISessionStorage upsert,
-      status-bar size indicator, view wiring — commit 2e7376b; 7 TerminalSearchZoomTests.
+      status-bar size indicator, view wiring — commit 0178786; 7 TerminalSearchZoomTests.
 - [x] T4: SessionProfile.KeepAliveInterval/ConnectTimeout, SshNetSession wiring (decompile-verified:
       KeepAliveInterval=Timeout.InfiniteTimeSpan stops timer; EnsureValidTimeout allows -1 ms),
-      CLI -o KeepAlive/ConnectTimeout + usage + ToProfile — commits 2e7376b/9a7d0bd; 14 Core + 7 Ssh tests.
+      CLI -o KeepAlive/ConnectTimeout + usage + ToProfile — commits 0178786/aaca610; 14 Core + 7 Ssh tests.
 - [x] T5: SessionProfile.AutoReconnect, VM backoff loop (1→30 s cap) + countdown banner + Cancel,
       auth/host-key failure exclusion (IsTrustFailure; trust-stop keeps failure reason visible)
-      — commit 9a7d0bd; 11 AutoReconnectTests (ReconnectDelay test seam).
+      — commit aaca610; 11 AutoReconnectTests (ReconnectDelay test seam).
 - [x] T6: rig keepalive-interval + connect-timeout-override (port 2298) scenarios PASS; full rig run;
       docs/usage.md, README, AGENTS.md, version 0.1.6; Serena memories; commits per part.
 

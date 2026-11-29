@@ -27,7 +27,7 @@ user-skipped -> mark GAP permanently unless explicit approval).
    frame-time contract (lock wait <= 30 ms).
 6. NOT in scope: keyboard LEDs, printer passthrough/autoprint (109-110), BREAK.
 
-### Engine (vendored XtermSharp, `// LightSshClient vendor edit (0.1.8):`)
+### Engine (vendored XtermSharp, `// CsSshClient vendor edit (0.1.8):`)
 - Answerback: Terminal.Answerback property (string, default ""); TerminalOptions.Answerback;
   ENQ (0x05) execute handler sends via terminal.SendResponse when non-empty.
 - VT52: a mode flag `Vt52Mode` on Terminal; InputHandler dispatches ESC sequences

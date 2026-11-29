@@ -1,4 +1,4 @@
-# Coverage-guided fuzzing of LightSshClient with SharpFuzz + libFuzzer.
+# Coverage-guided fuzzing of CsSshClient with SharpFuzz + libFuzzer.
 # Spec: docs/project-prompts/0.1.5-add-more-fuzzing.md; plan: docs/prompt/0.1.5/plan.md.
 # Config (0.1.26): tools/fuzz-config.json (engine/defaults/instrumentation/paths)
 # + tools/fuzz-targets.json (per-target registry + overrides); dict stays native.
@@ -13,8 +13,8 @@
 #   tools/dev-lib/fuzz-campaign.ps1 -Target terminal [-Seconds 60] [-MaxLen 65536]
 #
 # Instrumentation ALLOWLIST (spec item 2: exclude external libraries):
-# only LightSshClient.Core.dll, LightSshClient.Terminal.dll,
-# LightSshClient.Ssh.dll are instrumented. SSH.NET, Avalonia, SkiaSharp,
+# only CsSshClient.Core.dll, CsSshClient.Terminal.dll,
+# CsSshClient.Ssh.dll are instrumented. SSH.NET, Avalonia, SkiaSharp,
 # NStack and the driver itself are NEVER touched.
 param(
     [Parameter(Mandatory = $true)]
@@ -41,7 +41,7 @@ $publishDir = Join-Path $fuzzDir "publish-$Target"
 $findingsDir = if ($CampaignDir) { Join-Path $CampaignDir 'findings' } else { Join-Path $toolsDir "fuzz-findings/$Target" }
 $corpusDir = if ($Corpus) { $Corpus } else { Join-Path $toolsDir "fuzz-corpus/$Target" }
 $seedsDir = Join-Path $toolsDir "fuzz-seeds/$Target"
-$driverProject = Join-Path $repoRoot 'tools/LightSshClient.Fuzz/LightSshClient.Fuzz.csproj'
+$driverProject = Join-Path $repoRoot 'tools/CsSshClient.Fuzz/CsSshClient.Fuzz.csproj'
 
 if ($CampaignDir) { New-Item -ItemType Directory -Force -Path $CampaignDir, $findingsDir | Out-Null }
 else { New-Item -ItemType Directory -Force -Path $fuzzDir, $findingsDir | Out-Null }
@@ -147,7 +147,7 @@ if (-not $NoInstrument) {
 
 # Use the published apphost exe as the child (avoids `dotnet <dll>` quoting
 # issues with paths containing spaces); it loads the instrumented dlls.
-$exePath = Join-Path $publishDir 'LightSshClient.Fuzz.exe'
+$exePath = Join-Path $publishDir 'CsSshClient.Fuzz.exe'
 
 # --- corpus bootstrap --------------------------------------------------------
 # Seeds are copied (not moved): the seeds dir stays pristine in git; the

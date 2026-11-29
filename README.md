@@ -1,8 +1,16 @@
-# LightSshClient
+# C#sshClient.net
 
-A lightweight, PuTTY-inspired desktop SSH client for Windows, Linux, and macOS.
-Single-window terminal sessions with saved connection profiles — no docking
-layouts, SFTP browsers, or credential vaults.
+**C#sshClient.net** is a lightweight, PuTTY-inspired desktop SSH client for
+Windows, Linux, and macOS. Single-window terminal sessions with saved
+connection profiles — no docking layouts, SFTP browsers, or credential vaults.
+
+## Reasons
+
+1. Coding agents can bring my idea to life — I can't program in C# or .NET myself.
+2. I hope it can serve mRemoteNG users as a C#-based client that's better than
+   PuTTY, as discussed in:
+   - [mRemoteNG issue #1721](https://github.com/mRemoteNG/mRemoteNG/issues/1721)
+   - [mRemoteNG issue #290](https://github.com/mRemoteNG/mRemoteNG/issues/290)
 
 ## Technologies
 
@@ -13,7 +21,7 @@ layouts, SFTP browsers, or credential vaults.
 | SSH transport | SSH.NET (native OpenSSH + PuTTY .ppk v2/v3 parsing) | 2026.0.1 |
 | MVVM | CommunityToolkit.Mvvm | 8.4.2 |
 | Dependency injection | Microsoft.Extensions.DependencyInjection | 11.0.0 |
-| Terminal engine | XtermSharp (vendored in `src/LightSshClient.Terminal/XtermEngine/`, upstream `1bed529`) + NStack.Core | 0.12.0 |
+| Terminal engine | XtermSharp (vendored in `src/CsSshClient.Terminal/XtermEngine/`, upstream `1bed529`) + NStack.Core | 0.12.0 |
 | Unit tests | xUnit v3 (`xunit.v3.mtp-off`) | 3.2.2 |
 | UI tests | Avalonia.Headless.XUnit | 12.1.6 |
 | Test platform | Microsoft.NET.Test.Sdk / xunit.runner.visualstudio | 18.12.0 / 4.0.1 |
@@ -43,16 +51,16 @@ Strict dependency graph, all arrows toward `Core`
 - **Desktop** — Avalonia views/view-models and DI wiring.
 
 Persistence: non-secret profile metadata in `sessions.json`, trusted host keys
-in `known_hosts.json`, both under `%APPDATA%/LightSshClient`
-(`~/.config/LightSshClient` on Linux/macOS). Passwords and passphrases are
+in `known_hosts.json`, both under `%APPDATA%/CsSshClient`
+(`~/.config/CsSshClient` on Linux/macOS). Passwords and passphrases are
 never stored.
 
 ## Build & Run
 
 ```powershell
-dotnet build LightSshClient.slnx -c Debug   # warnings are errors
-dotnet test  LightSshClient.slnx --no-build
-dotnet run   --project src/LightSshClient.Desktop/LightSshClient.Desktop.csproj
+dotnet build CsSshClient.slnx -c Debug   # warnings are errors
+dotnet test  CsSshClient.slnx --no-build
+dotnet run   --project src/CsSshClient.Desktop/CsSshClient.Desktop.csproj
 ```
 
 Note the solution file is `.slnx` (XML solution format), not `.sln`.

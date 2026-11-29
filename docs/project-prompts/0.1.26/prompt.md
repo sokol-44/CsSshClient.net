@@ -24,7 +24,7 @@ Source spec: `docs/project-prompts/0.1.26-refresh-the-015-sharpfuzz-libfuzzer.md
 - Migrating profile/bench/analyze tools to JSON config -> out of scope.
 
 ## Verification
-- `dotnet build LightSshClient.slnx -c Debug` (0 warnings) + `dotnet test LightSshClient.slnx --no-build` (641 green).
+- `dotnet build CsSshClient.slnx -c Debug` (0 warnings) + `dotnet test CsSshClient.slnx --no-build` (641 green).
 - `tools/fuzz-repro.ps1 -Target <each of 5> -InputFile <local seed>`: REPRO-CLEAN.
 - Config behavior: JSON edits observable without script edits; typo target fails fast; all-targets run reports enabled targets.
 - Terminal gate: 600 s / MaxLen 4096, exit 0, no new invariant violations; OSC/color/search paths reached.

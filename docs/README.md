@@ -1,4 +1,4 @@
-# LightSshClient Documentation
+# C#sshClient.net Documentation
 
 ## Layout
 
@@ -8,7 +8,7 @@
     troubleshooting.
   - [terminal-compatibility.md](terminal-compatibility.md) — vttest-based
     compatibility sheet (VT100-test.md template) + `(**)` features above vttest
-    implemented by LightSshClient; per-item evidence in
+    implemented by C#sshClient.net; per-item evidence in
     `project-prompts/0.1.1/vttest-scorecard.md`.
   - [changelog.md](changelog.md) — version history: what versions contained what
     changes, with references to the other docs.
@@ -43,7 +43,7 @@
   authentication, GUI (terminal window, dialogs), diagnostics, data files,
   troubleshooting.
 - [terminal-compatibility.md](terminal-compatibility.md) — vttest compatibility
-  sheet + `(**)` features above vttest implemented by LightSshClient.
+  sheet + `(**)` features above vttest implemented by C#sshClient.net.
 - [changelog.md](changelog.md) — versions and their changes, with references.
 
 ## For developers / AI agents

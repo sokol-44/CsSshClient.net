@@ -39,7 +39,7 @@ Dev-tooling-only refactor: replace the 704-line `tools/dev.ps1` with a thin disp
 - [x] T7: integrate user-added `Collect-LinuxBuildParityInfo.ps1` as `linux-parity` (rename to `tools/dev-lib/collect-linux-parity.ps1`, dev.ps1 command + `-OutputPath`, docs/help/just, gitignore); make `fuzz -Target all` / `fuzz-all.ps1` print a final `REPORT <path>` list.
 
 ### Checkpoint: Complete
-- [x] T8: verification — `dotnet build LightSshClient.slnx -c Debug`, `dotnet test LightSshClient.slnx --no-build`, `just --list`, dispatch/help/clean-dry-run/linux-parity smoke; doc cross-links resolve.
+- [x] T8: verification — `dotnet build CsSshClient.slnx -c Debug`, `dotnet test CsSshClient.slnx --no-build`, `just --list`, dispatch/help/clean-dry-run/linux-parity smoke; doc cross-links resolve.
 
 ## Risks and mitigations
 | Risk | Impact | Mitigation |

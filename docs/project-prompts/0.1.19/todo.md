@@ -21,7 +21,7 @@ Commit: `Milestone 0.1.19 - T3 <desc>`
 ## T4 Docs + gates
 Status: [x]
 Acceptance: docs/usage.md developer profiling section, docs/references.md tool inventory, docs/README.md index, AGENTS.md + `.serena/memories/*` updated; Debug build + full unit suite + rig green.
-Verify: `dotnet build LightSshClient.slnx -c Debug`; `dotnet test LightSshClient.slnx --no-build`; `dotnet run --project tools/RigProbe -c Debug`.
+Verify: `dotnet build CsSshClient.slnx -c Debug`; `dotnet test CsSshClient.slnx --no-build`; `dotnet run --project tools/RigProbe -c Debug`.
 Commit: `Milestone 0.1.19 - T4 <desc>`
 
 Terse machine-to-machine output only: facts, paths, and results; zero filler or narration.

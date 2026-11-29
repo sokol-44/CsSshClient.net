@@ -4,7 +4,7 @@ using Konscious.Security.Cryptography;
 using Renci.SshNet;
 using Renci.SshNet.Common;
 
-namespace LightSshClient.Ssh;
+namespace CsSshClient.Ssh;
 
 /// <summary>
 /// Adapter (Adapter pattern) that loads SSH private keys for SSH.NET.

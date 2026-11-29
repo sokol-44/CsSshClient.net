@@ -9,11 +9,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\LightSshClient.Terminal\LightSshClient.Terminal.csproj" />
+    <ProjectReference Include="..\..\src\CsSshClient.Terminal\CsSshClient.Terminal.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\..\tests\LightSshClient.Terminal.Tests\XtermEscapeSequences\**" Link="XtermEscapeSequences\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\tests\CsSshClient.Terminal.Tests\XtermEscapeSequences\**" Link="XtermEscapeSequences\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

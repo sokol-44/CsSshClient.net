@@ -1,8 +1,8 @@
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Jobs;
-using LightSshClient.Core.CommandLine;
+using CsSshClient.Core.CommandLine;
 
-namespace LightSshClient.Benchmarks;
+namespace CsSshClient.Benchmarks;
 
 /// <summary>
 /// Repeated parse of the 0.1.3 switch matrix (flags, -o precedence, ciphers,

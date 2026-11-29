@@ -5,7 +5,7 @@ $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 Push-Location $repoRoot
 try {
-    $proj = "src/LightSshClient.Desktop/LightSshClient.Desktop.csproj"
+    $proj = "src/CsSshClient.Desktop/CsSshClient.Desktop.csproj"
     foreach ($rid in $Rids) {
         $out = "artifacts/publish/$rid"
         New-Item -ItemType Directory -Force -Path $out | Out-Null

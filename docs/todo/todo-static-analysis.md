@@ -18,7 +18,7 @@ Source: `docs/project-prompts/0.1.21-add-static-analysis-and-formatting.md`. Ful
 
 ## Scope exclusions
 
-- `src/LightSshClient.Terminal/XtermEngine/**` — vendored XtermSharp @ 1bed529,
+- `src/CsSshClient.Terminal/XtermEngine/**` — vendored XtermSharp @ 1bed529,
   `severity = none`. Never edit vendor source to satisfy a stylistic rule (0.1.1/0.1.5 policy).
 - Other own Terminal files (`Input/KeyMapper.cs`, `Bridge/TerminalBridge.cs`,
   `Bridge/SearchMatchInfo.cs`, `Controls/TerminalControl.cs`) — `silent`: the

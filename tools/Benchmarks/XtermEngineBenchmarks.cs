@@ -1,10 +1,10 @@
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Jobs;
 using XtermSharp;
-// Disambiguate from the LightSshClient.Terminal namespace imported by sibling files.
+// Disambiguate from the CsSshClient.Terminal namespace imported by sibling files.
 using XtermTerminal = XtermSharp.Terminal;
 
-namespace LightSshClient.Benchmarks;
+namespace CsSshClient.Benchmarks;
 
 /// <summary>
 /// Direct XtermSharp parse cost without the bridge lock/slicing. Covers plain

@@ -1,7 +1,7 @@
 # External References & Dependencies
 
 Analysis of every external library, vendored project, runtime, and tooling
-reference used by LightSshClient, captured for future AI-agent and contributor
+reference used by C#sshClient.net, captured for future AI-agent and contributor
 use. Each entry records **identity, version, license, where it is used, the APIs
 we depend on, and the quirks we have hit**. DeepWiki-backed entries cite the
 upstream repository so an agent can re-query with `tools.deepwiki.*`.
@@ -95,7 +95,7 @@ Prefer `context7` for library API syntax, `deepwiki` for repository architecture
 | SSH.NET / SharpFuzz / xterm.js | existing stack | `sshnet/SSH.NET`, `Metalnem/sharpfuzz`, `xtermjs/xterm.js` | xterm.js is semantics reference only. |
 
 NOT indexed: `migueldeicaza/XtermSharp` — the vendored source in
-`src/LightSshClient.Terminal/XtermEngine/` is the only source of truth.
+`src/CsSshClient.Terminal/XtermEngine/` is the only source of truth.
 
 Install commands + verification outputs: `docs/todo/roadmap-proposals3-analysis.md`;
 wrapper spec: `docs/project-prompts/0.1.22-add-dev-commands.md`.
@@ -103,7 +103,7 @@ wrapper spec: `docs/project-prompts/0.1.22-add-dev-commands.md`.
 ## SSH.NET (`sshnet/SSH.NET`) — 2026.0.1
 
 - **Upstream**: https://github.com/sshnet/SSH.NET ; DeepWiki repo `sshnet/SSH.NET`.
-- **Used in**: `src/LightSshClient.Ssh/` — `SshNetSession`, `KnownHostsVerifier`, `AuthenticationPromptBridge`,
+- **Used in**: `src/CsSshClient.Ssh/` — `SshNetSession`, `KnownHostsVerifier`, `AuthenticationPromptBridge`,
   `Agent*`, `SshDiagnostics`, cipher reordering (`ApplyCipherPreference`).
 - **License**: MIT. AOT-compatible, .NET 8+; supports .NET Framework 4.6.2+, .NET Standard 2.0, .NET 8+.
 - **Capabilities we rely on**: `SshClient`/`ShellStream`, `PrivateKeyFile` (OpenSSH + PuTTY v2/v3),
@@ -160,7 +160,7 @@ Contributors (build/test/architecture). Page 4.3.2 "Interactive Shell" most rele
 ## XtermSharp (vendored `migueldeicaza/XtermSharp` @ `1bed529`)
 
 - **Upstream**: https://github.com/migueldeicaza/XtermSharp (no DeepWiki entry known; vendored source in
-  `src/LightSshClient.Terminal/XtermEngine/`, MIT, see `XtermEngine/LICENSE`).
+  `src/CsSshClient.Terminal/XtermEngine/`, MIT, see `XtermEngine/LICENSE`).
 - **Related upstream (reference only)**: xterm.js `xtermjs/xterm.js` — our *terminal emulation semantics* are
   compared against xterm.js, but our engine is XtermSharp (.NET port lineage). DeepWiki repo `xtermjs/xterm.js`.
 - **Used in**: `Terminal/XtermEngine/*` (engine), `Bridge/TerminalBridge.cs`, `Controls/TerminalControl.cs`,
@@ -225,7 +225,7 @@ Contributors (build/test/architecture). Page 4.3.2 "Interactive Shell" most rele
 ### Fuzzing (0.1.5 / 0.1.26 refresh)
 
 - libFuzzer via prebuilt `libfuzzer-dotnet-windows.exe` v2025.05.02.0904 (auto-download to gitignored
-  `tools/.fuzz/`), SharpFuzz 2.2.0 pinned. Driver `tools/LightSshClient.Fuzz/` NOT in slnx. Targets (0.1.26):
+  `tools/.fuzz/`), SharpFuzz 2.2.0 pinned. Driver `tools/CsSshClient.Fuzz/` NOT in slnx. Targets (0.1.26):
   terminal / cli / json / agent / sshconfig (5). Instrumentation ALLOWLIST Core/Terminal/Ssh dlls only (vendored XtermEngine IS
   project code; never SSH.NET/Avalonia/SkiaSharp/NStack).
 - Scripts: `tools/dev-lib/fuzz-campaign.ps1` (Tees own campaign log!), `tools/dev-lib/fuzz-all.ps1`,
@@ -305,7 +305,7 @@ Contributors (build/test/architecture). Page 4.3.2 "Interactive Shell" most rele
 ## SharpFuzz 2.2.0 (dev tooling)
 
 - **Upstream**: https://github.com/Metalnem/sharpfuzz ; DeepWiki repo `Metalnem/sharpfuzz`.
-- **Used in**: `tools/LightSshClient.Fuzz/` (NOT in slnx), dev-only global tool `SharpFuzz.CommandLine` 2.2.0.
+- **Used in**: `tools/CsSshClient.Fuzz/` (NOT in slnx), dev-only global tool `SharpFuzz.CommandLine` 2.2.0.
 - **License**: MIT.
 - **Key facts**:
   - Bridges AFL/libFuzzer to .NET via assembly instrumentation + fork server + IPC.
@@ -382,7 +382,7 @@ Development/Testing, Reference (dictionaries, scripts).
   PSModulePath/XDG_RUNTIME_DIR set; `SSH_AUTH_SOCK` and debug/tooling vars unset (no agent forwarding).
   `powershell.config.json` cannot set PATH (verified via Microsoft Learn) — use a profile snippet or
   symlinks; details in `.serena/memories/test_environment.md`.
-- **Account setup applied (2026-11-29)**: `~/.config/powershell/{profile.ps1,Microsoft.PowerShell_profile.ps1,powershell.config.json}` written; `speedscope 1.25.0` + `PSScriptAnalyzer 1.25.0` installed in user scope; `bunx` symlink to `bun`; repo cloned from a local git bundle to `~/git/LightSshClient` (HEAD `894fb4b`, branch `master`). `dev.ps1 linux-parity` now resolves just/bun/pandoc/dotnet-*; `cargo`/`dnf`/`wsl` remain absent by design.
+- **Account setup applied (2026-11-29)**: `~/.config/powershell/{profile.ps1,Microsoft.PowerShell_profile.ps1,powershell.config.json}` written; `speedscope 1.25.0` + `PSScriptAnalyzer 1.25.0` installed in user scope; `bunx` symlink to `bun`; repo cloned from a local git bundle to `~/git/CsSshClient` (HEAD `e3b193e`, branch `master`). `dev.ps1 linux-parity` now resolves just/bun/pandoc/dotnet-*; `cargo`/`dnf`/`wsl` remain absent by design.
 
 ## Profiling toolchain (dev-only, 0.1.19)
 
@@ -398,11 +398,11 @@ Development/Testing, Reference (dictionaries, scripts).
 
 ## BenchmarkDotNet (`dotnet/BenchmarkDotNet`) — 0.15.8 (dev-only, 0.1.20)
 
-- **Used in**: `tools/Benchmarks/LightSshClient.Benchmarks.csproj` (net10.0/Exe, NOT in `.slnx`), refs Core+Ssh+Terminal only (no Avalonia/Desktop startup).
+- **Used in**: `tools/Benchmarks/CsSshClient.Benchmarks.csproj` (net10.0/Exe, NOT in `.slnx`), refs Core+Ssh+Terminal only (no Avalonia/Desktop startup).
 - **Install/pin**: `dotnet add package BenchmarkDotNet --version 0.15.8` — latest stable on nuget.org (0.16.0-preview.1/.2 exist); verified via the flat-container index.
 - **Syntax (verified via DeepWiki `dotnet/BenchmarkDotNet` pages 2.2/2.3/4.4 + context7 `/dotnet/benchmarkdotnet`)**:
   - `[MemoryDiagnoser]` + `[SimpleJob(RuntimeMoniker.Net10_0, launchCount: 1, warmupCount: 3, iterationCount: 10)]`. In 0.15.8 `RuntimeMoniker` lives in `BenchmarkDotNet.Jobs` (confirmed by reflecting the pinned assembly); the string-moniker overload seen in master docs is newer.
-  - `BenchmarkSwitcher.FromAssembly(...).Run(args)`; run `dotnet run -c Release --project tools/Benchmarks/LightSshClient.Benchmarks.csproj -- --filter '*'`. The `--` separates `dotnet run` args from BDN args; `--list flat` enumerates benchmarks, `--artifacts` relocates output.
+  - `BenchmarkSwitcher.FromAssembly(...).Run(args)`; run `dotnet run -c Release --project tools/Benchmarks/CsSshClient.Benchmarks.csproj -- --filter '*'`. The `--` separates `dotnet run` args from BDN args; `--list flat` enumerates benchmarks, `--artifacts` relocates output.
   - BDN rejects non-Release builds; default exporters write CSV/HTML/GitHub-Markdown to `BenchmarkDotNet.Artifacts/results` (gitignored globally). Report header carries SDK/CPU/OS.
   - GOTCHA: benchmark classes must be **unsealed** — BDN generates a subclass and rejects `sealed` classes during validation.
 - **Suites**: TerminalBridge feed (fake `ISshSession` → `DataReceived` → 512 B slices under lock), XtermEngine parse (CSI/OSC-heavy + 12 committed fuzz crash payloads), CommandLineParser, JsonSessionStorage (2,000-entry `known_hosts.json`).
@@ -451,8 +451,8 @@ Development/Testing, Reference (dictionaries, scripts).
 
 - .NET 10 SDK, `net10.0`, `TreatWarningsAsErrors=true` (from `Directory.Build.props`); Terminal project
   overrides to `false` for vendor noise.
-- Build: `dotnet build LightSshClient.slnx -c Debug`.
-- Tests: `dotnet test LightSshClient.slnx --no-build`.
+- Build: `dotnet build CsSshClient.slnx -c Debug`.
+- Tests: `dotnet test CsSshClient.slnx --no-build`.
 - No CI/linter/formatter/codegen config; build + tests are the only gates.
 
 ## Onboarding checklist for future references

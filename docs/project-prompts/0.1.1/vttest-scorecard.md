@@ -1,8 +1,8 @@
-# VTTEST Score Card — LightSshClient 0.1.1
+# VTTEST Score Card — C#sshClient.net 0.1.1
 
 Template: `docs/VT100-test.md` (vttest 2.7, 20241208). Engine: vendored
-XtermSharp @ 1bed529 + LightSshClient vendor edits. Date: 2026-11-22.
-Evidence: unit tests in `tests/LightSshClient.Terminal.Tests/`, live rig
+XtermSharp @ 1bed529 + CsSshClient vendor edits. Date: 2026-11-22.
+Evidence: unit tests in `tests/CsSshClient.Terminal.Tests/`, live rig
 scenarios in `tools/RigProbe` (rig 192.168.0.12, shell user `testssh` = vttest).
 
 Legend: **PASS** = named test/scenario green · **GAP** = unsupported (see gap

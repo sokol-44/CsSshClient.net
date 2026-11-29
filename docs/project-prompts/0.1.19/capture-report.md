@@ -1,10 +1,10 @@
 # 0.1.19 Capture report - host evidence
 
-Target: RigProbe (PID 28384) driven through all scenarios against rig 192.168.0.12:22; same TerminalBridge/XtermEngine feed path as the Desktop app, headless. Date: 2026-11-24. Artifacts: `tools/.profile/20261124-193021-all-LightSshClient/` (gitignored). Script: `tools/profile.ps1`.
+Target: RigProbe (PID 28384) driven through all scenarios against rig 192.168.0.12:22; same TerminalBridge/XtermEngine feed path as the Desktop app, headless. Date: 2026-11-24. Artifacts: `tools/.profile/20261124-193021-all-CsSshClient/` (gitignored). Script: `tools/profile.ps1`.
 
 ## Commands (exact)
 - `dotnet build tools/RigProbe/RigProbe.csproj -c Release`; `Start-Process tools/RigProbe/bin/Release/net10.0/RigProbe.exe` -> PID 28384.
-- `pwsh -NoProfile -File tools/profile.ps1 -Mode trace -ProcessId 28384 -Seconds 12` -> separate trace-only run `tools/.profile/20261124-192959-trace-LightSshClient/`.
+- `pwsh -NoProfile -File tools/profile.ps1 -Mode trace -ProcessId 28384 -Seconds 12` -> separate trace-only run `tools/.profile/20261124-192959-trace-CsSshClient/`.
 - `pwsh -NoProfile -File tools/profile.ps1 -Mode all -ProcessId 28384 -Seconds 12 -SkipPerfViewDownload` -> main run.
 - `dotnet-trace report <run>/trace.nettrace topN -n 12`
 - `dotnet-gcdump report <run>/heap.gcdump`
@@ -12,7 +12,7 @@ Target: RigProbe (PID 28384) driven through all scenarios against rig 192.168.0.
 - PerfView 4.0.2 (`tools/.profile/perfview/PerfView.exe`): `PerfView.exe /NoGui UserCommand GCStats <run>/trace.nettrace` -> `<run>/trace.gcStats.html`, `trace.gcStats.28384.csv`. Syntax verified from `CommandLineArgs.cs`: `NoDashOnParameterSets=true`, `ParameterSetsWhereQualifiersMustBeFirst={"run","UserCommand"}` -> qualifier `/NoGui` first, then `UserCommand GCStats <file>` (no slash on command token).
 - Optional HTML -> Markdown for docs: `pandoc -f html -t markdown --extract-media=media <run>/trace.gcStats.html -o <run>/trace.gcStats.md` (pandoc 3.14 installed by user, DeepWiki `jgm/pandoc`; syntax verified via DeepWiki).
 - SpeedScope 1.25.0: `speedscope <run>/trace.speedscope.json` (opens local browser). Screenshot: `speedscope-flame.png` in this dir.
-- PerfView GUI default `View` verified: window title `PerfView C:\...\tools\.profile\20261124-193021-all-LightSshClient` after opening the trace. CPU stacks also available as text via `dotnet-trace report ... topN`.
+- PerfView GUI default `View` verified: window title `PerfView C:\...\tools\.profile\20261124-193021-all-CsSshClient` after opening the trace. CPU stacks also available as text via `dotnet-trace report ... topN`.
 
 ## Artifacts (SHA256)
 | File | Bytes | SHA256 |

@@ -1,8 +1,8 @@
 # 0.1.3 Task List — Command-Line Parameters
 
 Plan: `plan.md` (this dir). Source spec: `docs/project-prompts/0.1.3-add-command-line.md`.
-Gates per task: `dotnet build LightSshClient.slnx -c Debug` then
-`dotnet test LightSshClient.slnx --no-build` (0 warnings, all green).
+Gates per task: `dotnet build CsSshClient.slnx -c Debug` then
+`dotnet test CsSshClient.slnx --no-build` (0 warnings, all green).
 Commit per task: `Milestone 0.1.3 - T<N> <summary>`.
 
 ## T1: Core CLI parser
@@ -29,7 +29,7 @@ compares IReadOnlyList by REFERENCE — JsonSessionStorageTests round-trip now
 compares the cipher sequence separately. Core 69/69.
 
 **Dependencies:** none. **Files:** `Core/CommandLine/*`,
-`tests/LightSshClient.Core.Tests/CommandLineParserTests.cs`. **Scope:** M.
+`tests/CsSshClient.Core.Tests/CommandLineParserTests.cs`. **Scope:** M.
 
 ## T2: Cipher restriction
 

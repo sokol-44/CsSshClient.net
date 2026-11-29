@@ -4,8 +4,8 @@
 
 - Follow the architecture boundaries (Core/Ssh/Terminal/Desktop dependency DAG;
   see `docs/project-prompts/0.1.0/00-architecture-and-boundaries.md`).
-- Build: `dotnet build LightSshClient.slnx -c Debug` (warnings are errors).
-- Tests: `dotnet test LightSshClient.slnx --no-build`.
+- Build: `dotnet build CsSshClient.slnx -c Debug` (warnings are errors).
+- Tests: `dotnet test CsSshClient.slnx --no-build`.
 - No product change ships without unit tests + live-rig validation where applicable.
 
 ## Commit convention

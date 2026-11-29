@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace LightSshClient.Ssh;
+namespace CsSshClient.Ssh;
 
 /// <summary>
 /// Minimal reader/writer for the SSH-2 wire encoding (RFC 4251 §5):

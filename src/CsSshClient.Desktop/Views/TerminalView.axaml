@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:CsSshClient.Desktop.ViewModels"
+             xmlns:views="using:CsSshClient.Desktop.Views"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
+             x:Class="CsSshClient.Desktop.Views.TerminalView"
+             x:DataType="vm:TerminalViewModel"
+             Background="#0C0C0C">
+
+    <DockPanel>
+        <!-- 0.1.6 search bar (Ctrl+Shift+F): term entry, prev/next, match status, close. -->
+        <Border DockPanel.Dock="Top" Background="#252526" Padding="8,4"
+                IsVisible="{Binding IsSearchVisible}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Padding="6,1" FontSize="11" Margin="4,0,0,0"
+                        Command="{Binding CloseSearchCommand}" ToolTip.Tip="Close (Esc)">✕</Button>
+                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="11" Opacity="0.85"
+                           Margin="8,0" Text="{Binding SearchStatus}" />
+                <Button DockPanel.Dock="Right" Padding="6,1" FontSize="11" Margin="4,0,0,0"
+                        Command="{Binding SearchNextCommand}" ToolTip.Tip="Next (Enter)">↓</Button>
+                <Button DockPanel.Dock="Right" Padding="6,1" FontSize="11" Margin="4,0,0,0"
+                        Command="{Binding SearchPreviousCommand}" ToolTip.Tip="Previous (Shift+Enter)">↑</Button>
+                <TextBox x:Name="SearchBox" FontSize="12" PlaceholderText="Find in scrollback…"
+                         Text="{Binding SearchText, Mode=TwoWay}"
+                         KeyDown="OnSearchBoxKeyDown" />
+            </DockPanel>
+        </Border>
+
+        <!-- Disconnected banner (docs/prompt/0.1.0/04 §3): reason + Reconnect. -->
+        <Border DockPanel.Dock="Top" Background="#3A1D1D" Padding="8,6"
+                IsVisible="{Binding DisconnectReason, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <DockPanel>
+                <!-- 0.1.6: Cancel during auto-reconnect; manual Reconnect otherwise. -->
+                <Button DockPanel.Dock="Right" Command="{Binding CancelReconnectCommand}"
+                        IsVisible="{Binding IsReconnecting}">Cancel</Button>
+                <Button DockPanel.Dock="Right" Command="{Binding ReconnectCommand}"
+                        IsEnabled="{Binding !IsBusy}"
+                        IsVisible="{Binding !IsReconnecting}">Reconnect</Button>
+                <TextBlock Text="{Binding DisconnectReason}" VerticalAlignment="Center"
+                           TextWrapping="Wrap" Foreground="#F48771" Margin="0,0,8,0" />
+            </DockPanel>
+        </Border>
+
+        <!-- Status bar: user@host:port, Disconnect button, connection state dot. -->
+        <Border DockPanel.Dock="Bottom" Background="#252526" Padding="8,3">
+            <DockPanel>
+                <Ellipse DockPanel.Dock="Right" Width="8" Height="8" VerticalAlignment="Center"
+                         Fill="{Binding IsConnected, Converter={x:Static views:TerminalView.StatusBrushConverter}}" />
+                <Button DockPanel.Dock="Right" Padding="8,1" FontSize="11" Margin="8,0"
+                        Command="{Binding DisconnectCommand}"
+                        IsEnabled="{Binding IsConnected}">Disconnect</Button>
+                <!-- 0.1.6: current font size (zoom indicator). -->
+                <TextBlock DockPanel.Dock="Right" FontSize="11" VerticalAlignment="Center" Opacity="0.7"
+                           Margin="8,0" Text="{Binding FontSizeDisplay}" />
+                <TextBlock FontSize="11" VerticalAlignment="Center" Opacity="0.85">
+                    <Run Text="{Binding Profile.Username}" /><Run Text="@" /><Run Text="{Binding Profile.Host}" /><Run Text=":" /><Run Text="{Binding Profile.Port}" />
+                </TextBlock>
+            </DockPanel>
+        </Border>
+
+        <!-- Terminal surface; created in code-behind (needs the bridge instance).
+             Right-click context menu per docs/prompt/0.1.0/04 §3 (handlers live in code-behind:
+             clipboard access needs the control, not the VM). -->
+        <Panel x:Name="TerminalHost" Margin="4">
+            <Panel.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="Copy (Ctrl+Shift+C)" Click="OnMenuCopy" />
+                    <MenuItem Header="Paste (Ctrl+Shift+V)" Click="OnMenuPaste" />
+                    <Separator />
+                    <MenuItem Header="Clear Scrollback" Click="OnMenuClearScrollback" />
+                </ContextMenu>
+            </Panel.ContextMenu>
+        </Panel>
+    </DockPanel>
+</UserControl>

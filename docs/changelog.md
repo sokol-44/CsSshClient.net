@@ -1,7 +1,18 @@
 # Changelog
 
-All notable changes of LightSshClient releases are documented here; each entry
+All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
+
+## Repository history rewrite (2026-11-29, no code change)
+
+- All commits were rewritten with `git rebase -r --root --exec "git commit --amend --no-edit --reset-author"`
+  to fix the author email. Every commit hash changed; trees, subjects and file
+  contents are unchanged.
+- All 18 release tags (`v0.1.1`–`v0.1.18`) were force-moved to their rewritten
+  commits so they no longer point at pre-rewrite objects carrying the old email.
+- Commit-hash references in this changelog, `AGENTS.md`, `docs/`, and Serena
+  memories were updated to the rewritten hashes. Historical environment snapshots
+  in `docs/exes-env.md` now name the rewritten equivalents of their original commits.
 
 ## 0.1.29 (in development, dev-tooling)
 
@@ -50,7 +61,7 @@ references the versioned spec / task log that produced it.
 - Triage of two fuzz batches: 2026-11-26 terminal MatchColor crash confirmed STALE instrumented binaries (pre-0.1.24 fix; no product change); 2026-11-27 fresh re-run found a genuine `IndexOutOfRangeException` in vendored `XtermEngine` `InputHandler.RepeatPrecedingCharacter` (REP with wide glyph past row end).
 - Vendored parser hardening only (row-index / `prev >= line.Length` / wide-glyph spacer / post-scroll guards); count clamp and wrap-off break unchanged; no valid-input behavior change. Two inline regression tests; crash artifacts stay gitignored.
 - `tools/dev.ps1` findings-for-agent.md provenance headers (source commit, publish time, requested vs actual elapsed, stale-binary flag); staleness checked against newest commit touching instrumented sources.
-- Full 1200 s x5 fuzz gate: 5/5 PASS, no new crash artifacts. Full suite: Core 87 / Terminal 373 / Desktop 79 green; Ssh 104/105 due to pre-existing `Putty083_SilentServer_TimesOutBounded` timing failure (fails identically at clean HEAD `67dfa0d`).
+- Full 1200 s x5 fuzz gate: 5/5 PASS, no new crash artifacts. Full suite: Core 87 / Terminal 373 / Desktop 79 green; Ssh 104/105 due to pre-existing `Putty083_SilentServer_TimesOutBounded` timing failure (fails identically at clean HEAD `fc71a30`).
 - Spec: `docs/project-prompts/0.1.27-fuzz-report-triage.md`; plan/todo/report: `docs/project-prompts/0.1.27/{prompt,todo,fuzz-report}.md`.
 
 ## 0.1.26 (in development, dev-tooling)
@@ -74,7 +85,7 @@ references the versioned spec / task log that produced it.
 
 - Normalize first-party text files to CRLF via `.gitattributes`
   (`* text=auto eol=crlf`); index stays LF.
-- Exclude vendored `src/LightSshClient.Terminal/XtermEngine/**`,
+- Exclude vendored `src/CsSshClient.Terminal/XtermEngine/**`,
   fuzz byte-exact inputs (`tools/fuzz-seeds/`, `tools/fuzz-findings/`,
   `tools/fuzz-corpus/`, `tests/**/XtermEscapeSequences/`) and binary types
   from conversion.
@@ -127,7 +138,7 @@ references the versioned spec / task log that produced it.
 ## 0.1.20 (complete)
 
 - BenchmarkDotNet 0.15.8 harness.
-- Standalone `tools/Benchmarks/LightSshClient.Benchmarks.csproj` (net10.0/Exe,
+- Standalone `tools/Benchmarks/CsSshClient.Benchmarks.csproj` (net10.0/Exe,
   refs Core+Ssh+Terminal, NO Avalonia/Desktop, NOT in `.slnx`); BDN 0.15.8
   pinned. `[MemoryDiagnoser]` + `[SimpleJob(RuntimeMoniker.Net10_0, launchCount: 1,
   warmupCount: 3, iterationCount: 10)]` on all 4 suites (13 benchmarks); run
@@ -139,7 +150,7 @@ references the versioned spec / task log that produced it.
   `BenchmarkDotNet.Artifacts/`.
 - GOTCHAS: `RuntimeMoniker` in BDN 0.15.8 is `BenchmarkDotNet.Jobs`; benchmark
   classes MUST be unsealed; XML comments cannot contain `--`;
-  `XtermSharp.Terminal` collides with `LightSshClient.Terminal` namespace (use
+  `XtermSharp.Terminal` collides with `CsSshClient.Terminal` namespace (use
   alias). No optimization bundled: any perf edit needs its own 0.1.x increment +
   rig/fuzz rerun.
 - Spec: `docs/project-prompts/0.1.20-add-benchmarking.md`.
@@ -171,7 +182,7 @@ references the versioned spec / task log that produced it.
   (NotImplementedException in MatchColor on SGR 38/48 truecolor) also closed in
   0.1.24 (nearest-256-color matcher + CrashArtifact_MatchColorTruecolor test).
   Full suite green (642).
-  Tag v0.1.18 now points at 2dd9332 (T9, includes fixes T5-T9); 0.1.24
+  Tag v0.1.18 now points at 4c91b2a (T9, includes fixes T5-T9); 0.1.24
   Backspace X-floor guard + MatchColor truecolor matcher ship in 0.1.24.
 - FuzzCrashRegressionTests replays committed artifacts (`tools/fuzz-findings/
   terminal/`) with TerminalTarget slicing + synthetic triggers.
@@ -335,7 +346,7 @@ references the versioned spec / task log that produced it.
 - Extended fuzzing (SharpFuzz/libFuzzer, 4 targets, 8 engine bugs fixed).
 - libFuzzer via prebuilt `libfuzzer-dotnet-windows.exe` v2025.05.02.0904
   (auto-download to gitignored `tools/.fuzz/`), SharpFuzz 2.2.0 pinned; driver
-  `tools/LightSshClient.Fuzz/` NOT in slnx; targets terminal/cli/json/agent;
+  `tools/CsSshClient.Fuzz/` NOT in slnx; targets terminal/cli/json/agent;
   instrumentation ALLOWLIST Core/Terminal/Ssh dlls only.
 - Scripts `tools/fuzz.ps1`/`fuzz-all.ps1`/`fuzz-repro.ps1`; replay
   `Fuzz.exe <file> --target=<name>`.

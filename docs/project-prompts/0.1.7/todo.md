@@ -41,7 +41,7 @@ Findings (T6 fuzz smoke — 2 crashes found+fixed, regression tests added per us
   (red after reset) — headless compositor can return the previous frame right
   after InvalidateVisual. Fix: CaptureUntil bounded retry (20×20 ms dispatcher
   turns) asserting the background pixel converges.
-- Regression: tests/LightSshClient.Terminal.Tests/FuzzCrashRegressionTests.cs
+- Regression: tests/CsSshClient.Terminal.Tests/FuzzCrashRegressionTests.cs
   (artifact replays with TerminalTarget slicing + synthetic triggers).
   Artifacts committed: tools/fuzz-findings/terminal/crash-eb196f11…, crash-ab3f66a4….
 - docs/terminal-compatibility.md added per user directive (VT100-test.md

@@ -4,11 +4,11 @@ Date: 2026-11-24. Run: exit 0, 13 benchmarks, global total 00:03:24 (204.23 s). 
 
 ## Exact command
 
-`dotnet run -c Release --project tools/Benchmarks/LightSshClient.Benchmarks.csproj -- --filter '*'`
+`dotnet run -c Release --project tools/Benchmarks/CsSshClient.Benchmarks.csproj -- --filter '*'`
 
-Discovery check: `dotnet run -c Release --project tools/Benchmarks/LightSshClient.Benchmarks.csproj -- --list flat` (13 names, all suites).
+Discovery check: `dotnet run -c Release --project tools/Benchmarks/CsSshClient.Benchmarks.csproj -- --list flat` (13 names, all suites).
 
-Build check: `dotnet build tools/Benchmarks/LightSshClient.Benchmarks.csproj -c Release` — 0 warnings / 0 errors.
+Build check: `dotnet build tools/Benchmarks/CsSshClient.Benchmarks.csproj -c Release` — 0 warnings / 0 errors.
 
 ## Environment (from BDN report header)
 

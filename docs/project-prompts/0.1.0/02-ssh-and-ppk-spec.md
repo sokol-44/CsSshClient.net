@@ -9,10 +9,10 @@
 > (`AuthenticationPromptBridge`). Live-verified against a password-only test server.
 
 ## 1. Module Overview & Constraints
-- **Project:** `src/LightSshClient.Ssh/LightSshClient.Ssh.csproj`
+- **Project:** `src/CsSshClient.Ssh/CsSshClient.Ssh.csproj`
 - **Target Framework:** `net10.0` (`<Nullable>enable</Nullable>`)
-- **Allowed Dependencies:** `LightSshClient.Core`, `SSH.NET` (`>= 2024.2.0`), `Konscious.Security.Cryptography.Argon2` (only if implementing `.ppk` v3 passphrase derivation).
-- **Strict Boundary:** Zero references to `Avalonia`, `SkiaSharp`, or `XtermSharp`. Communicate strictly via `ISshSession`, `SessionProfile`, and `HostFingerprint` defined in `LightSshClient.Core`.
+- **Allowed Dependencies:** `CsSshClient.Core`, `SSH.NET` (`>= 2024.2.0`), `Konscious.Security.Cryptography.Argon2` (only if implementing `.ppk` v3 passphrase derivation).
+- **Strict Boundary:** Zero references to `Avalonia`, `SkiaSharp`, or `XtermSharp`. Communicate strictly via `ISshSession`, `SessionProfile`, and `HostFingerprint` defined in `CsSshClient.Core`.
 
 ---
 

@@ -22,10 +22,10 @@ preserved here. **Nothing in `stash/` is compiled** (outside `src/`/`tests/`).
 
 ## How to restore
 
-1. Move the three `.cs` files back to `src/LightSshClient.Ssh/`.
+1. Move the three `.cs` files back to `src/CsSshClient.Ssh/`.
 2. Re-add the package (only dependency the adapter needs beyond SSH.NET):
    ```powershell
-   dotnet add src/LightSshClient.Ssh/LightSshClient.Ssh.csproj package Konscious.Security.Cryptography.Argon2 --version 1.3.1
+   dotnet add src/CsSshClient.Ssh/CsSshClient.Ssh.csproj package Konscious.Security.Cryptography.Argon2 --version 1.3.1
    ```
 3. In `SshNetSession.LoadKeyWithPassphrasePrompt`, replace the direct
    `new PrivateKeyFile(keyPath, passphrase)` call with

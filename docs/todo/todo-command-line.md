@@ -2,7 +2,7 @@
 
 Spec: `docs/project-prompts/0.1.3-add-command-line.md` (16 shared OpenSSH/Dropbear switches).
 Implemented: `-l -p -i -c -o -v/-vv/-vvv -V`, positional `[user@]host`, `--`.
-Parser: `src/LightSshClient.Core/CommandLine/CommandLineParser.cs`.
+Parser: `src/CsSshClient.Core/CommandLine/CommandLineParser.cs`.
 Unsupported switches FAIL FAST (stderr + exit 2) — never silently ignored.
 
 ## Recognized but not implemented (feature gaps)

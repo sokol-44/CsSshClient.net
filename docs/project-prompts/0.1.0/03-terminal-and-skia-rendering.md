@@ -11,9 +11,9 @@
 > project-wide `Nullable=disable` + `NoWarn` for upstream noise (see Terminal.csproj comment).
 
 ## 1. Module Overview & Constraints
-- **Project:** `src/LightSshClient.Terminal/LightSshClient.Terminal.csproj`
+- **Project:** `src/CsSshClient.Terminal/CsSshClient.Terminal.csproj`
 - **Target Framework:** `net10.0` (`<Nullable>enable</Nullable>`)
-- **Allowed Dependencies:** `LightSshClient.Core`, `Avalonia`, `Avalonia.Skia`.
+- **Allowed Dependencies:** `CsSshClient.Core`, `Avalonia`, `Avalonia.Skia`.
 - **Strict Boundary:** Zero references to `SSH.NET`. All network I/O flows through `ISshSession` via `ITerminalBridge`.
 
 ---
@@ -21,7 +21,7 @@
 ## 2. Integrating the `XtermSharp` Engine (`XtermEngine/`)
 
 1. **Fork Adaptation:**
-   - Place the adapted `XtermSharp` source code inside `src/LightSshClient.Terminal/XtermEngine/`.
+   - Place the adapted `XtermSharp` source code inside `src/CsSshClient.Terminal/XtermEngine/`.
    - Remove any platform-specific Cocoa/AppKit/UIKit/WinForms files from the imported source; retain only the core terminal state machine (`Terminal`, `Buffer`, `BufferLine`, `CharData`, `InputHandler`, `EscapeSequenceParser`, `CircularList`, `UnicodeV6` / wide-char width tables).
 2. **Required `TerminalOptions` Defaults:**
    - `Cols = 80`, `Rows = 24` (overridden immediately on first control measure).

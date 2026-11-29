@@ -4,7 +4,7 @@ Spec: `docs/project-prompts/0.1.4-add-agents.md`. Implemented: Windows OpenSSH-c
 agent authentication — endpoint resolution (`SSH_AUTH_SOCK` → default pipe
 `\\.\pipe\openssh-ssh-agent`), framed protocol client, identity listing,
 signing with RSA SHA-2 flags, graceful fallback, `-o IdentityAgent=` CLI.
-Code: `src/LightSshClient.Ssh/Agent/`. Task log: `docs/project-prompts/0.1.4/todo.md`.
+Code: `src/CsSshClient.Ssh/Agent/`. Task log: `docs/project-prompts/0.1.4/todo.md`.
 
 ## Not implemented (spec items + scope decisions)
 

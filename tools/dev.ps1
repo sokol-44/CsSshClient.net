@@ -16,14 +16,14 @@ param(
     [string]$Mode = 'all',
 
     [int]$ProcessId = 0,
-    [string]$ProcessName = 'LightSshClient',
+    [string]$ProcessName = 'CsSshClient',
 
     [string]$Filter = '*',
-    [string]$Project = 'tools/Benchmarks/LightSshClient.Benchmarks.csproj',
+    [string]$Project = 'tools/Benchmarks/CsSshClient.Benchmarks.csproj',
 
     [string]$AnalyzeMode = 'Gate',
 
-    [string]$Projects = 'LightSshClient.Core,LightSshClient.Ssh,LightSshClient.Desktop',
+    [string]$Projects = 'CsSshClient.Core,CsSshClient.Ssh,CsSshClient.Desktop',
     [string]$Severity = 'warn',
 
     [switch]$All,

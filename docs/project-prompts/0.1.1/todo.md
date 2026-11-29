@@ -3,8 +3,8 @@
 Plan: `docs/prompt/0.1.1/plan.md`. Governing specs: `docs/prompt/0.1.0/00–07`
 (linked, not copied — PATCH rule). Commit convention per task:
 `git add -A; git commit -m "Milestone 0.1.1 - <part>"`.
-Verification baseline every task: `dotnet build LightSshClient.slnx -c Debug`
-(0 warnings) + `dotnet test LightSshClient.slnx --no-build`; rig tasks also
+Verification baseline every task: `dotnet build CsSshClient.slnx -c Debug`
+(0 warnings) + `dotnet test CsSshClient.slnx --no-build`; rig tasks also
 `dotnet run --project tools/RigProbe [-- filter]`.
 
 ---
@@ -27,7 +27,7 @@ Erratum recorded in `docs/prompt/0.1.0/07-versioning-and-spec-schema.md`.
 
 ## T2: Core storage/model unhappy paths (new test project)
 
-**Description:** Create `tests/LightSshClient.Core.Tests` (xUnit v3 3.2.2,
+**Description:** Create `tests/CsSshClient.Core.Tests` (xUnit v3 3.2.2,
 `OutputType Exe`, BCL only, add to slnx). Unhappy paths for `JsonSessionStorage`
 and `SessionProfile`.
 
@@ -37,7 +37,7 @@ and `SessionProfile`.
 - [x] Host/port validation edge cases (port 0/65536, empty host, whitespace) per model rules
 - [x] ≥2 unhappy tests per existing happy behavior; secrets-never-persisted invariant asserted on hostile input
 
-**Verification:** `dotnet test tests/LightSshClient.Core.Tests/... --no-build`.
+**Verification:** `dotnet test tests/CsSshClient.Core.Tests/... --no-build`.
 **Dependencies:** T1. **Files:** new test project + slnx. **Scope:** M.
 
 ## T3: Ssh key/auth unhappy paths
@@ -85,7 +85,7 @@ and `SessionProfile`.
 - [x] Failed connect → tab shows disconnect banner, Reconnect uses fresh bundle; host-key Reject → no session leak; secret-dialog cancel → clean abort
 - [x] Close last tab returns to QuickConnect; close during connect cancels cleanly; double-click stale profile after deletion
 
-**Verification:** `dotnet test tests/LightSshClient.Desktop.Tests/...`.
+**Verification:** `dotnet test tests/CsSshClient.Desktop.Tests/...`.
 **Dependencies:** T1. **Files:** 3 test files. **Scope:** M.
 
 ## Checkpoint A (after T2–T6)

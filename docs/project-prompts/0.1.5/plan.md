@@ -28,8 +28,8 @@ as a global dotnet tool (`sharpfuzz`).
 Upstream `fuzz-libfuzzer.ps1` instruments EVERY non-System dll — unusable
 here (would instrument SSH.NET/Avalonia). Our `tools/fuzz.ps1` instruments
 ONLY the allowlist:
-`LightSshClient.Core.dll`, `LightSshClient.Terminal.dll`,
-`LightSshClient.Ssh.dll` (Ssh only for the agent target). The fuzz driver
+`CsSshClient.Core.dll`, `CsSshClient.Terminal.dll`,
+`CsSshClient.Ssh.dll` (Ssh only for the agent target). The fuzz driver
 assembly itself is excluded (upstream behavior).
 
 ## Targets (all parse hostile/untrusted input)
@@ -41,9 +41,9 @@ assembly itself is excluded (upstream behavior).
 | `json` | `JsonSessionStorage` load path over raw file bytes (temp file per input) | none (corrupt-file recovery contract, 0.1.0) |
 | `agent` | `SshAgentClient.ListIdentities`/`Sign` reply parsing via scripted stream | `SshAgentException` only |
 
-Driver: `tools/LightSshClient.Fuzz/` — ONE multi-target console exe
+Driver: `tools/CsSshClient.Fuzz/` — ONE multi-target console exe
 (`--target=<name>` passed via libfuzzer-dotnet `--target_arg`), NOT in
-`LightSshClient.slnx` (keeps build/test gates unchanged; SharpFuzz package
+`CsSshClient.slnx` (keeps build/test gates unchanged; SharpFuzz package
 reference confined to the fuzz tool). Each target also runs standalone:
 `dotnet run -- --target=terminal <inputfile>` (SharpFuzz fallback mode) —
 this is how crash artifacts are reproduced.

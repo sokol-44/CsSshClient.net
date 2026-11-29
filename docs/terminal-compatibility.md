@@ -1,14 +1,14 @@
-# LightSshClient Terminal Compatibility
+# C#sshClient.net Terminal Compatibility
 
 Template: `VT100-test.md` (vttest 2.7 VT100/VT102 score sheet). This sheet shows
-what LightSshClient's vendored XtermSharp engine + Skia renderer implement.
+what CsSshClient's vendored XtermSharp engine + Skia renderer implement.
 Detailed per-item evidence: `prompt/0.1.1/vttest-scorecard.md` (rig + unit tests).
 
 Legend:
 - `[x]` implemented / test passed · `[ ]` not implemented (gap) · `[—]` N/A (host-side or SSH has no such concept)
-- `(**)` Features above vttest implemented by LightSshClient (marked with double asterisk).
+- `(**)` Features above vttest implemented by C#sshClient.net (marked with double asterisk).
 
-Program and version: LightSshClient **0.1.7** · Date: 2026-11-23
+Program and version: CsSshClient **0.1.7** · Date: 2026-11-23
 
 Score: **64** + Extra credit: **3** = Final score: **67** (vttest items 1–110,
 as measured 0.1.1; later versions added the `(**)` features below).
@@ -161,7 +161,7 @@ as measured 0.1.1; later versions added the `(**)` features below).
 
 (*) Features of VT100 not tested by vttest.
 
-## 10. (**) Features above vttest implemented by LightSshClient
+## 10. (**) Features above vttest implemented by C#sshClient.net
 
 Beyond the VT100/VT102 sheet — xterm/modern-terminal compatibility shipped
 through 0.1.7. Gap registers: `todo-color-osc.md`,

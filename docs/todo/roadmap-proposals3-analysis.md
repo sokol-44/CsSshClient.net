@@ -11,7 +11,7 @@ Numbering continues after 0.1.18 (in-progress fuzz fix release;
 - Windows host; SDK 10.0.404 (`dotnet --version`); no CI — build + tests are the only gates.
 - nuget.org reachable (HTTP 200); npm registry reachable via Bun 1.4.5 (`bun pm view speedscope version` → 1.25.0).
 - Installed global tools: `dotnet-counters`, `dotnet-dump`, `dotnet-trace` (all 10.0.750501), `dotnet-outdated-tool` 4.9.0, `ilspycmd` 11.2.0.10050, `sharpfuzz.commandline` 2.2.0. `dotnet-gcdump` 10.0.750501 installed 2026-11-24 (was absent at analysis time). `roslynator.dotnet.cli` 1.0.1 installed 2026-11-24 (command: `roslynator`).
-- Bun 1.4.5 + bunx present (`D:\Users\msokolowski\.bun\bin`, on PATH) — global user directive: use bun/bunx for all JS/TS commands, never npm/npx. Node/npm also present (nvm path) but not to be used. winget present (`Microsoft.PerfView` 4.0.2 available); VS Code present. PerfView is NOT a NuGet global tool (`dotnet tool search perfview` returns unrelated packages) — ZIP/winget only.
+- Bun 1.4.5 + bunx present (`D:\Users\<user>\.bun\bin`, on PATH) — global user directive: use bun/bunx for all JS/TS commands, never npm/npx. Node/npm also present (nvm path) but not to be used. winget present (`Microsoft.PerfView` 4.0.2 available); VS Code present. PerfView is NOT a NuGet global tool (`dotnet tool search perfview` returns unrelated packages) — ZIP/winget only.
 - `dotnet format` built into SDK 10.0.404. RigProbe flood/urandom/big-transfer scenarios + `tools/audit.ps1` exist as stress/gate infrastructure.
 
 ## Specs created
@@ -19,7 +19,7 @@ Numbering continues after 0.1.18 (in-progress fuzz fix release;
 | roadmap3 tool | Spec | Feasibility basis |
 | --- | --- | --- |
 | PerfView + SpeedScope + dotnet-gcdump / dotnet-dump | `0.1.19-add-profiling-toolchain.md` | PerfView 4.0.2 via winget/GitHub ZIP on Windows host; `dotnet-trace` 10.0.750501 artifacts already produced by RigProbe; SpeedScope 1.25.0 via bun (or web viewer); gcdump installable, dump already installed. Local profiling only. |
-| BenchmarkDotNet | `0.1.20-add-benchmarking.md` | Stable 0.15.8 from nuget.org; standalone `tools/Benchmarks` project kept out of `LightSshClient.slnx`; Release-only on Windows. |
+| BenchmarkDotNet | `0.1.20-add-benchmarking.md` | Stable 0.15.8 from nuget.org; standalone `tools/Benchmarks` project kept out of `CsSshClient.slnx`; Release-only on Windows. |
 | Roslynator + `dotnet format` | `0.1.21-add-static-analysis-and-formatting.md` | `Roslynator.DotNet.Cli` 1.0.1 (verified global tool) + `Roslynator.Analyzers` 5.0.1 (NuGet); `dotnet format` in SDK; run locally, no CI. Triage-before-enable handles `TreatWarningsAsErrors=true`; vendor XtermEngine excluded. |
 
 ## NOT created as separate specs (deferred / constrained inside specs)
@@ -54,8 +54,8 @@ dotnet add package Roslynator.Analyzers --version 5.0.1   # in the target projec
 # 5. BenchmarkDotNet 0.15.8 — PART OF 0.1.20, NOT a global setup step.
 #    The project does not exist yet; SKIP this until 0.1.20 is started.
 #    When starting 0.1.20, scaffold first, then add the pinned package:
-dotnet new console -n LightSshClient.Benchmarks -o tools/Benchmarks -f net10.0
-dotnet add tools/Benchmarks/LightSshClient.Benchmarks.csproj package BenchmarkDotNet --version 0.15.8
+dotnet new console -n CsSshClient.Benchmarks -o tools/Benchmarks -f net10.0
+dotnet add tools/Benchmarks/CsSshClient.Benchmarks.csproj package BenchmarkDotNet --version 0.15.8
 #    Keep --version 0.15.8: unpinned 'dotnet add package' can pull 0.16.0-preview.2.
 
 # 6. dotnet format — no install (built into SDK 10.0.404).

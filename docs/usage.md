@@ -1,6 +1,6 @@
-# Using LightSshClient (v0.1.23)
+# Using C#sshClient.net (v0.1.23)
 
-LightSshClient is a lightweight, PuTTY-inspired SSH terminal client for Windows,
+C#sshClient.net is a lightweight, PuTTY-inspired SSH terminal client for Windows,
 Linux, and macOS. One window, flat session tabs, saved connection profiles.
 No docking layouts, SFTP browser, or credential vault.
 
@@ -9,11 +9,11 @@ No docking layouts, SFTP browser, or credential vault.
 Requirements: .NET 10 SDK (to build from source).
 
 ```powershell
-dotnet build LightSshClient.slnx -c Release
-dotnet run --project src/LightSshClient.Desktop -c Release
+dotnet build CsSshClient.slnx -c Release
+dotnet run --project src/CsSshClient.Desktop -c Release
 ```
 
-The executable is `src/LightSshClient.Desktop/bin/Release/net10.0/LightSshClient.Desktop.exe`
+The executable is `src/CsSshClient.Desktop/bin/Release/net10.0/CsSshClient.Desktop.exe`
 (no `.exe` suffix on Linux/macOS).
 
 ### Command line
@@ -21,7 +21,7 @@ The executable is `src/LightSshClient.Desktop/bin/Release/net10.0/LightSshClient
 OpenSSH-style switches for the implemented features (current version: 0.1.23):
 
 ```
-LightSshClient [options] [user@]host
+CsSshClient [options] [user@]host
   -l <user>        login name
   -p <port>        TCP port (default 22)
   -i <keyfile>     OpenSSH or PuTTY .ppk identity file
@@ -265,8 +265,8 @@ channel IDs/exit-status, port forwarding, agent enumeration — see
 
 Stored per-user under the platform application-data directory:
 
-- Windows: `%APPDATA%\LightSshClient\`
-- Linux/macOS: `~/.config/LightSshClient/`
+- Windows: `%APPDATA%\CsSshClient\`
+- Linux/macOS: `~/.config/CsSshClient/`
 
 | File | Contents |
 | --- | --- |
@@ -308,7 +308,7 @@ agent reply parser are covered by SharpFuzz/libFuzzer campaigns
 (`tools/dev-lib/fuzz-campaign.ps1`, `tools/dev-lib/fuzz-all.ps1`,
 `tools/dev-lib/fuzz-repro.ps1`; driven by `tools/dev.ps1 fuzz`). Since 0.1.26
 there are **5 targets**: `terminal`, `cli`, `json`, `agent`, `sshconfig`
-(`tools/LightSshClient.Fuzz/Targets/SshConfigTarget.cs` feeds
+(`tools/CsSshClient.Fuzz/Targets/SshConfigTarget.cs` feeds
 `Core.Services.SshConfigParser.Parse` only — no real `~/.ssh/config` IO).
 
 Campaign settings live in JSON (no script edits to change them):
@@ -347,7 +347,7 @@ tokens, terminal OSC/SGR tokens and agent keytypes added since 0.1.5.
 app during RigProbe flood/urandom stress (dev-only; no UI or test-gate change):
 
 ```
-pwsh tools/dev-lib/profile-capture.ps1 -Mode all -ProcessName LightSshClient -Seconds 20
+pwsh tools/dev-lib/profile-capture.ps1 -Mode all -ProcessName CsSshClient -Seconds 20
 pwsh tools/dev-lib/profile-capture.ps1 -Mode trace -ProcessId <pid> -Seconds 12
 ```
 

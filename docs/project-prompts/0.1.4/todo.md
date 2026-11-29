@@ -1,8 +1,8 @@
 # 0.1.4 Task List — Windows OpenSSH Agent Support
 
 Plan: `plan.md` (this dir). Source spec: `docs/project-prompts/0.1.4-add-agents.md`.
-Gates per task: `dotnet build LightSshClient.slnx -c Debug` then
-`dotnet test LightSshClient.slnx --no-build` (0 warnings, all green).
+Gates per task: `dotnet build CsSshClient.slnx -c Debug` then
+`dotnet test CsSshClient.slnx --no-build` (0 warnings, all green).
 Commit per task: `Milestone 0.1.4 - T<N> <summary>`.
 
 ## T1: Agent endpoint + transport + protocol client
@@ -30,7 +30,7 @@ worker). `Connect(ms)` already retries ERROR_PIPE_BUSY internally.
 Wedged-agent timeout test ~5 s. Ssh 90/90.
 
 **Dependencies:** none. **Files:** `Ssh/Agent/*`,
-`tests/LightSshClient.Ssh.Tests/Agent*Tests.cs`. **Scope:** M.
+`tests/CsSshClient.Ssh.Tests/Agent*Tests.cs`. **Scope:** M.
 
 ## T2: Auth integration
 

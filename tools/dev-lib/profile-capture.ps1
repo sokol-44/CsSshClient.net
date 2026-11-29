@@ -3,7 +3,7 @@
 #
 # Usage:
 #   tools/dev-lib/profile-capture.ps1 -Mode all -ProcessId <pid> [-Seconds 20]
-#   tools/dev-lib/profile-capture.ps1 -Mode trace -ProcessName LightSshClient -Seconds 30
+#   tools/dev-lib/profile-capture.ps1 -Mode trace -ProcessName CsSshClient -Seconds 30
 #
 # Target: the Desktop app during RigProbe flood/urandom stress. A headless
 # RigProbe/fuzz process is equally valid - it drives the same TerminalBridge
@@ -21,7 +21,7 @@ param(
     [ValidateSet('trace','counters','gcdump','dump','all')]
     [string]$Mode = 'all',
     [int]$ProcessId = 0,
-    [string]$ProcessName = 'LightSshClient',
+    [string]$ProcessName = 'CsSshClient',
     [int]$Seconds = 20,
     [string]$OutputDir = $null,
     [string]$PerfViewExe = $null,

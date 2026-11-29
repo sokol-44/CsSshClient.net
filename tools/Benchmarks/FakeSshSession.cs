@@ -1,7 +1,7 @@
-using LightSshClient.Core.Interfaces;
-using LightSshClient.Core.Models;
+using CsSshClient.Core.Interfaces;
+using CsSshClient.Core.Models;
 
-namespace LightSshClient.Benchmarks;
+namespace CsSshClient.Benchmarks;
 
 /// <summary>
 /// Minimal <see cref="ISshSession"/> that raises <see cref="DataReceived"/>

@@ -12,7 +12,7 @@
 > (engine has no such API — trims CircularList in place). Avalonia 12 notes: TextBox.Watermark
 > obsolete → PlaceholderText; Window has no DialogResult (track decision field + Closing default);
 > Dispatcher.UIThread.InvokeAsync(Func<Task<T>>) already returns Task<T> (no Unwrap);
-> Avalonia.Diagnostics has no 12.x release — removed. Tests: tests/LightSshClient.Desktop.Tests
+> Avalonia.Diagnostics has no 12.x release — removed. Tests: tests/CsSshClient.Desktop.Tests
 > (22 headless ViewModel tests with fake storage/factory/dialogs).
 
 ## 1. Design Philosophy & Scope Guardrails
@@ -24,7 +24,7 @@ The UI replicates the immediate, low-friction workflow of **PuTTY** modernized w
 
 ---
 
-## 2. ViewModels (`src/LightSshClient.Desktop/ViewModels/`)
+## 2. ViewModels (`src/CsSshClient.Desktop/ViewModels/`)
 
 Use `CommunityToolkit.Mvvm.ComponentModel.ObservableObject` and source generators (`[ObservableProperty]`, `[RelayCommand]`).
 
@@ -73,10 +73,10 @@ Hosts an active SSH session inside a tab:
 
 ---
 
-## 3. Views (`src/LightSshClient.Desktop/Views/`)
+## 3. Views (`src/CsSshClient.Desktop/Views/`)
 
 ### `MainWindow.axaml`
-- Window defaults: `Width="1024"`, `Height="680"`, `MinWidth="640"`, `MinHeight="400"`, `Title="{Binding SelectedTab.Title, FallbackValue='LightSshClient'}"`.
+- Window defaults: `Width="1024"`, `Height="680"`, `MinWidth="640"`, `MinHeight="400"`, `Title="{Binding SelectedTab.Title, FallbackValue='CsSshClient'}"`.
 - Top strip: Compact tab header bar (`Height="34"`) with `+` button (`NewConnectionTabCommand`) and close (`×`) button per tab.
 - Keyboard shortcuts at window level:
   - `Ctrl+Shift+T`: Open new connection tab.

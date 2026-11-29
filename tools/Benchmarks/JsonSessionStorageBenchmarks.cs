@@ -1,10 +1,10 @@
 using System.Text.Json;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Jobs;
-using LightSshClient.Core.Models;
-using LightSshClient.Core.Services;
+using CsSshClient.Core.Models;
+using CsSshClient.Core.Services;
 
-namespace LightSshClient.Benchmarks;
+namespace CsSshClient.Benchmarks;
 
 /// <summary>
 /// Load/save of the 0.1.9 JSON schema with a large <c>known_hosts.json</c>
@@ -27,7 +27,7 @@ public class JsonSessionStorageBenchmarks
     [GlobalSetup]
     public void Setup()
     {
-        _directory = Path.Combine(Path.GetTempPath(), "LightSshClient.Benchmarks", Guid.NewGuid().ToString("N"));
+        _directory = Path.Combine(Path.GetTempPath(), "CsSshClient.Benchmarks", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_directory);
 
         var options = new JsonSerializerOptions

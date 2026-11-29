@@ -8,8 +8,8 @@ Standalone Release-only BenchmarkDotNet harness for isolated hot paths (Terminal
 
 ## Architecture decisions
 
-- `tools/Benchmarks/LightSshClient.Benchmarks.csproj` (net10.0, Exe), `BenchmarkDotNet` pinned **0.15.8** (latest stable on nuget.org; 0.16.0-preview.2 excluded); install step documented as `dotnet add package BenchmarkDotNet --version 0.15.8`.
-- Project refs Core + Ssh + Terminal; no Desktop/Avalonia refs (avoids UI startup). Project stays OUT of `LightSshClient.slnx`.
+- `tools/Benchmarks/CsSshClient.Benchmarks.csproj` (net10.0, Exe), `BenchmarkDotNet` pinned **0.15.8** (latest stable on nuget.org; 0.16.0-preview.2 excluded); install step documented as `dotnet add package BenchmarkDotNet --version 0.15.8`.
+- Project refs Core + Ssh + Terminal; no Desktop/Avalonia refs (avoids UI startup). Project stays OUT of `CsSshClient.slnx`.
 - Shared config: `[MemoryDiagnoser]`, `[SimpleJob(RuntimeMoniker.Net10_0, launchCount: 1, warmupCount: 3, iterationCount: 10)]`; `BenchmarkSwitcher` for `--filter` / `--list flat` / `--artifacts`. Counts explicit to keep runs bounded and documented.
 - Root `Directory.Build.props` applies (`TreatWarningsAsErrors=true`); benchmark code kept warning-free.
 - `BenchmarkDotNet.Artifacts/` already gitignored globally; raw artifacts stay there, committed baseline table in `docs/prompt/0.1.20/results.md`.

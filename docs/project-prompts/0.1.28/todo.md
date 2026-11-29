@@ -18,7 +18,7 @@ Status: T1–T8 complete (2026-11-27). Verification: `dotnet build` 0 warnings;
 - [ ] `tools/dev.ps1` <= 150 lines; param names/defaults unchanged (additive `-Help` only); no-arg catalog lists `build fuzz profile bench analyze format clean test install-hooks` + doc pointer.
 - [ ] `tools/dev-lib/_common.ps1` holds shared helpers + marker-based help extractor with fallback; nine `<command>.ps1` files each expose one function, dot-source `_common.ps1`.
 - [ ] `<cmd> help` prints synopsis/switches/examples from docs (exit 0); `help` as first arg and `-Help` behave like no-arg; unknown command fails fast; bodies byte-equivalent (modulo file paths).
-**Verification:** `pwsh -NoProfile -File tools/dev.ps1`, `<cmd> help`, bogus command; line count; `dotnet build LightSshClient.slnx -c Debug`.
+**Verification:** `pwsh -NoProfile -File tools/dev.ps1`, `<cmd> help`, bogus command; line count; `dotnet build CsSshClient.slnx -c Debug`.
 **Dependencies:** T1.
 **Files:** `tools/dev.ps1`, `tools/dev-lib/_common.ps1`, `tools/dev-lib/{build,fuzz,profile,bench,analyze,format,clean,test,install-hooks}.ps1`.
 **Scope:** L (single cohesive subsystem).
@@ -68,7 +68,7 @@ Status: T1–T8 complete (2026-11-27). Verification: `dotnet build` 0 warnings;
 
 ## T8: Verification and wrap-up
 **Acceptance:** build 0 warnings; full test suite green; `just --list` works; no-arg/help/unknown-command/clean dry-run/linux-parity smoke pass; HARD-EXCLUSION integrity unchanged; no new campaign artifacts.
-**Verification:** `dotnet build LightSshClient.slnx -c Debug`; `dotnet test LightSshClient.slnx --no-build`; `just --list`; smoke commands.
+**Verification:** `dotnet build CsSshClient.slnx -c Debug`; `dotnet test CsSshClient.slnx --no-build`; `just --list`; smoke commands.
 **Dependencies:** T7.
 **Files:** none (verification).
 **Scope:** S.

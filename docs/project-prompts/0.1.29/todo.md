@@ -2,7 +2,7 @@
 
 Source: `docs/project-prompts/0.1.29-dev-help-errors-and-linux-guide.md` (group count corrected 13 → 15 per `tools/test-groups.json`, user-approved 2026-11-27).
 Plan: `docs/project-prompts/0.1.29/plan.md`. Commit per task on completion.
-Status: T1–T9 complete (2026-11-27). Verification: `dotnet build LightSshClient.slnx -c Debug` 0 warnings / 0 errors; `dotnet test LightSshClient.slnx --no-build` 644 green (Core 87 / Ssh 105 / Terminal 373 / Desktop 79); help forms identical (direct/`just`) with no VT100 escapes; error smoke exit 2 / `ERROR` / no `Exception:`; `-List` catalogs read-only; clean list/dry-run/apply smoke; parity report sections present; `just --list` 25 recipes; 22 PowerShell files parse clean.
+Status: T1–T9 complete (2026-11-27). Verification: `dotnet build CsSshClient.slnx -c Debug` 0 warnings / 0 errors; `dotnet test CsSshClient.slnx --no-build` 644 green (Core 87 / Ssh 105 / Terminal 373 / Desktop 79); help forms identical (direct/`just`) with no VT100 escapes; error smoke exit 2 / `ERROR` / no `Exception:`; `-List` catalogs read-only; clean list/dry-run/apply smoke; parity report sections present; `just --list` 25 recipes; 22 PowerShell files parse clean.
 
 ## T1: Write version plan + task list
 **Acceptance:** `docs/project-prompts/0.1.29/{plan,todo}.md` exist; decisions, risks, ordered tasks, checkpoints recorded.
@@ -77,7 +77,7 @@ Status: T1–T9 complete (2026-11-27). Verification: `dotnet build LightSshClien
 
 ## T9: Verification and wrap-up
 **Acceptance:** spec §9 all green: identical help forms, error smoke without exceptions, clean list/apply semantics, enumerations, test groups/save, parity content, build 0 warnings, full suite green, `just --list` improved.
-**Verification:** `dotnet build LightSshClient.slnx -c Debug`; `dotnet test LightSshClient.slnx --no-build`; help/error/list/clean/test-save/parity smoke; `just --list`; `git diff --check`.
+**Verification:** `dotnet build CsSshClient.slnx -c Debug`; `dotnet test CsSshClient.slnx --no-build`; help/error/list/clean/test-save/parity smoke; `just --list`; `git diff --check`.
 **Dependencies:** T8.
 **Files:** none (verification).
 **Scope:** S.

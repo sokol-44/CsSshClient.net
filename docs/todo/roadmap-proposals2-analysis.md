@@ -26,7 +26,7 @@ Numbering continues after the roadmap-proposals.md specs (0.1.6–0.1.11).
 | §2 CodeQL / Microsoft Security DevOps CLI | Require CI pipeline; repo has none (build+tests are the only gates). Deferred note inside 0.1.12; local Roslyn analyzers adopted instead. |
 | §3 Dependabot | GitHub CI config out of repo scope; local `tools/audit.ps1` is the gate (0.1.12). |
 | §3 Nullability audit ("remove `#nullable disable` from Terminal") | STALE premise: no `#nullable disable` directives exist. The csproj sets `<Nullable>disable</Nullable>` PROJECT-WIDE deliberately to keep vendored XtermSharp pristine; own files opt in with `#nullable enable` (KeyMapper/TerminalBridge/TerminalControl). Flipping it annotates ~50 vendor files — conflicts with the vendor-pristine policy. No spec; policy change would need explicit user decision. |
-| §4 "Establish the missing Core.Tests project" | STALE: `tests/LightSshClient.Core.Tests` exists (71 tests). Schema-migration coverage belongs to 0.1.9 spec. |
+| §4 "Establish the missing Core.Tests project" | STALE: `tests/CsSshClient.Core.Tests` exists (71 tests). Schema-migration coverage belongs to 0.1.9 spec. |
 
 ## Recommended order
 

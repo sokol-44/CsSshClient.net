@@ -1,14 +1,14 @@
 # 0.1.5 Task List — Extended Fuzzing (SharpFuzz)
 
 Plan: `plan.md` (this dir). Source spec: `docs/project-prompts/0.1.5-add-more-fuzzing.md`.
-Gates: `dotnet build LightSshClient.slnx -c Debug` +
-`dotnet test LightSshClient.slnx --no-build` (solution unchanged by the
+Gates: `dotnet build CsSshClient.slnx -c Debug` +
+`dotnet test CsSshClient.slnx --no-build` (solution unchanged by the
 fuzz tool); driver builds separately. Commit per task:
 `Milestone 0.1.5 - T<N> <summary>`.
 
 ## T1: Fuzz driver + targets + seeds
 
-**Description:** `tools/LightSshClient.Fuzz/` console project (SharpFuzz
+**Description:** `tools/CsSshClient.Fuzz/` console project (SharpFuzz
 2.2.0; Core/Terminal/Ssh project refs; NOT in slnx). `Program.cs`
 dispatches `--target=terminal|cli|json|agent` to `Fuzzer.LibFuzzer.Run`.
 Targets per plan table; expected exceptions caught; invariant asserts
@@ -28,7 +28,7 @@ FIRST). SharpFuzz 2.2.0 tool+package pinned (Windows IPC verified in the
 throws NotSupportedException on the request write). DebugLog.Level=Off in
 targets (stderr floods kill throughput, 0.1.1 lesson).
 
-**Dependencies:** none. **Files:** `tools/LightSshClient.Fuzz/*`,
+**Dependencies:** none. **Files:** `tools/CsSshClient.Fuzz/*`,
 `tools/fuzz-seeds/*`, `tools/fuzz.dict`. **Scope:** M.
 
 ## T2: Scripts + bootstrap

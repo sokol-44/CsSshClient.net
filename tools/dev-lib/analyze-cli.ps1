@@ -2,11 +2,11 @@
 # Plan: docs/prompt/0.1.21/plan.md. NOT a build/test gate by itself; no product code involved.
 #
 # Usage:
-#   tools/dev-lib/analyze-cli.ps1 -Mode Triage [-Projects 'LightSshClient.Core,LightSshClient.Ssh,LightSshClient.Desktop']
+#   tools/dev-lib/analyze-cli.ps1 -Mode Triage [-Projects 'CsSshClient.Core,CsSshClient.Ssh,CsSshClient.Desktop']
 #   tools/dev-lib/analyze-cli.ps1 -Mode Gate
 #
 # CAVEATS:
-#   - The solution must be built first (`dotnet build LightSshClient.slnx -c Debug`):
+#   - The solution must be built first (`dotnet build CsSshClient.slnx -c Debug`):
 #     Roslynator analyzes compiled projects.
 #   - Triage uses --severity-level hidden, which intentionally includes rules configured
 #     as 'silent'/'none' in .editorconfig (CLI exit 1 = diagnostics found, NOT a failure).
@@ -18,7 +18,7 @@
 param(
     [ValidateSet('Triage','Gate')]
     [string]$Mode = 'Triage',
-    [string]$Workspace = 'LightSshClient.slnx',
+    [string]$Workspace = 'CsSshClient.slnx',
     [string[]]$Projects = @(),
     [string]$ReportDir = 'docs/prompt/0.1.21',
     [string]$LogDir = 'tools/.analysis'

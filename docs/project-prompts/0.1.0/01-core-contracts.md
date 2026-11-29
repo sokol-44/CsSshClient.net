@@ -1,16 +1,16 @@
 # 01 — Core Contracts, Domain Models & Storage Schemas
 
-All types in this document belong to `LightSshClient.Core` (`<TargetFramework>net10.0</TargetFramework>`, `<Nullable>enable</Nullable>`). Do not add external NuGet dependencies to this project.
+All types in this document belong to `CsSshClient.Core` (`<TargetFramework>net10.0</TargetFramework>`, `<Nullable>enable</Nullable>`). Do not add external NuGet dependencies to this project.
 
 ---
 
-## 1. Domain Models (`src/LightSshClient.Core/Models/`)
+## 1. Domain Models (`src/CsSshClient.Core/Models/`)
 
 ### `SessionProfile.cs`
 Represents a saved or ad-hoc SSH connection profile. Never store plaintext or encrypted passwords in this model.
 
 ```csharp
-namespace LightSshClient.Core.Models;
+namespace CsSshClient.Core.Models;
 
 public sealed record SessionProfile
 {
@@ -33,7 +33,7 @@ public sealed record SessionProfile
 Represents a server public key entry for Trust-On-First-Use (TOFU) verification.
 
 ```csharp
-namespace LightSshClient.Core.Models;
+namespace CsSshClient.Core.Models;
 
 public sealed record HostFingerprint(
     string Host,
@@ -49,7 +49,7 @@ public sealed record HostFingerprint(
 Used to prompt the user when connecting to an unknown host or when a host key changes (MITM warning).
 
 ```csharp
-namespace LightSshClient.Core.Models;
+namespace CsSshClient.Core.Models;
 
 public sealed record HostKeyVerificationRequest(
     string Host,
@@ -70,16 +70,16 @@ public enum HostKeyDecision
 
 ---
 
-## 2. Core Interfaces (`src/LightSshClient.Core/Interfaces/`)
+## 2. Core Interfaces (`src/CsSshClient.Core/Interfaces/`)
 
 ### `ISshSession.cs`
 
-Contract implemented by `LightSshClient.Ssh.SshNetSession` and consumed by `LightSshClient.Terminal` and `LightSshClient.Desktop`.
+Contract implemented by `CsSshClient.Ssh.SshNetSession` and consumed by `CsSshClient.Terminal` and `CsSshClient.Desktop`.
 
 ```csharp
-namespace LightSshClient.Core.Interfaces;
+namespace CsSshClient.Core.Interfaces;
 
-using LightSshClient.Core.Models;
+using CsSshClient.Core.Models;
 
 public interface ISshSession : IAsyncDisposable
 {
@@ -118,7 +118,7 @@ public interface ISshSession : IAsyncDisposable
 Connects `ISshSession` I/O to the `XtermSharp` terminal engine and notifies the UI layer of title or bell events.
 
 ```csharp
-namespace LightSshClient.Core.Interfaces;
+namespace CsSshClient.Core.Interfaces;
 
 public interface ITerminalBridge : IDisposable
 {
@@ -137,9 +137,9 @@ public interface ITerminalBridge : IDisposable
 Handles persistence of `SessionProfile` items and `HostFingerprint` entries.
 
 ```csharp
-namespace LightSshClient.Core.Interfaces;
+namespace CsSshClient.Core.Interfaces;
 
-using LightSshClient.Core.Models;
+using CsSshClient.Core.Models;
 
 public interface ISessionStorage
 {
@@ -156,7 +156,7 @@ public interface ISessionStorage
 
 ## 3. Persistence Specification (`JsonSessionStorage.cs`)
 
-* **Base Directory:** `Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "LightSshClient")`
+* **Base Directory:** `Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CsSshClient")`
 * **Files:**
 * `sessions.json`: JSON array of `SessionProfile` objects serialized with `System.Text.Json` (`WriteIndented = true`, `JsonNamingPolicy.CamelCase`).
 * `known_hosts.json`: JSON array of `HostFingerprint` objects serialized with the same `JsonSerializerOptions`.

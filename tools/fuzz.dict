@@ -1,4 +1,4 @@
-# libFuzzer dictionary for LightSshClient targets (tools/fuzz.ps1 -dict).
+# libFuzzer dictionary for CsSshClient targets (tools/fuzz.ps1 -dict).
 # VT/ANSI introducers and finals (terminal target)
 esc="\x1b"
 csi="\x1b["

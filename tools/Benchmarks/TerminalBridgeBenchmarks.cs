@@ -1,8 +1,8 @@
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Jobs;
-using LightSshClient.Terminal.Bridge;
+using CsSshClient.Terminal.Bridge;
 
-namespace LightSshClient.Benchmarks;
+namespace CsSshClient.Benchmarks;
 
 /// <summary>
 /// Production inbound path: <see cref="TerminalBridge"/> receives ISshSession

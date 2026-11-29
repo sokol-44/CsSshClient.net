@@ -5,7 +5,7 @@ Supersedes the 0.1.1 "color OSCs are silent no-ops" contract intentionally.
 
 ## Architecture decisions
 
-### Engine state (vendored, TABS, `// LightSshClient vendor edit (0.1.7):` comments)
+### Engine state (vendored, TABS, `// CsSshClient vendor edit (0.1.7):` comments)
 - `XtermSharp.Terminal` gains per-session color state:
   - `Color[] Palette` (256, instance copy of `Color.DefaultAnsiColors`), `int PaletteVersion`
     (incremented on every mutation — renderer cache key).

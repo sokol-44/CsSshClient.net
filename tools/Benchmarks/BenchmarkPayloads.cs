@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace LightSshClient.Benchmarks;
+namespace CsSshClient.Benchmarks;
 
 /// <summary>
 /// Shared byte payloads for the terminal suites. Plain/CSI/OSC streams are

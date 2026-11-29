@@ -62,7 +62,7 @@ function Invoke-DevTest {
                 exit 0
             }
 
-            & dotnet build (Join-Path $repoRoot 'LightSshClient.slnx') -c Debug
+            & dotnet build (Join-Path $repoRoot 'CsSshClient.slnx') -c Debug
             if ($LASTEXITCODE -ne 0) { throw "build failed (exit $LASTEXITCODE)" }
 
             $stamp = Stamp
@@ -74,7 +74,7 @@ function Invoke-DevTest {
             if ($All) {
                 $log = Join-Path $logDir "test-all-$stamp.log"
                 $start = Get-Date
-                & dotnet test (Join-Path $repoRoot 'LightSshClient.slnx') --no-build 2>&1 | Tee-Object -FilePath $log
+                & dotnet test (Join-Path $repoRoot 'CsSshClient.slnx') --no-build 2>&1 | Tee-Object -FilePath $log
                 $code = $LASTEXITCODE
                 $duration = [math]::Round(((Get-Date) - $start).TotalSeconds, 2)
                 $logText = if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Raw } else { '' }

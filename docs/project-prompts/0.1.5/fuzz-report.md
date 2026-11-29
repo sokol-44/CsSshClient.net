@@ -14,8 +14,8 @@ triage every finding to a fix + regression test or a documented artifact.
 | libFuzzer flags | `-timeout=10 -rss_limit_mb=2048 -max_len=65536 -dict=tools/fuzz.dict` | per campaign |
 
 Instrumentation allowlist (spec item 2 — external libraries never
-instrumented): `LightSshClient.Core.dll`, `LightSshClient.Terminal.dll`
-(vendored XtermEngine IS project code), `LightSshClient.Ssh.dll`.
+instrumented): `CsSshClient.Core.dll`, `CsSshClient.Terminal.dll`
+(vendored XtermEngine IS project code), `CsSshClient.Ssh.dll`.
 SSH.NET / Avalonia / SkiaSharp / NStack / SharpFuzz / driver: untouched.
 
 Coverage note: `cov:` stays 2 (inline counters live only in the native
@@ -88,7 +88,7 @@ not a hang or OOB).
 
 ## Regression tests
 
-`tests/LightSshClient.Terminal.Tests/ParserRobustnessTests.cs` +22 cases:
+`tests/CsSshClient.Terminal.Tests/ParserRobustnessTests.cs` +22 cases:
 CAN/SUB DCS abort ×2, truncated SGR ×9 (Theory), huge SU/SD ×2, huge IL/DL
 ×2, REP wrap-off ×1, REP wrap-on ×1, huge CHT/CBT ×2, title report ×2,
 RI above region ×1.

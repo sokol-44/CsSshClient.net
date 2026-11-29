@@ -1,6 +1,6 @@
 using BenchmarkDotNet.Running;
 
-namespace LightSshClient.Benchmarks;
+namespace CsSshClient.Benchmarks;
 
 /// <summary>
 /// Dev-only entry point. <see cref="BenchmarkSwitcher"/> exposes the documented

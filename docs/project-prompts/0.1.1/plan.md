@@ -61,7 +61,7 @@ with regression tests (PATCH bumps stay within 0.1.1).
 - **Unit tests** (offline, deterministic) carry the happy/unhappy pairs and
   changelog regressions; **RigProbe scenarios** (live) carry vttest/ncurses/
   urandom/timeout checks. Same split as 0.1.0.
-- New `tests/LightSshClient.Core.Tests` project (xUnit v3 3.2.2, `OutputType Exe`,
+- New `tests/CsSshClient.Core.Tests` project (xUnit v3 3.2.2, `OutputType Exe`,
   no Avalonia) for storage/model unhappy paths.
 - vttest driven via `vttest -c cmdfile` (scripted keystrokes) + screen-buffer
   assertions in RigProbe; where scripting is impractical, replay captured

@@ -3,7 +3,7 @@
 * text=auto eol=crlf
 
 # Vendored XtermSharp (pristine) - never convert.
-src/LightSshClient.Terminal/XtermEngine/** -text
+src/CsSshClient.Terminal/XtermEngine/** -text
 
 # Byte-exact test inputs / fixtures - never convert.
 tools/fuzz-seeds/** -text

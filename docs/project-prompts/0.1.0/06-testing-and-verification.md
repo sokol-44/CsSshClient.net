@@ -5,10 +5,10 @@ Agents must execute these commands from the repository root after every code cha
 
 ```bash
 # Full solution build (warnings treated as errors)
-dotnet build LightSshClient.slnx -c Debug
+dotnet build CsSshClient.slnx -c Debug
 
 # Run all unit tests
-dotnet test LightSshClient.slnx --no-build --verbosity normal
+dotnet test CsSshClient.slnx --no-build --verbosity normal
 
 ```
 
@@ -16,7 +16,7 @@ dotnet test LightSshClient.slnx --no-build --verbosity normal
 
 ## 2. Unit Test Suites & Required Test Cases
 
-### A. `LightSshClient.Ssh.Tests`
+### A. `CsSshClient.Ssh.Tests`
 
 Use xUnit v3 (`xunit.v3.mtp-off` `3.2.2`) to verify key parsing and host verification without requiring a live SSH server. Do not upgrade to xUnit 4.x while `Avalonia.Headless.XUnit` is `12.1.6`; it fails during discovery with `MissingMethodException`.
 
@@ -37,7 +37,7 @@ Use xUnit v3 (`xunit.v3.mtp-off` `3.2.2`) to verify key parsing and host verific
 
 ---
 
-### B. `LightSshClient.Terminal.Tests`
+### B. `CsSshClient.Terminal.Tests`
 
 Verify input translation and grid geometry calculations:
 
@@ -109,7 +109,7 @@ Before declaring Milestone 5 complete, verify all functional behaviors against a
 
 
 3. **Throughput & Responsiveness (Flood Test):** ✅ VERIFIED (RigProbe: flood-ctrl-c)
-* Execute `yes "LightSshClient throughput test line 0123456789" | head -n 100000` (or `yes` for 5 seconds). ✅ 100k lines fed THROUGH the parser (no /dev/null).
+* Execute `yes "CsSshClient throughput test line 0123456789" | head -n 100000` (or `yes` for 5 seconds). ✅ 100k lines fed THROUGH the parser (no /dev/null).
 * **Pass Criteria:** UI thread remains responsive (window draggable, menu clickable), frame rate stays capped at ~60 FPS, and pressing `Ctrl+C` (`0x03`) interrupts the remote process within `< 250 ms`. ✅ Ctrl+C output cessation 0–37 ms across runs; shell alive after SIGINT. UI responsiveness proxied by terminal-lock wait (renderer's contention point): initially 80–130 ms → **fixed via sliced feed** (`TerminalBridge` feeds ≤512-byte slices, releases lock between, ~4 ms parse budget/frame then yields): max wait now 5–30 ms. Slice boundaries mid-escape/mid-UTF-8 covered by `Feed_LargePacket_SlicedMidSequence` + `Feed_SplitUtf8AcrossPackets` tests.
 
 

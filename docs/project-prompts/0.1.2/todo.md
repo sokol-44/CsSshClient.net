@@ -1,14 +1,14 @@
 # 0.1.2 Task List — Debug & Verbose Logging
 
 Plan: `plan.md` (this dir). Source spec: `docs/project-prompts/0.1.2-debug.md`.
-Gates per task: `dotnet build LightSshClient.slnx -c Debug` then
-`dotnet test LightSshClient.slnx --no-build` (0 warnings, all green).
+Gates per task: `dotnet build CsSshClient.slnx -c Debug` then
+`dotnet test CsSshClient.slnx --no-build` (0 warnings, all green).
 Commit per task: `Milestone 0.1.2 - T<N> <summary>`.
 
 ## T1: Core logging hub
 
 **Description:** BCL-only `DiagnosticLevel` enum (Off/Basic/Detailed/Trace =
-0–3) + static `DebugLog` hub in `LightSshClient.Core.Services`: `Level`
+0–3) + static `DebugLog` hub in `CsSshClient.Core.Services`: `Level`
 property, multicast sink registration (`AddSink`/`RemoveSink`), default
 stderr sink with `debugN: ` prefix, `Emit(level, message)` filtering +
 never-throwing dispatch. Spec §3: stderr default, consistent prefix,
@@ -27,7 +27,7 @@ xUnit1031: concurrent test must `await Task.WhenAll(...).WaitAsync(ct)`, not
 `Task.WaitAll`. Core 23/23.
 
 **Dependencies:** none. **Files:** `Core/Services/DebugLog.cs`,
-`Core/Services/DiagnosticLevel.cs`, `tests/LightSshClient.Core.Tests/DebugLogTests.cs`. **Scope:** S.
+`Core/Services/DiagnosticLevel.cs`, `tests/CsSshClient.Core.Tests/DebugLogTests.cs`. **Scope:** S.
 
 ## T2: Session + TOFU lifecycle events
 
@@ -56,7 +56,7 @@ valid offline test). Ssh test assembly runs serially
 Ssh 52/52.
 
 **Dependencies:** T1. **Files:** `Ssh/SshNetSession.cs`,
-`Ssh/KnownHostsVerifier.cs`, `tests/LightSshClient.Ssh.Tests/SessionDiagnosticsTests.cs`. **Scope:** M.
+`Ssh/KnownHostsVerifier.cs`, `tests/CsSshClient.Ssh.Tests/SessionDiagnosticsTests.cs`. **Scope:** M.
 
 ## T3: SSH.NET ILogger bridge
 
@@ -83,7 +83,7 @@ wiring test uses reflection. RigProbe `RIG_DEBUG=1|2|3` env enables
 diagnostics for any scenario. Ssh 59/59.
 
 **Dependencies:** T1. **Files:** `Ssh/SshDiagnostics.cs`,
-`Ssh/SshNetLoggerAdapter.cs`, `tests/LightSshClient.Ssh.Tests/SshDiagnosticsTests.cs`. **Scope:** M.
+`Ssh/SshNetLoggerAdapter.cs`, `tests/CsSshClient.Ssh.Tests/SshDiagnosticsTests.cs`. **Scope:** M.
 
 ## Checkpoint A (after T1–T3)
 - [x] Build 0 warnings; all tests green

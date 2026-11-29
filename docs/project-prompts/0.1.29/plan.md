@@ -15,7 +15,7 @@ Dev-tooling/docs-only increment. Replace marker-delimited help in `docs/developm
 - `test`: `-ListGroups` bypasses build; `-SaveTo`/`-OutputPath` writes consolidated raw output + markdown summary; plain `PASS/FAIL group=...` lines always; markdown summary via `Show-RenderedText`. `-Group`+`-Test` and `-All`+selectors rejected as conflicts.
 - `justfile`: optional trailing `help=""` param per recipe branching to `<cmd> help`; `help` recipe takes optional command; `command-help` retained; `dev <command> *args` passthrough; doc comments name value ranges and point to `docs/development/dev-commands.md`. All three help forms produce identical text.
 - `linux-parity`: widened env scan (proxy values redacted, `SSH_AUTH_SOCK` never emitted verbatim), tool/RID/test-group/fuzz-target availability, Debian+Fedora root/user checklist; consumed by new `docs/development/dev-linux.md`.
-- Verification: help/error/list/clean/test-save/parity smoke + `just --list`; `dotnet build LightSshClient.slnx -c Debug` 0 warnings; `dotnet test LightSshClient.slnx --no-build` green. One commit per `Tx`.
+- Verification: help/error/list/clean/test-save/parity smoke + `just --list`; `dotnet build CsSshClient.slnx -c Debug` 0 warnings; `dotnet test CsSshClient.slnx --no-build` green. One commit per `Tx`.
 
 ## Task list
 
