@@ -38,6 +38,7 @@ param(
     [string]$DeleteRun = '',
 
     [string]$OutputPath = '',
+    [string]$SaveTo = '',
     [switch]$Help,
     [switch]$NoRender,
 

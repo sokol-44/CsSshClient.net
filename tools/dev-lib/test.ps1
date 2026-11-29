@@ -1,18 +1,63 @@
-# Dev command module 'test' — extracted from tools/dev.ps1 in 0.1.28.
-# Source spec: docs/project-prompts/0.1.28-split-dev-commands-and-document.md
+# Dev command module 'test' — build, run, list or save test results (0.1.29).
+# Source spec: docs/project-prompts/0.1.29-dev-help-errors-and-linux-guide.md
 . (Join-Path $PSScriptRoot '_common.ps1')
+
+function Save-DevTestFile {
+    param([string]$Path, [string]$Content)
+    $full = if ([System.IO.Path]::IsPathRooted($Path)) { $Path } else { Join-Path $repoRoot $Path }
+    $parent = Split-Path -Path $full -Parent
+    if ($parent -and -not (Test-Path -LiteralPath $parent)) {
+        New-Item -ItemType Directory -Force -Path $parent | Out-Null
+    }
+    $Content | Set-Content -LiteralPath $full -Encoding UTF8
+    $rel = if ($full.StartsWith($repoRoot, [StringComparison]::OrdinalIgnoreCase)) { $full.Substring($repoRoot.Length + 1) } else { $full }
+    Write-Output "TEST-RESULTS saved=$rel"
+}
+
+function Write-DevTestResults {
+    param([array]$Rows, [array]$Raw, [string]$SavePath, [switch]$NoRender)
+    $passed = ($Rows | Measure-Object -Property Passed -Sum).Sum
+    $failed = ($Rows | Measure-Object -Property Failed -Sum).Sum
+    $skipped = ($Rows | Measure-Object -Property Skipped -Sum).Sum
+    $summary = [System.Collections.Generic.List[string]]::new()
+    $summary.Add('# Test results')
+    $summary.Add('')
+    $summary.Add('| Group | Passed | Failed | Skipped | Duration | Status |')
+    $summary.Add('|---|---:|---:|---:|---:|---|')
+    foreach ($r in $Rows) {
+        $status = if ($r.Exit -eq 0) { 'PASS' } else { 'FAIL' }
+        $summary.Add("| $($r.Group) | $($r.Passed) | $($r.Failed) | $($r.Skipped) | $($r.Duration)s | $status |")
+    }
+    $summary.Add('')
+    $summary.Add("Aggregate: groups=$($Rows.Count) passed=$passed failed=$failed skipped=$skipped")
+    $summaryText = $summary -join "`n"
+
+    if ($SavePath) {
+        # Consolidated file keeps both the machine-readable summary and the raw
+        # dotnet output; per-group logs under .analysis/logs stay as before.
+        $report = @('# Test results (0.1.29)', "Generated: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')", '', $summaryText, '', '## Raw output') + $Raw
+        Save-DevTestFile -Path $SavePath -Content ($report -join [Environment]::NewLine)
+    }
+    Show-RenderedText -Text $summaryText -NoRender:$NoRender
+}
 
 function Invoke-DevTest {
             $manifestPath = Join-Path $toolsDir 'test-groups.json'
             $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+            $savePath = if ($SaveTo) { $SaveTo } elseif ($OutputPath) { $OutputPath } else { '' }
 
             if ($ListGroups -or $List) {
                 # Read-only catalog: no build, no test run.
                 $props = @($manifest.groups.PSObject.Properties)
-                Write-Output "ENUM test groups=$($props.Count) source=tools/test-groups.json"
+                $lines = [System.Collections.Generic.List[string]]::new()
+                $lines.Add("ENUM test groups=$($props.Count) source=tools/test-groups.json")
                 foreach ($p in $props) {
                     $filters = @($p.Value.filters).Count
-                    Write-Output "GROUP $($p.Name) project=$($p.Value.project) filters=$filters"
+                    $lines.Add("GROUP $($p.Name) project=$($p.Value.project) filters=$filters")
+                }
+                $lines | ForEach-Object { Write-Output $_ }
+                if ($savePath) {
+                    Save-DevTestFile -Path $savePath -Content (($lines -join [Environment]::NewLine) + [Environment]::NewLine)
                 }
                 exit 0
             }
@@ -23,6 +68,8 @@ function Invoke-DevTest {
             $stamp = Stamp
             $logDir = Join-Path $toolsDir '.analysis/logs'
             New-Item -ItemType Directory -Force -Path $logDir | Out-Null
+            $rows = [System.Collections.Generic.List[object]]::new()
+            $raw = [System.Collections.Generic.List[string]]::new()
 
             if ($All) {
                 $log = Join-Path $logDir "test-all-$stamp.log"
@@ -30,15 +77,25 @@ function Invoke-DevTest {
                 & dotnet test (Join-Path $repoRoot 'LightSshClient.slnx') --no-build 2>&1 | Tee-Object -FilePath $log
                 $code = $LASTEXITCODE
                 $duration = [math]::Round(((Get-Date) - $start).TotalSeconds, 2)
+                $logText = if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Raw } else { '' }
+                $m = [regex]::Match($logText, 'Failed:\s*(\d+),\s*Passed:\s*(\d+),\s*Skipped:\s*(\d+)')
+                $failed = if ($m.Success) { [int]$m.Groups[1].Value } else { 0 }
+                $passed = if ($m.Success) { [int]$m.Groups[2].Value } else { 0 }
+                $skipped = if ($m.Success) { [int]$m.Groups[3].Value } else { 0 }
+                $rows.Add([PSCustomObject]@{ Group = 'all'; Passed = $passed; Failed = $failed; Skipped = $skipped; Duration = $duration; Exit = $code })
+                $raw.Add("## all`n$logText")
                 Write-Output "TEST all exit=$code duration=${duration}s log=$($log.Substring($repoRoot.Length + 1))"
+                Write-DevTestResults -Rows $rows.ToArray() -Raw $raw.ToArray() -SavePath $savePath -NoRender:$NoRender
                 exit $code
             }
 
             $selectedGroups = @($Group)
             if ($selectedGroups.Count -eq 0 -and [string]::IsNullOrWhiteSpace($Test)) {
-                throw 'test requires -All, -Group, or -Test'
+                throw 'test requires -All, -Group, -Test or -ListGroups'
             }
 
+            # Unknown groups are already rejected by Test-DevCommandArgs; this
+            # check keeps the module safe when invoked directly.
             if ($selectedGroups.Count -gt 0) {
                 foreach ($g in $selectedGroups) {
                     if (-not $manifest.groups.PSObject.Properties.Name.Contains($g)) {
@@ -99,7 +156,10 @@ function Invoke-DevTest {
                 $status = if ($code -eq 0) { 'PASS' } else { 'FAIL' }
                 if ($code -ne 0) { $anyFailure = $true }
                 Write-Output "$status group=$groupName passed=$passed failed=$failed skipped=$skipped duration=${duration}s exit=$code"
+                $rows.Add([PSCustomObject]@{ Group = $groupName; Passed = $passed; Failed = $failed; Skipped = $skipped; Duration = $duration; Exit = $code })
+                $raw.Add("## $groupName`n$logText")
             }
 
+            Write-DevTestResults -Rows $rows.ToArray() -Raw $raw.ToArray() -SavePath $savePath -NoRender:$NoRender
             if ($anyFailure) { exit 1 } else { exit 0 }
 }
