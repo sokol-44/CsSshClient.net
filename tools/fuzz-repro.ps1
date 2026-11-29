@@ -4,7 +4,6 @@
 #   tools/fuzz-repro.ps1 -Target terminal -InputFile tools/fuzz-findings/terminal/crash-...
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('terminal', 'cli', 'json', 'agent')]
     [string]$Target,
     [Parameter(Mandatory = $true)]
     [string]$InputFile
@@ -13,7 +12,11 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-if (-not (Test-Path $InputFile)) { throw "input not found: $InputFile" }
+$registry = Get-Content -Raw (Join-Path $PSScriptRoot 'fuzz-targets.json') | ConvertFrom-Json -AsHashtable
+$known = @($registry.targets | ForEach-Object { $_.name })
+if ($Target -notin $known) { throw "unknown fuzz target '$Target'. known targets: $($known -join ', ')" }
+
+if (-not (Test-Path -LiteralPath $InputFile)) { throw "input not found: $InputFile" }
 
 # Always rebuild uninstrumented: publish-* dirs contain instrumented dlls.
 $project = Join-Path $PSScriptRoot 'LightSshClient.Fuzz/LightSshClient.Fuzz.csproj'
@@ -22,7 +25,7 @@ if ($LASTEXITCODE -ne 0) { throw "driver build failed (exit $LASTEXITCODE)" }
 
 $exe = Join-Path $PSScriptRoot 'LightSshClient.Fuzz/bin/Release/net10.0/LightSshClient.Fuzz.exe'
 # SharpFuzz replay mode reads args[1] as the input path — file FIRST.
-& $exe (Resolve-Path $InputFile).Path "--target=$Target"
+& $exe (Resolve-Path -LiteralPath $InputFile).Path "--target=$Target"
 $code = $LASTEXITCODE
 if ($code -eq 0) { Write-Output "REPRO-CLEAN $Target (input did not crash)" }
 else { Write-Output "REPRO-CRASH $Target (exit $code)" }

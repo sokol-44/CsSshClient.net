@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "targets": [
+    {
+      "name": "terminal",
+      "enabled": true,
+      "seeds": "tools/fuzz-seeds/terminal",
+      "corpus": "tools/fuzz-corpus/terminal",
+      "description": "Vendored XtermSharp parser via TerminalBridge (production feed path minus network).",
+      "overrides": {
+        "seconds": null,
+        "max_len": null,
+        "timeout": null,
+        "extra_flags": []
+      }
+    },
+    {
+      "name": "cli",
+      "enabled": true,
+      "seeds": "tools/fuzz-seeds/cli",
+      "corpus": "tools/fuzz-corpus/cli",
+      "description": "BCL-only CommandLineParser.TryParse argv vector (NUL-separated UTF-8).",
+      "overrides": {
+        "seconds": null,
+        "max_len": null,
+        "timeout": null,
+        "extra_flags": []
+      }
+    },
+    {
+      "name": "json",
+      "enabled": true,
+      "seeds": "tools/fuzz-seeds/json",
+      "corpus": "tools/fuzz-corpus/json",
+      "description": "JsonSessionStorage load path over raw sessions.json/known_hosts.json bytes.",
+      "overrides": {
+        "seconds": null,
+        "max_len": null,
+        "timeout": null,
+        "extra_flags": []
+      }
+    },
+    {
+      "name": "agent",
+      "enabled": true,
+      "seeds": "tools/fuzz-seeds/agent",
+      "corpus": "tools/fuzz-corpus/agent",
+      "description": "Hostile ssh-agent framed reply streams via AgentConnection seam.",
+      "overrides": {
+        "seconds": null,
+        "max_len": null,
+        "timeout": null,
+        "extra_flags": []
+      }
+    },
+    {
+      "name": "sshconfig",
+      "enabled": true,
+      "seeds": "tools/fuzz-seeds/sshconfig",
+      "corpus": "tools/fuzz-corpus/sshconfig",
+      "description": "SshConfigParser.Parse host-block document bytes (no real IO).",
+      "overrides": {
+        "seconds": null,
+        "max_len": null,
+        "timeout": null,
+        "extra_flags": []
+      }
+    }
+  ]
+}

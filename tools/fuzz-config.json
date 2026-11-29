@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "engine": {
+    "exe": "libfuzzer-dotnet-windows.exe",
+    "pinned_release": "v2025.05.02.0904",
+    "sharpfuzz_version": "2.2.0"
+  },
+  "defaults": {
+    "seconds": 60,
+    "max_len": 65536,
+    "timeout": 10,
+    "rss_limit_mb": 2048,
+    "extra_flags": [],
+    "dictionary": "tools/fuzz.dict"
+  },
+  "instrumentation": {
+    "allowlist": [
+      "LightSshClient.Core.dll",
+      "LightSshClient.Terminal.dll",
+      "LightSshClient.Ssh.dll"
+    ]
+  },
+  "paths": {
+    "fuzz_dir": "tools/.fuzz",
+    "driver_project": "tools/LightSshClient.Fuzz/LightSshClient.Fuzz.csproj"
+  }
+}

@@ -1,5 +1,7 @@
 # Coverage-guided fuzzing of LightSshClient with SharpFuzz + libFuzzer.
 # Spec: docs/project-prompts/0.1.5-add-more-fuzzing.md; plan: docs/prompt/0.1.5/plan.md.
+# Config (0.1.26): tools/fuzz-config.json (engine/defaults/instrumentation/paths)
+# + tools/fuzz-targets.json (per-target registry + overrides); dict stays native.
 #
 # Bootstrap (one-time):
 #   dotnet tool install --global SharpFuzz.CommandLine --version 2.2.0
@@ -8,7 +10,7 @@
 #   (this script auto-downloads it when missing).
 #
 # Usage:
-#   tools/fuzz.ps1 -Target terminal [-Seconds 60] [-MaxLen 65536] [-Jobs 1]
+#   tools/fuzz.ps1 -Target terminal [-Seconds 60] [-MaxLen 65536]
 #
 # Instrumentation ALLOWLIST (spec item 2: exclude external libraries):
 # only LightSshClient.Core.dll, LightSshClient.Terminal.dll,
@@ -16,11 +18,10 @@
 # NStack and the driver itself are NEVER touched.
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('terminal', 'cli', 'json', 'agent')]
     [string]$Target,
-    [int]$Seconds = 60,
-    [int]$MaxLen = 65536,
-    [int]$Timeout = 10,
+    [int]$Seconds = 0,
+    [int]$MaxLen = 0,
+    [int]$Timeout = 0,
     [string]$Corpus = $null,
     [switch]$NoInstrument,
     [string]$CampaignDir = $null
@@ -38,18 +39,83 @@ $publishDir = Join-Path $fuzzDir "publish-$Target"
 $findingsDir = if ($CampaignDir) { Join-Path $CampaignDir 'findings' } else { Join-Path $PSScriptRoot "fuzz-findings/$Target" }
 $corpusDir = if ($Corpus) { $Corpus } else { Join-Path $PSScriptRoot "fuzz-corpus/$Target" }
 $seedsDir = Join-Path $PSScriptRoot "fuzz-seeds/$Target"
-$dict = Join-Path $PSScriptRoot 'fuzz.dict'
-$driverProject = Join-Path $PSScriptRoot 'LightSshClient.Fuzz/LightSshClient.Fuzz.csproj'
+$driverProject = Join-Path $repoRoot 'tools/LightSshClient.Fuzz/LightSshClient.Fuzz.csproj'
 
 if ($CampaignDir) { New-Item -ItemType Directory -Force -Path $CampaignDir, $findingsDir | Out-Null }
 else { New-Item -ItemType Directory -Force -Path $fuzzDir, $findingsDir | Out-Null }
 New-Item -ItemType Directory -Force -Path $corpusDir | Out-Null
 
+# --- load + validate fuzz config (0.1.26 T2) --------------------------------
+$configPath = Join-Path $PSScriptRoot 'fuzz-config.json'
+if (-not (Test-Path -LiteralPath $configPath)) { throw "fuzz config not found: $configPath" }
+$config = Get-Content -Raw $configPath | ConvertFrom-Json -AsHashtable
+if ($null -eq $config -or $config.Count -eq 0) { throw "fuzz config is empty or invalid: $configPath" }
+if ($config.version -ne 1) { throw "unsupported fuzz-config version: $($config.version) (expected 1) in $configPath" }
+if ($null -eq $config.defaults) { throw "fuzz-config missing 'defaults' section: $configPath" }
+if ($null -eq $config.instrumentation) { throw "fuzz-config missing 'instrumentation' section: $configPath" }
+if ($null -eq $config.paths) { throw "fuzz-config missing 'paths' section: $configPath" }
+if ($null -eq $config.engine) { throw "fuzz-config missing 'engine' section: $configPath" }
+if ($null -eq $config.engine.exe) { throw "fuzz-config engine.exe missing: $configPath" }
+
+$defaults = $config.defaults
+if ($null -eq $defaults.seconds -or $defaults.seconds -lt 1) { throw "fuzz-config defaults.seconds invalid (<1): $($defaults.seconds) in $configPath" }
+if ($null -eq $defaults.max_len -or $defaults.max_len -lt 1) { throw "fuzz-config defaults.max_len invalid (<1): $($defaults.max_len) in $configPath" }
+if ($null -eq $defaults.timeout -or $defaults.timeout -lt 1) { throw "fuzz-config defaults.timeout invalid (<1): $($defaults.timeout) in $configPath" }
+if ($null -eq $defaults.rss_limit_mb -or $defaults.rss_limit_mb -lt 1) { throw "fuzz-config defaults.rss_limit_mb invalid (<1): $($defaults.rss_limit_mb) in $configPath" }
+if ($null -eq $defaults.dictionary -or $defaults.dictionary -notlike '*fuzz.dict') { throw "fuzz-config defaults.dictionary invalid: $($defaults.dictionary) in $configPath" }
+if ($null -eq $defaults.extra_flags -or $defaults.extra_flags -isnot [System.Array]) { throw "fuzz-config defaults.extra_flags invalid in $configPath" }
+
+$allowlist = @($config.instrumentation.allowlist)
+foreach ($name in $allowlist) { if ([string]::IsNullOrWhiteSpace($name)) { throw "fuzz-config instrumentation.allowlist has an empty entry in $configPath" } }
+
+if ($config.paths.fuzz_dir -isnot [string]) { throw "fuzz-config paths.fuzz_dir must be a string: $($config.paths.fuzz_dir) in $configPath" }
+if ($config.paths.driver_project -isnot [string]) { throw "fuzz-config paths.driver_project must be a string: $($config.paths.driver_project) in $configPath" }
+$fuzzDirAbs = Join-Path $repoRoot $config.paths.fuzz_dir
+$driverProject = Join-Path $repoRoot $config.paths.driver_project
+
+# --- load + validate target registry (0.1.26 T2) ---------------------------
+$targetsPath = Join-Path $PSScriptRoot 'fuzz-targets.json'
+if (-not (Test-Path -LiteralPath $targetsPath)) { throw "fuzz target registry not found: $targetsPath" }
+$registry = Get-Content -Raw $targetsPath | ConvertFrom-Json -AsHashtable
+if ($null -eq $registry -or $registry.Count -eq 0) { throw "fuzz target registry is empty or invalid: $targetsPath" }
+if ($registry.version -ne 1) { throw "unsupported fuzz-targets version: $($registry.version) (expected 1) in $targetsPath" }
+if ($null -eq $registry.targets -or $registry.targets.Count -eq 0) { throw "fuzz target registry has no targets: $targetsPath" }
+
+$targetRec = $null
+foreach ($t in @($registry.targets)) {
+    if ($t.name -eq $Target) { $targetRec = $t; break }
+}
+if ($null -eq $targetRec) {
+    $known = (@($registry.targets | ForEach-Object { $_.name }) -join ', ')
+    throw "unknown fuzz target '$Target'. known targets: $known"
+}
+if ($null -eq $targetRec.seeds -or -not (Test-Path -LiteralPath (Join-Path $repoRoot $targetRec.seeds))) { throw "seeds dir not found for target '$Target': $($targetRec.seeds)" }
+
+$overrides = $targetRec.overrides
+if ($null -eq $overrides) { throw "fuzz target '$Target' missing overrides section in $targetsPath" }
+
+# Registry drives seeds/corpus when no CLI corpus override is given.
+if (-not $Corpus) { $corpusDir = Join-Path $repoRoot $targetRec.corpus }
+$seedsDir = Join-Path $repoRoot $targetRec.seeds
+
+# --- resolve effective campaign settings (CLI > per-target > global > default) --
+$secondsEff = if ($Seconds -gt 0) { $Seconds } elseif ($null -ne $overrides.seconds -and $overrides.seconds -gt 0) { [int]$overrides.seconds } else { [int]$defaults.seconds }
+$maxLenEff = if ($MaxLen -gt 0) { $MaxLen } elseif ($null -ne $overrides.max_len -and $overrides.max_len -gt 0) { [int]$overrides.max_len } else { [int]$defaults.max_len }
+$timeoutEff = if ($Timeout -gt 0) { $Timeout } elseif ($null -ne $overrides.timeout -and $overrides.timeout -gt 0) { [int]$overrides.timeout } else { [int]$defaults.timeout }
+$extraFlags = @($defaults.extra_flags)
+if ($null -ne $overrides.extra_flags -and $overrides.extra_flags -isnot [System.Array]) { throw "fuzz target '$Target' overrides.extra_flags invalid in $targetsPath" }
+foreach ($f in @($overrides.extra_flags)) {
+    if ($f -isnot [string]) { throw "fuzz target '$Target' overrides.extra_flags must be strings in $targetsPath" }
+    $extraFlags += $f
+}
+
+$dictPath = if ($null -ne $defaults.dictionary -and $defaults.dictionary) { Join-Path $repoRoot $defaults.dictionary } else { Join-Path $PSScriptRoot 'fuzz.dict' }
+
 # --- engine bootstrap -------------------------------------------------------
-$libFuzzer = Join-Path $fuzzDir 'libfuzzer-dotnet-windows.exe'
-if (-not (Test-Path $libFuzzer)) {
-    Write-Output "downloading libfuzzer-dotnet-windows.exe (v2025.05.02.0904)"
-    Invoke-WebRequest -Uri 'https://github.com/Metalnem/libfuzzer-dotnet/releases/download/v2025.05.02.0904/libfuzzer-dotnet-windows.exe' -OutFile $libFuzzer -TimeoutSec 120
+$libFuzzer = Join-Path $fuzzDirAbs $config.engine.exe
+if (-not (Test-Path -LiteralPath $libFuzzer)) {
+    Write-Output "downloading libfuzzer-dotnet-windows.exe ($($config.engine.pinned_release)) into $($config.paths.fuzz_dir)"
+    Invoke-WebRequest -Uri "https://github.com/Metalnem/libfuzzer-dotnet/releases/download/$($config.engine.pinned_release)/libfuzzer-dotnet-windows.exe" -OutFile $libFuzzer -TimeoutSec 120
 }
 
 $sharpfuzz = Get-Command sharpfuzz -ErrorAction SilentlyContinue
@@ -62,16 +128,15 @@ else { $sharpfuzz = $sharpfuzz.Source }
 
 # --- publish + instrument (allowlist only) ----------------------------------
 if (-not $NoInstrument) {
-    if (Test-Path $publishDir) { Remove-Item -Recurse -Force $publishDir }
+    if (Test-Path -LiteralPath $publishDir) { Remove-Item -Recurse -Force $publishDir }
     dotnet publish $driverProject -c Release -o $publishDir --nologo | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "publish failed (exit $LASTEXITCODE)" }
 
     # Spec item 2: ONLY project assemblies. Everything else (SSH.NET,
     # Avalonia, SkiaSharp, NStack, SharpFuzz, System.*) stays uninstrumented.
-    $allowlist = @('LightSshClient.Core.dll', 'LightSshClient.Terminal.dll', 'LightSshClient.Ssh.dll')
-    foreach ($name in $allowlist) {
+    foreach ($name in @($allowlist)) {
         $dll = Join-Path $publishDir $name
-        if (-not (Test-Path $dll)) { throw "allowlist assembly missing: $dll" }
+        if (-not (Test-Path -LiteralPath $dll)) { throw "allowlist assembly missing: $dll" }
         Write-Output "instrumenting $name"
         & $sharpfuzz $dll
         if ($LASTEXITCODE -ne 0) { throw "instrumentation failed for $name (exit $LASTEXITCODE)" }
@@ -85,8 +150,8 @@ $exePath = Join-Path $publishDir 'LightSshClient.Fuzz.exe'
 # --- corpus bootstrap --------------------------------------------------------
 # Seeds are copied (not moved): the seeds dir stays pristine in git; the
 # working corpus grows under fuzz-corpus/ (gitignored).
-if ((Get-ChildItem $corpusDir -File -ErrorAction SilentlyContinue | Measure-Object).Count -eq 0) {
-    Get-ChildItem $seedsDir -File | ForEach-Object { Copy-Item $_.FullName $corpusDir }
+if ((Get-ChildItem -LiteralPath $corpusDir -File -ErrorAction SilentlyContinue | Measure-Object).Count -eq 0) {
+    Get-ChildItem -LiteralPath $seedsDir -File | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $corpusDir }
 }
 
 # --- run ---------------------------------------------------------------------
@@ -94,18 +159,22 @@ if ((Get-ChildItem $corpusDir -File -ErrorAction SilentlyContinue | Measure-Obje
 # -timeout guards hangs; rss limit guards runaway allocation in the parser.
 # Splatting array (not backtick continuation): continuation lines after a
 # native command silently corrupt argument passing in pwsh 7.6.
-Write-Output "fuzzing $Target for ${Seconds}s (max_len=$MaxLen)"
+Write-Output "fuzzing $Target for ${secondsEff}s (max_len=$maxLenEff) resolved: max_total_time=${secondsEff} max_len=${maxLenEff} timeout=${timeoutEff} rss_limit_mb=$($defaults.rss_limit_mb) dict=$dictPath extra_flags=$(@($extraFlags) -join ',')"
+
 $fuzzArgs = @(
-    "-max_total_time=$Seconds",
-    "-max_len=$MaxLen",
-    "-timeout=$Timeout",
-    '-rss_limit_mb=2048',
+    "-max_total_time=$secondsEff",
+    "-max_len=$maxLenEff",
+    "-timeout=$timeoutEff",
+    "-rss_limit_mb=$($defaults.rss_limit_mb)",
     "-artifact_prefix=$findingsDir/",
-    "-dict=$dict",
+    "-dict=$dictPath",
     "--target_path=$exePath",
     "--target_arg=--target=$Target",
     $corpusDir
 )
+foreach ($f in @($extraFlags)) {
+    $fuzzArgs += if ($f.StartsWith('-')) { $f } else { "-$f" }
+}
 # Tee to the campaign log so direct fuzz.ps1 runs also leave a fresh log
 # (fuzz-all.ps1 redirects console output too; a stale log from an earlier
 # run once caused mis-triage of a finding written by a newer process).

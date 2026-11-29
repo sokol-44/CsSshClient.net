@@ -8,7 +8,6 @@ param(
     [string]$Config = 'Debug',
     [string]$Rid = 'win-x64',
 
-    [ValidateSet('terminal', 'cli', 'json', 'agent', 'all')]
     [string]$Target = 'terminal',
 
     [int]$Seconds = 60,
@@ -111,7 +110,14 @@ try {
         }
 
         'fuzz' {
-            $fuzzTargets = if ($Target -eq 'all') { @('terminal', 'cli', 'json', 'agent') } else { @($Target) }
+            # 0.1.26 T2: enabled-target list comes from tools/fuzz-targets.json;
+            # -Target all iterates the enabled registry entries (no hardcoded tuple).
+            $registry = Get-Content -Raw (Join-Path $toolsDir 'fuzz-targets.json') | ConvertFrom-Json -AsHashtable
+            $known = @($registry.targets | ForEach-Object { $_.name })
+            if ($Target -ne 'all' -and $Target -notin $known) { throw "unknown fuzz target '$Target'. known: $($known -join ', ')" }
+            $enabledNames = @($registry.targets | Where-Object { $_.enabled } | ForEach-Object { $_.name })
+            if ($Target -ne 'all' -and $Target -notin $enabledNames) { throw "fuzz target '$Target' is disabled in registry. enabled: $($enabledNames -join ', ')" }
+            $fuzzTargets = if ($Target -eq 'all') { $enabledNames } else { @($Target) }
             foreach ($ft in $fuzzTargets) {
                 $stamp = Stamp
                 $runDir = Join-Path $toolsDir ".fuzz/runs/$stamp-$ft"

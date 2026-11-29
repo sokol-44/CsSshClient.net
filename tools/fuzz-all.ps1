@@ -1,5 +1,6 @@
-# Runs all four fuzz campaigns sequentially; terse PASS/FAIL summary.
-# Spec: docs/project-prompts/0.1.5-add-more-fuzzing.md item 2. Exit code = failing targets.
+# Runs all enabled fuzz campaigns sequentially; terse PASS/FAIL summary.
+# Spec: docs/project-prompts/0.1.5-add-more-fuzzing.md item 2; 0.1.26 T2: the
+# enabled-target list is derived from tools/fuzz-targets.json (no hardcoded tuple).
 #   tools/fuzz-all.ps1 [-Seconds 60]
 param(
     [int]$Seconds = 60,
@@ -10,17 +11,24 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Continue'
 $failures = 0
 
-foreach ($target in 'terminal', 'cli', 'json', 'agent') {
+$registry = Get-Content -Raw (Join-Path $PSScriptRoot 'fuzz-targets.json') | ConvertFrom-Json -AsHashtable
+$enabledTargets = @($registry.targets | Where-Object { $_.enabled })
+$targetCount = @($enabledTargets).Count
+
+foreach ($t in $enabledTargets) {
+    $ft = $t.name
     # Each campaign is independent: one crash must not hide the other targets.
-    & (Join-Path $PSScriptRoot 'fuzz.ps1') -Target $target -Seconds $Seconds -MaxLen $MaxLen *> (Join-Path $PSScriptRoot ".fuzz/campaign-$target.log")
+    # Child writes its own campaign log via Tee-Object (fuzz.ps1); no *> redirect
+    # here - redirecting to the same file would double-open it and deadlock on lock.
+    & (Join-Path $PSScriptRoot 'fuzz.ps1') -Target $ft -Seconds $Seconds -MaxLen $MaxLen
     if ($LASTEXITCODE -eq 0) {
-        Write-Output "PASS $target"
+        Write-Output "PASS $ft"
     }
     else {
-        Write-Output "FAIL $target (exit $LASTEXITCODE; log: tools/.fuzz/campaign-$target.log)"
+        Write-Output "FAIL $ft (exit $LASTEXITCODE; log: tools/.fuzz/campaign-$ft.log)"
         $failures++
     }
 }
 
-Write-Output "campaigns: $($failures) failed / 4"
+Write-Output "campaigns: $failures failed / $targetCount total"
 exit $failures
