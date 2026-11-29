@@ -57,9 +57,15 @@
   Key sets: `0.1.0` (architecture/contracts/SSH/render/UI/roadmap/tests/versioning),
   `0.1.1` (vttest scorecard, SSH.NET verification, annotated checklist),
   `0.1.2`–`0.1.22` (feature iterations).
+- Version artifacts: each version's plan/prompt/todo and task reports live in
+  `project-prompts/<version>/` (recent PATCH sets: `prompt.md` + `todo.md` +
+  reports such as `fuzz-report.md`; older sets used `plan.md`). A generated
+  prompt's `Save generated files in ...` directive must name its own version —
+  correct mismatches before execution.
 - Agent rules: `../AGENTS.md` and `../.opencode/instructions/`.
 - Commits: `../.opencode/instructions/git-commits.md` — template
   `Milestone [version] - T[X] [short comment]`, one commit per `Tx` step in
   `todo.md` (`[version]` = version under development, `[X]` = task number,
   `[short comment]` = generated from a short description of the actual changes,
-  not from `docs/project-prompts` text).
+  not from `docs/project-prompts` text). Commit immediately when each `Tx`
+  finishes; defer/batch only on an explicit user directive.

@@ -53,5 +53,6 @@ Notes (from extracted files):
 - Mandatory: consult the `deepwiki` MCP before invoking any unfamiliar tool.
 - Save generated files in "docs/project-prompts/<version>".
 - For any open question do the recommended action.
+- Before executing a generated prompt, verify its `Save generated files in docs/project-prompts/<X.Y.Z>` tail names its own version; generated artifacts (`prompt.md` + `todo.md` + task reports such as `fuzz-report.md`) go in that version's dir, never a different version's (0.1.27 prompt initially pointed at 0.1.26). Older 0.1.19–0.1.21 sets used `plan.md`.
 
 ## Actual task to do ##
