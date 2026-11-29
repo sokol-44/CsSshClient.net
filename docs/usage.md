@@ -1,4 +1,4 @@
-# Using LightSshClient (v0.1.3)
+# Using LightSshClient (v0.1.4)
 
 LightSshClient is a lightweight, PuTTY-inspired SSH terminal client for Windows,
 Linux, and macOS. One window, flat session tabs, saved connection profiles.
@@ -27,7 +27,8 @@ LightSshClient [options] [user@]host
   -i <keyfile>     OpenSSH or PuTTY .ppk identity file
   -c <ciphers>     comma-separated cipher preference list (e.g. aes256-ctr,aes128-ctr)
   -o <Key=Value>   HostName, Port, User, Ciphers, Compression=none,
-                   StrictHostKeyChecking=ask|accept-new (repeatable; later wins)
+                   StrictHostKeyChecking=ask|accept-new,
+                   IdentityAgent=none|SSH_AUTH_SOCK|<pipe path> (repeatable; later wins)
   -v / -vv / -vvv  debug verbosity (stderr + diagnostics window)
   -V               print version and exit
 ```
@@ -118,6 +119,29 @@ used by vim, htop, etc.
 Flat tab strip across the top; **+** opens a new Quick Connect tab, **✕** closes
 a tab (disconnecting its session). Terminal state, scrollback, and size are
 per-tab; resizing the window resizes the remote PTY (SIGWINCH) automatically.
+
+## SSH agent (Windows OpenSSH compatible)
+
+Keys held by an ssh-agent are offered **first**, before the key file and
+password prompts (OpenSSH behavior). Supported agents: the Windows OpenSSH
+`ssh-agent` service and any compatible agent on the same protocol —
+KeeAgent/KeePass, 1Password (pipe mode), etc.
+
+- **Endpoint**: `SSH_AUTH_SOCK` wins when set (a `\\.\pipe\…` path); otherwise
+  the default pipe `\\.\pipe\openssh-ssh-agent` is used. Cygwin/MSYS socket
+  paths are rejected with guidance (they are not Windows-compatible).
+- **Opt out / override**: `-o IdentityAgent=none` disables agent auth for the
+  connection; `-o IdentityAgent=\\.\pipe\my-agent` picks a specific pipe.
+  The choice is saved with the session profile.
+- **No agent running?** Nothing breaks: the client logs one diagnostic line
+  (`Get-Service ssh-agent` hint) and falls back to key file / password.
+- **Key management stays with the agent**: load keys with `ssh-add`
+  (`C:\Windows\System32\OpenSSH\ssh-add.exe`) or your agent's UI. The client
+  only lists and signs — it never adds, removes, or sees private key material.
+- Agents that confirm each use (e.g. KeeAgent) show their own dialog; if it
+  is not answered within 5 seconds the agent offer fails and the next auth
+  method is tried.
+- Agent **forwarding** (`-A`) is not supported (see `docs/todo-agents.md`).
 
 ## Diagnostics (debug/verbose logging)
 

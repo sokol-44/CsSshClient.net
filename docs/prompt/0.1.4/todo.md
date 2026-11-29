@@ -125,8 +125,12 @@ verifies). Rig 36/36.
 index; Serena memories; Release build+tests; commit; tag v0.1.4.
 
 **Acceptance criteria:**
-- [ ] Debug + Release 0 warnings; all tests green both configs; rig green
-- [ ] Docs/memories current; tag created
+- [x] Debug + Release 0 warnings; all tests green both configs; rig green
+- [x] Docs/memories current; tag created
+
+**Findings (2026-11-23):** Suite 430/430 Debug+Release (71 Core + 98 Ssh +
+205 Terminal + 56 Desktop); rig 36/36. README/AGENTS/usage (agent section +
+IdentityAgent CLI) + docs index + Serena memories updated. -V prints 0.1.4.0.
 
 **Dependencies:** all. **Scope:** S.
 

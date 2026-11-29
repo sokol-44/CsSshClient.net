@@ -8,6 +8,8 @@
   implementable on SSH.NET 2026.0.1 and features deferred to later versions.
 - [todo-command-line.md](todo-command-line.md) — CLI gap register: unsupported
   switches (forwarding, agent, exec, PTY toggles) with reasons.
+- [todo-agents.md](todo-agents.md) — SSH agent gap register: forwarding,
+  Pageant WM_COPYDATA, sk-/dss keys, key management ops; environment findings.
 
 ## For developers / AI agents
 
@@ -20,6 +22,8 @@
     `../0.1.2-debug.md`; gap register: `../todo-debug.md`)
   - `prompt/0.1.3/` — CLI parameters plan + task log (source spec:
     `../0.1.3-add-command-line.md`; gap register: `../todo-command-line.md`)
+  - `prompt/0.1.4/` — SSH agent support plan + task log (source spec:
+    `../0.1.4-add-agents.md`; gap register: `../todo-agents.md`)
   - `00-architecture-and-boundaries.md` — project DAG, DI, threading contract
   - `01-core-contracts.md` — domain models and interfaces
   - `02-ssh-and-ppk-spec.md` — SSH transport, auth, host keys, key formats

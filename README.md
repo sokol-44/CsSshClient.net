@@ -60,7 +60,7 @@ Note the solution file is `.slnx` (XML solution format), not `.sln`.
 Live-rig acceptance (requires the LAN test server, see `docs/prompt/0.1.0/06` §3):
 
 ```powershell
-dotnet run --project tools/RigProbe            # all 33 scenarios
+dotnet run --project tools/RigProbe            # all 36 scenarios
 dotnet run --project tools/RigProbe -- flood   # single scenario filter
 ```
 
@@ -110,6 +110,20 @@ Cipher preference (`SessionProfile.Ciphers`) reorders SSH.NET negotiation,
 validated pre-connect. Unsupported spec switches (-A -b -f -g -L -N -R -s
 -T -t) fail fast with exit 2 (never silently ignored). Gap register:
 `docs/todo-command-line.md`; task log: `docs/prompt/0.1.3/todo.md`.
+
+0.1.4 (complete, tagged v0.1.4): Windows OpenSSH-compatible SSH agent
+authentication — 430 unit tests (71 Core + 98 Ssh + 205 Terminal + 56
+Desktop) and 36/36 rig scenarios (new: `agent-custom-pipe`,
+`agent-system-listing`, `agent-fallback`). Agent identities are offered
+first (OpenSSH parity); endpoint resolution `SSH_AUTH_SOCK` →
+`\\.\pipe\openssh-ssh-agent`; `-o IdentityAgent=none|SSH_AUTH_SOCK|<path>`
+CLI + persisted profile field. Framed protocol client (uint32 BE, 256 KB
+cap, 2 s connect / 5 s I/O budgets), RSA SHA-2 sign flags, graceful
+fallback to keyfile/password when the agent is stopped or empty. No
+reflection: `AgentAuthenticationMethod` subclasses SSH.NET's publickey
+method with an agent-backed `IPrivateKeySource`. Agent forwarding stays
+out of scope. Gap register: `docs/todo-agents.md`; task log:
+`docs/prompt/0.1.4/todo.md`.
 
 ## Versioning
 
