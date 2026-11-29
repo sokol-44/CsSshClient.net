@@ -393,21 +393,28 @@ namespace XtermSharp {
 		/// <param name="index">The position to move the cursor one tab stop forward.</param>
 		public int NextTabStop (int index = -1)
 		{
-			// Users marginMode because apparently for tabs, there is no need to have originMode set
+			// LightSshClient vendor edit (0.1.18 fuzz crash-4e2ccd3b): hostile margin
+			// state can leave limit (MarginRight under margin mode) >= Cols, which drove
+			// the tabStops BitArray index out of range. Clamp to the grid before use.
 			var limit = Terminal.MarginMode ? MarginRight : (Cols - 1);
 			if (index == -1)
 				index = X;
+			if (index < 0)
+				index = 0;
+			if (index > Cols - 1)
+				index = Cols - 1;
+			var maxStop = Math.Min (limit, Cols - 1);
 
 			do {
 				index++;
-				if (index > limit)
+				if (index > maxStop)
 					break;
 
 				if (tabStops [index])
 					break;
-			} while (index < limit);
+			} while (index < maxStop);
 
-			return index >= limit ? limit : index;
+			return index >= maxStop ? maxStop : index;
 		}
 
 		void Reflow (int newCols, int newRows)

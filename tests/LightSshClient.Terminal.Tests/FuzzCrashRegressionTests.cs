@@ -69,6 +69,11 @@ public sealed class FuzzCrashRegressionTests
     public void CrashArtifact_PrintNullReference_NoCrash()
         => ReplayArtifact("crash-a0e136dbac28065a2020602c5d8d24eb113db26e");
 
+    /// <summary>Replays the Tab NextTabStop crash artifact; must not throw.</summary>
+    [Fact]
+    public void CrashArtifact_NextTabStop_NoCrash()
+        => ReplayArtifact("crash-4e2ccd3bc93f798535b711c9c93145a4600efe5c");
+
     /// <summary>Replays the ED1 last-row crash artifact; must not throw.</summary>
     [Fact]
     public void CrashArtifact_Ed1LastRow_NoCrash()

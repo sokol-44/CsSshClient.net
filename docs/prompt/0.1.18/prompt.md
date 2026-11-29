@@ -18,9 +18,15 @@ test replay added per 0.1.7 directive.
 - Fix: start/end clamp before cell replace (vendor edit); FuzzCrashRegressionTests
   CrashArtifact_EraseCharsReplaceCells_NoCrash replay added (crash-fa92132a4).
 
+## Findings (re-fuzz, fourth campaign)
+- crash-a0e136db: NEW finding - NullReferenceException in InputHandler.Print (null line slot
+  deref via bufferRow.Length after hostile state).
+- Fix: null-line substitution in Print (vendor edit); FuzzCrashRegressionTests
+  CrashArtifact_PrintNullReference_NoCrash replay added (crash-a0e136db).
+
 ## Tasks
 - T1 REP guard + regression test. (done)
-- T2 Full suite + fuzz re-run. (done: suite 637; re-fuzz campaign #4 running)
+- T2 Full suite + fuzz re-run. (done: suite 638; re-fuzz campaign #5 running)
 - T3 Release docs/usage/AGENTS/tag. (pending: retag v0.1.18 after clean re-fuzz)
 
 Terse machine-to-machine output only: facts, paths, and results; zero filler or narration.

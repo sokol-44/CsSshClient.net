@@ -10,7 +10,7 @@ Numbering continues after 0.1.18 (in-progress fuzz fix release;
 
 - Windows host; SDK 10.0.404 (`dotnet --version`); no CI — build + tests are the only gates.
 - nuget.org reachable (HTTP 200); npm registry reachable via Bun 1.4.5 (`bun pm view speedscope version` → 1.25.0).
-- Installed global tools: `dotnet-counters`, `dotnet-dump`, `dotnet-trace` (all 10.0.750501), `dotnet-outdated-tool` 4.9.0, `ilspycmd` 11.2.0.10050, `sharpfuzz.commandline` 2.2.0. `dotnet-gcdump` NOT installed (installable).
+- Installed global tools: `dotnet-counters`, `dotnet-dump`, `dotnet-trace` (all 10.0.750501), `dotnet-outdated-tool` 4.9.0, `ilspycmd` 11.2.0.10050, `sharpfuzz.commandline` 2.2.0. `dotnet-gcdump` 10.0.750501 installed 2026-11-24 (was absent at analysis time). `roslynator.dotnet.cli` 1.0.1 installed 2026-11-24 (command: `roslynator`).
 - Bun 1.4.5 + bunx present (`D:\Users\msokolowski\.bun\bin`, on PATH) — global user directive: use bun/bunx for all JS/TS commands, never npm/npx. Node/npm also present (nvm path) but not to be used. winget present (`Microsoft.PerfView` 4.0.2 available); VS Code present. PerfView is NOT a NuGet global tool (`dotnet tool search perfview` returns unrelated packages) — ZIP/winget only.
 - `dotnet format` built into SDK 10.0.404. RigProbe flood/urandom/big-transfer scenarios + `tools/audit.ps1` exist as stress/gate infrastructure.
 
@@ -66,6 +66,19 @@ Post-install verify: `dotnet tool list -g` (expect gcdump + Roslynator.Cli added
 `roslynator --version`, `speedscope --version`, `bun --version` / `bunx --version`,
 `PerfView.exe /?`, `dotnet format --version`. Keep all captures/artifacts in gitignored
 `tools/.profile/`; never commit generated trace/dump files.
+
+### Post-install verification (user-run, 2026-11-24) — ALL PASS
+
+| Check | Observed |
+| --- | --- |
+| `dotnet tool list -g` | counters/dump/gcdump 10.0.750501, outdated 4.9.0, trace 10.0.750501, ilspycmd 11.2.0.10050, roslynator.dotnet.cli 1.0.1 (`roslynator`), sharpfuzz 2.2.0 |
+| `roslynator --version` | `1.0.1.0` |
+| `speedscope --version` | `v1.25.0` (installed via `bun add -g speedscope`) |
+| `bun --version` / `bunx --version` | `1.4.5` / `1.4.5` |
+| `dotnet format --version` | `10.0.404-servicing.26529.119+2ab2854867733112c84ac12c4273d7970ac3afdf` (SDK-integrated; build string is expected) |
+| `PerfView.exe /?` | Opens help window successfully |
+
+BenchmarkDotNet remains uninstalled by design (0.1.20 prerequisite, see step 5).
 
 ## Recommended order
 

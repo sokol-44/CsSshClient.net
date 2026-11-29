@@ -5,6 +5,7 @@
 - [x] T3: Docs/usage + AGENTS update; re-fuzz found crash-a96495fe (ReflowNarrower Array.Copy). Replay 'exit 0' was stale-binary artifact -> re-verified post-rebuild -> REAL unfixed.
 - [x] T5: BufferLine.CopyCellsFrom source-array bounds guard + FuzzCrashRegressionTests crash-a96495fe replay (11/11 green, suite 636).
 - [x] T6: BufferLine.ReplaceCells erase-index clamp + FuzzCrashRegressionTests crash-fa92132a4 replay (12/12 green, suite 637).
-- [ ] T4: Retag v0.1.18 to final fixed state (tag currently at e29797f; fixes at cb5475d + 12246c4 pending post-fix re-fuzz clean).
+- [x] T7: InputHandler.Print null-line guard + FuzzCrashRegressionTests crash-a0e136db replay (13/13 green, suite 638).
+- [ ] T4: Retag v0.1.18 to final fixed state (tag currently at e29797f; fixes at cb5475d + 12246c4 + 73370d7 pending post-fix re-fuzz clean).
 
 Terse machine-to-machine output only: facts, paths, and results; zero filler or narration.
