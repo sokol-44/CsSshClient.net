@@ -171,6 +171,14 @@ namespace XtermSharp {
 
 			// Execute Handler
 			parser.SetExecuteHandler (7, terminal.Bell);
+			// 0.1.8: ENQ (0x05) transmits the answerback string (if configured).
+			// Never blocks the parser; SendResponse is fire-and-forget.
+			parser.SetExecuteHandler (5, () =>
+			{
+				if (!string.IsNullOrEmpty (terminal.Answerback)) {
+					terminal.SendResponse (terminal.Answerback);
+				}
+			});
 			parser.SetExecuteHandler (10, terminal.LineFeed);
 			parser.SetExecuteHandler (11, terminal.LineFeedBasic);   // VT Vertical Tab - ignores auto-new-line behavior in ConvertEOL
 			parser.SetExecuteHandler (12, terminal.LineFeedBasic);

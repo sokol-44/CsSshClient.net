@@ -58,6 +58,8 @@ namespace XtermSharp {
 			input = new InputHandler (this);
 
 			Options = options ?? new TerminalOptions ();
+			// LightSshClient vendor edit (0.1.8): answerback string (ENQ).
+			Answerback = Options.Answerback ?? string.Empty;
 			Cols = Math.Max (Options.Cols, MINIMUM_COLS);
 			Rows = Math.Max (Options.Rows, MINIMUM_ROWS);
 
@@ -74,6 +76,12 @@ namespace XtermSharp {
 		/// Gets the control codes for the terminal
 		/// </summary>
 		public ControlCodes ControlCodes => controlCodes;
+
+		/// <summary>
+		/// Gets or sets the answerback string transmitted on ENQ (0x05, 0.1.8).
+		/// Empty (default) means ENQ is ignored (xterm default).
+		/// </summary>
+		public string Answerback { get; set; } = string.Empty;
 
 		/// <summary>
 		/// Gets the current title of the terminal.

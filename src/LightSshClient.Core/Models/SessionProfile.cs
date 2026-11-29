@@ -87,6 +87,12 @@ public sealed record SessionProfile
     /// </summary>
     public bool AllowOsc52Read { get; init; } = true;
 
+    /// <summary>
+    /// Answerback string transmitted on ENQ (0x05, 0.1.8). Empty (default) means
+    /// ENQ is ignored. Non-secret metadata.
+    /// </summary>
+    public string Answerback { get; init; } = string.Empty;
+
     /// <summary>Timestamp of the last successful use, for sorting recently used sessions.</summary>
     public DateTimeOffset LastUsedUtc { get; init; } = DateTimeOffset.UtcNow;
 }

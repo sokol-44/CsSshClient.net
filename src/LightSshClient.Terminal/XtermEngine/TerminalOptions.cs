@@ -25,6 +25,9 @@ namespace XtermSharp {
 		// clipboard); read default allowed (query responses are opt-out).
 		public bool AllowOsc52Write;
 		public bool AllowOsc52Read = true;
+		// LightSshClient vendor edit (0.1.8): answerback string transmitted on ENQ (0x05).
+		// Empty (default) => ENQ is ignored, matching xterm default.
+		public string Answerback = string.Empty;
 
 		public TerminalOptions ()
 		{

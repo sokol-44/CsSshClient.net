@@ -54,7 +54,9 @@ public sealed class SessionFactory : ISessionFactory
             TermName = "xterm-256color",
             // 0.1.7: per-profile OSC 52 security gates (write default deny).
             AllowOsc52Write = profile.AllowOsc52Write,
-            AllowOsc52Read = profile.AllowOsc52Read
+            AllowOsc52Read = profile.AllowOsc52Read,
+            // 0.1.8: answerback string (ENQ).
+            Answerback = profile.Answerback
         });
         bridge.Attach(session);
         return new SessionBundle(session, bridge);
