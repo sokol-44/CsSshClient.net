@@ -20,26 +20,26 @@ Dev-tooling-only refactor: replace the 704-line `tools/dev.ps1` with a thin disp
 ## Task list
 
 ### Phase 1: Foundation
-- [ ] T1: write version plan + task list (`docs/project-prompts/0.1.28/`).
-- [ ] T2: create `tools/dev-lib/_common.ps1` + nine command files; reduce `tools/dev.ps1` to thin dispatcher with catalog + docs-derived help.
+- [x] T1: write version plan + task list (`docs/project-prompts/0.1.28/`).
+- [x] T2: create `tools/dev-lib/_common.ps1` + nine command files; reduce `tools/dev.ps1` to thin dispatcher with catalog + docs-derived help.
 
 ### Checkpoint: Foundation
 - [ ] No-arg help, `<cmd> help`, unknown-command fail-fast; `dev.ps1 <= 150` lines.
 
 ### Phase 2: Relocation
-- [ ] T3: move `fuzz*.ps1`, `profile.ps1`, `analyze.ps1`, `format-check.ps1`, `publish.ps1`, `audit.ps1` into `tools/dev-lib/`; fix root/config paths and all call sites (incl. generated replay commands).
+- [x] T3: move `fuzz*.ps1`, `profile.ps1`, `analyze.ps1`, `format-check.ps1`, `publish.ps1`, `audit.ps1` into `tools/dev-lib/`; fix root/config paths and all call sites (incl. generated replay commands).
 
 ### Checkpoint: Relocation
 - [ ] All relocated scripts resolve `tools/` config/data from `$toolsDir`; no references to old paths remain in executable code.
 
 ### Phase 3: Documentation & help wiring
-- [ ] T4: author `docs/development/dev-commands.md` with help markers, Command line/Switches tables, explained examples for all commands, agent-output paths, exit codes, hard exclusions, gotchas.
-- [ ] T5: align `justfile` (`help` recipe, `install-hooks` recipe, doc comments) and per-command help routing.
-- [ ] T6: update cross-links (`docs/development/README.md`, `docs/usage.md`, `docs/README.md`, `docs/tools/README.md`, `README.md`, `AGENTS.md`, `docs/changelog.md`, `.serena/memories/*`); document fuzz time/completion semantics and rough timings.
-- [ ] T7: integrate user-added `Collect-LinuxBuildParityInfo.ps1` as `linux-parity` (rename to `tools/dev-lib/collect-linux-parity.ps1`, dev.ps1 command + `-OutputPath`, docs/help/just, gitignore); make `fuzz -Target all` / `fuzz-all.ps1` print a final `REPORT <path>` list.
+- [x] T4: author `docs/development/dev-commands.md` with help markers, Command line/Switches tables, explained examples for all commands, agent-output paths, exit codes, hard exclusions, gotchas.
+- [x] T5: align `justfile` (`help` recipe, `install-hooks` recipe, doc comments) and per-command help routing.
+- [x] T6: update cross-links (`docs/development/README.md`, `docs/usage.md`, `docs/README.md`, `docs/tools/README.md`, `README.md`, `AGENTS.md`, `docs/changelog.md`, `.serena/memories/*`); document fuzz time/completion semantics and rough timings.
+- [x] T7: integrate user-added `Collect-LinuxBuildParityInfo.ps1` as `linux-parity` (rename to `tools/dev-lib/collect-linux-parity.ps1`, dev.ps1 command + `-OutputPath`, docs/help/just, gitignore); make `fuzz -Target all` / `fuzz-all.ps1` print a final `REPORT <path>` list.
 
 ### Checkpoint: Complete
-- [ ] T8: verification — `dotnet build LightSshClient.slnx -c Debug`, `dotnet test LightSshClient.slnx --no-build`, `just --list`, dispatch/help/clean-dry-run/linux-parity smoke; doc cross-links resolve.
+- [x] T8: verification — `dotnet build LightSshClient.slnx -c Debug`, `dotnet test LightSshClient.slnx --no-build`, `just --list`, dispatch/help/clean-dry-run/linux-parity smoke; doc cross-links resolve.
 
 ## Risks and mitigations
 | Risk | Impact | Mitigation |

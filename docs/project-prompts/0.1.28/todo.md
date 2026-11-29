@@ -2,6 +2,9 @@
 
 Source: `docs/project-prompts/0.1.28-split-dev-commands-and-document.md`.
 Plan: `docs/project-prompts/0.1.28/plan.md`. Commit per task on completion.
+Status: T1–T8 complete (2026-11-27). Verification: `dotnet build` 0 warnings;
+`dotnet test` 644 green (Core 87 / Ssh 105 / Terminal 373 / Desktop 79);
+`just --list` 17 recipes; dev.ps1 78 lines, 11 help markers; no stale call paths.
 
 ## T1: Write version plan + task list
 **Acceptance:** `docs/project-prompts/0.1.28/{plan,todo}.md` exist; decisions, risks, ordered tasks, checkpoints recorded.
