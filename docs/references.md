@@ -68,7 +68,7 @@ For library *API syntax* prefer `context7`; for repository *architecture* prefer
 | SpeedScope | flamegraph viewer | 1.25.0 (`bun add -g`) | MIT | dev-only, trace viewing | jlfwong/speedscope |
 | Roslynator CLI / Analyzers | static analysis | 1.0.1 / 5.0.1 | Apache-2.0 | dev-only, local gate | dotnet/roslynator |
 | dotnet format | style check | SDK-integrated 10.0.404 | MIT | dev-only, local gate | dotnet/format |
-| BenchmarkDotNet | micro-benchmarks | 0.15.8 (planned 0.1.20) | MIT | dev-only, standalone project | dotnet/BenchmarkDotNet |
+| BenchmarkDotNet | micro-benchmarks | 0.15.8 (pinned 0.1.20) | MIT | dev-only, standalone `tools/Benchmarks/` (out of slnx) | dotnet/BenchmarkDotNet |
 | just | command runner | 1.59.0 via winget (planned 0.1.22) | MIT | dev-only, justfile wrapper | casey/just |
 | Pandoc | format conversion | 3.14 via winget (`JohnMacFarlane.Pandoc`) | GPL-2.0 | dev-only, HTML -> Markdown (e.g. PerfView GCStats report) | jgm/pandoc |
 
@@ -87,7 +87,7 @@ Prefer `context7` for library API syntax, `deepwiki` for repository architecture
 | SpeedScope | installed 2026-11-24 | `jlfwong/speedscope` | `bun add -g speedscope` v1.25.0 (bun/bunx mandate). |
 | Roslynator CLI + Analyzers | installed 2026-11-24 | `dotnet/roslynator` | GitHub `JosefPihrt/Roslynator` redirects here; DeepWiki has NO index for that name. |
 | dotnet format | SDK-integrated | `dotnet/format` | Secondary engine reference: `dotnet/roslyn`. Never sweep vendored `XtermEngine/`. |
-| BenchmarkDotNet | planned (0.1.20) | `dotnet/BenchmarkDotNet` | Pin 0.15.8 stable (preview 0.16.0 exists); standalone project, out of slnx. |
+| BenchmarkDotNet | used 0.1.20 | `dotnet/BenchmarkDotNet` | Pin 0.15.8 stable (preview 0.16.0 exists); standalone project, out of slnx. |
 | just | planned (0.1.22) | `casey/just` | Root justfile wraps `tools/dev.ps1`; `set shell := ["pwsh", ...]`; avoid `[arguments]`/`[positional-arguments]` on pwsh <7.4. |
 | Pandoc | installed 2026-11-24 (user) | `jgm/pandoc` | 3.14 via winget `JohnMacFarlane.Pandoc`; HTML -> Markdown conversion of PerfView `*.gcStats.html`. |
 | SSH.NET / SharpFuzz / xterm.js | existing stack | `sshnet/SSH.NET`, `Metalnem/sharpfuzz`, `xtermjs/xterm.js` | xterm.js is semantics reference only. |
@@ -352,6 +352,18 @@ Development/Testing, Reference (dictionaries, scripts).
   no dash); produces `.gcStats.html` + per-PID CSV. PerfView is NOT a NuGet global tool.
 - SpeedScope 1.25.0: `speedscope <trace.speedscope.json>` (local browser), or https://www.speedscope.app.
 - Evidence: `docs/prompt/0.1.19/capture-report.md`, `analysis.md`.
+
+## BenchmarkDotNet (`dotnet/BenchmarkDotNet`) — 0.15.8 (dev-only, 0.1.20)
+
+- **Used in**: `tools/Benchmarks/LightSshClient.Benchmarks.csproj` (net10.0/Exe, NOT in `.slnx`), refs Core+Ssh+Terminal only (no Avalonia/Desktop startup).
+- **Install/pin**: `dotnet add package BenchmarkDotNet --version 0.15.8` — latest stable on nuget.org (0.16.0-preview.1/.2 exist); verified via the flat-container index.
+- **Syntax (verified via DeepWiki `dotnet/BenchmarkDotNet` pages 2.2/2.3/4.4 + context7 `/dotnet/benchmarkdotnet`)**:
+  - `[MemoryDiagnoser]` + `[SimpleJob(RuntimeMoniker.Net10_0, launchCount: 1, warmupCount: 3, iterationCount: 10)]`. In 0.15.8 `RuntimeMoniker` lives in `BenchmarkDotNet.Jobs` (confirmed by reflecting the pinned assembly); the string-moniker overload seen in master docs is newer.
+  - `BenchmarkSwitcher.FromAssembly(...).Run(args)`; run `dotnet run -c Release --project tools/Benchmarks/LightSshClient.Benchmarks.csproj -- --filter '*'`. The `--` separates `dotnet run` args from BDN args; `--list flat` enumerates benchmarks, `--artifacts` relocates output.
+  - BDN rejects non-Release builds; default exporters write CSV/HTML/GitHub-Markdown to `BenchmarkDotNet.Artifacts/results` (gitignored globally). Report header carries SDK/CPU/OS.
+  - GOTCHA: benchmark classes must be **unsealed** — BDN generates a subclass and rejects `sealed` classes during validation.
+- **Suites**: TerminalBridge feed (fake `ISshSession` → `DataReceived` → 512 B slices under lock), XtermEngine parse (CSI/OSC-heavy + 12 committed fuzz crash payloads), CommandLineParser, JsonSessionStorage (2,000-entry `known_hosts.json`).
+- **Evidence**: `docs/prompt/0.1.20/results.md` — exact command, environment, baseline table. Dev-only; no product code changed.
 
 ## Pandoc (`jgm/pandoc`) — 3.14 (dev-only, format conversion)
 

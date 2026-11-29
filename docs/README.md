@@ -79,6 +79,9 @@
   - `prompt/0.1.19/` — profiling toolchain plan + task log + `capture-report.md` /
     `analysis.md` (source spec: `../0.1.19-add-profiling-toolchain.md`; wrapper:
     `../../tools/profile.ps1`)
+  - `prompt/0.1.20/` — BenchmarkDotNet harness plan + task log + `results.md`
+    (source spec: `../0.1.20-add-benchmarking.md`; standalone project:
+    `../../tools/Benchmarks/`, Release-only, out of the solution)
   - `00-architecture-and-boundaries.md` — project DAG, DI, threading contract
   - `01-core-contracts.md` — domain models and interfaces
   - `02-ssh-and-ppk-spec.md` — SSH transport, auth, host keys, key formats

@@ -25,7 +25,7 @@ Verify: BDN exit 0; CSV/Markdown reports non-empty; results table transcribed fr
 Commit: `Milestone 0.1.20 - T4 record release baseline`
 
 ## T5 Docs + gates
-Status: [ ]
+Status: [x]
 Acceptance: `docs/references.md` inventory + detailed BenchmarkDotNet section, `docs/README.md` index, `AGENTS.md` current state updated; no optimization bundled; Debug build + full test suite green.
 Verify: `dotnet build LightSshClient.slnx -c Debug`; `dotnet test LightSshClient.slnx --no-build`; `git diff LightSshClient.slnx` empty.
 Commit: `Milestone 0.1.20 - T5 document tool and verify gates`
