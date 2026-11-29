@@ -6,6 +6,7 @@
     <Project Path="src/LightSshClient.Terminal/LightSshClient.Terminal.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/LightSshClient.Core.Tests/LightSshClient.Core.Tests.csproj" />
     <Project Path="tests/LightSshClient.Desktop.Tests/LightSshClient.Desktop.Tests.csproj" />
     <Project Path="tests/LightSshClient.Ssh.Tests/LightSshClient.Ssh.Tests.csproj" />
     <Project Path="tests/LightSshClient.Terminal.Tests/LightSshClient.Terminal.Tests.csproj" />
