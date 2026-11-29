@@ -9,7 +9,7 @@ Files: `docs/prompt/0.1.21/plan.md`, `docs/prompt/0.1.21/todo.md`.
 Commit: `Milestone 0.1.21 - T1 plan and verify analyzer tool syntax`
 
 ## T2 Analyzers package + triage-safe scoped config
-Status: [ ]
+Status: [x]
 Acceptance: root `Directory.Build.props` gains `Roslynator.Analyzers` pinned version with `PrivateAssets=all`; new root `.editorconfig` sets `dotnet_analyzer_diagnostic.category-roslynator.severity = silent` globally and `none` in `[src/LightSshClient.Terminal/XtermEngine/**/*.cs]`; no IDE/style keys; Terminal csproj vendor settings unchanged.
 Verify: `dotnet build LightSshClient.slnx -c Debug` green; `roslynator analyze LightSshClient.slnx --severity-level hidden --file-log <tmp>` lists RCS IDs; `git diff --name-only -- src/LightSshClient.Terminal/XtermEngine/` empty.
 Dependencies: T1. Scope: S (2 files).
@@ -17,7 +17,7 @@ Files: `Directory.Build.props`, `.editorconfig`.
 Commit: `Milestone 0.1.21 - T2 add scoped Roslynator analyzers in triage mode`
 
 ## T3 Analysis + format-check scripts
-Status: [ ]
+Status: [x]
 Acceptance: `tools/analyze.ps1` resolves CLI (PATH → `%USERPROFILE%\.dotnet\tools\roslynator.exe`), runs `analyze LightSshClient.slnx` with `--file-log`/`--file-log-verbosity`/`--severity-level`, supports `-Triage` (exit 1 non-fatal) and `-Gate` (exit 0 required), tees output into `docs/prompt/0.1.21/`; `tools/format-check.ps1` runs `dotnet format LightSshClient.slnx --verify-no-changes --severity warn --include <OUR paths> --exclude src/LightSshClient.Terminal/XtermEngine/** stash/** --verbosity minimal` from repo root; script comments state vendor-pristine rationale before any include omission.
 Verify: `-Triage` produces non-empty report; `-Gate` reports firings without throwing; format script completes and reports would-change files (fixes deferred to T6); no files rewritten by verify runs (`git status` diff limited to scripts/reports).
 Dependencies: T1, T2. Scope: M (2 files + generated reports).

@@ -490,3 +490,6 @@ tools/fuzz-findings/
 # 0.1.19 profiling: PerfView.exe + dated trace/gcdump/dump captures
 tools/.profile/
 
+# 0.1.21 static analysis: raw Roslynator/dotnet-format check logs
+tools/.analysis/
+
