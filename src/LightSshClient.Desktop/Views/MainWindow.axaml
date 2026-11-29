@@ -24,6 +24,7 @@
         <KeyBinding Gesture="Ctrl+Shift+W" Command="{Binding CloseTabCommand}" />
         <KeyBinding Gesture="Ctrl+Tab" Command="{Binding CycleTabCommand}" />
         <KeyBinding Gesture="Ctrl+Shift+Tab" Command="{Binding CycleTabCommand}" CommandParameter="back" />
+        <KeyBinding Gesture="Ctrl+Shift+D" Command="{Binding OpenDiagnosticsCommand}" />
     </Window.KeyBindings>
 
     <DockPanel>
@@ -33,6 +34,9 @@
                 <Button DockPanel.Dock="Right" Width="34" Height="34" Padding="0"
                         CornerRadius="0" Background="Transparent" FontSize="16"
                         Command="{Binding NewConnectionTabCommand}" ToolTip.Tip="New connection (Ctrl+Shift+T)">+</Button>
+                <Button DockPanel.Dock="Right" Width="34" Height="34" Padding="0"
+                        CornerRadius="0" Background="Transparent" FontSize="14"
+                        Command="{Binding OpenDiagnosticsCommand}" ToolTip.Tip="Diagnostics (Ctrl+Shift+D)">🛈</Button>
                 <ListBox ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}"
                          Background="Transparent" BorderThickness="0"
                          ScrollViewer.HorizontalScrollBarVisibility="Auto"

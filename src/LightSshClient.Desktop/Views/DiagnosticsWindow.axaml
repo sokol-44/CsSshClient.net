@@ -1,0 +1,31 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:LightSshClient.Desktop.ViewModels"
+        x:Class="LightSshClient.Desktop.Views.DiagnosticsWindow"
+        x:DataType="vm:DiagnosticsViewModel"
+        Width="760" Height="480" MinWidth="420" MinHeight="240"
+        Title="LightSshClient — Diagnostics">
+
+    <DockPanel>
+        <!-- Toolbar: verbosity selector (mirrors -v/-vv/-vvv), Clear, auto-scroll. -->
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="8">
+            <TextBlock Text="Level:" VerticalAlignment="Center" />
+            <ComboBox Width="140" ItemsSource="{Binding LevelNames}"
+                      SelectedIndex="{Binding SelectedLevel}" />
+            <Button Content="Clear" Command="{Binding ClearCommand}" />
+            <CheckBox Content="Auto-scroll" IsChecked="{Binding AutoScroll}" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <!-- Read-only log (PuTTY Event Log equivalent); monospace, selectable. -->
+        <ListBox Name="LogList" ItemsSource="{Binding Lines}"
+                 FontFamily="Consolas,Menlo,monospace" FontSize="12"
+                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                 Margin="8,0,8,8">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding}" TextWrapping="NoWrap" />
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>

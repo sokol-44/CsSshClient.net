@@ -1,4 +1,5 @@
 using Avalonia;
+using LightSshClient.Desktop.Services;
 
 namespace LightSshClient.Desktop;
 
@@ -16,8 +17,14 @@ internal sealed class Program
     /// </summary>
     /// <param name="args">Command-line arguments forwarded to the desktop lifetime.</param>
     [STAThread]
-    public static void Main(string[] args) => BuildAvaloniaApp()
-        .StartWithClassicDesktopLifetime(args);
+    public static void Main(string[] args)
+    {
+        // 0.1.2: LIGHTSSH_DEBUG=1|2|3 enables SSH diagnostics before the first
+        // connect (CLI -v/-vv/-vvv arrives in 0.1.3 via the same seam).
+        DiagnosticsBootstrap.ApplyFromEnvironment(
+            Environment.GetEnvironmentVariable(DiagnosticsBootstrap.EnvironmentVariable));
+        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+    }
 
     /// <summary>
     /// Builds the Avalonia application. Kept separate from <see cref="Main"/>

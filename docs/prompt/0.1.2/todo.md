@@ -105,9 +105,17 @@ selector, Clear, auto-scroll toggle; opened from MainWindow toolbar/menu.
 DispatcherTimer (~100 ms) — never Post per line. Window close removes sink.
 
 **Acceptance criteria:**
-- [ ] Env var enables logging before first connect; invalid values ignored (Off)
-- [ ] VM: level change updates hub; ring buffer bounded; Clear empties; sink removed on dispose
-- [ ] ≥6 headless/VM tests; existing Desktop tests green
+- [x] Env var enables logging before first connect; invalid values ignored (Off)
+- [x] VM: level change updates hub; ring buffer bounded; Clear empties; sink removed on dispose
+- [x] ≥6 headless/VM tests; existing Desktop tests green
+
+**Findings (2026-11-22):** `DiagnosticsViewModelTests` (9). VM→View boundary:
+MainWindowViewModel raises `DiagnosticsRequested`; MainWindow.axaml.cs owns
+the singleton DiagnosticsWindow (Ctrl+Shift+D / 🛈 toolbar button).
+`DiagnosticsBootstrap.ApplyFromEnvironment` strict "1"|"2"|"3" match.
+Pending queue AND visible ring both bounded to 5000. Desktop needed
+`Properties/AssemblyInfo.cs` InternalsVisibleTo for the internal Flush seam.
+Desktop 46/46.
 
 **Dependencies:** T1–T3. **Files:** `Desktop/Program.cs`,
 `Desktop/ViewModels/DiagnosticsViewModel.cs`, `Desktop/Views/DiagnosticsWindow.axaml(.cs)`,

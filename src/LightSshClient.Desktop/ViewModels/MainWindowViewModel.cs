@@ -23,6 +23,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Currently visible tab.</summary>
     [ObservableProperty] private TabItemViewModel? _selectedTab;
 
+    /// <summary>
+    /// Raised when the user opens the diagnostics window (toolbar button /
+    /// Ctrl+Shift+D). The View owns window creation — VMs never touch Avalonia
+    /// window types (MVVM boundary, docs/prompt/0.1.0/04).
+    /// </summary>
+    public event Action? DiagnosticsRequested;
+
+    /// <summary>Requests the diagnostics window (PuTTY Event Log equivalent).</summary>
+    [RelayCommand]
+    private void OpenDiagnostics() => DiagnosticsRequested?.Invoke();
+
     /// <summary>Creates the root VM with one initial quick-connect tab.</summary>
     /// <param name="storage">Profile persistence.</param>
     /// <param name="factory">Session bundle factory.</param>
