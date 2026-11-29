@@ -101,8 +101,12 @@ Rig: `dd if=/dev/urandom bs=1024 count=64` scenario in RigProbe; pass = stream
 completes <30 s, shell responsive afterwards (`echo FUZZ_OK`), Ctrl+C works.
 
 **Acceptance criteria:**
-- [ ] Unit fuzz deterministic (fixed seed list, ≥5 seeds), mangled output allowed
-- [ ] Rig scenario `urandom-fuzz` PASS; hang/crash = fail with captured tail saved to %TEMP%
+- [x] Unit fuzz deterministic (fixed seed list, ≥5 seeds), mangled output allowed
+- [x] Rig scenario `urandom-fuzz` PASS; hang/crash = fail with captured tail saved to %TEMP%
+
+**Findings (2026-11-22):** rig stream+marker 499 ms; engine logs
+`ERROR: Unknown EXECUTE code` for random C1 bytes (diagnostic noise, no crash —
+known gap: unhandled C1 execute codes logged by vendor parser).
 
 **Verification:** focused unit filter + `dotnet run --project tools/RigProbe -- urandom`.
 **Dependencies:** T4 (parser recovery). **Files:** 1 test file + RigProbe/Program.cs. **Scope:** M.

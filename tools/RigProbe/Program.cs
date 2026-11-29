@@ -42,6 +42,7 @@ internal static class Program
             ("tmux-resize", TmuxResize),
             ("profile-restart-roundtrip", ProfileRestartRoundtrip),
             ("flood-ctrl-c", FloodCtrlC),
+            ("urandom-fuzz", UrandomFuzz),
             ("vttest-first-screen", VttestFirstScreen),
             ("wide-chars", WideChars),
             ("wrong-passphrase-retry", WrongPassphraseRetry),
@@ -311,6 +312,66 @@ internal static class Program
         // Shell must still be alive and responsive after the SIGINT.
         var alive = await RunAndAwait(bridge, session, "echo INTERRUPTED_$((1+1))", "INTERRUPTED_2", 3000);
         return alive && interruptMs < 250;
+    }
+
+    /// <summary>
+    /// 0.1.1 T7: 64 KiB of /dev/urandom through the live SSH stream + parser.
+    /// Pass = stream completes &lt;30 s, shell responsive afterwards, Ctrl+C works.
+    /// Mangled output is expected and allowed; a hang/crash saves the captured
+    /// tail to %TEMP%\urandom-tail.bin for offline replay debugging.
+    /// </summary>
+    private static async Task<bool> UrandomFuzz()
+    {
+        var (session, bridge, _) = CreateBundle();
+        await using var s = session;
+        using var b = bridge;
+
+        await session.ConnectAsync(Profile(), 80, 24);
+        if (!await RunAndAwait(bridge, session, "echo FUZZREADY_$((1+1))", "FUZZREADY_2"))
+        {
+            return false;
+        }
+
+        // Capture the raw inbound stream for failure forensics (tail only).
+        var tail = new byte[8192];
+        var tailLen = 0;
+        session.DataReceived += mem =>
+        {
+            var span = mem.Span;
+            var keep = Math.Min(span.Length, tail.Length);
+            span[^keep..].CopyTo(tail);
+            tailLen = keep;
+        };
+
+        // cat the raw bytes; marker echo proves the stream completed and bash resumed.
+        var sw = Stopwatch.StartNew();
+        var done = await RunAndAwait(bridge, session,
+            "dd if=/dev/urandom bs=1024 count=64 2>/dev/null; echo; echo FUZZ_OK_$((40+2))",
+            "FUZZ_OK_42", 30000);
+        Console.WriteLine($"  urandom stream + marker: {sw.ElapsedMilliseconds} ms");
+        if (!done)
+        {
+            // Forensics: save the tail so the hang can be replayed offline.
+            File.WriteAllBytes(Path.Combine(Path.GetTempPath(), "urandom-tail.bin"), tail[..tailLen]);
+            Console.WriteLine("  tail saved to %TEMP%\\urandom-tail.bin");
+            return false;
+        }
+
+        // Engine invariants after the hostile stream.
+        lock (bridge.AcquireLock())
+        {
+            var t = bridge.Terminal;
+            if (t.Buffer.X < 0 || t.Buffer.X > t.Cols || t.Buffer.Y < 0 || t.Buffer.Y >= t.Rows)
+            {
+                return false;
+            }
+        }
+
+        // Ctrl+C must still interrupt a live flood after the fuzz.
+        bridge.SendUserInput("yes\r"u8);
+        await Task.Delay(400);
+        bridge.SendUserInput("\x03"u8);
+        return await RunAndAwait(bridge, session, "echo FUZZ_ALIVE_$((1+1))", "FUZZ_ALIVE_2", 3000);
     }
 
     /// <summary>Debug: replays %TEMP%\htop-stream.bin through a bare bridge (offline, no rig).</summary>
