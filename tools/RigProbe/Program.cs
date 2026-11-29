@@ -24,10 +24,61 @@ internal static class Program
     private const string Password = "testbash";
     private static readonly string KeyDir = Path.Combine(Path.GetTempPath(), "rig-keys");
 
+    // 0.1.30: named auth options from the dev.ps1 'rig' wrapper. Static because
+    // every scenario builds its profile through the same Profile() factory.
+    private static IReadOnlyList<string> s_keyPaths = [];
+    private static string? s_agentMode;
+    private static bool s_identitiesOnly;
+
     /// <summary>Runs all scenarios; exit code = number of failures.</summary>
     private static async Task<int> Main(string[] args)
     {
-        var only = args.Length > 0 ? args[0] : null;
+        // args[0] remains the case-insensitive scenario filter. Named options
+        // can appear before or after it, so the first non-option token wins.
+        string? only = null;
+        var printProfile = false;
+        var keys = new List<string>();
+        for (var i = 0; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--key" when i + 1 < args.Length:
+                    keys.Add(args[++i]);
+                    break;
+                case "--agent" when i + 1 < args.Length:
+                    s_agentMode = args[++i];
+                    break;
+                case "--identities-only":
+                    s_identitiesOnly = true;
+                    break;
+                case "--print-profile":
+                    printProfile = true;
+                    break;
+                default:
+                    if (!args[i].StartsWith("--", StringComparison.Ordinal) && only is null)
+                    {
+                        only = args[i];
+                    }
+                    break;
+            }
+        }
+        s_keyPaths = keys;
+
+        // Offline assertion: prove named options reach SessionProfile without
+        // touching the rig. No passphrase or SSH_AUTH_SOCK value is printed.
+        if (printProfile)
+        {
+            var p = Profile();
+            var agentLabel = s_agentMode switch
+            {
+                null or "none" => "none",
+                "system" => "system",
+                _ => "path"
+            };
+            Console.WriteLine($"PROFILE keys={string.Join(',', p.EffectiveIdentityFiles)} agent={agentLabel} identities_only={p.IdentitiesOnly.ToString().ToLowerInvariant()}");
+            return 0;
+        }
+
         var failures = 0;
 
         // 0.1.2: RIG_DEBUG=1|2|3 enables SSH diagnostics for any scenario
@@ -127,19 +178,39 @@ internal static class Program
         return (session, bridge, state);
     }
 
-    /// <summary>Builds the standard rig profile.</summary>
-    private static SessionProfile Profile(string user = User, string? keyPath = null) => new()
+    /// <summary>
+    /// Builds the standard rig profile. Named CLI options (0.1.30) override the
+    /// default key list / agent mode / IdentitiesOnly flag; agent-specific
+    /// scenarios still opt in with their own <c>SSH_AUTH_SOCK</c> handling.
+    /// </summary>
+    private static SessionProfile Profile(string user = User, string? keyPath = null)
     {
-        Host = Host,
-        Port = 22,
-        Username = user,
-        PrivateKeyPath = keyPath,
-        Name = "rig-probe",
-        // 0.1.4: agent OFF by default for deterministic scenarios — the dev
-        // machine's live agent (KeeAgent) would offer the user's personal keys
-        // and pop confirmation dialogs. Agent scenarios opt in explicitly.
-        IdentityAgent = "none",
-    };
+        IReadOnlyList<string> keys = s_keyPaths.Count > 0
+            ? s_keyPaths
+            : (string.IsNullOrWhiteSpace(keyPath) ? [] : [keyPath]);
+        // "none" disables agent auth (deterministic default), "system" means
+        // null = default resolution, and any other token is an explicit path.
+        var agent = s_agentMode switch
+        {
+            "system" => null,
+            null or "none" => "none",
+            _ => s_agentMode
+        };
+        return new SessionProfile
+        {
+            Host = Host,
+            Port = 22,
+            Username = user,
+            PrivateKeyPath = keyPath,
+            IdentityFiles = keys,
+            IdentitiesOnly = s_identitiesOnly,
+            Name = "rig-probe",
+            // 0.1.4: agent OFF by default for deterministic scenarios — the dev
+            // machine's live agent (KeeAgent) would offer the user's personal keys
+            // and pop confirmation dialogs. Agent scenarios opt in explicitly.
+            IdentityAgent = agent,
+        };
+    }
 
     /// <summary>Sends a command line and waits for a marker to appear in the terminal buffer.</summary>
     private static async Task<bool> RunAndAwait(TerminalBridge bridge, SshNetSession session, string command, string marker, int timeoutMs = 15000)
@@ -531,7 +602,8 @@ internal static class Program
     /// <summary>Scenario 2: passphrase-protected ed25519 key → true publickey auth (one passphrase prompt).</summary>
     private static async Task<bool> KeyAuth(string keyName)
     {
-        var keyPath = Path.Combine(KeyDir, keyName);
+        // Explicit --key paths win over the default %TEMP%\rig-keys fixture.
+        var keyPath = s_keyPaths.Count > 0 ? s_keyPaths[0] : Path.Combine(KeyDir, keyName);
         if (!File.Exists(keyPath))
         {
             Console.WriteLine($"  (skip: {keyPath} missing)");
