@@ -30,7 +30,10 @@ namespace XtermSharp {
 
 		// unsorted
 		bool applicationKeypad, applicationCursor;
-		bool cursorHidden;
+		// LightSshClient vendor edit: removed the private cursorHidden field —
+		// it desynced from the public CursorHidden property (DECTCEM wrote the
+		// property, Reset/ShowCursor wrote the field), so RIS never un-hid the
+		// cursor. Single source of truth: the property.
 		Dictionary<byte, string> charset;
 		int gcharset;
 		int gLevel;
@@ -353,9 +356,12 @@ namespace XtermSharp {
 			Options.Rows = Rows;
 			Options.Cols = Cols;
 
-			var savedCursorHidden = cursorHidden;
 			Setup ();
-			cursorHidden = savedCursorHidden;
+			// LightSshClient vendor edit: RIS (ESC c) must restore the INITIAL
+			// state — cursor visible (VT100 power-on). Upstream preserved the
+			// hidden flag across reset; DECCOLM clears the screen anyway, so
+			// preserving it there had no visible benefit.
+			CursorHidden = false;
 
 			// DECCOLM semantics: erase the viewport, drop scrollback, home cursor.
 			var buffer = Buffer;
@@ -367,6 +373,11 @@ namespace XtermSharp {
 			for (var y = 0; y < Rows; y++) {
 				buffer.Lines.Push (buffer.GetBlankLine (EraseAttr ()));
 			}
+			// LightSshClient vendor edit: RIS/DECCOLM reset the scroll region to
+			// full screen (Setup() only resets modes, not margins).
+			buffer.ScrollTop = 0;
+			buffer.ScrollBottom = Rows - 1;
+			buffer.SetMargins (0, Cols - 1);
 			SetCursor (0, 0);
 
 			Refresh (0, Rows - 1);
@@ -590,9 +601,9 @@ namespace XtermSharp {
 
 		public void ShowCursor ()
 		{
-			if (cursorHidden == false)
+			if (CursorHidden == false)
 				return;
-			cursorHidden = false;
+			CursorHidden = false;
 			Refresh (Buffer.Y, Buffer.Y);
 			terminalDelegate.ShowCursor (this);
 		}
@@ -1169,7 +1180,7 @@ namespace XtermSharp {
 		/// </summary>
 		void Setup ()
 		{
-			cursorHidden = false;
+			CursorHidden = false;
 
 			// modes
 			applicationKeypad = false;

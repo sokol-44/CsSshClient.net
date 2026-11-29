@@ -192,8 +192,11 @@ Record gap in score card + plan (0.2.0 candidate). Rekey substitute
 (>window-size transfer + documentation) approved by user.
 
 **Acceptance criteria:**
-- [ ] Gap register lists: double-size chars (tests skipped), VT52, answerback/ENQ, LEDs, smooth scroll, DECRCRA
-- [ ] `vttest-menu4` documented SKIP (unsupported)
+- [x] Gap register lists: double-size chars (tests skipped), VT52, answerback/ENQ, LEDs, smooth scroll, DECRCRA
+- [x] `vttest-menu4` documented SKIP (unsupported)
+
+**Findings:** gap register lives in `docs/prompt/0.1.1/vttest-scorecard.md`
+(§ Gap register, 7 entries incl. printer passthrough).
 
 **Dependencies:** none. **Files:** score card doc. **Scope:** XS.
 
@@ -207,13 +210,21 @@ VT102 insert/delete (89–92, 94–98, 100 at 80/132 engine-level), RIS/DECSTR
 every item marked PASS / GAP / N/A with test name or scenario as evidence.
 
 **Acceptance criteria:**
-- [ ] All supported items have a named test/scenario; unsupported marked GAP with reason
-- [ ] Score card committed with numeric score + gap list
+- [x] All supported items have a named test/scenario; unsupported marked GAP with reason
+- [x] Score card committed with numeric score + gap list
+
+**Findings (2026-11-22):** score 64/100 + 3 extra = 67. Vendor fixes 8–10:
+(8) LNM mode 20 set/reset wired to `Options.ConvertEol` (was no-op stub);
+(9) `cursorHidden` private field desynced from `CursorHidden` property —
+unified to property (RIS never un-hid cursor); (10) `Reset()` now restores
+full-screen scroll region + margins (Setup only reset modes). Tests:
+`VttestReportsAndEditingTests` (19). Suite 267/267. Scorecard:
+`docs/prompt/0.1.1/vttest-scorecard.md`.
 
 **Dependencies:** T8–T11. **Files:** 2–3 test files + scorecard doc. **Scope:** M.
 
 ## Checkpoint B (after T7–T12)
-- [ ] Full rig suite green; unit suite green; score card committed
+- [x] Full rig suite green (21/21); unit suite green (267/267); score card committed
 
 ## T13: ncurses-examples rig scenarios
 

@@ -97,9 +97,10 @@
 					terminal.InsertMode = true;
 					break;
 				case 20:
-
-					// Automatic New Line (LNM)
-					// this._t.convertEol = true;
+					// LightSshClient vendor edit: LNM (automatic newline) was a
+					// no-op stub — vttest menu-6 items 78/79 require LF to also
+					// return the carriage when set. Wire to ConvertEol.
+					terminal.Options.ConvertEol = true;
 					break;
 				}
 			} else if (collect == "?") {
@@ -315,7 +316,8 @@
 					terminal.InsertMode = false;
 					break;
 				case 20:
-					// this._t.convertEol = false;
+					// LightSshClient vendor edit: LNM reset (see SetMode case 20).
+					terminal.Options.ConvertEol = false;
 					break;
 				}
 			} else if (collect == "?") {
