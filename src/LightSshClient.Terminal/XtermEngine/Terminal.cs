@@ -246,6 +246,25 @@ namespace XtermSharp {
 		public string CurrentHyperlink;
 
 		/// <summary>
+		/// Exports the terminal screen (and optionally scrollback) as plain text
+		/// (0.1.16 a11y foundation). Uses TranslateToString.
+		/// </summary>
+		public string ExportText(bool includeScrollback)
+		{
+			var buffer = Buffer;
+			var sb = new System.Text.StringBuilder();
+			int start = includeScrollback ? 0 : buffer.YDisp;
+			int end = buffer.YDisp + Rows;
+			if (end > buffer.Lines.Length) end = buffer.Lines.Length;
+			for (int i = start; i < end; i++) {
+				if (i >= buffer.Lines.Length) break;
+				var line = buffer.Lines[i];
+				sb.AppendLine(line.TranslateToString(true, 0, -1).ToString());
+			}
+			return sb.ToString();
+		}
+
+		/// <summary>
 		/// Provides a baseline set of environment variables that would be useful to run the terminal,
 		/// you can customzie these accordingly.
 		/// </summary>
