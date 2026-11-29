@@ -3,7 +3,7 @@
 Lightweight PuTTY-inspired SSH client: .NET 10, Avalonia 12, SkiaSharp, XtermSharp (vendored), SSH.NET.
 
 ## Current State
-- **Milestone 1 complete**: `Core` implements the domain records, `ISshSession` / `ITerminalBridge` / `ISessionStorage`, and `JsonSessionStorage`. `Ssh` and `Terminal` still have no source files; `Desktop` only has `Program.cs` / `App.axaml` and opens an empty window. `Ssh.Tests` still has the template `UnitTest1`; `Terminal.Tests` has a working Avalonia headless smoke test.
+- **Milestone 2 complete**: `Ssh` implements `SshNetSession` (SSH.NET transport, pooled-buffer read loop, resize), TOFU `KnownHostsVerifier`, keyboard-interactive + lazy password auth, and native OpenSSH/.ppk key loading (SSH.NET 2026.0.1 parses .ppk v2/v3 itself — custom adapter superseded, stashed in `stash/ppk-adapter/`). `Terminal` still has no source files; `Desktop` only opens an empty window. Next: Milestone 3 (XtermSharp + Skia renderer). `Terminal.Tests` has a working Avalonia headless smoke test.
 - Follow `docs/05-implementation-roadmap.md` milestones in order; do not scaffold UI before `Core` and `Ssh` compile and pass tests.
 - Quick check: `dotnet build LightSshClient.slnx -c Debug` then `dotnet test LightSshClient.slnx --no-build`.
 

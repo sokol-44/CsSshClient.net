@@ -1,0 +1,389 @@
+using System.Buffers;
+using System.Net.Sockets;
+using LightSshClient.Core.Interfaces;
+using LightSshClient.Core.Models;
+using Renci.SshNet;
+using Renci.SshNet.Common;
+
+namespace LightSshClient.Ssh;
+
+/// <summary>
+/// SSH.NET-backed implementation of <see cref="ISshSession"/> (Adapter pattern):
+/// wraps <see cref="SshClient"/> + <see cref="ShellStream"/> and exposes raw byte
+/// I/O to the Terminal layer without leaking SSH.NET types across the boundary.
+/// Threading model (docs/00 §3): one background read loop raises
+/// <see cref="DataReceived"/> with pooled-buffer memory valid only during the
+/// callback; writes are serialized by a semaphore because ShellStream writes
+/// are not safe under concurrent callers.
+/// </summary>
+public sealed class SshNetSession : ISshSession
+{
+    private const int ReadBufferSize = 16384;   // 16 KB pooled read buffer (spec §2.2)
+    private const int ShellBufferSize = 65536;  // ShellStream internal buffer
+
+    private readonly SemaphoreSlim _writeLock = new(1, 1);
+    private readonly object _stateLock = new();
+
+    private SshClient? _client;
+    private ShellStream? _shellStream;
+    private CancellationTokenSource? _readCts;
+    private Task? _readLoop;
+    private byte[]? _readBuffer;
+    private int _disconnectRaised; // 0/1 flag; Interlocked guarantees single Disconnected event
+    private bool _disposed;
+
+    /// <inheritdoc/>
+    public bool IsConnected
+    {
+        get
+        {
+            try
+            {
+                return _client?.IsConnected == true && _shellStream is not null;
+            }
+            catch (ObjectDisposedException)
+            {
+                // SSH.NET throws once the client is disposed (e.g. after a failed
+                // connect); a disposed transport is by definition not connected.
+                return false;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public event Action<ReadOnlyMemory<byte>>? DataReceived;
+
+    /// <inheritdoc/>
+    public event Action<string>? Disconnected;
+
+    /// <inheritdoc/>
+    public Func<HostKeyVerificationRequest, Task<HostKeyDecision>>? VerifyHostKeyCallback { get; set; }
+
+    /// <inheritdoc/>
+    public Func<string, bool, Task<string?>>? PromptSecretCallback { get; set; }
+
+    /// <summary>
+    /// Optional TOFU verifier. When set, host keys are checked against
+    /// <c>known_hosts.json</c>; when null, <see cref="VerifyHostKeyCallback"/> alone decides.
+    /// </summary>
+    public KnownHostsVerifier? HostKeyVerifier { get; set; }
+
+    /// <inheritdoc/>
+    public async Task ConnectAsync(SessionProfile profile, uint initialColumns, uint initialRows, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_client is not null)
+        {
+            throw new InvalidOperationException("Session is already connecting or connected.");
+        }
+
+        var connectionInfo = BuildConnectionInfo(profile);
+        var client = new SshClient(connectionInfo)
+        {
+            // Keep-alives prevent NAT/firewall idle drops on quiet sessions.
+            KeepAliveInterval = TimeSpan.FromSeconds(15)
+        };
+
+        // Subscribe BEFORE connecting: the event fires during the key exchange.
+        client.HostKeyReceived += (_, e) => OnHostKeyReceived(profile, e);
+
+        _client = client;
+
+        try
+        {
+            await client.ConnectAsync(ct).ConfigureAwait(false);
+
+            // xterm-256color matches the terminal emulator's capabilities.
+            _shellStream = client.CreateShellStream(
+                terminalName: "xterm-256color",
+                columns: initialColumns,
+                rows: initialRows,
+                width: 0,   // pixel size unknown until the view reports it; resized later
+                height: 0,
+                bufferSize: ShellBufferSize);
+
+            _readBuffer = ArrayPool<byte>.Shared.Rent(ReadBufferSize);
+            _readCts = new CancellationTokenSource();
+
+            // Dedicated background loop: ShellStream.Read blocks, so it must not
+            // run on the caller's (UI) thread or the thread pool via fake-async.
+            _readLoop = Task.Run(() => ReadLoopAsync(_readCts.Token), CancellationToken.None);
+        }
+        catch
+        {
+            // Connect failed: tear down partial state so the instance can be discarded cleanly.
+            await DisposeCoreAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask SendAsync(ReadOnlyMemory<byte> data, CancellationToken ct = default)
+    {
+        var stream = _shellStream ?? throw new InvalidOperationException("Session is not connected.");
+
+        // Serialize writes: UI key events and terminal auto-responses (e.g. DA
+        // queries) can race; ShellStream.WriteAsync is not concurrency-safe.
+        await _writeLock.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            await stream.WriteAsync(data, ct).ConfigureAwait(false);
+            await stream.FlushAsync(ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
+    }
+
+    /// <inheritdoc/>
+    public void ResizeTerminal(uint columns, uint rows, uint widthPx, uint heightPx)
+    {
+        // Zero-sized grids are meaningless to the remote pty; ignore them.
+        if (columns == 0 || rows == 0)
+        {
+            return;
+        }
+
+        // ChangeWindowSize sends the SSH "window-change" request, which makes the
+        // server deliver SIGWINCH to the foreground process (htop/vim redraw).
+        _shellStream?.ChangeWindowSize(columns, rows, widthPx, heightPx);
+    }
+
+    /// <summary>
+    /// Builds authentication methods per spec §2.1: private key when configured
+    /// (SSH.NET 2026.0.1 parses OpenSSH/PEM AND PuTTY .ppk v2/v3 natively),
+    /// always keyboard-interactive so password/2FA prompts reach the UI callback.
+    /// </summary>
+    private ConnectionInfo BuildConnectionInfo(SessionProfile profile)
+    {
+        var methods = new List<AuthenticationMethod>();
+
+        if (!string.IsNullOrWhiteSpace(profile.PrivateKeyPath))
+        {
+            var keyFile = LoadKeyWithPassphrasePrompt(profile.PrivateKeyPath);
+            methods.Add(new PrivateKeyAuthenticationMethod(profile.Username, keyFile));
+        }
+
+        // Keyboard-interactive covers server-side password and OTP/2FA prompts
+        // without ever persisting the secret (PromptSecretCallback contract).
+        var keyboardInteractive = new KeyboardInteractiveAuthenticationMethod(profile.Username);
+        keyboardInteractive.AuthenticationPrompt += OnAuthenticationPrompt;
+        methods.Add(keyboardInteractive);
+
+        // Many servers offer only "publickey,password" (no keyboard-interactive).
+        // The lazy wrapper prompts only when the server actually selects password
+        // auth, so key-only logins never see a password dialog.
+        if (PromptSecretCallback is { } prompt)
+        {
+            methods.Add(new PromptPasswordAuthenticationMethod(profile.Username, prompt));
+        }
+
+        var connectionInfo = new ConnectionInfo(profile.Host, profile.Port, profile.Username, methods.ToArray())
+        {
+            Timeout = TimeSpan.FromSeconds(10)
+        };
+
+        return connectionInfo;
+    }
+
+    /// <summary>
+    /// Loads a key file via SSH.NET (OpenSSH/PEM and PuTTY .ppk v2/v3 are parsed
+    /// natively since SSH.NET 2026.0.1), prompting for the passphrase via
+    /// <see cref="PromptSecretCallback"/> when the file is encrypted (bounded
+    /// retries to avoid infinite prompt loops).
+    /// </summary>
+    private PrivateKeyFile LoadKeyWithPassphrasePrompt(string keyPath)
+    {
+        string? passphrase = null;
+        const int maxAttempts = 3;
+
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                return new PrivateKeyFile(keyPath, passphrase);
+            }
+            catch (Exception ex) when (ex is SshPassPhraseNullOrEmptyException or System.Security.Cryptography.CryptographicException)
+            {
+                // Encrypted key or wrong passphrase: ask the user and retry.
+                if (attempt >= maxAttempts - 1 || PromptSecretCallback is null)
+                {
+                    throw;
+                }
+
+                passphrase = PromptSecretCallback($"Passphrase for {Path.GetFileName(keyPath)}:", true)
+                    .ConfigureAwait(false).GetAwaiter().GetResult()
+                    ?? throw new SshAuthenticationException("Passphrase prompt was cancelled.");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Bridges SSH.NET keyboard-interactive prompts to the UI callback.
+    /// Delegates to <see cref="AuthenticationPromptBridge"/> (unit-testable seam).
+    /// </summary>
+    private void OnAuthenticationPrompt(object? sender, AuthenticationPromptEventArgs e)
+        => AuthenticationPromptBridge.Respond(e, PromptSecretCallback);
+
+    /// <summary>
+    /// Host-key decision during key exchange: delegate to the TOFU verifier when
+    /// present, otherwise to the raw UI callback. Runs on an SSH.NET thread, so
+    /// async decisions are awaited synchronously.
+    /// </summary>
+    private void OnHostKeyReceived(SessionProfile profile, HostKeyEventArgs e)
+    {
+        if (HostKeyVerifier is not null)
+        {
+            e.CanTrust = HostKeyVerifier
+                .VerifyAsync(profile.Host, profile.Port, e, VerifyHostKeyCallback)
+                .ConfigureAwait(false).GetAwaiter().GetResult();
+            return;
+        }
+
+        // No verifier: ask the UI directly (AcceptOnce semantics, nothing persisted).
+        if (VerifyHostKeyCallback is null)
+        {
+            e.CanTrust = false; // fail closed: never trust silently without a decision path
+            return;
+        }
+
+        var request = new HostKeyVerificationRequest(
+            profile.Host,
+            profile.Port,
+            e.HostKeyName,
+            $"SHA256:{Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(e.HostKey)).TrimEnd('=')}",
+            IsKeyMismatch: false,
+            PreviousFingerprint: null);
+
+        var decision = VerifyHostKeyCallback(request).ConfigureAwait(false).GetAwaiter().GetResult();
+        e.CanTrust = decision != HostKeyDecision.Reject;
+    }
+
+    /// <summary>
+    /// Background producer loop: reads pooled-buffer chunks and dispatches them
+    /// synchronously via <see cref="DataReceived"/>. Exits on EOF, cancellation,
+    /// or transport error, raising <see cref="Disconnected"/> exactly once.
+    /// </summary>
+    private async Task ReadLoopAsync(CancellationToken ct)
+    {
+        var buffer = _readBuffer!;
+        var stream = _shellStream!;
+        var reason = "Connection closed.";
+
+        try
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                // ShellStream has no true async Read; Task.Run keeps this blocking
+                // wait off the UI thread. Read returns 0 once the stream is disposed.
+                var bytesRead = stream.Read(buffer.AsSpan());
+                if (bytesRead == 0)
+                {
+                    break; // EOF or disposal
+                }
+
+                // CRITICAL: memory is only valid inside the callback; the buffer is
+                // overwritten on the next iteration (producer/consumer contract).
+                DataReceived?.Invoke(buffer.AsMemory(0, bytesRead));
+            }
+        }
+        catch (Exception ex) when (ex is SshException or SocketException or ObjectDisposedException or IOException)
+        {
+            // Transport-level failures end the session; surface a readable reason.
+            reason = ex is ObjectDisposedException ? "Connection closed." : ex.Message;
+        }
+        catch (OperationCanceledException)
+        {
+            // Local shutdown requested via DisposeAsync; not an error.
+            reason = "Disconnected.";
+        }
+        finally
+        {
+            RaiseDisconnected(reason);
+        }
+
+        await Task.CompletedTask; // keeps the method async-shaped for future true-async reads
+    }
+
+    /// <summary>Raises <see cref="Disconnected"/> exactly once and flips state.</summary>
+    private void RaiseDisconnected(string reason)
+    {
+        // Interlocked guard: read-loop exit and DisposeAsync can race.
+        if (Interlocked.Exchange(ref _disconnectRaised, 1) == 0)
+        {
+            Disconnected?.Invoke(reason);
+        }
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask DisposeAsync()
+    {
+        lock (_stateLock)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+        }
+
+        await DisposeCoreAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Deterministic teardown order (docs/00 §4): cancel the read loop first,
+    /// dispose the stream to unblock the pending Read, await the loop, then
+    /// dispose the client — avoids ObjectDisposedException races.
+    /// </summary>
+    private async Task DisposeCoreAsync()
+    {
+        _readCts?.Cancel();
+        _shellStream?.Dispose(); // pulses the monitor inside ShellStream.Read
+
+        if (_readLoop is not null)
+        {
+            try
+            {
+                await _readLoop.ConfigureAwait(false);
+            }
+            catch
+            {
+                // Read-loop failures are already surfaced via Disconnected;
+                // swallowing here prevents disposal from throwing.
+            }
+        }
+
+        if (_client is { } client)
+        {
+            // A failed ConnectAsync may leave the client already disposed;
+            // IsConnected throws ObjectDisposedException in that state, so
+            // guard the whole graceful-disconnect attempt (best effort only).
+            try
+            {
+                if (client.IsConnected)
+                {
+                    client.Disconnect();
+                }
+            }
+            catch (Exception ex) when (ex is ObjectDisposedException or SshException or SocketException)
+            {
+                // Transport already gone; nothing to disconnect gracefully.
+            }
+
+            client.Dispose();
+            _client = null;
+        }
+
+        if (_readBuffer is not null)
+        {
+            ArrayPool<byte>.Shared.Return(_readBuffer);
+            _readBuffer = null;
+        }
+
+        _readCts?.Dispose();
+        _writeLock.Dispose();
+    }
+}

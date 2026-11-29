@@ -20,11 +20,12 @@ dotnet test LightSshClient.slnx --no-build --verbosity normal
 
 Use xUnit v3 (`xunit.v3.mtp-off` `3.2.2`) to verify key parsing and host verification without requiring a live SSH server. Do not upgrade to xUnit 4.x while `Avalonia.Headless.XUnit` is `12.1.6`; it fails during discovery with `MissingMethodException`.
 
-1. **`PpkKeyAdapterTests`**
-* **Test 1 (PPK v2 Unencrypted):** Load an embedded test vector `.ppk` v2 RSA/Ed25519 key with `Encryption: none` -> verify conversion produces a valid `PrivateKeyFile` without throwing.
-* **Test 2 (PPK v2 Passphrase-Protected):** Load an AES-256-CBC encrypted `.ppk` v2 key with valid passphrase -> verify successful decryption; verify invalid passphrase throws `CryptographicException` / `SshPassPhraseNullOrEmptyException`.
-* **Test 3 (PPK v3 Argon2id):** Load a PuTTYgen `.ppk` v3 key encrypted with Argon2id -> verify successful key derivation and `PrivateKeyFile` instantiation.
-* **Test 4 (OpenSSH Passthrough):** Pass a standard `-----BEGIN OPENSSH PRIVATE KEY-----` file path -> verify `PpkKeyAdapter` bypasses `.ppk` parsing and loads directly via `PrivateKeyFile`.
+1. **Key loading (`OpenSshKeyLoadingTests`)**
+   SSH.NET `2026.0.1` parses OpenSSH/PEM **and** PuTTY `.ppk` v2/v3 natively (incl. Argon2 KDF) — no custom adapter is needed. The prototype adapter is stashed under `stash/ppk-adapter/` (reference only, superseded).
+* **Test 1 (OpenSSH unencrypted):** generated ed25519 key loads via `PrivateKeyFile` (dynamic skip when `ssh-keygen` is absent).
+* **Test 2 (OpenSSH encrypted):** loads with the correct passphrase; without one throws `SshPassPhraseNullOrEmptyException` (the prompt-and-retry signal).
+* **Test 3 (PPK v3 native):** checked-in WinSCP-generated `.ppk` v3 vector (`TestVectors/ed25519-v3-unencrypted.ppk`) loads natively.
+* **Test 4 (Authentication prompts, `AuthenticationPromptBridgeTests`):** password prompts are flagged as secrets, echoed prompts are not, multi-prompt order, cancel → empty answer, no callback → `SshAuthenticationException` (fail closed).
 
 
 2. **`KnownHostsVerifierTests`**
@@ -68,7 +69,13 @@ Assert that `KeyMapper.MapKey(...)` produces the exact byte sequences below:
 
 ## 3. End-to-End Acceptance Criteria (Release 1.0)
 
-Before declaring Milestone 5 complete, verify all functional behaviors against a local or containerized OpenSSH server:
+Before declaring Milestone 5 complete, verify all functional behaviors against a local or containerized OpenSSH server.
+
+**Provided test server:** `192.168.0.12:22`, user `testssh`, password `testssh`.
+- Auth: server offers `publickey,password` (no keyboard-interactive) — exercises `PromptPasswordAuthenticationMethod`.
+- Login shell is **`/usr/bin/vttest`** (changed from `/bin/false` on 2026-11-22): connecting immediately launches the VT100/VT220/VT520/xterm compatibility test suite — use it for Milestone 3/5 terminal-emulation verification (cursor movement, screen features, character sets, double-sized chars, color/BCE, keyboard reports). Docs: https://invisible-island.net/vttest/vttest.html and https://xterm.dev/manpage-vttest/. vttest is interactive and menu-driven; exiting it ends the session.
+- Host key (TOFU anchor observed): `ssh-ed25519 SHA256:8venokV7E8CDjMB5u/poD7TcJKgfOtgekJ2fvqcSnhc`.
+- Verified live (2026-11-22): connect → Debian 13 login banner → **vttest 2.7 (20241208)** main menu. Initial burst ≈1.2 KB with DEC private-mode resets (`?1l ?3l ?4l ?5l ?6l ?7h ?8l ?40h ?45l`), scroll-region reset, SGR reset, charset select, `ED` clear, absolute cursor positioning — the Milestone 3 renderer must handle these on the first screen.
 
 1. **Authentication & Session Persistence:**
 * Connect using an `Ed25519` OpenSSH private key.

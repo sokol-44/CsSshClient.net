@@ -23,19 +23,20 @@ markdown
 
 ---
 
-## Milestone 2: SSH.NET Integration & `.ppk` Key Adapter
-**Goal:** Implement the networking layer, background stream reader, host key verification, and PuTTY `.ppk` key conversion in `LightSshClient.Ssh`.
+## Milestone 2: SSH.NET Integration & Authentication
+**Goal:** Implement the networking layer, background stream reader, host key verification, and authentication in `LightSshClient.Ssh`.
 
 ### Tasks
 1. Add `SSH.NET` (`>= 2024.2.0`) to `LightSshClient.Ssh.csproj`.
-2. Implement `PpkKeyAdapter.cs` to parse PuTTY `.ppk` v2 and v3 files (including passphrase-protected keys using Argon2id/Argon2i/Argon2d for v3 and HMAC-SHA1/AES-256-CBC for v2) into an in-memory OpenSSH PEM stream accepted by `Renci.SshNet.PrivateKeyFile` (see `docs/02-ssh-and-ppk-spec.md`).
+2. ~~Implement `PpkKeyAdapter.cs`~~ **Superseded:** SSH.NET `2026.0.1` parses PuTTY `.ppk` v2/v3 natively (incl. Argon2 KDF); `SshNetSession` loads keys directly via `PrivateKeyFile`. A custom adapter was prototyped and stashed under `stash/ppk-adapter/` (reference only).
 3. Implement `KnownHostsVerifier.cs` using Trust On First Use (TOFU) persisted via `ISessionStorage`.
-4. Implement `SshNetSession.cs` wrapping `SshClient` and `ShellStream` (`xterm-256color`, initial `80x24`), running an asynchronous `ReadAsync` loop using pooled buffers (`ArrayPool<byte>`) and exposing `DataReceived` and `ResizeTerminal`.
+4. Implement `SshNetSession.cs` wrapping `SshClient` and `ShellStream` (`xterm-256color`, initial `80x24`), running a background read loop using pooled buffers (`ArrayPool<byte>`) and exposing `DataReceived` and `ResizeTerminal`.
+5. Authentication: keyboard-interactive prompts via `ISshSession.PromptSecretCallback` (`AuthenticationPromptBridge`) plus lazy password auth (`PromptPasswordAuthenticationMethod`) for servers offering only `publickey,password`. Verified live (password login + TOFU persistence + silent second connect).
 
 ### Definition of Done (Gate 2)
-- [ ] `dotnet build src/LightSshClient.Ssh/LightSshClient.Ssh.csproj` succeeds with 0 warnings.
-- [ ] `Ssh.csproj` has zero references to `Avalonia` or `SkiaSharp`.
-- [ ] Unit tests in `LightSshClient.Ssh.Tests` pass for `.ppk` v2/v3 parsing and `KnownHostsVerifier` (see `docs/06-testing-and-verification.md`).
+- [x] `dotnet build src/LightSshClient.Ssh/LightSshClient.Ssh.csproj` succeeds with 0 warnings.
+- [x] `Ssh.csproj` has zero references to `Avalonia` or `SkiaSharp`.
+- [x] Unit tests in `LightSshClient.Ssh.Tests` pass for key loading (OpenSSH + native `.ppk` v3 vector) and `KnownHostsVerifier` (see `docs/06-testing-and-verification.md`).
 
 ---
 

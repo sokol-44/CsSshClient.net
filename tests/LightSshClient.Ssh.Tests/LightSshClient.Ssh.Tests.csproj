@@ -34,4 +34,9 @@
     <ProjectReference Include="..\..\src\LightSshClient.Ssh\LightSshClient.Ssh.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Checked-in key test vectors (unencrypted / throwaway keys only). -->
+    <None Include="TestVectors\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

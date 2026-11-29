@@ -11,7 +11,7 @@ layouts, SFTP browsers, or credential vaults.
 | Runtime / SDK | .NET | 10.0 (`net10.0`) |
 | UI framework | Avalonia (+ Skia, Fluent theme, Inter font) | 12.1.6 |
 | Dev tools overlay | Avalonia.Diagnostics | 11.3.23 (latest published) |
-| SSH transport | SSH.NET | 2026.0.1 |
+| SSH transport | SSH.NET (native OpenSSH + PuTTY .ppk v2/v3 parsing) | 2026.0.1 |
 | MVVM | CommunityToolkit.Mvvm | 8.4.2 |
 | Dependency injection | Microsoft.Extensions.DependencyInjection | 11.0.0 |
 | Terminal engine | XtermSharp (vendored/adapted, Milestone 3) | n/a yet |
@@ -60,8 +60,10 @@ Note the solution file is `.slnx` (XML solution format), not `.sln`.
 
 ## Project Status
 
-Milestone 1 (scaffolding + Core contracts/storage) is complete. SSH transport,
-terminal rendering, and the real UI follow in Milestones 2–4; see
+Milestones 1–2 are complete: Core contracts/JSON storage, and the SSH layer
+(`SshNetSession`, TOFU host-key verification, keyboard-interactive + password
+auth, native OpenSSH/`.ppk` key loading — live-verified against a test server).
+Terminal rendering and the real UI follow in Milestones 3–4; see
 `docs/05-implementation-roadmap.md` for the plan and gates.
 
 ## Documentation

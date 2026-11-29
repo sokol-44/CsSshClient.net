@@ -1,4 +1,12 @@
-# 02 — SSH.NET Integration & PuTTY `.ppk` Key Adapter Specification
+# 02 — SSH.NET Integration & Authentication Specification
+
+> **Status update (Milestone 2 complete):** SSH.NET `2026.0.1` parses PuTTY `.ppk` v2/v3 **natively**
+> (including Argon2 KDF), so the custom `PpkKeyAdapter` described in §4 was NOT shipped;
+> the prototype and all environment findings are stashed under `stash/ppk-adapter/` (reference only).
+> `SshNetSession` loads keys via `new PrivateKeyFile(path, passphrase)` with a bounded
+> passphrase-prompt retry loop. Password auth uses `PromptPasswordAuthenticationMethod`
+> (lazy prompt, only when the server selects "password") alongside keyboard-interactive
+> (`AuthenticationPromptBridge`). Live-verified against a password-only test server.
 
 ## 1. Module Overview & Constraints
 - **Project:** `src/LightSshClient.Ssh/LightSshClient.Ssh.csproj`
