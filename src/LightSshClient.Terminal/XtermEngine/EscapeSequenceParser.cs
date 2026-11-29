@@ -642,7 +642,23 @@ namespace XtermSharp {
 						// we do basic identifier parsing here to offer a jump table for OSC as well
 						int idx = osc.IndexOf (';');
 						if (idx == -1) {
-							OscHandlerFallback (-1, osc); // this is an error mal-formed OSC
+							// LightSshClient vendor edit: parameterless OSCs (e.g.
+							// ncurses OSC 104 "reset color", no ';') are legal —
+							// parse the whole payload as the identifier instead
+							// of logging "mal-formed" noise. Non-numeric stays -1.
+							int bareId;
+							if (Int32.TryParse (osc, out bareId)) {
+								int cb = -1;
+								if (OscHandlers.TryGetValue (bareId, out var bhandlers)) {
+									for (cb = bhandlers.Count - 1; cb >= 0; cb--) {
+										bhandlers [cb] ("");
+										break;
+									}
+								}
+								if (cb < 0)
+									OscHandlerFallback (bareId, "");
+							} else
+								OscHandlerFallback (-1, osc); // this is an error mal-formed OSC
 						} else {
 							// Note: NaN is not handled here
 							// either catch it with the fallback handler

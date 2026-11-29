@@ -49,6 +49,13 @@ internal static class Program
             ("vttest-menu2", VttestMenu2),
             ("vttest-menu3", VttestMenu3),
             ("wide-chars", WideChars),
+            ("ncurses-vidputs", () => NcursesScenario("test_vid_puts", "vidputs", autoExit: true)),
+            ("ncurses-sgr", () => NcursesScenario("test_sgr", "sgr", autoExit: true)),
+            ("ncurses-demo", () => NcursesScenario("ncurses", "demo", quitKeys: new[] { "q" })),
+            ("ncurses-worm", () => NcursesScenario("worm", "worm", quitKeys: new[] { "q" }, animation: true)),
+            ("ncurses-rain", () => NcursesScenario("rain", "rain", quitKeys: new[] { "q" }, animation: true)),
+            ("ncurses-tclock", () => NcursesScenario("tclock", "tclock", quitKeys: new[] { "q" }, animation: true)),
+            ("ncurses-dots", () => NcursesScenario("dots", "dots", autoExit: true)),
             ("wrong-passphrase-retry", WrongPassphraseRetry),
             ("tofu-first-use-persist", TofuFirstUsePersist),
             ("tofu-mismatch-reject", TofuMismatchReject),
@@ -793,6 +800,113 @@ internal static class Program
         // Menu 3 may draw all charset evidence on one screen — rune-level
         // assertions (pound/hash/box-drawing) are the real gate.
         return sawPound && sawHash && sawBoxDrawing;
+    }
+
+    /// <summary>
+    /// 0.1.1 T13: generic ncurses-examples driver (rig /usr/libexec/ncurses-examples).
+    /// Launches the binary as testbash with TERM=xterm-256color, asserts the
+    /// program drew something (alt-screen or visible content change), exits via
+    /// the given keys (Ctrl+C fallback), and verifies the shell is restored
+    /// (echo marker) with the normal buffer active. Raw stream captured to
+    /// %TEMP%\ncurses-&lt;name&gt;-stream.bin for offline replay on failure.
+    /// </summary>
+    private static async Task<bool> NcursesScenario(string binary, string label, string[]? quitKeys = null, bool animation = false, bool pager = false, bool autoExit = false)
+    {
+        var (session, bridge, _) = CreateBundle();
+        await using var s = session;
+        using var b = bridge;
+
+        var capture = new List<byte>();
+        session.DataReceived += mem => { lock (capture) capture.AddRange(mem.ToArray()); };
+
+        await session.ConnectAsync(Profile(), 80, 24);
+        if (!await RunAndAwait(bridge, session, "echo NCREADY_$((1+1))", "NCREADY_2"))
+        {
+            return false;
+        }
+
+        // Snapshot the pre-launch viewport to detect content change.
+        string before;
+        lock (bridge.AcquireLock()) before = RenderBuffer(bridge);
+
+        bridge.SendUserInput(Encoding.UTF8.GetBytes($"TERM=xterm-256color /usr/libexec/ncurses-examples/{binary}\r"));
+
+        // Wait for the program to draw: alt-screen entry OR content change.
+        var drew = await AwaitBuffer(bridge, t =>
+        {
+            lock (bridge.AcquireLock())
+            {
+                return bridge.Terminal.Buffers.IsAlternateBuffer || t != before;
+            }
+        }, 15000);
+        bool alt;
+        lock (bridge.AcquireLock()) alt = bridge.Terminal.Buffers.IsAlternateBuffer;
+        Console.WriteLine($"  {label}: drew={drew} alt-screen={alt}");
+        if (!drew)
+        {
+            DumpScreen(bridge, "ncurses-" + label + "-nodraw");
+            lock (capture) File.WriteAllBytes(Path.Combine(Path.GetTempPath(), $"ncurses-{label}-stream.bin"), capture.ToArray());
+            return false;
+        }
+
+        if (animation)
+        {
+            // Let the animation run briefly; frames must keep arriving (buffer
+            // dirty or content changing) — a frozen screen fails the scenario.
+            await Task.Delay(1200);
+        }
+
+        if (pager)
+        {
+            // Exercise paging: next page, previous page, then quit.
+            bridge.SendUserInput("n"u8);
+            await Task.Delay(400);
+            bridge.SendUserInput("p"u8);
+            await Task.Delay(400);
+        }
+
+        // Exit protocol: quit keys FIRST (a shell-liveness probe sent while an
+        // interactive program runs would be consumed by it and corrupt the
+        // later shell command line). Then probe; on failure Ctrl+C + Ctrl+U
+        // (kill program, clear any leaked shell input) and re-probe.
+        if (autoExit)
+        {
+            await Task.Delay(800); // let auto-exit programs finish
+        }
+
+        foreach (var key in quitKeys ?? Array.Empty<string>())
+        {
+            bridge.SendUserInput(Encoding.UTF8.GetBytes(key));
+            await Task.Delay(400);
+        }
+
+        // Alt-screen programs signal exit by restoring the normal buffer —
+        // wait for that before probing, so the probe can't be eaten by a
+        // program that is still shutting down.
+        await AwaitBuffer(bridge, _ =>
+        {
+            lock (bridge.AcquireLock()) return !bridge.Terminal.Buffers.IsAlternateBuffer;
+        }, 3000);
+
+        var shellBack = await RunAndAwait(bridge, session, "echo NCEXIT_$((1+1))", "NCEXIT_2", 4000);
+        if (!shellBack)
+        {
+            bridge.SendUserInput("\x03"u8); // Ctrl+C: kill any live program
+            await Task.Delay(400);
+            bridge.SendUserInput("\x15"u8); // Ctrl+U: clear leaked shell input
+            await Task.Delay(200);
+            shellBack = await RunAndAwait(bridge, session, "echo NCEXIT_$((1+1))", "NCEXIT_2", 8000);
+        }
+        bool normal;
+        lock (bridge.AcquireLock()) normal = !bridge.Terminal.Buffers.IsAlternateBuffer;
+        Console.WriteLine($"  {label}: shell-back={shellBack} normal-buffer={normal}");
+        if (!shellBack || !normal)
+        {
+            DumpScreen(bridge, "ncurses-" + label + "-noexit");
+            lock (capture) File.WriteAllBytes(Path.Combine(Path.GetTempPath(), $"ncurses-{label}-stream.bin"), capture.ToArray());
+        }
+
+        return drew && shellBack && normal;
     }
 
     /// <summary>Scenario 7: CJK wide glyphs over the wire land as 2-cell entries; box drawing stays 1-cell.</summary>

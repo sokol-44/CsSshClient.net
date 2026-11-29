@@ -225,6 +225,15 @@ namespace XtermSharp {
 			// 115 - Reset Tektronix foreground color.
 			// 116 - Reset Tektronix background color.
 
+			// LightSshClient vendor edit: color-manipulation OSCs (4/10-19 set,
+			// 104-116 reset) are deliberately NOT implemented — the renderer
+			// uses a fixed palette. ncurses programs send them on every exit
+			// (OSC 104 etc.), so swallow silently instead of flooding the log
+			// with "Unknown OSC code". True unknown codes still log.
+			foreach (var oscId in new [] { 4, 5, 6, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 104, 105, 106, 110, 111, 112, 113, 114, 115, 116 }) {
+				parser.SetOscHandler (oscId, _ => { /* no-op: fixed palette, see comment above */ });
+			}
+
 			// 
 			// ESC handlers
 			// 

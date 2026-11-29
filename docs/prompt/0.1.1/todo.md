@@ -236,8 +236,18 @@ q/Ctrl+C exit), `dots` (auto-run). Assert: alt-screen entered, expected marker
 text present, clean exit restores shell, no parser error flood.
 
 **Acceptance criteria:**
-- [ ] ≥6 ncurses scenarios PASS; each exits cleanly (shell echo marker after)
-- [ ] Any rendering bug found → vendor/bridge fix + offline regression test
+- [x] ≥6 ncurses scenarios PASS; each exits cleanly (shell echo marker after)
+- [x] Any rendering bug found → vendor/bridge fix + offline regression test
+
+**Findings (2026-11-22):** 7 scenarios PASS (vidputs/sgr/demo/worm/rain/tclock/
+dots), rig 28/28. Vendor fix 11: parameterless numeric OSC (ncurses exit sends
+`OSC 104 BEL`, no `;`) was logged mal-formed — parser now dispatches bare
+numeric ids; color-manipulation OSCs (4/10–19/104–116) registered as silent
+no-ops (fixed palette; kills exit-time log flood). Tests:
+`NcursesRegressionTests` (6). Driver lessons: quit keys BEFORE shell probe
+(probe bytes get eaten by live programs); test_sgr/dots auto-exit; wait for
+normal-buffer restore before probing. C# gotcha re-confirmed: `"\x07after"`
+parses as U+07AF+'ter' — always concatenate after BEL. Suite 273/273.
 
 **Dependencies:** T7. **Files:** RigProbe/Program.cs (+ fixes). **Scope:** M.
 
