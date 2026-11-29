@@ -31,6 +31,28 @@ public sealed record SessionProfile
     public string? PrivateKeyPath { get; init; }
 
     /// <summary>
+    /// Ordered list of identity (private key) file paths (0.1.9 multi-identity).
+    /// When empty, falls back to <see cref="PrivateKeyPath"/> for backward compat.
+    /// Only paths are stored, never key material.
+    /// </summary>
+    public IReadOnlyList<string> IdentityFiles { get; init; } = [];
+
+    /// <summary>
+    /// OpenSSH <c>IdentitiesOnly</c> semantics (0.1.9): when true, only the
+    /// configured identities are offered (no agent sweep).
+    /// </summary>
+    public bool IdentitiesOnly { get; init; }
+
+    /// <summary>
+    /// Returns the effective ordered identity list, migrating the legacy single
+    /// <see cref="PrivateKeyPath"/> when <see cref="IdentityFiles"/> is empty.
+    /// </summary>
+    public IReadOnlyList<string> EffectiveIdentityFiles =>
+        (IdentityFiles is { Count: > 0 } list)
+            ? list
+            : (string.IsNullOrWhiteSpace(PrivateKeyPath) ? [] : [PrivateKeyPath!]);
+
+    /// <summary>
     /// Cipher preference order (0.1.3 CLI <c>-c</c>/<c>-o Ciphers=</c>); empty =
     /// transport-library default order. Non-secret metadata (algorithm names
     /// only). The transport validates names against its supported set.

@@ -200,7 +200,7 @@ public sealed class JsonSessionStorageTests : IDisposable
         // Record equality compares IReadOnlyList by reference; compare the
         // cipher sequence separately (0.1.3 added the collection field).
         Assert.Equal(profile.Ciphers, loaded.Ciphers);
-        Assert.Equal(profile, loaded with { LastUsedUtc = loaded.LastUsedUtc, Ciphers = profile.Ciphers });
+        Assert.Equal(profile, loaded with { LastUsedUtc = loaded.LastUsedUtc, Ciphers = profile.Ciphers, IdentityFiles = profile.IdentityFiles });
 
         // Security invariant: the serialized form has no password/passphrase/secret keys.
         var json = (await File.ReadAllTextAsync(Path.Combine(_dir, "sessions.json"), CT)).ToLowerInvariant();
