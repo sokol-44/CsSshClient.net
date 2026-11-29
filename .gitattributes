@@ -2,10 +2,16 @@
 # Index stays LF (git normalizes on commit); checkout converts to CRLF.
 * text=auto eol=crlf
 
-# Fuzz seeds are byte-exact test inputs — never convert (VT/JSON bytes).
-tools/fuzz-seeds/** -text
+# Vendored XtermSharp (pristine) - never convert.
+src/LightSshClient.Terminal/XtermEngine/** -text
 
-# Binary types (none tracked today; guard for the future).
+# Byte-exact test inputs / fixtures - never convert.
+tools/fuzz-seeds/** -text
+tools/fuzz-findings/** -text
+tools/fuzz-corpus/** -text
+tests/**/XtermEscapeSequences/** -text
+
+# Binary types (guard for the future).
 *.png binary
 *.jpg binary
 *.ico binary
@@ -17,3 +23,13 @@ tools/fuzz-seeds/** -text
 *.zip binary
 *.exe binary
 *.dll binary
+*.ppk binary
+
+# Explicit text-type overrides.
+*.ps1 text eol=crlf
+*.sh text eol=lf
+*.py text eol=lf
+
+# Pre-commit shell shim must remain LF for Git for Windows.
+tools/hooks/pre-commit text eol=lf
+EOF
