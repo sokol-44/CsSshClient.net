@@ -56,7 +56,8 @@ public sealed class SessionFactory : ISessionFactory
             AllowOsc52Write = profile.AllowOsc52Write,
             AllowOsc52Read = profile.AllowOsc52Read,
             // 0.1.8: answerback string (ENQ).
-            Answerback = profile.Answerback
+            Answerback = profile.Answerback,
+            LinkHandling = profile.LinkHandling
         });
         bridge.Attach(session);
         return new SessionBundle(session, bridge);

@@ -115,6 +115,11 @@ public sealed record SessionProfile
     /// </summary>
     public string Answerback { get; init; } = string.Empty;
 
+    /// <summary>
+    /// Hyperlink handling (0.1.10): OSC 8 + plain-URL detection. Default on.
+    /// </summary>
+    public bool LinkHandling { get; init; } = true;
+
     /// <summary>Timestamp of the last successful use, for sorting recently used sessions.</summary>
     public DateTimeOffset LastUsedUtc { get; init; } = DateTimeOffset.UtcNow;
 }

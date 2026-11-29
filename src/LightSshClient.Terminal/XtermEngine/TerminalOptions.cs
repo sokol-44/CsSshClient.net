@@ -28,6 +28,8 @@ namespace XtermSharp {
 		// LightSshClient vendor edit (0.1.8): answerback string transmitted on ENQ (0x05).
 		// Empty (default) => ENQ is ignored, matching xterm default.
 		public string Answerback = string.Empty;
+		// 0.1.10: hyperlink handling (OSC 8 + plain URL detection).
+		public bool LinkHandling = true;
 
 		public TerminalOptions ()
 		{

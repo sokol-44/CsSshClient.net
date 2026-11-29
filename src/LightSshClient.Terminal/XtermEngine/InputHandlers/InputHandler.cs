@@ -252,6 +252,7 @@ namespace XtermSharp {
 			parser.SetOscHandler (111, data => terminal.OscResetSpecialColor (111, data));
 			parser.SetOscHandler (112, data => terminal.OscResetSpecialColor (112, data));
 			parser.SetOscHandler (52, data => terminal.OscClipboard (data));
+			parser.SetOscHandler (8, data => terminal.OscHyperlink (data));
 
 			// Remaining color-manipulation OSCs (5/6 special-color enable,
 			// 13–19 mouse/Tektronix/highlight, 105/106/113–116 their resets)

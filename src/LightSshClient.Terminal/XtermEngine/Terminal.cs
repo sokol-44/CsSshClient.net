@@ -242,6 +242,9 @@ namespace XtermSharp {
 		// LightSshClient vendor edit (0.1.8): VT52 submode (DECANM ?2).
 		public bool Vt52Mode;
 
+		// LightSshClient vendor edit (0.1.10): OSC 8 current hyperlink URI (null = none).
+		public string? CurrentHyperlink;
+
 		/// <summary>
 		/// Provides a baseline set of environment variables that would be useful to run the terminal,
 		/// you can customzie these accordingly.
@@ -1286,6 +1289,7 @@ namespace XtermSharp {
 			CurAttr = CharData.DefaultAttr;
 			ProtectMode = false;
 			Vt52Mode = false;
+			CurrentHyperlink = null;
 
 			Charset = null;
 			SetgLevel (0);
@@ -1349,6 +1353,7 @@ namespace XtermSharp {
 			CurAttr = CharData.DefaultAttr;
 			ProtectMode = false;
 			Vt52Mode = false;
+			CurrentHyperlink = null;
 
 			MouseMode = MouseMode.Off;
 			MouseProtocol = MouseProtocolEncoding.X10;
