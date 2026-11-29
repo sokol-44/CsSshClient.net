@@ -20,6 +20,11 @@ namespace XtermSharp {
 		// logs; synchronous Console writes under the parser lock stalled the
 		// feed loop past 30 s in rig urandom-fuzz (0.1.1 T17 flake).
 		public bool EnableLogging;
+		// LightSshClient vendor edit (0.1.7): OSC 52 clipboard security gates
+		// (PuTTY-style). Write default DENIED (remote can overwrite the user's
+		// clipboard); read default allowed (query responses are opt-out).
+		public bool AllowOsc52Write;
+		public bool AllowOsc52Read = true;
 
 		public TerminalOptions ()
 		{

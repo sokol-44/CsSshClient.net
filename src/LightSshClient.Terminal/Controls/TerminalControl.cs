@@ -59,8 +59,73 @@ public sealed class TerminalControl : Control
     /// </summary>
     public event Action<int>? ZoomRequested;
 
-    /// <summary>Pre-resolved 256-color ANSI palette (engine Color table → SKColor).</summary>
-    private static readonly SKColor[] AnsiPalette = BuildPalette();
+    // 0.1.7: per-session palette cache. The engine bumps ColorVersion on any
+    // OSC color mutation; the renderer rebuilds only when the version moves
+    // (per-frame 256-entry conversion would waste the 2 ms paint budget).
+    private SKColor[]? _sessionPalette;
+    private int _sessionPaletteVersion = -1;
+
+    /// <summary>
+    /// 0.1.7: effective color context for one frame — session palette (OSC 4)
+    /// plus default fg/bg/cursor overrides (OSC 10/11/12). Built under the
+    /// terminal lock; theme constants are the fallbacks.
+    /// </summary>
+    private sealed class ColorContext
+    {
+        /// <summary>Session 256-color palette (SKColor form).</summary>
+        public required SKColor[] Palette { get; init; }
+
+        /// <summary>Effective default foreground (override or theme).</summary>
+        public required SKColor Foreground { get; init; }
+
+        /// <summary>Effective default background (override or theme).</summary>
+        public required SKColor Background { get; init; }
+
+        /// <summary>Effective cursor color (override or theme).</summary>
+        public required SKColor Cursor { get; init; }
+
+        /// <summary>Maps an SGR color index (0-255, 256=default, 257=inverted-default) to SKColor.</summary>
+        public SKColor Resolve(int index, bool isForeground)
+            => index switch
+            {
+                Renderer.DefaultColor => isForeground ? Foreground : Background,
+                Renderer.InvertedDefaultColor => isForeground ? Background : Foreground,
+                >= 0 and < 256 => Palette[index],
+                _ => isForeground ? Foreground : Background
+            };
+    }
+
+    /// <summary>
+    /// Builds the frame's color context; caller MUST hold the terminal lock.
+    /// Palette conversion is cached by engine ColorVersion.
+    /// </summary>
+    private ColorContext GetColorContext(XtermSharp.Terminal terminal)
+    {
+        if (_sessionPaletteVersion != terminal.ColorVersion || _sessionPalette is null)
+        {
+            var palette = new SKColor[256];
+            for (var i = 0; i < 256; i++)
+            {
+                var c = terminal.Palette[i];
+                palette[i] = new SKColor(c.Red, c.Green, c.Blue);
+            }
+
+            _sessionPalette = palette;
+            _sessionPaletteVersion = terminal.ColorVersion;
+        }
+
+        return new ColorContext
+        {
+            Palette = _sessionPalette,
+            Foreground = ToSk(terminal.ForegroundOverride) ?? DefaultForeground,
+            Background = ToSk(terminal.BackgroundOverride) ?? DefaultBackground,
+            Cursor = ToSk(terminal.CursorOverride) ?? CursorColor
+        };
+    }
+
+    /// <summary>Engine Color → SKColor (null override passes through).</summary>
+    private static SKColor? ToSk(XtermSharp.Color? c)
+        => c is { } v ? new SKColor(v.Red, v.Green, v.Blue) : null;
 
     /// <summary>Creates the control bound to a bridge (composition root wires both).</summary>
     /// <param name="bridge">Terminal engine + SSH adapter; control never owns the session.</param>
@@ -466,19 +531,6 @@ public sealed class TerminalControl : Control
         _fillPaint.Dispose();
     }
 
-    /// <summary>Builds the 256-entry palette from the engine's ANSI color table.</summary>
-    private static SKColor[] BuildPalette()
-    {
-        var palette = new SKColor[256];
-        for (var i = 0; i < 256; i++)
-        {
-            var c = XtermSharp.Color.DefaultAnsiColors[i];
-            palette[i] = new SKColor(c.Red, c.Green, c.Blue);
-        }
-
-        return palette;
-    }
-
     /// <summary>
     /// Custom Skia draw operation (docs/prompt/0.1.0/03 §4.3). Runs on the render thread;
     /// takes the terminal lock for the whole paint (frame budget &lt; 2 ms for
@@ -528,7 +580,9 @@ public sealed class TerminalControl : Control
                 var cw = o._cellWidth;
                 var ch = o._cellHeight;
 
-                canvas.Clear(DefaultBackground);
+                // 0.1.7: session palette + fg/bg/cursor overrides (OSC 4/10/11/12).
+                var colors = o.GetColorContext(terminal);
+                canvas.Clear(colors.Background);
 
                 var selection = o._selection;
                 var selActive = selection.Active;
@@ -553,15 +607,15 @@ public sealed class TerminalControl : Control
 
                     // Pass 1: batched background runs.
                     var runStart = 0;
-                    var runColor = CellBackground(line[0], selActive, lineIndex, 0, selStart, selEnd);
+                    var runColor = CellBackground(line[0], selActive, lineIndex, 0, selStart, selEnd, colors);
                     for (var col = 1; col <= cols; col++)
                     {
                         var color = col < cols
-                            ? CellBackground(line[Math.Min(col, line.Length - 1)], selActive, lineIndex, col, selStart, selEnd)
+                            ? CellBackground(line[Math.Min(col, line.Length - 1)], selActive, lineIndex, col, selStart, selEnd, colors)
                             : (SKColor?)null;
                         if (color != runColor || col == cols)
                         {
-                            if (runColor is { } bg && bg != DefaultBackground)
+                            if (runColor is { } bg && bg != colors.Background)
                             {
                                 o._fillPaint.Color = bg;
                                 canvas.DrawRect(runStart * cw, y, (col - runStart) * cw, ch, o._fillPaint);
@@ -610,7 +664,7 @@ public sealed class TerminalControl : Control
                         {
                             if (sb.Length > 0)
                             {
-                                DrawGlyphRun(canvas, o, sb.ToString(), textStart, y, runAttr);
+                                DrawGlyphRun(canvas, o, sb.ToString(), textStart, y, runAttr, colors);
                                 sb.Clear();
                             }
 
@@ -626,7 +680,7 @@ public sealed class TerminalControl : Control
                             if (isWide)
                             {
                                 // Flush the wide glyph alone; next iteration starts after its spacer.
-                                DrawGlyphRun(canvas, o, sb.ToString(), textStart, y, runAttr);
+                                DrawGlyphRun(canvas, o, sb.ToString(), textStart, y, runAttr, colors);
                                 sb.Clear();
                                 textStart = col + 2;
                             }
@@ -635,7 +689,7 @@ public sealed class TerminalControl : Control
                 }
 
                 // Pass 3: cursor (block/underline/bar per DECSCUSR, blink honored).
-                DrawCursor(canvas, o, terminal, buffer, cols, rows);
+                DrawCursor(canvas, o, terminal, buffer, cols, rows, colors);
             }
         }
 
@@ -644,7 +698,7 @@ public sealed class TerminalControl : Control
         /// Each character is positioned at its exact cell x (font advance widths drift from the
         /// integer cell grid over long runs). Handles INVERSE fg/bg swap, DIM, BLINK, decorations.
         /// </summary>
-        private static void DrawGlyphRun(SKCanvas canvas, TerminalControl o, string text, int startCol, float y, int attribute)
+        private static void DrawGlyphRun(SKCanvas canvas, TerminalControl o, string text, int startCol, float y, int attribute, ColorContext colors)
         {
             var flags = (FLAGS)(attribute >> 18);
             if (flags.HasFlag(FLAGS.INVISIBLE))
@@ -660,8 +714,8 @@ public sealed class TerminalControl : Control
             var fgIndex = (attribute >> 9) & 0x1FF;
             var bgIndex = attribute & 0x1FF;
             var fg = flags.HasFlag(FLAGS.INVERSE)
-                ? ResolveColor(bgIndex, isForeground: false) // inverse: paint the background color as text
-                : ResolveColor(fgIndex, isForeground: true);
+                ? colors.Resolve(bgIndex, isForeground: false) // inverse: paint the background color as text
+                : colors.Resolve(fgIndex, isForeground: true);
             if (flags.HasFlag(FLAGS.DIM))
             {
                 fg = fg.WithAlpha(160);
@@ -707,7 +761,7 @@ public sealed class TerminalControl : Control
         }
 
         /// <summary>Paints the cursor if visible, in-viewport, and blink-on.</summary>
-        private static void DrawCursor(SKCanvas canvas, TerminalControl o, XtermSharp.Terminal terminal, XtermSharp.Buffer buffer, int cols, int rows)
+        private static void DrawCursor(SKCanvas canvas, TerminalControl o, XtermSharp.Terminal terminal, XtermSharp.Buffer buffer, int cols, int rows, ColorContext colors)
         {
             if (terminal.CursorHidden)
             {
@@ -729,7 +783,7 @@ public sealed class TerminalControl : Control
 
             var x = Math.Min(buffer.X, cols - 1) * o._cellWidth;
             var y = cursorRow * o._cellHeight;
-            o._fillPaint.Color = CursorColor.WithAlpha(180);
+            o._fillPaint.Color = colors.Cursor.WithAlpha(180);
 
             switch (style)
             {
@@ -747,7 +801,7 @@ public sealed class TerminalControl : Control
 
         /// <summary>Cell background: inverse video and selection override the SGR background.</summary>
         private static SKColor? CellBackground(CharData cell, bool selActive, int lineIndex, int col,
-            System.Drawing.Point selStart, System.Drawing.Point selEnd)
+            System.Drawing.Point selStart, System.Drawing.Point selEnd, ColorContext colors)
         {
             if (selActive && InSelection(lineIndex, col, selStart, selEnd))
             {
@@ -759,21 +813,11 @@ public sealed class TerminalControl : Control
             var fg = (cell.Attribute >> 9) & 0x1FF;
             if (flags.HasFlag(FLAGS.INVERSE))
             {
-                return ResolveColor(fg, isForeground: true);
+                return colors.Resolve(fg, isForeground: true);
             }
 
-            return bg == Renderer.DefaultColor ? null : ResolveColor(bg, isForeground: false);
+            return bg == Renderer.DefaultColor ? null : colors.Resolve(bg, isForeground: false);
         }
-
-        /// <summary>Maps an SGR color index (0-255, 256=default, 257=inverted-default) to SKColor.</summary>
-        private static SKColor ResolveColor(int index, bool isForeground)
-            => index switch
-            {
-                Renderer.DefaultColor => isForeground ? DefaultForeground : DefaultBackground,
-                Renderer.InvertedDefaultColor => isForeground ? DefaultBackground : DefaultForeground,
-                >= 0 and < 256 => AnsiPalette[index],
-                _ => isForeground ? DefaultForeground : DefaultBackground
-            };
 
         /// <summary>Orders selection endpoints (engine stores drag order, not sorted order).</summary>
         private static (System.Drawing.Point Start, System.Drawing.Point End) OrderSelection(System.Drawing.Point a, System.Drawing.Point b)

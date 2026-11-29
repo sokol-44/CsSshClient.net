@@ -8,6 +8,10 @@ namespace LightSshClient.Terminal.Tests;
 /// (tools/RigProbe ncurses-* scenarios). Vendor fixes: parameterless OSCs
 /// (OSC 104 without ';') were logged as mal-formed; color-manipulation OSCs
 /// (4/10–19/104–116, sent by ncurses on every exit) flooded the error log.
+/// 0.1.7 update: OSC 4/10/11/12/104/110/111/112/52 are now IMPLEMENTED
+/// (ColorOscTests/Osc52ClipboardTests); the text-flow contract asserted here
+/// (color OSCs never disturb printing) still holds and is kept as a regression.
+/// Remaining no-ops: 5/6/13–19/105/106/113–116.
 /// </summary>
 public sealed class NcursesRegressionTests
 {
@@ -40,9 +44,9 @@ public sealed class NcursesRegressionTests
         Assert.Equal("beforeafter", Row(bridge, 0));
     }
 
-    /// <summary>Color-set OSCs with payload (OSC 4;1;rgb:..) are ignored, not errors.</summary>
+    /// <summary>Color-set OSCs with payload (OSC 4;1;rgb:..) apply color state but never disturb text flow.</summary>
     [Fact]
-    public void ColorSetOsc_WithPayload_Ignored_PrintContinues()
+    public void ColorSetOsc_WithPayload_PrintContinues()
     {
         using var bridge = new TerminalBridge();
         Feed(bridge, "x\x1b]4;1;rgb:ff/00/00\x1b\\y\x1b]10;rgb:00/ff/00\x07z");

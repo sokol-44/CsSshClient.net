@@ -28,7 +28,14 @@ public sealed class TestApp : Application
 /// </summary>
 public static class TestAppBuilder
 {
-    /// <summary>Builds the app with the headless platform (no real windowing).</summary>
+    /// <summary>
+    /// Builds the app with the headless platform (no real windowing).
+    /// UseSkia + UseHeadlessDrawing=false enable real Skia rendering so
+    /// CaptureRenderedFrame works (0.1.7 ColorRenderTests pixel asserts).
+    /// </summary>
     public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<TestApp>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
+        AppBuilder.Configure<TestApp>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions
+        {
+            UseHeadlessDrawing = false
+        });
 }

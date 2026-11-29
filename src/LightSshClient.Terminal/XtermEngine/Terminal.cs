@@ -41,6 +41,14 @@ namespace XtermSharp {
 		int refreshEnd = -1;
 		bool userScrolling;
 
+		// LightSshClient vendor edit (0.1.7): per-session color state for the
+		// palette OSCs (4/104) and default fg/bg/cursor OSCs (10/11/12/110/111/112).
+		// The renderer reads these under the terminal lock; ColorVersion is its
+		// cache key (bumped on ANY color mutation, palette or override).
+		Color [] palette;
+		Color foregroundOverride, backgroundOverride, cursorOverride;
+		int colorVersion;
+
 		public Terminal (ITerminalDelegate terminalDelegate = null, TerminalOptions options = null)
 		{
 			this.terminalDelegate = terminalDelegate ?? new SimpleTerminalDelegate ();
@@ -137,6 +145,79 @@ namespace XtermSharp {
 		public bool ApplicationKeypad { get; internal set; }
 
 		public bool SendFocus { get; internal set; }
+
+		// LightSshClient vendor edit (0.1.7): public color surface for the
+		// renderer + OSC handlers. All access must hold the host's terminal lock.
+
+		/// <summary>Per-session 256-color palette (OSC 4 sets, OSC 104 resets).</summary>
+		public Color [] Palette => palette;
+
+		/// <summary>Monotonic color-state version; renderer cache invalidation key.</summary>
+		public int ColorVersion => colorVersion;
+
+		/// <summary>OSC 10 default-foreground override; null = theme default.</summary>
+		public Color ForegroundOverride => foregroundOverride;
+
+		/// <summary>OSC 11 default-background override; null = theme default.</summary>
+		public Color BackgroundOverride => backgroundOverride;
+
+		/// <summary>OSC 12 cursor-color override; null = theme default.</summary>
+		public Color CursorOverride => cursorOverride;
+
+		/// <summary>Sets one palette entry (OSC 4). Out-of-range indices are ignored.</summary>
+		internal void SetPaletteColor (int index, Color color)
+		{
+			if (index < 0 || index >= 256)
+				return;
+			palette [index] = color;
+			colorVersion++;
+		}
+
+		/// <summary>Resets one palette entry, or all when index &lt; 0 (OSC 104).</summary>
+		internal void ResetPalette (int index = -1)
+		{
+			if (index < 0) {
+				InitPalette ();
+			} else if (index < 256) {
+				palette [index] = Color.DefaultAnsiColors [index];
+			} else {
+				return; // hostile index: ignore, don't bump the version
+			}
+			colorVersion++;
+		}
+
+		/// <summary>
+		/// Sets/clears a default fg/bg/cursor override (OSC 10/11/12 set,
+		/// 110/111/112 reset with null). Other ids are ignored.
+		/// </summary>
+		internal void SetSpecialColor (int oscId, Color color)
+		{
+			switch (oscId) {
+			case 10: case 110: foregroundOverride = color; break;
+			case 11: case 111: backgroundOverride = color; break;
+			case 12: case 112: cursorOverride = color; break;
+			default: return; // unsupported special color: no state change
+			}
+			colorVersion++;
+		}
+
+		/// <summary>Copies the stock ANSI table into the per-session palette.</summary>
+		void InitPalette ()
+		{
+			palette = new Color [256];
+			for (var i = 0; i < 256; i++)
+				palette [i] = Color.DefaultAnsiColors [i];
+		}
+
+		/// <summary>Restores palette + overrides to theme defaults (RIS/DECSTR).</summary>
+		void ResetColors ()
+		{
+			InitPalette ();
+			foregroundOverride = null;
+			backgroundOverride = null;
+			cursorOverride = null;
+			colorVersion++;
+		}
 
 		public bool CursorHidden { get; internal set; }
 		public bool BracketedPasteMode { get; internal set; }
@@ -733,6 +814,22 @@ namespace XtermSharp {
 
 		public event Action<Terminal, CursorStyle> CursorStyleChanged;
 
+		// LightSshClient vendor edit (0.1.7): OSC 52 clipboard seams. The engine
+		// runs on the parser thread and must NEVER touch the system clipboard;
+		// the bridge subscribes and routes to the UI thread (threading rule).
+
+		/// <summary>OSC 52 set (gate passed): decoded UTF-8 text for the host clipboard.</summary>
+		public event Action<Terminal, string> ClipboardWrite;
+
+		/// <summary>OSC 52 query (gate passed): host must answer via the bridge response API.</summary>
+		public event Action<Terminal, string> ClipboardQuery;
+
+		/// <summary>Raises the OSC 52 write seam (handler use only).</summary>
+		internal void RaiseClipboardWrite (string text) => ClipboardWrite?.Invoke (this, text);
+
+		/// <summary>Raises the OSC 52 query seam (handler use only).</summary>
+		internal void RaiseClipboardQuery (string selection) => ClipboardQuery?.Invoke (this, selection);
+
 		/// <summary>
 		/// Implement to change the cursor style, call the base implementation.
 		/// </summary>
@@ -1173,6 +1270,11 @@ namespace XtermSharp {
 			buffer.SavedX = 0;
 			buffer.SetMargins (0, buffer.Cols - 1);
 			//conformance = .vt500
+
+			// LightSshClient vendor edit (0.1.7): DECSTR also restores theme
+			// colors per spec §4 (xterm proper keeps them — deliberate deviation).
+			ResetColors ();
+			Refresh (0, Rows - 1);
 		}
 
 
@@ -1216,6 +1318,10 @@ namespace XtermSharp {
 
 			MouseMode = MouseMode.Off;
 			MouseProtocol = MouseProtocolEncoding.X10;
+
+			// LightSshClient vendor edit (0.1.7): RIS restores theme colors
+			// (palette + fg/bg/cursor overrides) per spec §4.
+			ResetColors ();
 
 			Allow80To132 = false;
 			// TODO REST

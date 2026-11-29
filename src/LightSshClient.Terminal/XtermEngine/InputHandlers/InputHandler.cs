@@ -225,13 +225,26 @@ namespace XtermSharp {
 			// 115 - Reset Tektronix foreground color.
 			// 116 - Reset Tektronix background color.
 
-			// LightSshClient vendor edit: color-manipulation OSCs (4/10-19 set,
-			// 104-116 reset) are deliberately NOT implemented — the renderer
-			// uses a fixed palette. ncurses programs send them on every exit
-			// (OSC 104 etc.), so swallow silently instead of flooding the log
-			// with "Unknown OSC code". True unknown codes still log.
-			foreach (var oscId in new [] { 4, 5, 6, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 104, 105, 106, 110, 111, 112, 113, 114, 115, 116 }) {
-				parser.SetOscHandler (oscId, _ => { /* no-op: fixed palette, see comment above */ });
+			// LightSshClient vendor edit (0.1.7): color OSCs implemented —
+			// 4/104 palette, 10/11/12 + 110/111/112 default fg/bg/cursor,
+			// 52 clipboard (security-gated). Supersedes the 0.1.1 silent
+			// no-ops for these ids (deliberate contract change).
+			parser.SetOscHandler (4, data => terminal.OscSetPalette (data));
+			parser.SetOscHandler (104, data => terminal.OscResetPalette (data));
+			parser.SetOscHandler (10, data => terminal.OscSetSpecialColor (10, data));
+			parser.SetOscHandler (11, data => terminal.OscSetSpecialColor (11, data));
+			parser.SetOscHandler (12, data => terminal.OscSetSpecialColor (12, data));
+			parser.SetOscHandler (110, data => terminal.OscResetSpecialColor (110, data));
+			parser.SetOscHandler (111, data => terminal.OscResetSpecialColor (111, data));
+			parser.SetOscHandler (112, data => terminal.OscResetSpecialColor (112, data));
+			parser.SetOscHandler (52, data => terminal.OscClipboard (data));
+
+			// Remaining color-manipulation OSCs (5/6 special-color enable,
+			// 13–19 mouse/Tektronix/highlight, 105/106/113–116 their resets)
+			// stay no-ops: not rendered by this client. ncurses sends some on
+			// every exit, so swallow silently instead of flooding the log.
+			foreach (var oscId in new [] { 5, 6, 13, 14, 15, 16, 17, 18, 19, 105, 106, 113, 114, 115, 116 }) {
+				parser.SetOscHandler (oscId, _ => { /* no-op: unsupported color target, see comment above */ });
 			}
 
 			// 

@@ -33,6 +33,20 @@ public sealed class TerminalBridge : ITerminalBridge, ITerminalDelegate
     public event Action? BellRang;
 
     /// <summary>
+    /// 0.1.7: OSC 52 clipboard write passed the security gate — host should put
+    /// the decoded text on the system clipboard. Raised on the SSH/parser thread:
+    /// consumers MUST post to the UI thread (clipboard APIs are UI-thread-only).
+    /// </summary>
+    public event Action<string>? ClipboardWriteRequested;
+
+    /// <summary>
+    /// 0.1.7: OSC 52 clipboard query passed the gate — host should read the
+    /// clipboard and answer via <see cref="SendClipboardQueryResponse"/>.
+    /// Raised on the SSH/parser thread; same UI-thread rule.
+    /// </summary>
+    public event Action<string>? ClipboardQueryRequested;
+
+    /// <summary>
     /// Raised on the SSH thread when terminal state changes (data fed, scroll,
     /// cursor style). Consumers must only set a flag / post to the UI thread.
     /// </summary>
@@ -59,6 +73,10 @@ public sealed class TerminalBridge : ITerminalBridge, ITerminalDelegate
         _terminal.BellEvent += _ => BellRang?.Invoke();
         _terminal.Scrolled += (_, _) => MarkDirty();
         _terminal.CursorStyleChanged += (_, _) => MarkDirty();
+        // 0.1.7: OSC 52 clipboard seams — engine (parser thread) raises, host
+        // must post to the UI thread before touching the system clipboard.
+        _terminal.ClipboardWrite += (_, text) => ClipboardWriteRequested?.Invoke(text);
+        _terminal.ClipboardQuery += (_, selection) => ClipboardQueryRequested?.Invoke(selection);
         _search = new SearchService(_terminal);
     }
 
@@ -333,6 +351,28 @@ public sealed class TerminalBridge : ITerminalBridge, ITerminalDelegate
         }
 
         MarkDirty();
+    }
+
+    /// <summary>
+    /// 0.1.7: answers an OSC 52 clipboard query with the clipboard text
+    /// (null/empty → empty payload). Base64-encodes UTF-8 and routes the
+    /// response to the remote via the engine's Send path. Called from the UI
+    /// thread AFTER clipboard I/O completes — never under the terminal lock
+    /// (response routing pattern; no engine state is read).
+    /// </summary>
+    /// <param name="selection">Selection target from the query (echoed back).</param>
+    /// <param name="text">Clipboard text, or null when empty/unavailable.</param>
+    public void SendClipboardQueryResponse(string selection, string? text)
+    {
+        if (_disposed)
+        {
+            return; // late clipboard completion after tab close: drop the answer
+        }
+
+        var payload = string.IsNullOrEmpty(text) ? "" : Convert.ToBase64String(Encoding.UTF8.GetBytes(text));
+        // SendResponse → delegate.Send → SendUserInput: fire-and-forget network
+        // path, safe outside the lock (no engine buffer access).
+        _terminal.SendResponse($"\x1b]52;{selection};{payload}\x1b\\");
     }
 
     /// <summary>

@@ -695,10 +695,17 @@ namespace XtermSharp {
 					osc = "";
 					break;
 				case ParserAction.OscPut:
-					// LightSshClient vendor edit: start the payload scan at i+1
-					// (xterm.js does the same). The current byte already triggered
-					// OscPut; scanning from i would stop immediately on a C1-range
-					// continuation byte (0x80-0x9e) and yield a negative block.
+					// LightSshClient vendor edit (0.1.7): the triggering byte
+					// data[i] IS payload — include it in the block. Upstream
+					// scanned from i+1 and set i=j-1, which silently DROPPED
+					// the first payload byte of every OSC ("4;1;spec" arrived
+					// as ";1;spec" → identifier 0, misrouted). Scanning from
+					// i instead would re-process the terminator as a plain
+					// Execute (BEL) and never dispatch the OSC in the same
+					// feed. Correct shape: block = data[i..j), i = j-1 so the
+					// terminator byte runs its OscEnd transition next.
+					// Raw 0x80-0x9e are payload in UTF-8 mode (only C0 and
+					// 0x9f-range stop the scan), matching the table rules.
 					for (var j = i + 1; ; j++) {
 						// LightSshClient vendor edit: j >= len (was j > len) — the
 						// old bound read data[len] one past the buffer; with the
@@ -706,9 +713,9 @@ namespace XtermSharp {
 						// slice, so an OSC ending exactly at a slice boundary
 						// swallowed the following byte (lost marker text).
 						if (j >= len || (data [j] < 0x20) || (data [j] > 0x7f && data [j] < 0x9f)) {
-							var block = new byte [j - (i+1)];
-							for (int k = i+1; k < j; k++)
-								block [k-i-1] = data [k];
+							var block = new byte [j - i];
+							for (int k = i; k < j; k++)
+								block [k-i] = data [k];
 							// TODO: Audit, the code below as I would not like the code below to abort on invalid UTF8
 							// So we need a way of producing memory blocks.
 							osc += System.Text.Encoding.UTF8.GetString (block);
