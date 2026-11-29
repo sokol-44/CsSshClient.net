@@ -56,7 +56,7 @@ public static class SshConfigParser
         foreach (var rawLine in (text ?? string.Empty).Split('\n'))
         {
             var line = rawLine.Trim();
-            if (line.Length == 0 || line.StartsWith("#")) continue;
+            if (line.Length == 0 || line.StartsWith('#')) continue;
             var parts = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length == 0) continue;
             var key = parts[0];
