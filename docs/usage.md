@@ -1,4 +1,4 @@
-# Using LightSshClient (v0.1.6)
+# Using LightSshClient (v0.1.7)
 
 LightSshClient is a lightweight, PuTTY-inspired SSH terminal client for Windows,
 Linux, and macOS. One window, flat session tabs, saved connection profiles.
@@ -115,6 +115,26 @@ the profile; the status bar shows the current size.
   countdown banner with a **Cancel** button. Authentication failures and
   host-key mismatches are **never** auto-reconnected — trust decisions stay
   manual.
+
+### Colors & remote clipboard (0.1.7)
+
+The terminal honors xterm color-manipulation OSC sequences:
+
+- **OSC 4 / 104** — set/reset the 256-color palette (`rgb:R/G/B` with 1–4 hex
+  digits per channel, or `#RGB`/`#RRGGBB`/`#RRRRGGGGBBBB`). Queries (`?`) are
+  answered. X11 color *names* are not supported.
+- **OSC 10 / 11 / 12** — default foreground / background / cursor color;
+  **110 / 111 / 112** reset them. `reset` (RIS) and DECSTR also restore the
+  theme colors.
+- **OSC 52 (clipboard)** — security-gated, PuTTY-style:
+  - **Write is DENIED by default**: a remote program cannot overwrite your
+    clipboard. Each denied attempt logs one `debug1:` line (visible in the
+    diagnostics window / `-v`). Opt in per profile with `AllowOsc52Write=true`
+    in `sessions.json`.
+  - **Read is allowed by default**: remote apps may query the clipboard
+    (base64 text). Opt out with `AllowOsc52Read=false`; denied queries get an
+    empty answer so apps don't hang.
+  - Payloads are capped (~1 MiB decoded) and must be valid base64 + UTF-8.
 
 ### Keyboard
 

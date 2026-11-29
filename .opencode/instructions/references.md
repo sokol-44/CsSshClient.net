@@ -1,0 +1,21 @@
+# External References (auto-loaded)
+
+Full analysis: `docs/references.md`. Query upstream repos via DeepWiki MCP (`tools.deepwiki.*`).
+
+## Quick index
+
+- .NET 10 SDK/runtime (`net10.0`), TreatWarningsAsErrors=true (Terminal overrides false for vendor noise).
+- Avalonia 12.1.6 (UI/Skia/headless tests); pin xUnit v3 3.2.2 (headless throws on xUnit 4).
+- SSH.NET 2026.0.1 (Ssh) — MIT, AOT, .NET 8+. Parses OpenSSH + PuTTY .ppk v2/v3. Strict KEX, rsa-sha2, PQC. `ShellStream` (PTY, ChangeWindowSize, keep-alive via BaseClient), `PrivateKeyFile`, auth methods, `ConnectionInfo.Encryptions` is IOrderedDictionary. DeepWiki: `sshnet/SSH.NET`.
+- XtermSharp vendored @ `1bed529` (Terminal/XtermEngine) — MIT, netstandard2.0, Nullable=disable to keep pristine. Not thread-safe: lock Feed/Resize/render. Parser: ESC/CSI/OSC/DCS; "anywhere" rules; OSC dispatcher strips leading id; OscPut block=data[i..j) fix. DeepWiki reference (semantics): `xtermjs/xterm.js`.
+- NStack.Core 0.12.0 (transitive, Terminal).
+- CommunityToolkit.Mvvm 8.4.2, Microsoft.Extensions.DependencyInjection 11.0.0 (Desktop).
+- Microsoft.Extensions.Logging.Abstractions 8.0.3 (Ssh, pinned to SSH.NET's).
+- xUnit v3 3.2.2 + runner 4.0.1 + Test.Sdk 18.12.0 + coverlet 10.1.1 + Avalonia.Headless.XUnit 12.1.6.
+- SharpFuzz 2.2.0 + libFuzzer-dotnet v2025.05.02.0904 (dev-only, tools/, not in slnx). DeepWiki: `Metalnem/sharpfuzz`.
+- PuTTY at `C:\Program Files\Internet\PuTTY` (manual testing, .ppk source of truth). `puttygen.exe --version` hangs — never CLI-check.
+- OpenSSH sshd (LAN rig server for tools/RigProbe).
+
+## Onboarding a new reference
+
+Follow the checklist in `docs/references.md` §"Onboarding checklist for future references": inventory row + detail section + README/AGENTS updates + instruction index + build/test. Query DeepWiki/Context7/Microsoft Learn per the workflow section. Persist findings to Serena memory when available.

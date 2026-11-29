@@ -4,12 +4,17 @@
 
 - [usage.md](usage.md) — installation, connecting, saved sessions, authentication,
   terminal shortcuts, tabs, diagnostics window, data files, troubleshooting.
+- [terminal-compatibility.md](terminal-compatibility.md) — vttest-based
+  compatibility sheet (VT100-test.md template) + `(**)` features above vttest
+  implemented by LightSshClient; per-item evidence in `prompt/0.1.1/vttest-scorecard.md`.
 - [todo-debug.md](todo-debug.md) — debug/verbose gap register: spec events not
   implementable on SSH.NET 2026.0.1 and features deferred to later versions.
 - [todo-command-line.md](todo-command-line.md) — CLI gap register: unsupported
   switches (forwarding, agent, exec, PTY toggles) with reasons.
 - [todo-agents.md](todo-agents.md) — SSH agent gap register: forwarding,
   Pageant WM_COPYDATA, sk-/dss keys, key management ops; environment findings.
+- [todo-color-osc.md](todo-color-osc.md) — color/clipboard OSC gap register:
+  X11 color names, remaining no-op OSCs, selection targets, UI toggles.
 - [roadmap-proposals.md](roadmap-proposals.md) — deep-analysis snapshot at
   0.1.5 + proposed versions beyond (0.1.6 UX, 0.1.7 colors/OSC 52,
   0.1.8 vttest fidelity, 0.1.9 identity/schema + export/import,
@@ -35,7 +40,11 @@
 
 ## For developers / AI agents
 
-- `prompt/<version>/` — versioned specification sets (governing: `prompt/0.1.0/`;
+- [references.md](references.md) - external references & dependencies analysis: identity,
+  version, license, where used, key APIs, quirks, and onboarding checklist for new
+  references (SSH.NET, XtermSharp, Avalonia, SharpFuzz, toolchain). Companion
+  auto-loaded instruction: `../.opencode/instructions/references.md`.
+- `prompt/<version>/` - versioned specification sets (governing: `prompt/0.1.0/`;
   PATCH dirs like `prompt/0.1.1/` hold only plan.md/todo.md linking to the base set).
   - `prompt/0.1.1/` — PATCH task log + reports: `vttest-scorecard.md` (67/110 + gap
     register), `sshnet-verification.md` (SSH.NET 2026.0.1 security verification),
@@ -50,6 +59,8 @@
     (source spec: `../0.1.5-add-more-fuzzing.md`; tools: `../tools/fuzz*.ps1`)
   - `prompt/0.1.6/` — terminal UX quick wins plan + task log (source spec:
     `../0.1.6-add-terminal-ux.md`; search/zoom/keepalive/timeout/auto-reconnect)
+  - `prompt/0.1.7/` — color & clipboard OSC plan + task log (source spec:
+    `../0.1.7-add-color-and-clipboard-osc.md`; gap register: `../todo-color-osc.md`)
   - `00-architecture-and-boundaries.md` — project DAG, DI, threading contract
   - `01-core-contracts.md` — domain models and interfaces
   - `02-ssh-and-ppk-spec.md` — SSH transport, auth, host keys, key formats

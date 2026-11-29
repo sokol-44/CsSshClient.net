@@ -1,0 +1,332 @@
+# External References & Dependencies
+
+Analysis of every external library, vendored project, runtime, and tooling
+reference used by LightSshClient, captured for future AI-agent and contributor
+use. Each entry records **identity, version, license, where it is used, the APIs
+we depend on, and the quirks we have hit**. DeepWiki-backed entries cite the
+upstream repository so an agent can re-query with `tools.deepwiki.*`.
+
+Companion auto-loaded instruction: `.opencode/instructions/references.md`.
+Index of all docs: [README.md](README.md).
+
+## How to analyze a new reference (workflow)
+
+When a new dependency / vendored project / tool is added, do all of these in the
+same work session:
+
+1. Add it to the inventory table below and to the per-reference section.
+2. If it is a GitHub project with a DeepWiki index, query it:
+   - `tools.deepwiki.read_wiki_structure({ repoName: "owner/repo" })` to see topics.
+   - `tools.deepwiki.read_wiki_contents({ repoName: "owner/repo" })` for the overview.
+   - `tools.deepwiki.ask_wiki_question({ repoName, question })` for targeted API/
+     threading / parsing questions.
+3. Record version + license + the exact commit/tag we vendored or pinned.
+4. Record the *project-specific* usage (which files, which symbols) and any
+   gotchas discovered (add to the relevant `docs/todo-*.md` gap register too).
+5. Update `README.md` technology table and `AGENTS.md` current-state if the
+   reference changes a version or adds a capability.
+6. Persist findings to Serena memory (`core` / `tech_stack`) when available.
+
+DeepWiki is configured in `opencode.json` (remote `https://mcp.deepwiki.com/mcp`).
+For library *API syntax* prefer `context7`; for repository *architecture* prefer
+`deepwiki`. Microsoft APIs use `microsoft-learn`.
+
+## Inventory (runtime + build + tooling)
+
+| Name | Kind | Version / commit | License | Where used | Upstream |
+|---|---|---|---|---|---|
+| .NET SDK / runtime | runtime | 10.0 (`net10.0`) | MIT | all projects | microsoft/dotnet |
+| Avalonia | UI framework | 12.1.6 | MIT | Desktop, Terminal (Skia), tests | AvaloniaUI/Avalonia |
+| Avalonia.Skia | Skia rendering | 12.1.6 | MIT | Terminal | AvaloniaUI/Avalonia |
+| Avalonia.Desktop | desktop lifetime | 12.1.6 | MIT | Desktop | AvaloniaUI/Avalonia |
+| Avalonia.Fonts.Inter | font | 12.1.6 | MIT | Desktop | AvaloniaUI/Avalonia |
+| Avalonia.Themes.Fluent | theme | 12.1.6 | MIT | Desktop, tests | AvaloniaUI/Avalonia |
+| Avalonia.Headless.XUnit | headless UI tests | 12.1.6 | MIT | Terminal.Tests, Desktop.Tests | AvaloniaUI/Avalonia |
+| SSH.NET | SSH transport | 2026.0.1 (NuGet) | MIT | Ssh | sshnet/SSH.NET |
+| Microsoft.Extensions.Logging.Abstractions | logging adapter | 8.0.3 | MIT | Ssh | dotnet/runtime (logging) |
+| Microsoft.Extensions.DependencyInjection | DI | 11.0.0 | MIT | Desktop | dotnet/extensions |
+| CommunityToolkit.Mvvm | MVVM | 8.4.2 | MIT | Desktop | CommunityToolkit/dotnet |
+| NStack.Core | Unicode/strings | 0.12.0 | MIT | Terminal (vendored XtermSharp dep) | migueldeicaza/NStack |
+| XtermSharp | terminal engine | vendored @ `1bed529` | MIT | Terminal/XtermEngine | migueldeicaza/XtermSharp |
+| xUnit v3 | test framework | 3.2.2 (`xunit.v3.mtp-off`) | Apache-2.0 | all test projects | xunit/xunit |
+| xunit.runner.visualstudio | test runner | 4.0.1 | Apache-2.0 | all test projects | xunit/xunit |
+| Microsoft.NET.Test.Sdk | test platform | 18.12.0 | MIT | all test projects | microsoft/vstest |
+| coverlet.collector | coverage | 10.1.1 | MIT | all test projects | coverlet-coverage/coverlet |
+| SharpFuzz.CommandLine | fuzz instrumentation CLI | 2.2.0 (global tool) | MIT | tools/ (dev only) | Metalnem/sharpfuzz |
+| libFuzzer-dotnet | fuzz engine | v2025.05.02.0904 | Apache-2.0 | tools/ (dev only) | (libfuzzer-dotnet) |
+| SharpFuzz (core) | fuzz runtime | 2.x | MIT | Fuzz target harness | Metalnem/sharpfuzz |
+| PuTTY (external) | reference client / keygen | installed at `C:\Program Files\Internet\PuTTY` | MIT | manual testing, .ppk v2/v3 | (PuTTY) |
+| OpenSSH sshd | test server | LAN rig | BSD | tools/RigProbe | openssh |
+
+## SSH.NET (`sshnet/SSH.NET`) — 2026.0.1
+
+- **Upstream**: https://github.com/sshnet/SSH.NET ; DeepWiki repo `sshnet/SSH.NET`.
+- **Used in**: `src/LightSshClient.Ssh/` — `SshNetSession`, `KnownHostsVerifier`, `AuthenticationPromptBridge`,
+  `Agent*`, `SshDiagnostics`, cipher reordering (`ApplyCipherPreference`).
+- **License**: MIT. AOT-compatible, .NET 8+; supports .NET Framework 4.6.2+, .NET Standard 2.0, .NET 8+.
+- **Capabilities we rely on**: `SshClient`/`ShellStream`, `PrivateKeyFile` (OpenSSH + PuTTY v2/v3),
+  `PasswordAuthenticationMethod`, `KeyboardInteractiveAuthenticationMethod`, `PrivateKeyAuthenticationMethod`,
+  `ConnectionInfo` algorithm dictionaries, host-key verification callback, `ShellStream.ChangeWindowSize`,
+  `BaseClient.KeepAliveInterval`, logging via `ILoggerFactory`.
+
+### Key APIs / behavior
+
+- `ShellStream`: Stream-based interactive shell. Opens a session channel, requests PTY + shell; incoming
+  channel data appended to read buffer under `_sync`, waiters pulsed; `DataReceived` raised with a copy.
+  `ReadLine`/`Expect` can block indefinitely by default. `ChangeWindowSize(cols, rows, width, height)` sends
+  window-change; throws `ObjectDisposedException` if disposed; nonzero cols/rows take precedence over pixels.
+  `WriteLine` uses `\r` with PTY, `\n` without. Not seekable.
+- Threading: blocking reads wait on `_sync` for data or disposal; data callback takes the same lock. Do not
+  hold a thread needed for channel callbacks while blocking. `Closed` raised on another thread.
+- Keep-alive is a `BaseClient` setting: `KeepAliveInterval` default disabled (`-1 ms`); when enabled, client
+  timer sends SSH `IgnoreMessage`, lock prevents concurrent sends; send failures logged by `BaseClient`.
+- `PrivateKeyFile`: filename + optional passphrase; stream constructors exist. Recognizes PuTTY when text
+  begins `PuTTY-User-Key-File`, otherwise parses PEM/OpenSSH markers. Supported: RSA, ECDSA, ED25519.
+  OpenSSH `OPENSSH PRIVATE KEY`; PuTTY v2/v3 for the same key families. Encrypted: AES-CBC/CTR, DES-EDE3,
+  ChaCha20-Poly1305; PuTTY encrypted uses `aes256-cbc`, v2 KDF for v2, Argon2 for v3. Unsupported versions/
+  encryption/key types fail loudly (no silent accept).
+- Auth ordering: methods tried in the order supplied to `ConnectionInfo.AuthenticationMethods`.
+  `PrivateKeyAuthenticationMethod` tries its key algorithms in sequence, stopping on success or
+  `PartialSuccess`. Keyboard-interactive uses `KeyboardInteractiveAuthenticationMethod` with
+  `AuthenticationPrompt` event for responses (MFA capable). Auth method fallback is distinct from
+  multi-key trial inside the public-key method.
+- `ConnectionInfo.Encryptions` is `IOrderedDictionary<string, CipherInfo>` (2026.0.1) — our cipher
+  preference reorders it after validation (`ApplyCipherPreference`).
+- Strict KEX since 2024.1.0; rsa-sha2; AEAD; PQC (mlkem768x25519-sha256). See
+  `docs/prompt/0.1.1/sshnet-verification.md`.
+
+### Project-specific gotchas
+
+- Our `SshNetSession` read loop runs on a background thread; cancel before disposing `ShellStream`/`SshClient`
+  to avoid `ObjectDisposedException` races (threading rules).
+- `ShellStream` memory is valid only for the callback duration — copy if retaining.
+- We subclass SSH.NET's public-key method via `AgentAuthenticationMethod` (no reflection); `Session.SendMessage`
+  is internal, so agent signing happens *before* `SendMessage` (base signs first) — `SshAgentException` →
+  `Failure` is safe fallback.
+- Keep-alive `0` in our profile maps to `Timeout.InfiniteTimeSpan` (disabled), not SSH.NET's `-1 ms`
+  default; our default is 15 s.
+- Redaction by construction: secrets never logged; rig probe uses a unique wrong secret (rig password==username
+  makes substring checks false-positive).
+- Agent pipe I/O: pipes `CanTimeout=false`, so we use async + cancellation with 2 s connect / 5 s I/O budgets.
+
+### DeepWiki topics
+
+Overview, Getting Started (install, basic connections), Core (Session/Connection/KeyExchange/Channels),
+Client Types (SshClient shell, SftpClient, ScpClient), Advanced (port forwarding, async, proxy, logging),
+Contributors (build/test/architecture). Page 4.3.2 "Interactive Shell" most relevant.
+
+## XtermSharp (vendored `migueldeicaza/XtermSharp` @ `1bed529`)
+
+- **Upstream**: https://github.com/migueldeicaza/XtermSharp (no DeepWiki entry known; vendored source in
+  `src/LightSshClient.Terminal/XtermEngine/`, MIT, see `XtermEngine/LICENSE`).
+- **Related upstream (reference only)**: xterm.js `xtermjs/xterm.js` — our *terminal emulation semantics* are
+  compared against xterm.js, but our engine is XtermSharp (.NET port lineage). DeepWiki repo `xtermjs/xterm.js`.
+- **Used in**: `Terminal/XtermEngine/*` (engine), `Bridge/TerminalBridge.cs`, `Controls/TerminalControl.cs`,
+  `Input/KeyMapper.cs`, vendored `SearchService`, `TerminalColorOscExtensions.cs` (0.1.7).
+- **License**: MIT. Upstream targets `netstandard2.0`, predates nullable; we compile the whole Terminal project
+  with `Nullable=disable` to keep vendor source pristine. Our own files opt in via `#nullable enable`.
+
+### Key engine facts (from our vendored copy + audits)
+
+- Thread-safety: NOT thread-safe. Guard `Feed`, `Resize`, and render reads with `System.Threading.Lock`; never
+  await I/O holding it.
+- Parser state machine: ESC/CSI/OSC/DCS/SOS/PM/APC introducers; "anywhere" transition rules installed for every
+  state (CAN/SUB/ST/ESC/C1 controls). State-specific overrides win (OSC terminator handling, DCS passthrough
+  unhook). `0x90` (DCS introducer) overwrites the earlier execute-and-ground entry.
+- OSC framing: begins `ESC ]` or C1 `0x9D`; payload to `OscParser`; ends on BEL, ST (`0x9C`), ESC, CAN, SUB.
+  CAN/SUB mark unsuccessful; ESC leaves parser in `ESCAPE`. Dispatch by numeric id; fallback if unregistered.
+- Registered OSC handlers in xterm.js lineage: 4 (color set/report), 10/11/12 (fg/bg/cursor), 104/110/111/112
+  (reset). OSC 52 appears only as a comment ("Manipulate Selection Data") in xterm.js `InputHandler.ts` — our
+  OSC 52 support is implemented in `TerminalColorOscExtensions.cs` + engine events, not upstream.
+- DCS: `ESC P` / C1 `0x90`; params/intermediates collected until final byte `0x40-0x7E` → `DCS_HOOK` →
+  `DCS_PASSTHROUGH`; payload via `DCS_PUT`; DEL ignored; ESC/ST/CAN/SUB unhook (CAN/SUB abort).
+- EXECUTABLES range bug fixed in 0.1.5: `r(0x00,0x19)` was exclusive-of-high and wrongly included CAN; fix
+  `0x00-0x17, 0x19, 0x1c-0x1f` + CAN/SUB handler cleanup. Parser "anywhere" rules are OVERRIDDEN by later
+  per-state rules (`TransitionTable.Add` overwrites).
+- OSC dispatcher strips the leading OSC id: handler `data` for OSC 10 is the spec itself; continuation pairs
+  start at `parts[1]`.
+- Vendored parser bug (since 0.1.0) fixed in 0.1.7: `OscPut` block started at `i+1` but dispatcher does not
+  re-inject the triggering byte → first payload byte of EVERY OSC dropped. Fix: `block = data[i..j)`, scan
+  `j = i+1`, `i = j-1` (terminator runs `OscEnd` next).
+- UTF-8-mode C1 semantics (0.1.1): raw `0x80-0x9F` are never controls — remap to `NonAsciiPrintable` in all
+  states; stray raw bytes print U+FFFD. Print decoder validates continuations (lead+CR no longer swallows CR).
+- LNM mode 20 → `ConvertEol`.
+
+### Parser robustness fixes (0.1.5 / 0.1.7)
+
+- SGR 38/48 truncated-tail → length guards + break.
+- SU/SD, IL/DL, REP wrap-on, CHT/CBT count-amplification DoS → all count loops clamped (region height /
+  rows-to-bottom / screenful / Cols); REP wrap-off breaks at margin.
+- CSI 20/21t title-report NRE → `Title`/`IconTitle` default `""`.
+- RI above non-zero scroll region Y=-1 → guard `Y > 0`.
+- DECCOLM shrink stale cursor/margins (0.1.7): DCH `DeleteChars` now `RestrictCursor`; DECIC/DECDC X-clamp;
+  DECRQCRA clamp AFTER origin offset + honor `rect.valid` + per-line length guards; Print entry X/Y clamp +
+  per-glyph `right <= bufferRow.Length-1` + spacer-fit guard; CSI 1J last-row `Lines[j+1]` guard `j+1 < Rows`.
+- DECCRA/DECRQCRA/ICH/DCH/ECH audited bounded.
+- DECALN E-fill, DECCOLM ?40h+clear, RIS/DECSTR full reset (scroll region+margins+cursor-visible), origin-mode
+  CUP clamp to ScrollBottom, DECOM home-cursor, translate-to-string null→space, DEC charset designators
+  `'1'`/`'2'`, cursor-hidden field/property unified, parameterless numeric OSC dispatch + color-OSC silent
+  no-ops (0.1.1).
+- RIS **and** DECSTR reset colors (deliberate xterm deviation, spec 0.1.7 §4).
+
+### Color / clipboard (0.1.7)
+
+- Per-session `Palette[256]` + `ForegroundOverride/BackgroundOverride/CursorOverride` + monotonic `ColorVersion`
+  (renderer cache key). OSC 4/104 palette, 10/11/12 + 110/111/112 defaults. OSC 52 clipboard security-gated:
+  write default DENY (one diagnostic line), read default ALLOW (deny → empty answer); caps 1.4M b64 chars /
+  1 MiB decoded; strict base64+UTF-8. Engine events → bridge → UI thread → `SendClipboardQueryResponse`.
+- `TerminalOptions.AllowOsc52Write=false` / `AllowOsc52Read=true`. `SessionProfile.AllowOsc52Write/Read`
+  persisted; `SessionFactory` passes to options.
+- Renderer: per-frame `ColorContext` under lock, palette cached by `ColorVersion`, `canvas.Clear(effectiveBg)`.
+- Gap register: `docs/todo-color-osc.md` (X11 names, OSC 5/6/13-19/105/106/113-116 no-ops, no UI toggles).
+
+### Fuzzing (0.1.5)
+
+- libFuzzer via prebuilt `libfuzzer-dotnet-windows.exe` v2025.05.02.0904 (auto-download to gitignored
+  `tools/.fuzz/`), SharpFuzz 2.2.0 pinned. Driver `tools/LightSshClient.Fuzz/` NOT in slnx. Targets:
+  terminal / cli / json / agent. Instrumentation ALLOWLIST Core/Terminal/Ssh dlls only (vendored XtermEngine IS
+  project code; never SSH.NET/Avalonia/SkiaSharp/NStack).
+- Scripts: `tools/fuzz.ps1` (Tees own campaign log!), `fuzz-all.ps1`, `fuzz-repro.ps1`. Replay invocation
+  `Fuzz.exe <file> --target=<name>` (file FIRST — SharpFuzz reads `args[1]` literally).
+- Every fixed fuzz crash MUST get a unit test (`FuzzCrashRegressionTests` replays committed artifacts under
+  `tools/fuzz-findings/terminal/` with TerminalTarget slicing + synthetic triggers).
+- Recovery probe: CAN aborts BEFORE DSR (ESC legitimately unhooks DCS → 2 replies is correct); sinks record
+  SYNCHRONOUSLY (async `Task.Run`+Drain starved/false-crashed); stale campaign logs mis-triage — check
+  artifact timestamps/PIDs.
+- cli/json/agent targets clean. json ~65 exec/s = temp-file IO, not hang.
+
+### Compatibility sheet
+
+`docs/terminal-compatibility.md` (vttest template + `(**)` features above vttest). vttest score 67/110
+(`docs/prompt/0.1.1/vttest-scorecard.md`).
+
+## Avalonia 12.1.6
+
+- **Upstream**: https://github.com/AvaloniaUI/Avalonia (not in DeepWiki list? context7 for API).
+- **Used in**: Desktop (views, DI, theming), Terminal (Skia control, `ICustomDrawOperation`), tests (headless).
+- **License**: MIT.
+- **Key facts / gotchas**:
+  - `Avalonia.Headless.XUnit 12.1.6` is compiled against xUnit v3 3.2.2 — xUnit 4.x throws
+    `MissingMethodException`. Test projects must keep `<OutputType>Exe</OutputType>`.
+  - Headless pixel capture: TestApp `.UseSkia()` + `UseHeadlessDrawing=false`;
+    `Bitmap.Save(stream, new PngBitmapEncoderOptions())` (Avalonia.Media.Imaging).
+  - Headless compositor can return a STALE frame right after `InvalidateVisual` — poll with dispatcher
+    turns (CaptureUntil pattern).
+  - `IAsyncDataTransfer` has no `TryGetTextAsync` (extension on `IClipboard`); use `Avalonia.Input` +
+    `Avalonia.Input.Platform`.
+  - DataTransfer/DataTransferItem in `Avalonia.Input`.
+  - Threading: UI thread; `Dispatcher.UIThread.Post`. Our terminal control uses a 16 ms dirty-flag timer.
+  - `WinExe` exit codes need `Start-Process -PassThru -Wait` in pwsh.
+  - Solution file is `.slnx`, not `.sln`.
+
+## NStack.Core 0.12.0
+
+- **Upstream**: https://github.com/migueldeicaza/NStack (dependency of vendored XtermSharp).
+- **Used in**: Terminal (transitively, via XtermSharp). No direct references in our code.
+- **License**: MIT.
+
+## CommunityToolkit.Mvvm 8.4.2
+
+- **Upstream**: https://github.com/CommunityToolkit/dotnet (context7 for API).
+- **Used in**: Desktop ViewModels (`MainWindowViewModel`, `QuickConnectViewModel`, `TerminalViewModel`,
+  `DiagnosticsViewModel`).
+- **License**: MIT.
+
+## Microsoft.Extensions.DependencyInjection 11.0.0
+
+- **Used in**: Desktop composition root (`App.axaml.cs`).
+- **License**: MIT.
+
+## Microsoft.Extensions.Logging.Abstractions 8.0.3
+
+- **Used in**: Ssh (`SshNetLoggerFactory` adapter → SSH.NET internal `ILogger`).
+- **Pin reason**: same version SSH.NET 2026.0.1 depends on (direct use in `SshNetLoggerAdapter`).
+- **License**: MIT.
+
+## xUnit v3 3.2.2 + test platform
+
+- **Packages**: `xunit.v3.mtp-off` 3.2.2, `xunit.runner.visualstudio` 4.0.1, `Microsoft.NET.Test.Sdk` 18.12.0,
+  `coverlet.collector` 10.1.1, `Avalonia.Headless.XUnit` 12.1.6.
+- **Used in**: all test projects. Test projects must keep `<OutputType>Exe</OutputType>` (xUnit v3 host).
+- **License**: Apache-2.0 (xUnit), MIT (rest).
+
+## SharpFuzz 2.2.0 (dev tooling)
+
+- **Upstream**: https://github.com/Metalnem/sharpfuzz ; DeepWiki repo `Metalnem/sharpfuzz`.
+- **Used in**: `tools/LightSshClient.Fuzz/` (NOT in slnx), dev-only global tool `SharpFuzz.CommandLine` 2.2.0.
+- **License**: MIT.
+- **Key facts**:
+  - Bridges AFL/libFuzzer to .NET via assembly instrumentation + fork server + IPC.
+  - APIs: `Fuzzer.Run`, `Fuzzer.OutOfProcess.Run`, `Fuzzer.LibFuzzer.Run`, `Fuzzer.RunOnce`. `LibFuzzer.Run` is
+    the managed persistent runner (reads inputs via IPC from libFuzzer, resets coverage between runs; uncaught
+    exception → crash; `RunAndIgnoreExceptions` ignores ordinary exceptions).
+  - `Fuzzer.LibFuzzer.Run` falls back to reading a crash file passed as first arg when libFuzzer IPC is
+    unavailable → replay: `dotnet bin/Target.dll path/to/crash-artifact`.
+  - Instrumentation: `sharpfuzz` CLI modifies assemblies (dnlib). DLL-level selection in our script excludes
+    `dnlib.dll`, SharpFuzz's own DLLs, harness DLL, `System.*.dll`; instruments the rest. Type-level:
+    `-exclude` prefixes reject; with no `-include`, everything allowed; otherwise matching `-include` prefixes.
+  - Fork server (AFL `Fuzzer.OutOfProcess`) is separate from `LibFuzzer` — use the latter on Windows.
+  - Platforms: Linux/macOS AFL native; Windows libFuzzer (via WSL or native). Requires .NET 8+ for
+    instrumentation; GNU make + gcc/clang for AFL.
+  - Proven effective: CVE-2019-0980/0981, 100+ bugs in Json.NET/Markdig/AngleSharp/SixLabors.ImageSharp.
+
+### DeepWiki topics
+
+Overview, Architecture, Core Library (Fuzzer API, Instrumentation, Fork Server, Common), CLI, Integration
+Guides (AFL, libFuzzer, .NET Core), Advanced (out-of-process, custom instrumentation, performance),
+Development/Testing, Reference (dictionaries, scripts).
+
+## libFuzzer-dotnet engine (dev tooling)
+
+- **Binary**: `libfuzzer-dotnet-windows.exe` v2025.05.02.0904, auto-downloaded to gitignored `tools/.fuzz/`.
+- **Used in**: fuzz campaigns (dev only). Not shipped.
+- **License**: Apache-2.0.
+- **Windows run flow** (from our `tools/fuzz.ps1`):
+  1. Publish target (`dotnet publish`).
+  2. Instrument assemblies with `sharpfuzz` (allowlist above).
+  3. Launch `libfuzzer-dotnet-windows.exe dotnet bin/Target.dll -corpus=...`.
+- **Replay**: `Fuzz.exe <file> --target=<name>` (file FIRST).
+
+## PuTTY (external reference client)
+
+- **Installed at**: `C:\Program Files\Internet\PuTTY`. `puttygen.exe --version` opens the GUI and hangs the
+  shell — never use as a CLI version check.
+- **Used in**: manual testing and as the source of truth for `.ppk` v2/v3 key format (SSH.NET parses these
+  natively, so no custom adapter — prototype stashed in `stash/ppk-adapter/`).
+- **License**: MIT.
+
+## OpenSSH sshd (test server)
+
+- **Used in**: `tools/RigProbe` live-rig acceptance (39 scenarios). Requires LAN test server; see
+  `docs/prompt/0.1.0/06-testing-and-verification.md` §3.
+- **License**: BSD.
+
+## .NET SDK / toolchain
+
+- .NET 10 SDK, `net10.0`, `TreatWarningsAsErrors=true` (from `Directory.Build.props`); Terminal project
+  overrides to `false` for vendor noise.
+- Build: `dotnet build LightSshClient.slnx -c Debug`.
+- Tests: `dotnet test LightSshClient.slnx --no-build`.
+- No CI/linter/formatter/codegen config; build + tests are the only gates.
+
+## Onboarding checklist for future references
+
+- [ ] Add row to inventory table (name, kind, version/commit, license, where used, upstream).
+- [ ] Add detailed section (identity, used-in, APIs, gotchas) — link upstream DeepWiki repo if available.
+- [ ] Update `README.md` technology table if user-facing.
+- [ ] Update `AGENTS.md` current-state if it changes a version or capability.
+- [ ] Add to `.opencode/instructions/references.md` quick index.
+- [ ] If vendored: record commit, license file location, and the "keep pristine" compile settings.
+- [ ] If dev-only: mark clearly as not shipped and not in slnx.
+- [ ] Run build + tests to confirm no breakage.
+- [ ] Persist findings to Serena memory when available.
+
+## Cross-references
+
+- Architecture & boundaries: `.opencode/instructions/architecture.md`, `docs/prompt/0.1.0/00-...`.
+- Threading: `.opencode/instructions/threading.md`.
+- Build/test: `.opencode/instructions/build-and-test.md`.
+- Documentation rules: `.opencode/instructions/documentation.md`.
+- SSH.NET verification: `docs/prompt/0.1.1/sshnet-verification.md`, `ssh-checklist-annotated.md`.
+- Terminal compatibility: `docs/terminal-compatibility.md`.
+- Gap registers: `docs/todo-*.md`.

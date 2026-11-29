@@ -1,0 +1,211 @@
+using LightSshClient.Core.Interfaces;
+using LightSshClient.Core.Models;
+using LightSshClient.Terminal.Bridge;
+
+namespace LightSshClient.Terminal.Tests;
+
+/// <summary>
+/// 0.1.7: regression for libFuzzer crash artifact
+/// tools/fuzz-findings/terminal/crash-eb196f11050bc97a1b558df1b7958a3370dd0fc0 —
+/// DCH (CSI P) after a DECCOLM shrink ran DeleteCells with a cursor X beyond
+/// the (shorter) line → IndexOutOfRangeException. Feed slicing replicates
+/// TerminalTarget exactly (input-derived sizes) so the minimized reproducer
+/// keeps its packet-boundary behavior. Contract: no exception, invariants hold.
+/// </summary>
+public sealed class FuzzCrashRegressionTests
+{
+    /// <summary>Replays the DCH crash artifact through the production feed path; must not throw.</summary>
+    [Fact]
+    public void CrashArtifact_DchAfterDeccolmShrink_NoCrash()
+        => ReplayArtifact("crash-eb196f11050bc97a1b558df1b7958a3370dd0fc0");
+
+    /// <summary>Replays the Print spacer-fit crash artifact; must not throw.</summary>
+    [Fact]
+    public void CrashArtifact_PrintSpacerFit_NoCrash()
+        => ReplayArtifact("crash-1423cf8f551e0ceed9c3ac3353a8939b6ca96737");
+
+    /// <summary>Synthetic Print trigger covering the spacer loop and negative-X path.</summary>
+    [Fact]
+    public void Print_SpacerFit_NoCrash()
+    {
+        using var bridge = new TerminalBridge();
+        lock (bridge.AcquireLock())
+        {
+            var t = bridge.Terminal;
+            Feed(t, "\x1b" + "[?3h");        // 132 cols
+            Feed(t, "\x1b" + "[1;132H");     // park X far right
+            Feed(t, "\x1b" + "[?3l");        // shrink to 80
+            Feed(t, "\x1b" + "[1;132H");     // hostile stale X again
+            Feed(t, "漢字");                  // wide glyphs + spacer loop guard
+            Feed(t, "\x1b" + "[4h");         // insert mode
+            Feed(t, "\x1b" + "[1;132H");
+            Feed(t, "ab");
+            Assert.InRange(t.Buffer.X, 0, t.Cols);
+        }
+    }
+
+    /// <summary>Replays the Print stale-cursor crash artifact; must not throw.</summary>
+    [Fact]
+    public void CrashArtifact_PrintStaleCursorAfterShrink_NoCrash()
+        => ReplayArtifact("crash-47430505703dbcf2b2c21725a306c339c9222bea");
+
+    /// <summary>Replays the ED1 last-row crash artifact; must not throw.</summary>
+    [Fact]
+    public void CrashArtifact_Ed1LastRow_NoCrash()
+        => ReplayArtifact("crash-8025eb2c88559f72a406f64acd5439729b2f9d35");
+
+    /// <summary>Synthetic ED1 trigger: cursor on the last row at/past the right edge,
+    /// then CSI 1J — the next-line unwrap must not index past the grid.</summary>
+    [Fact]
+    public void Ed1_CursorOnLastRow_NoCrash()
+    {
+        using var bridge = new TerminalBridge();
+        lock (bridge.AcquireLock())
+        {
+            var t = bridge.Terminal;
+            Feed(t, "\x1b" + "[24;80H");   // last row, last column
+            Feed(t, "\x1b" + "[1J");       // erase above (next-line unwrap path)
+            Feed(t, "\x1b" + "[24;81H");   // pending-wrap X == Cols
+            Feed(t, "\x1b" + "[1J");
+            Assert.InRange(t.Buffer.Y, 0, t.Rows - 1);
+        }
+    }
+
+    /// <summary>Synthetic Print trigger: stale X past the row after DECCOLM shrink,
+    /// in both wrap and no-wrap modes, plus insert mode and a wide glyph.</summary>
+    [Fact]
+    public void Print_StaleCursorAfterShrink_NoCrash()
+    {
+        using var bridge = new TerminalBridge();
+        lock (bridge.AcquireLock())
+        {
+            var t = bridge.Terminal;
+            Feed(t, "\x1b" + "[?3h");        // 132 cols
+            Feed(t, "\x1b" + "[1;132H");     // park X far right
+            Feed(t, "\x1b" + "[?3l");        // shrink to 80
+            Feed(t, "\x1b" + "[1;132H");     // hostile stale X again
+            Feed(t, "abc");                  // wrap-mode print must clamp
+            Feed(t, "\x1b" + "[?7l");        // wrap off
+            Feed(t, "\x1b" + "[1;132H");
+            Feed(t, "xyz");                  // no-wrap print must clamp
+            Feed(t, "\x1b" + "[4h");         // insert mode
+            Feed(t, "\x1b" + "[1;132H");
+            Feed(t, "漢");                   // wide glyph + spacer guard
+            Assert.InRange(t.Buffer.X, 0, t.Cols);
+        }
+    }
+
+    /// <summary>Synthetic minimal trigger: park X near column 131, shrink to 80, then DCH.</summary>
+    [Fact]
+    public void Dch_AfterColumnShrink_StaleCursor_NoCrash()
+    {
+        using var bridge = new TerminalBridge();
+        lock (bridge.AcquireLock())
+        {
+            var t = bridge.Terminal;
+            Feed(t, "\x1b" + "[?3h");          // DECCOLM 132
+            Feed(t, "\x1b" + "[1;132H");       // cursor to the far right
+            Feed(t, "\x1b" + "[?3l");          // shrink to 80 (stale X survives in hostile orderings)
+            Feed(t, "\x1b" + "[2J\x1b[H");     // reset visible state
+            Feed(t, "\x1b" + "[1;132H");       // hostile: X beyond the row again
+            Feed(t, "\x1b" + "[5P");           // DCH must clamp, not index out of bounds
+            Feed(t, "\x1b" + "[5'~");          // DECDC sibling path
+            Feed(t, "\x1b" + "[5'}");          // DECIC sibling path
+            Assert.InRange(t.Buffer.X, 0, t.Cols);
+        }
+    }
+
+    /// <summary>Regression for libFuzzer artifact crash-ab3f66a4… — DECRQCRA in origin mode
+    /// with margins: clamps ran BEFORE the origin offset, and rect.valid was ignored →
+    /// out-of-bounds / null line walk. Both must be safe now.</summary>
+    [Fact]
+    public void Decrqcra_OriginModeWithMargins_NoCrash()
+    {
+        using var bridge = new TerminalBridge();
+        lock (bridge.AcquireLock())
+        {
+            var t = bridge.Terminal;
+            Feed(t, "\x1b" + "[10;20r");        // scroll region
+            Feed(t, "\x1b" + "[?6h");           // origin mode
+            Feed(t, "\x1b" + "[?69h");          // margin mode
+            Feed(t, "\x1b" + "[10;70s");        // DECSLRM left/right
+            Feed(t, "\x1b" + "[1;1;1;99;99*y"); // DECRQCRA beyond the grid
+            Feed(t, "\x1b" + "[1;1;99;1;1*y");  // inverted rectangle (valid=false)
+            Feed(t, "\x1b" + "[1;1;2;3;4;1;1;1;1$v"); // DECCRA same helper
+        }
+    }
+
+    /// <summary>Locates a committed crash artifact relative to the test binary.</summary>
+    private static byte[] FindArtifact(string name)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            var candidate = Path.Combine(dir.FullName, "tools", "fuzz-findings", "terminal", name);
+            if (File.Exists(candidate))
+            {
+                return File.ReadAllBytes(candidate);
+            }
+            dir = dir.Parent;
+        }
+        throw new FileNotFoundException("fuzz crash artifact missing from repo (tools/fuzz-findings/terminal).");
+    }
+
+    /// <summary>Feeds an artifact with TerminalTarget's input-derived slicing; asserts invariants.</summary>
+    private static void ReplayArtifact(string name)
+    {
+        var artifact = FindArtifact(name);
+        using var bridge = new TerminalBridge();
+        bridge.Attach(new NullSink());
+
+        // Same slicing rule as tools/LightSshClient.Fuzz/Targets/TerminalTarget.cs.
+        var offset = 0;
+        var i = 0;
+        while (offset < artifact.Length)
+        {
+            var sliceLen = Math.Min(1 + (artifact[i++ % artifact.Length] % 512), artifact.Length - offset);
+            lock (bridge.AcquireLock())
+            {
+                bridge.Terminal.Feed(artifact.AsSpan(offset, sliceLen).ToArray(), sliceLen);
+            }
+            offset += sliceLen;
+        }
+
+        lock (bridge.AcquireLock())
+        {
+            var t = bridge.Terminal;
+            Assert.InRange(t.Buffer.X, 0, t.Cols);
+            Assert.InRange(t.Buffer.Y, 0, t.Rows - 1);
+        }
+    }
+
+    /// <summary>Feeds a string as UTF-8 bytes (caller holds the lock).</summary>
+    private static void Feed(XtermSharp.Terminal t, string s)
+    {
+        var bytes = System.Text.Encoding.UTF8.GetBytes(s);
+        t.Feed(bytes, bytes.Length);
+    }
+
+    /// <summary>No-op session: engine replies are discarded (crash test only).</summary>
+    private sealed class NullSink : ISshSession
+    {
+        /// <inheritdoc/>
+        public bool IsConnected => true;
+        /// <inheritdoc/>
+        public event Action<ReadOnlyMemory<byte>>? DataReceived { add { } remove { } }
+        /// <inheritdoc/>
+        public event Action<string>? Disconnected { add { } remove { } }
+        /// <inheritdoc/>
+        public Func<HostKeyVerificationRequest, Task<HostKeyDecision>>? VerifyHostKeyCallback { get; set; }
+        /// <inheritdoc/>
+        public Func<string, bool, Task<string?>>? PromptSecretCallback { get; set; }
+        /// <inheritdoc/>
+        public Task ConnectAsync(SessionProfile p, uint c, uint r, CancellationToken ct = default) => Task.CompletedTask;
+        /// <inheritdoc/>
+        public ValueTask SendAsync(ReadOnlyMemory<byte> data, CancellationToken ct = default) => ValueTask.CompletedTask;
+        /// <inheritdoc/>
+        public void ResizeTerminal(uint c, uint r, uint w, uint h) { }
+        /// <inheritdoc/>
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+}

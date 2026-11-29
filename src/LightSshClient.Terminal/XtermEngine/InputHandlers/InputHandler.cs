@@ -1220,7 +1220,10 @@ namespace XtermSharp {
 				terminal.UpdateRange (j);
 				// Deleted front part of line and everything before. This line will no longer be wrapped.
 				EraseInBufferLine (j, 0, buffer.X + 1, true);
-				if (buffer.X + 1 >= terminal.Cols) {
+				// LightSshClient vendor edit (0.1.7 fuzz finding crash-8025eb2c):
+				// j+1 is past the grid when the cursor sits on the last row
+				// (CSI 1J at the bottom) — guard before touching the next line.
+				if (buffer.X + 1 >= terminal.Cols && j + 1 < terminal.Rows) {
 					// Deleted entire previous line. This next line can no longer be wrapped.
 					buffer.Lines [j + 1].IsWrapped = false;
 				}
@@ -1342,6 +1345,17 @@ namespace XtermSharp {
 			var curAttr = terminal.CurAttr;
 			var bufferRow = buffer.Lines [buffer.Y + buffer.YBase];
 
+			// LightSshClient vendor edit (0.1.7 fuzz finding crash-1423cf8f):
+			// hostile CSI can park X past the row (DECCOLM shrink) OR negative;
+			// clamp before printing. Also re-clamp per glyph below when the
+			// effective right margin is narrower than the line (stale MarginRight).
+			if (buffer.X < 0) buffer.X = 0;
+			if (buffer.X >= bufferRow.Length && bufferRow.Length > 0)
+				buffer.X = bufferRow.Length - 1;
+			if (buffer.Y < 0 || buffer.Y >= buffer.Rows) {
+				buffer.Y = Math.Min (buffer.Rows - 1, Math.Max (0, buffer.Y));
+				bufferRow = buffer.Lines [buffer.Y + buffer.YBase];
+			}
 
 			terminal.UpdateRange (buffer.Y);
 
@@ -1470,6 +1484,15 @@ namespace XtermSharp {
 				//   -->  maybe forbid cols<xy at higher level as it would
 				//        introduce a bad runtime penalty here
 				var right = terminal.MarginMode ? buffer.MarginRight : cols - 1;
+				// LightSshClient vendor edit (0.1.7 fuzz hardening): the effective
+				// right edge can never exceed the actual row length (DECCOLM
+				// shrink leaves stale MarginRight/Cols references).
+				if (right > bufferRow.Length - 1)
+					right = bufferRow.Length - 1;
+				// Stale cursor beyond the (narrower) margin: pull it back so the
+				// write below cannot index out of bounds.
+				if (buffer.X > right)
+					buffer.X = right;
 				if (buffer.X + chWidth - 1 > right) {
 					// autowrap - DECAWM
 					// automatically wraps to the beginning of the next line
@@ -1497,23 +1520,37 @@ namespace XtermSharp {
 					}
 				}
 
+				// LightSshClient vendor edit (0.1.7 fuzz hardening): final write
+				// guard — spacer cells (wide glyphs) must also fit the actual row.
+				if (buffer.X + chWidth > bufferRow.Length) {
+					continue;
+				}
+
 				var empty = CharData.Null;
 				empty.Attribute = curAttr;
 				// insert mode: move characters to right
 				if (insertMode) {
 					// right shift cells according to the width
-					bufferRow.InsertCells (buffer.X, chWidth, terminal.MarginMode ? buffer.MarginRight : cols - 1, empty);
+					bufferRow.InsertCells (buffer.X, chWidth, right, empty);
 					// test last cell - since the last cell has only room for
 					// a halfwidth char any fullwidth shifted there is lost
 					// and will be set to eraseChar
-					var lastCell = bufferRow [cols - 1];
+					// LightSshClient vendor edit (0.1.7): use the row's real last
+					// cell — cols can exceed the row after a DECCOLM shrink.
+					var lastCell = bufferRow [bufferRow.Length - 1];
 					if (lastCell.Width == 2)
-						bufferRow [cols - 1] = empty;
+						bufferRow [bufferRow.Length - 1] = empty;
 
 				}
 
 				// write current char to buffer and advance cursor
 				var charData = new CharData (curAttr, (uint)code, chWidth, ch);
+				if (buffer.X < 0 || buffer.X >= bufferRow.Length) {
+					// LightSshClient vendor edit (0.1.7 fuzz finding crash-1423cf8f):
+					// defensive guard — X must already be clamped above, but a
+					// hostile InsertCells/Resize can still desync mid-loop.
+					continue;
+				}
 				bufferRow [buffer.X++] = charData;
 
 				// fullwidth char - also set next cell to placeholder stub and advance cursor

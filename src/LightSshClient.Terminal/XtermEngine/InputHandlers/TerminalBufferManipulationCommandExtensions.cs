@@ -106,7 +106,11 @@ namespace XtermSharp.CommandExtensions {
 						for (int row = rect.top; row <= rect.bottom; row++) {
 							var line = buffer.Lines [row + buffer.YBase];
 							var lineCopy = new List<CharData> ();
-							for (int col = rect.left; col <= cright; col++) {
+							// LightSshClient vendor edit (0.1.7 fuzz hardening):
+							// scrollback lines can be shorter than Cols after a
+							// DECCOLM shrink — stop at the real line length.
+							var lastCol = Math.Min (cright, line.Length - 1);
+							for (int col = rect.left; col <= lastCol; col++) {
 								lineCopy.Add (line [col]);
 							}
 							lines.Add (lineCopy);
@@ -119,8 +123,8 @@ namespace XtermSharp.CommandExtensions {
 
 							var line = buffer.Lines [row + rowTarget + buffer.YBase];
 							var lr = lines [row];
-							for (int col = 0; col <= cright - rect.left; col++) {
-								if (col >= buffer.Cols) {
+							for (int col = 0; col < lr.Count; col++) {
+								if (colTarget + col >= buffer.Cols) {
 									break;
 								}
 
@@ -157,21 +161,22 @@ namespace XtermSharp.CommandExtensions {
 			if (terminal.Delegate.IsProcessTrusted ()) {
 				var rect = GetRectangleFromRequest (buffer, terminal.OriginMode, 2, pars);
 
-				var top = rect.top;
-				var left = rect.left;
-				var bottom = rect.bottom;
-				var right = rect.right;
+				// LightSshClient vendor edit (0.1.7 fuzz finding): honor rect.valid
+				// (upstream ignored it → inverted rectangles walked out of bounds).
+				if (rect.valid) {
+					var top = rect.top;
+					var left = rect.left;
+					var bottom = rect.bottom;
+					var right = rect.right;
 
-				for (int row = top; row <= bottom; row++) {
-					var line = buffer.Lines [row + buffer.YBase];
-					for (int col = left; col <= right; col++) {
-						var cd = line [col];
-
-						//var ch = cd.getCharacter ();
-						//for (scalar in ch.unicodeScalars) {
-						//	checksum += scalar.value;
-						//}
-						checksum += cd.Code == 0 ? 32 : cd.Code;
+					for (int row = top; row <= bottom; row++) {
+						var line = buffer.Lines [row + buffer.YBase];
+						// Shrink guard: scrollback lines can be shorter than Cols.
+						var lastCol = Math.Min (right, line.Length - 1);
+						for (int col = left; col <= lastCol; col++) {
+							var cd = line [col];
+							checksum += cd.Code == 0 ? 32 : cd.Code;
+						}
 					}
 				}
 
@@ -210,17 +215,29 @@ namespace XtermSharp.CommandExtensions {
 			if (right < 0) {
 				right = buffer.Cols;
 			}
+			if (originMode) {
+				top += buffer.ScrollTop;
+				bottom += buffer.ScrollTop;
+				left += buffer.MarginLeft;
+				right += buffer.MarginLeft;
+			}
+			// LightSshClient vendor edit (0.1.7 fuzz finding crash-ab3f66a4):
+			// clamp AFTER the origin-mode offset (upstream clamped before it,
+			// so ?6h + margins pushed bottom/right past the grid) and clamp
+			// against the CURRENT grid — a DECCOLM shrink leaves scrollback
+			// lines shorter than Cols. DECRQCRA ignored rect.valid and indexed
+			// out of bounds / into null lines.
 			if (right > buffer.Cols) {
 				right = buffer.Cols;
 			}
 			if (bottom > buffer.Rows) {
 				bottom = buffer.Rows;
 			}
-			if (originMode) {
-				top += buffer.ScrollTop;
-				bottom += buffer.ScrollTop;
-				left += buffer.MarginLeft;
-				right += buffer.MarginLeft;
+			if (top < 1) {
+				top = 1;
+			}
+			if (left < 1) {
+				left = 1;
 			}
 
 			if (top > bottom || left > right) {

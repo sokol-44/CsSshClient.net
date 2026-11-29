@@ -60,7 +60,7 @@ Note the solution file is `.slnx` (XML solution format), not `.sln`.
 Live-rig acceptance (requires the LAN test server, see `docs/prompt/0.1.0/06` §3):
 
 ```powershell
-dotnet run --project tools/RigProbe            # all 36 scenarios
+dotnet run --project tools/RigProbe            # all 39 scenarios
 dotnet run --project tools/RigProbe -- flood   # single scenario filter
 ```
 
@@ -167,6 +167,22 @@ Opt-in `AutoReconnect` (transport drops only; 1→30 s exponential backoff,
 countdown banner + Cancel; auth/host-key failures never automated).
 Spec: `docs/0.1.6-add-terminal-ux.md`; task log: `docs/prompt/0.1.6/todo.md`.
 
+0.1.7 (complete): color & clipboard OSC support — 557 unit tests (87 Core +
+105 Ssh + 286 Terminal + 79 Desktop) and 39/39 rig scenarios (new:
+`osc-colors`). OSC 4/104 palette set/reset/query, OSC 10/11/12 + 110/111/112
+default fg/bg/cursor (renderer ColorContext with per-session palette cache;
+RIS and DECSTR restore theme colors). OSC 52 clipboard security-gated:
+write default DENY (one diagnostic line), read default ALLOW (deny → empty
+answer), ~1 MiB caps, strict base64+UTF-8; engine events → bridge → UI
+thread. Profile flags `AllowOsc52Write`/`AllowOsc52Read` persisted.
+**Vendored-parser fix**: OscPut dropped the first payload byte of every OSC
+since 0.1.0 (titles lost their first char; color OSCs misrouted to id 0).
+Gap register: `docs/todo-color-osc.md`; task log: `docs/prompt/0.1.7/todo.md`.
+Terminal fuzz smoke found+fixed 4 engine crashes (DCH, DECRQCRA, Print —
+stale cursor/margins after DECCOLM shrink; CSI 1J last-row unwrap); each has
+an artifact-replay regression test (`FuzzCrashRegressionTests`). Compatibility
+sheet: `docs/terminal-compatibility.md` (vttest template + `(**)` features).
+
 ## Versioning
 
 The project follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html):
@@ -179,9 +195,8 @@ The project follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.h
 - **PATCH** — backwards-compatible bug fixes (rendering artifacts, transport
   fixes, vendor-engine corrections).
 
-Current version: **0.1.6** (terminal UX quick wins: scrollback search, font
-zoom, configurable keepalive/connect-timeout, opt-in auto-reconnect; see
-`docs/prompt/0.1.6/`).
+Current version: **0.1.7** (color & clipboard OSC support: palette/default
+color OSCs, security-gated OSC 52 clipboard; see `docs/prompt/0.1.7/`).
 0.1.0 baseline: all five roadmap milestones complete; the public surface
 may still change before 1.0.0.
 The version is set centrally in `Directory.Build.props` (`<Version>`) and

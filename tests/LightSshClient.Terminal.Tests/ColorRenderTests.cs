@@ -38,6 +38,36 @@ public sealed class ColorRenderTests
         return SkiaSharp.SKBitmap.Decode(stream);
     }
 
+    /// <summary>
+    /// Captures frames until the bottom-right background pixel satisfies the
+    /// predicate (bounded retry). The headless compositor can hand back the
+    /// PREVIOUS frame right after InvalidateVisual — Release full-suite runs
+    /// surfaced the stale frame (red after OSC 111 reset). Polling with real
+    /// dispatcher turns makes the assertion frame-accurate instead of racy.
+    /// </summary>
+    private static SkiaSharp.SKBitmap CaptureUntil(Window window, Func<SkiaSharp.SKColor, bool> backgroundOk)
+    {
+        SkiaSharp.SKBitmap? last = null;
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            last?.Dispose();
+            last = Capture(window);
+            var px = last.GetPixel(last.Width - 2, last.Height - 2);
+            if (backgroundOk(px))
+            {
+                return last;
+            }
+            // Yield to the dispatcher/compositor so a NEW frame is produced.
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            System.Threading.Thread.Sleep(20);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        }
+        Assert.NotNull(last);
+        var final = last!.GetPixel(last.Width - 2, last.Height - 2);
+        Assert.Fail($"background pixel never converged, last={final}");
+        return last; // unreachable
+    }
+
     /// <summary>OSC 11 override paints the canvas background; OSC 111 restores the theme.</summary>
     [AvaloniaFact]
     public void Osc11_BackgroundOverride_ReachesPixels()
@@ -52,7 +82,7 @@ public sealed class ColorRenderTests
         // Override to pure red, then force a repaint.
         Feed(bridge, "\x1b]11;#ff0000\x07");
         bridge.MarkDirty();
-        using (var overridden = Capture(window))
+        using (var overridden = CaptureUntil(window, px => px.Red > 200 && px.Green < 60 && px.Blue < 60))
         {
             // Bottom-right corner: no glyphs, no cursor — pure canvas background.
             var px = overridden.GetPixel(overridden.Width - 2, overridden.Height - 2);
@@ -63,7 +93,7 @@ public sealed class ColorRenderTests
         // Reset: theme background (#1E1E1E) must return.
         Feed(bridge, "\x1b]111\x07");
         bridge.MarkDirty();
-        using (var restored = Capture(window))
+        using (var restored = CaptureUntil(window, px => px.Red < 60 && px.Green < 60 && px.Blue < 60))
         {
             var px = restored.GetPixel(restored.Width - 2, restored.Height - 2);
             Assert.True(px.Red < 60 && px.Green < 60 && px.Blue < 60,

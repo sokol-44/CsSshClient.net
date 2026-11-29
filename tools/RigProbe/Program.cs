@@ -79,6 +79,7 @@ internal static class Program
             ("agent-fallback", AgentFallback),
             ("keepalive-interval", KeepAliveIntervalScenario),
             ("connect-timeout-override", ConnectTimeoutOverride),
+            ("osc-colors", OscColorsScenario),
         })
         {
             if (only is not null && !name.Contains(only, StringComparison.OrdinalIgnoreCase))
@@ -1635,6 +1636,135 @@ internal static class Program
 
         // 3 s override must fail well before the 10 s default would.
         return failed && sw.ElapsedMilliseconds is >= 2000 and < 7000;
+    }
+
+    /// <summary>
+    /// 0.1.7 T6: color &amp; clipboard OSCs over the wire — printf OSC 4/10/11
+    /// through the real PTY, assert engine palette/override state; OSC 52
+    /// write denied by default (one diagnostic line, no event), allowed when
+    /// the gate is opened; query answered via SendClipboardQueryResponse.
+    /// </summary>
+    private static async Task<bool> OscColorsScenario()
+    {
+        var lines = new List<string>();
+        void Sink(int level, string message)
+        {
+            lock (lines) lines.Add(message);
+        }
+        DebugLog.AddSink(Sink);
+        var oldLevel = DebugLog.Level;
+        DebugLog.Level = DiagnosticLevel.Basic; // deny lines are level 1
+        try
+        {
+            var (session, bridge, _) = CreateBundle();
+            await using var s = session;
+            using var b = bridge;
+
+            string? clipWrite = null;
+            string? clipQuery = null;
+            bridge.ClipboardWriteRequested += t => clipWrite = t;
+            bridge.ClipboardQueryRequested += sel => clipQuery = sel;
+
+            await session.ConnectAsync(Profile(), 80, 24);
+            if (!await RunAndAwait(bridge, session, "echo OSCREADY_$((1+1))", "OSCREADY_2"))
+            {
+                return false;
+            }
+
+            // Palette + default fg/bg through the PTY (printf keeps exact bytes).
+            // NOTE: C# "\x1b]" + ... — hex escapes are greedy, keep ']' outside.
+            bridge.SendUserInput(Encoding.UTF8.GetBytes(
+                "printf '\\033]4;1;rgb:ff/00/00\\007\\033]10;#00ff00\\007\\033]11;#0000ff\\007'; echo OSCDONE_$((1+1))\r"));
+            if (!await AwaitBuffer(bridge, t => t.Contains("OSCDONE_2"), 15000))
+            {
+                return false;
+            }
+
+            lock (bridge.AcquireLock())
+            {
+                var term = bridge.Terminal;
+                if (term.Palette[1].Red != 0xFF || term.Palette[1].Green != 0)
+                {
+                    Console.WriteLine("  OSC 4 palette not applied over the wire");
+                    return false;
+                }
+                if (term.ForegroundOverride is not { Green: 0xFF } || term.BackgroundOverride is not { Blue: 0xFF })
+                {
+                    Console.WriteLine("  OSC 10/11 overrides not applied over the wire");
+                    return false;
+                }
+            }
+
+            // OSC 104 reset + OSC 111 reset restore defaults.
+            bridge.SendUserInput(Encoding.UTF8.GetBytes(
+                "printf '\\033]104\\007\\033]111\\007'; echo OSCRESET_$((1+1))\r"));
+            if (!await AwaitBuffer(bridge, t => t.Contains("OSCRESET_2"), 15000))
+            {
+                return false;
+            }
+            lock (bridge.AcquireLock())
+            {
+                var term = bridge.Terminal;
+                var stock = XtermSharp.Color.DefaultAnsiColors[1];
+                if (term.Palette[1].Red != stock.Red || term.BackgroundOverride is not null)
+                {
+                    Console.WriteLine("  OSC 104/111 reset failed over the wire");
+                    return false;
+                }
+            }
+
+            // OSC 52 write: default gate DENIES — no event, one diagnostic line.
+            var payload = Convert.ToBase64String(Encoding.UTF8.GetBytes("rig clipboard"));
+            bridge.SendUserInput(Encoding.UTF8.GetBytes(
+                $"printf '\\033]52;c;{payload}\\007'; echo OSC52DENY_$((1+1))\r"));
+            if (!await AwaitBuffer(bridge, t => t.Contains("OSC52DENY_2"), 15000))
+            {
+                return false;
+            }
+            string log;
+            lock (lines) log = string.Join("\n", lines);
+            if (clipWrite is not null || !log.Contains("OSC 52 clipboard write denied"))
+            {
+                Console.WriteLine("  OSC 52 default-deny gate failed");
+                return false;
+            }
+
+            // Open the gate: write event must fire with the decoded text.
+            lock (bridge.AcquireLock()) bridge.Terminal.Options.AllowOsc52Write = true;
+            bridge.SendUserInput(Encoding.UTF8.GetBytes(
+                $"printf '\\033]52;c;{payload}\\007'; echo OSC52ALLOW_$((1+1))\r"));
+            if (!await AwaitBuffer(bridge, t => t.Contains("OSC52ALLOW_2"), 15000))
+            {
+                return false;
+            }
+            if (clipWrite != "rig clipboard")
+            {
+                Console.WriteLine($"  OSC 52 allowed write event wrong: {clipWrite ?? "null"}");
+                return false;
+            }
+
+            // Query: event fires; answer routes back through the session.
+            bridge.SendUserInput(Encoding.UTF8.GetBytes("printf '\\033]52;c;?\\007'; echo OSC52QUERY_$((1+1))\r"));
+            if (!await AwaitBuffer(bridge, t => t.Contains("OSC52QUERY_2"), 15000))
+            {
+                return false;
+            }
+            if (clipQuery != "c")
+            {
+                Console.WriteLine("  OSC 52 query event missing");
+                return false;
+            }
+            bridge.SendClipboardQueryResponse("c", "rig answer");
+            await Task.Delay(300); // let the shell echo the response bytes
+
+            await session.DisposeAsync();
+            return true;
+        }
+        finally
+        {
+            DebugLog.Level = oldLevel;
+            DebugLog.RemoveSink(Sink);
+        }
     }
 
     /// <summary>Scenario 7: CJK wide glyphs over the wire land as 2-cell entries; box drawing stays 1-cell.</summary>

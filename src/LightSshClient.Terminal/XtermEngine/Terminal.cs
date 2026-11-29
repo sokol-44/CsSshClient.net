@@ -1158,12 +1158,21 @@ namespace XtermSharp {
 		/// </summary>
 		public void DeleteChars (int charsToDelete)
 		{
+			// LightSshClient vendor edit (0.1.7 fuzz finding): restrict the cursor
+			// first, like ICH does — after a DECCOLM shrink X can exceed the line
+			// length, and DeleteCells then indexes out of bounds (crash artifact
+			// crash-eb196f11...). Also clamps Y after a row shrink.
+			RestrictCursor ();
 			var buffer = Buffer;
 
 			if (MarginMode) {
-				if (buffer.X + charsToDelete > buffer.MarginRight) {
-					charsToDelete = buffer.MarginRight - buffer.X;
-				}
+				// Cursor may sit right of the right margin: xterm treats DCH
+				// there as a no-op; clamp to zero instead of going negative.
+				charsToDelete = Math.Max (0, Math.Min (charsToDelete, buffer.MarginRight - buffer.X));
+			}
+
+			if (charsToDelete <= 0) {
+				return; // nothing to delete; avoid touching the line at all
 			}
 
 			buffer.Lines [buffer.Y + buffer.YBase].DeleteCells (buffer.X, charsToDelete, MarginMode ? buffer.MarginRight : buffer.Cols - 1, new CharData (EraseAttr ()));
@@ -1177,11 +1186,14 @@ namespace XtermSharp {
 		public void InsertColumn (int columns)
 		{
 			var buffer = Buffer;
+			// LightSshClient vendor edit (0.1.7 fuzz hardening): clamp X to the
+			// current line width — after a DECCOLM shrink it can exceed the row.
+			var x = Math.Min (buffer.X, buffer.Cols - 1);
 
 			for (int row = buffer.ScrollTop; row < buffer.ScrollBottom; row++) {
 				var line = buffer.Lines [row + buffer.YBase];
 				// TODO:is this the right filldata?
-				line.InsertCells (buffer.X, columns, MarginMode ? buffer.MarginRight : buffer.Cols - 1, CharData.WhiteSpace);
+				line.InsertCells (x, columns, MarginMode ? buffer.MarginRight : buffer.Cols - 1, CharData.WhiteSpace);
 				line.IsWrapped = false;
 			}
 
@@ -1199,9 +1211,13 @@ namespace XtermSharp {
 			if (buffer.Y > buffer.ScrollBottom || buffer.Y < buffer.ScrollTop)
 				return;
 
+			// LightSshClient vendor edit (0.1.7 fuzz hardening): clamp X to the
+			// current line width — after a DECCOLM shrink it can exceed the row.
+			var x = Math.Min (buffer.X, buffer.Cols - 1);
+
 			for (int row = buffer.ScrollTop; row < buffer.ScrollBottom; row++) {
 				var line = buffer.Lines [row + buffer.YBase];
-				line.DeleteCells (buffer.X, columns, MarginMode ? buffer.MarginRight : buffer.Cols - 1, CharData.Null);
+				line.DeleteCells (x, columns, MarginMode ? buffer.MarginRight : buffer.Cols - 1, CharData.Null);
 				line.IsWrapped = false;
 			}
 
