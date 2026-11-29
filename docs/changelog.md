@@ -121,8 +121,8 @@ references the versioned spec / task log that produced it.
   (NotImplementedException in MatchColor on SGR 38/48 truecolor) also closed in
   0.1.24 (nearest-256-color matcher + CrashArtifact_MatchColorTruecolor test).
   Full suite green (642).
-  Tag v0.1.18 (a136b48) predates fixes T5-T9 + 0.1.24 guard; corrected state
-  ships in 0.1.24 (tag not rewritten).
+  Tag v0.1.18 now points at 2dd9332 (T9, includes fixes T5-T9); 0.1.24
+  Backspace X-floor guard + MatchColor truecolor matcher ship in 0.1.24.
 - FuzzCrashRegressionTests replays committed artifacts (`tools/fuzz-findings/
   terminal/`) with TerminalTarget slicing + synthetic triggers.
 - Spec: `docs/project-prompts/0.1.18` (fix release).
