@@ -91,3 +91,118 @@ function Show-RenderedText {
         Write-Output $Text
     }
 }
+
+# Friendly errors go to stderr with a help hint; no throw/stack trace reaches
+# the caller (dev.ps1 catches any remaining throw with the same formatting).
+function Write-DevError {
+    param([string]$Message, [string]$Command = '')
+    [Console]::Error.WriteLine("ERROR $Message")
+    $hint = if ($Command) { "pwsh -NoProfile -File tools/dev.ps1 $Command help" }
+            else { 'pwsh -NoProfile -File tools/dev.ps1' }
+    [Console]::Error.WriteLine("Help: $hint")
+}
+
+# Validation data: switches are the union of dev.ps1 params that a command
+# actually understands; conflicts are pairs that cannot produce a meaningful
+# run. Both are mirrored in docs/development/dev-commands.md (Switches table).
+$script:DevAllowedSwitches = @{
+    build         = @('Config', 'Rid', 'List', 'NoRender')
+    fuzz          = @('Target', 'Seconds', 'MaxLen', 'List', 'NoRender')
+    profile       = @('Mode', 'ProcessId', 'ProcessName', 'Seconds', 'List', 'NoRender')
+    bench         = @('Filter', 'Project', 'NoRender')
+    analyze       = @('AnalyzeMode', 'Projects', 'List', 'NoRender')
+    format        = @('Severity', 'NoRender')
+    clean         = @('SubTarget', 'CleanTarget', 'Target', 'OlderThanDays', 'List', 'Apply', 'DeleteRun', 'NoRender')
+    test          = @('All', 'Group', 'Test', 'ListGroups', 'SaveTo', 'OutputPath', 'NoRender')
+    'install-hooks' = @('NoRender')
+    'linux-parity'  = @('OutputPath', 'NoRender')
+}
+
+$script:DevConflicts = @(
+    @{ Command = 'clean'; A = 'List';       B = 'Apply';         Reason = '-List is read-only; remove -Apply to list, or remove -List to apply.' }
+    @{ Command = 'clean'; A = 'List';       B = 'DeleteRun';     Reason = '-List enumerates dated runs; use -DeleteRun without -List to select one run.' }
+    @{ Command = 'clean'; A = 'DeleteRun';  B = 'OlderThanDays'; Reason = '-DeleteRun selects by stamp prefix, so an age cutoff would be ignored.' }
+    @{ Command = 'test';  A = 'ListGroups'; B = 'All';           Reason = '-ListGroups only lists groups; remove the run selectors.' }
+    @{ Command = 'test';  A = 'ListGroups'; B = 'Group';         Reason = '-ListGroups only lists groups; remove the run selectors.' }
+    @{ Command = 'test';  A = 'ListGroups'; B = 'Test';          Reason = '-ListGroups only lists groups; remove the run selectors.' }
+    @{ Command = 'test';  A = 'All';        B = 'Group';         Reason = '-All runs the whole suite; drop -Group or -All.' }
+    @{ Command = 'test';  A = 'All';        B = 'Test';          Reason = '-All runs the whole suite; drop -Test or -All.' }
+    @{ Command = 'test';  A = 'Group';      B = 'Test';          Reason = 'Choose logical groups (-Group) or a name filter (-Test), not both.' }
+    @{ Command = 'fuzz';  A = 'List';       B = 'Seconds';       Reason = '-List only enumerates targets; remove campaign switches.' }
+    @{ Command = 'fuzz';  A = 'List';       B = 'MaxLen';        Reason = '-List only enumerates targets; remove campaign switches.' }
+    @{ Command = 'profile'; A = 'List';     B = 'Mode';          Reason = '-List only enumerates modes; remove capture switches.' }
+    @{ Command = 'profile'; A = 'List';     B = 'Seconds';       Reason = '-List only enumerates modes; remove capture switches.' }
+    @{ Command = 'profile'; A = 'List';     B = 'ProcessId';     Reason = '-List only enumerates modes; remove capture switches.' }
+    @{ Command = 'profile'; A = 'List';     B = 'ProcessName';   Reason = '-List only enumerates modes; remove capture switches.' }
+    @{ Command = 'analyze'; A = 'List';     B = 'AnalyzeMode';   Reason = '-List only enumerates modes; remove analysis switches.' }
+    @{ Command = 'analyze'; A = 'List';     B = 'Projects';      Reason = '-List only enumerates modes; remove analysis switches.' }
+    @{ Command = 'build';  A = 'List';      B = 'Config';        Reason = '-List only enumerates configs/RIDs; remove publish switches.' }
+    @{ Command = 'build';  A = 'List';      B = 'Rid';           Reason = '-List only enumerates configs/RIDs; remove publish switches.' }
+)
+
+# Returns null when arguments are usable, otherwise a ready-to-print reason.
+function Test-DevCommandArgs {
+    param(
+        [string]$Command,
+        [System.Collections.IDictionary]$Bound,
+        [string[]]$ValidCommands
+    )
+    if (-not $Command) { return $null }
+    $key = $Command.ToLowerInvariant()
+    if ($key -notin $ValidCommands) {
+        return "unknown command '$Command'. valid: $($ValidCommands -join ' ')"
+    }
+
+    $allowed = $script:DevAllowedSwitches[$key]
+    foreach ($name in $Bound.Keys) {
+        if ($name -in @('Command', 'Help')) { continue }
+        if ($name -notin $allowed) {
+            return "switch -$name is not valid for '$key'; run '$key help' for its switches"
+        }
+    }
+    foreach ($conflict in $script:DevConflicts) {
+        if ($conflict.Command -eq $key -and
+            $Bound.ContainsKey($conflict.A) -and $Bound.ContainsKey($conflict.B)) {
+            return "${key}: -$($conflict.A) conflicts with -$($conflict.B). $($conflict.Reason)"
+        }
+    }
+
+    # Allowed values replace [ValidateSet] so bad values get the same friendly
+    # error path as every other argument mistake.
+    if ($Bound.ContainsKey('Mode') -and $Bound['Mode'] -notin @('trace', 'counters', 'gcdump', 'dump', 'all')) {
+        return "invalid -Mode '$($Bound['Mode'])'. allowed: trace, counters, gcdump, dump, all"
+    }
+    if ($Bound.ContainsKey('AnalyzeMode') -and $Bound['AnalyzeMode'] -notin @('Gate', 'Triage')) {
+        return "invalid -AnalyzeMode '$($Bound['AnalyzeMode'])'. allowed: Gate, Triage"
+    }
+    if ($Bound.ContainsKey('Config') -and $Bound['Config'] -notin @('Debug', 'Release', 'Both')) {
+        return "invalid -Config '$($Bound['Config'])'. allowed: Debug, Release, Both"
+    }
+    if ($key -eq 'fuzz' -and $Bound.ContainsKey('Target')) {
+        $registry = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $devLibDir) 'fuzz-targets.json') -Raw | ConvertFrom-Json
+        $names = @($registry.targets | Where-Object enabled | ForEach-Object name) + 'all'
+        if ($Bound['Target'] -notin $names) {
+            return "invalid fuzz -Target '$($Bound['Target'])'. allowed: $($names -join ', ')"
+        }
+    }
+    if ($key -eq 'clean') {
+        $ct = if ($Bound.ContainsKey('SubTarget') -and $Bound['SubTarget']) { $Bound['SubTarget'] }
+              elseif ($Bound.ContainsKey('CleanTarget') -and $Bound['CleanTarget']) { $Bound['CleanTarget'] }
+              elseif ($Bound.ContainsKey('Target') -and $Bound['Target'] -ne 'terminal') { $Bound['Target'] }
+              else { '' }
+        if ($ct -and $ct -notin @('fuzz', 'profile', 'bench', 'analyze', 'all')) {
+            return "invalid clean target '$ct'. allowed: fuzz, profile, bench, analyze, all"
+        }
+        if (-not $ct -and -not $Bound.ContainsKey('List')) {
+            return "clean requires a target (fuzz|profile|bench|analyze|all); use 'clean -List' to list all targets"
+        }
+    }
+    if ($key -eq 'test' -and $Bound.ContainsKey('Group')) {
+        $manifest = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $devLibDir) 'test-groups.json') -Raw | ConvertFrom-Json
+        $groups = @($manifest.groups.PSObject.Properties.Name)
+        foreach ($g in @($Bound['Group'])) {
+            if ($g -notin $groups) { return "unknown test group '$g'. available: $($groups -join ', ')" }
+        }
+    }
+    return $null
+}

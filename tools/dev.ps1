@@ -13,7 +13,6 @@ param(
     [int]$Seconds = 60,
     [int]$MaxLen = 65536,
 
-    [ValidateSet('trace', 'counters', 'gcdump', 'dump', 'all')]
     [string]$Mode = 'all',
 
     [int]$ProcessId = 0,
@@ -22,7 +21,6 @@ param(
     [string]$Filter = '*',
     [string]$Project = 'tools/Benchmarks/LightSshClient.Benchmarks.csproj',
 
-    [ValidateSet('Triage', 'Gate')]
     [string]$AnalyzeMode = 'Gate',
 
     [string]$Projects = 'LightSshClient.Core,LightSshClient.Ssh,LightSshClient.Desktop',
@@ -40,7 +38,12 @@ param(
 
     [string]$OutputPath = '',
     [switch]$Help,
-    [switch]$NoRender
+    [switch]$NoRender,
+
+    # Captures unknown switches/positionals so they get a friendly error
+    # instead of PowerShell's parameter-binding diagnostic (exit 1).
+    [Parameter(ValueFromRemainingArguments = $true)]
+    [string[]]$Rest = @()
 )
 
 Set-StrictMode -Version Latest
@@ -72,11 +75,31 @@ try {
     # Help wins over dispatch: '<cmd> help', 'help', '-Help' must never leak
     # the literal 'help' into clean/build/test argument handling.
     if ($Help -or $Command -eq 'help' -or ($Command -eq '' -and $SubTarget -eq 'help')) {
-        $key = if ($Command -in $devCommands) { $Command } else { 'general' }
+        $key = if ($Command -in $devCommands) { $Command }
+               elseif ($Command -eq 'help' -and $SubTarget -in $devCommands) { $SubTarget }
+               else { 'general' }
         Show-CommandHelp $key
     }
     if ($Command -eq '') { Show-CommandHelp 'general' }
     if ($SubTarget -eq 'help' -and $Command -in $devCommands) { Show-CommandHelp $Command }
+
+    # Extra/unknown arguments are bound into $Rest; fail before any command body.
+    if ($Rest.Count -gt 0) {
+        $bad = @($Rest | Where-Object { $_ -like '-*' } | Select-Object -First 1)
+        $detail = if ($bad.Count -gt 0) { "unknown switch '$($bad[0])'" }
+                  else { "unexpected argument '$($Rest[0])'" }
+        Write-DevError -Message "$detail; run '$Command help' for valid arguments" -Command $Command
+        exit 2
+    }
+
+    # Reject nonsense before any command body runs; validation is data-driven in
+    # _common.ps1 and mirrors the Switches table in dev-commands.md.
+    $problem = Test-DevCommandArgs -Command $Command -Bound $PSBoundParameters -ValidCommands $devCommands
+    if ($problem) {
+        $hint = if ($problem -like 'unknown command*') { '' } else { $Command }
+        Write-DevError -Message $problem -Command $hint
+        exit 2
+    }
 
     switch ($Command.ToLowerInvariant()) {
         'build'          { Invoke-DevBuild }
@@ -89,8 +112,16 @@ try {
         'test'           { Invoke-DevTest }
         'install-hooks'  { Invoke-DevInstallHooks }
         'linux-parity'   { Invoke-DevLinuxParity }
-        default { throw "unknown command '$Command'. use: build fuzz profile bench analyze format clean test install-hooks linux-parity" }
+        default {
+            Write-DevError -Message "unknown command '$Command'. valid: $($devCommands -join ' ')"
+            exit 2
+        }
     }
+}
+catch {
+    # Any escaped throw becomes a short diagnostic, never a stack trace.
+    Write-DevError -Message $_.Exception.Message -Command $Command
+    exit 2
 }
 finally {
     Pop-Location
