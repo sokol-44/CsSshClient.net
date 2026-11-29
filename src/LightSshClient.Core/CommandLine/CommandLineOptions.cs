@@ -35,6 +35,18 @@ public sealed record CommandLineOptions
     /// <summary>Verbosity from <c>-v/-vv/-vvv</c> (0 = off); feeds SshDiagnostics in Desktop.</summary>
     public int Verbosity { get; init; }
 
+    /// <summary>
+    /// Keepalive interval in seconds from <c>-o KeepAlive=</c> (0.1.6);
+    /// null = profile default (15), 0 = keepalives off.
+    /// </summary>
+    public int? KeepAliveInterval { get; init; }
+
+    /// <summary>
+    /// Connect timeout in seconds from <c>-o ConnectTimeout=</c> (0.1.6);
+    /// null = profile default (10).
+    /// </summary>
+    public int? ConnectTimeout { get; init; }
+
     /// <summary><c>-V</c>: print the client version and exit without opening a window.</summary>
     public bool ShowVersion { get; init; }
 
@@ -56,6 +68,9 @@ public sealed record CommandLineOptions
         PrivateKeyPath = IdentityFile,
         Ciphers = Ciphers,
         IdentityAgent = IdentityAgent,
+        // 0.1.6: null keeps the record defaults (15 s keepalive / 10 s timeout).
+        KeepAliveInterval = KeepAliveInterval ?? 15,
+        ConnectTimeout = ConnectTimeout ?? 10,
         Name = CanAutoConnect ? $"{Username}@{Host}" : string.Empty,
     };
 }

@@ -89,12 +89,16 @@ public sealed class SshNetSession : ISshSession
         var connectionInfo = BuildConnectionInfo(profile);
         var client = new SshClient(connectionInfo)
         {
-            // Keep-alives prevent NAT/firewall idle drops on quiet sessions.
-            KeepAliveInterval = TimeSpan.FromSeconds(15)
+            // 0.1.6: profile-configurable keepalive; 0 → InfiniteTimeSpan, which
+            // SSH.NET treats as "stop the keepalive timer" (decompile-verified:
+            // BaseClient.KeepAliveInterval setter, EnsureValidTimeout allows -1 ms).
+            KeepAliveInterval = profile.KeepAliveInterval <= 0
+                ? Timeout.InfiniteTimeSpan
+                : TimeSpan.FromSeconds(profile.KeepAliveInterval)
         };
         // Spec H (level 2): keepalive configuration for this session.
         DebugLog.Emit(DiagnosticLevel.Detailed,
-            $"{profile.Host}:{profile.Port} keepalive interval 15 s, connect timeout 10 s");
+            $"{profile.Host}:{profile.Port} keepalive interval {(profile.KeepAliveInterval <= 0 ? "off" : $"{profile.KeepAliveInterval} s")}, connect timeout {profile.ConnectTimeout} s");
 
         // Subscribe BEFORE connecting: the event fires during the key exchange.
         client.HostKeyReceived += (_, e) => OnHostKeyReceived(profile, e);
@@ -222,7 +226,9 @@ public sealed class SshNetSession : ISshSession
 
         var connectionInfo = new ConnectionInfo(profile.Host, profile.Port, profile.Username, methods.ToArray())
         {
-            Timeout = TimeSpan.FromSeconds(10)
+            // 0.1.6: profile-configurable connect timeout (clamp defensively —
+            // profiles can also come from JSON edited by hand).
+            Timeout = TimeSpan.FromSeconds(Math.Clamp(profile.ConnectTimeout, 1, 3600))
         };
 
         ApplyCipherPreference(connectionInfo, profile.Ciphers);

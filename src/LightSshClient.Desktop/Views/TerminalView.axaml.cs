@@ -1,8 +1,10 @@
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
+using Avalonia.Threading;
 using LightSshClient.Desktop.ViewModels;
 using LightSshClient.Terminal.Controls;
 
@@ -66,12 +68,14 @@ public partial class TerminalView : UserControl
         if (_subscribedVm is { } oldVm)
         {
             oldVm.BridgeChanged -= OnBridgeChanged;
+            oldVm.PropertyChanged -= OnVmPropertyChanged;
             _subscribedVm = null;
         }
 
         if (DataContext is TerminalViewModel vm)
         {
             vm.BridgeChanged += OnBridgeChanged;
+            vm.PropertyChanged += OnVmPropertyChanged;
             _subscribedVm = vm;
         }
 
@@ -82,6 +86,64 @@ public partial class TerminalView : UserControl
 
     /// <summary>Reconnect swapped the bridge: rebuild the control against it.</summary>
     private void OnBridgeChanged() => RebuildControl();
+
+    /// <summary>
+    /// 0.1.6: VM → view reactions: zoom size applies to the control (metrics
+    /// rebuild + SIGWINCH stay in the control/bridge); search-bar visibility
+    /// moves focus between the entry box and the terminal.
+    /// </summary>
+    private void OnVmPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (DataContext is not TerminalViewModel vm)
+        {
+            return;
+        }
+
+        if (e.PropertyName == nameof(TerminalViewModel.ZoomFontSize) && _control is { } control)
+        {
+            control.FontSize = vm.ZoomFontSize;
+        }
+        else if (e.PropertyName == nameof(TerminalViewModel.IsSearchVisible))
+        {
+            if (vm.IsSearchVisible)
+            {
+                // Focus the entry after layout so the user can type immediately.
+                Dispatcher.UIThread.Post(() => this.FindControl<TextBox>("SearchBox")?.Focus(), DispatcherPriority.Input);
+            }
+            else
+            {
+                _control?.Focus(); // Esc/close returns typing to the session
+            }
+        }
+    }
+
+    /// <summary>
+    /// Search-box keys (0.1.6): Enter next, Shift+Enter previous, Esc closes.
+    /// Everything else stays with the TextBox (no terminal forwarding).
+    /// </summary>
+    private void OnSearchBoxKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not TerminalViewModel vm)
+        {
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case Key.Enter when e.KeyModifiers.HasFlag(KeyModifiers.Shift):
+                vm.SearchPreviousCommand.Execute(null);
+                e.Handled = true;
+                break;
+            case Key.Enter:
+                vm.SearchNextCommand.Execute(null);
+                e.Handled = true;
+                break;
+            case Key.Escape:
+                vm.CloseSearchCommand.Execute(null);
+                e.Handled = true;
+                break;
+        }
+    }
 
     /// <summary>Creates the TerminalControl for the current VM's bridge.</summary>
     private void RebuildControl()
@@ -97,7 +159,18 @@ public partial class TerminalView : UserControl
 
         if (DataContext is TerminalViewModel vm)
         {
-            _control = new TerminalControl(vm.Bridge) { FontSize = vm.Profile.FontSize };
+            _control = new TerminalControl(vm.Bridge) { FontSize = vm.ZoomFontSize };
+            // 0.1.6: control raises intent, VM owns state (MVVM seam).
+            _control.SearchRequested += () => vm.ToggleSearchCommand.Execute(null);
+            _control.ZoomRequested += delta =>
+            {
+                switch (delta)
+                {
+                    case > 0: vm.ZoomInCommand.Execute(null); break;
+                    case < 0: vm.ZoomOutCommand.Execute(null); break;
+                    default: vm.ZoomResetCommand.Execute(null); break;
+                }
+            };
             host.Children.Add(_control);
 
             // Focus so keystrokes reach the terminal immediately (docs/prompt/0.1.0/04 §3).

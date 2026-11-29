@@ -54,6 +54,25 @@ public sealed record SessionProfile
     /// <summary>Number of lines kept in the terminal scrollback buffer.</summary>
     public int ScrollbackLines { get; init; } = 5000;
 
+    /// <summary>
+    /// SSH keepalive interval in seconds (0.1.6); 0 disables keepalives.
+    /// Prevents NAT/firewall idle drops on quiet sessions. Non-secret metadata.
+    /// </summary>
+    public int KeepAliveInterval { get; init; } = 15;
+
+    /// <summary>
+    /// TCP/SSH connect timeout in seconds (0.1.6). Bounds enforced at parse
+    /// time (CLI) and by the transport (1–3600). Non-secret metadata.
+    /// </summary>
+    public int ConnectTimeout { get; init; } = 10;
+
+    /// <summary>
+    /// Opt-in automatic reconnect after a transport drop (0.1.6); default off.
+    /// NEVER applies to authentication failures or host-key mismatches — trust
+    /// decisions stay manual (TOFU security invariant).
+    /// </summary>
+    public bool AutoReconnect { get; init; }
+
     /// <summary>Timestamp of the last successful use, for sorting recently used sessions.</summary>
     public DateTimeOffset LastUsedUtc { get; init; } = DateTimeOffset.UtcNow;
 }

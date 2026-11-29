@@ -99,7 +99,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return; // tab closed while connecting
         }
 
-        var terminal = new TerminalViewModel(profile, _factory, _dialogs);
+        var terminal = new TerminalViewModel(profile, _factory, _dialogs, _storage);
         Tabs[index] = terminal;
         SelectedTab = terminal;
     }

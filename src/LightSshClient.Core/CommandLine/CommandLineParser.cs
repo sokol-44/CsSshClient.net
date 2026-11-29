@@ -37,6 +37,7 @@ public static class CommandLineParser
     private static readonly HashSet<string> SupportedOptionKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         "HostName", "Port", "User", "Cipher", "Ciphers", "Compression", "StrictHostKeyChecking", "IdentityAgent",
+        "KeepAlive", "ConnectTimeout",
     };
 
     /// <summary>
@@ -67,6 +68,8 @@ public static class CommandLineParser
         // IdentityAgent: sentinel distinguishes "not given" from explicit default.
         string? optIdentityAgent = null;
         var identityAgentSet = false;
+        // 0.1.6: keepalive / connect-timeout overrides (null = profile default).
+        int? optKeepAlive = null, optConnectTimeout = null;
         var endOfSwitches = false;
 
         for (var i = 0; i < args.Length; i++)
@@ -176,7 +179,7 @@ public static class CommandLineParser
                             break;
                         case "-o":
                             if (!ApplyOption(value, ref optHost, ref optUser, ref optPort, ref optCiphers,
-                                    ref optIdentityAgent, ref identityAgentSet, out var optError))
+                                    ref optIdentityAgent, ref identityAgentSet, ref optKeepAlive, ref optConnectTimeout, out var optError))
                             {
                                 error = $"-o {value}: {optError}";
                                 return false;
@@ -211,6 +214,8 @@ public static class CommandLineParser
             IdentityFile = identity,
             Ciphers = ciphers,
             IdentityAgent = identityAgentSet ? optIdentityAgent : null,
+            KeepAliveInterval = optKeepAlive,
+            ConnectTimeout = optConnectTimeout,
             Verbosity = verbosity,
             ShowVersion = showVersion,
         };
@@ -253,7 +258,8 @@ public static class CommandLineParser
     /// values overwrite earlier ones (deterministic precedence, spec note 3).
     /// </summary>
     private static bool ApplyOption(string pair, ref string? host, ref string? user, ref int? port,
-        ref List<string>? ciphers, ref string? identityAgent, ref bool identityAgentSet, out string? error)
+        ref List<string>? ciphers, ref string? identityAgent, ref bool identityAgentSet,
+        ref int? keepAlive, ref int? connectTimeout, out string? error)
     {
         error = null;
         var sep = pair.IndexOf('=');
@@ -304,6 +310,26 @@ public static class CommandLineParser
                 identityAgentSet = true;
                 identityAgent = value.Equals("SSH_AUTH_SOCK", StringComparison.OrdinalIgnoreCase) ? null : value;
                 return true;
+            case "keepalive":
+                // 0.1.6: seconds; 0 disables keepalives. Strict digits, 0–3600.
+                if (!int.TryParse(value, System.Globalization.NumberStyles.None,
+                        System.Globalization.CultureInfo.InvariantCulture, out var ka) || ka is < 0 or > 3600)
+                {
+                    error = $"invalid KeepAlive '{value}' (seconds, 0-3600; 0 = off)";
+                    return false;
+                }
+                keepAlive = ka;
+                return true;
+            case "connecttimeout":
+                // 0.1.6: seconds; strict digits, 1–3600 (0 would fail instantly).
+                if (!int.TryParse(value, System.Globalization.NumberStyles.None,
+                        System.Globalization.CultureInfo.InvariantCulture, out var ct) || ct is < 1 or > 3600)
+                {
+                    error = $"invalid ConnectTimeout '{value}' (seconds, 1-3600)";
+                    return false;
+                }
+                connectTimeout = ct;
+                return true;
             case "compression":
                 // SSH.NET 2026.0.1 offers no compression algorithms; only 'none'
                 // is honest. Anything else would silently not compress.
@@ -339,7 +365,8 @@ public static class CommandLineParser
           -c <ciphers>     comma-separated cipher preference list
           -o <Key=Value>   HostName, Port, User, Ciphers, Compression=none,
                            StrictHostKeyChecking=ask|accept-new,
-                           IdentityAgent=none|SSH_AUTH_SOCK|<pipe path> (repeatable)
+                           IdentityAgent=none|SSH_AUTH_SOCK|<pipe path>,
+                           KeepAlive=<0-3600 s>, ConnectTimeout=<1-3600 s> (repeatable)
           -v / -vv / -vvv  debug verbosity (stderr + diagnostics window)
           -V               print version and exit
         Unsupported switches fail with an error; see docs/todo-command-line.md.

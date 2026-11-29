@@ -268,6 +268,24 @@ public sealed class TerminalBridge : ITerminalBridge, ITerminalDelegate
     {
         lock (_terminalLock)
         {
+            // Stale snapshot (output arrived since the search): rebuild it with
+            // the same term BEFORE stepping, preserving the current position so
+            // live output doesn't reset the user's place in the result list.
+            if (_searchStale)
+            {
+                var old = _search.GetSnapshot();
+                var term = old.LastSearch;
+                var oldIndex = old.CurrentSearchResult;
+                _search.Invalidate();
+                _searchStale = false;
+                if (!string.IsNullOrEmpty(term))
+                {
+                    var fresh = _search.GetSnapshot();
+                    fresh.FindText(term);
+                    fresh.CurrentSearchResult = Math.Min(oldIndex, fresh.LastSearchResults.Length - 1);
+                }
+            }
+
             var snapshot = _search.GetSnapshot();
             var result = forward ? snapshot.FindNext() : snapshot.FindPrevious();
             if (result is null)
