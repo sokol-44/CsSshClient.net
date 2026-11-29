@@ -24,7 +24,7 @@ function Get-DevFixtureCount {
 function Invoke-DevConformance {
     if ($List) {
         # Read-only catalog: no dotnet run and no artifact.
-        Write-Output "ENUM conformance fixtures=$(Get-DevFixtureCount) source=tools/XtermEscapeSequenceRunner/XtermEscapeSequences"
+        Write-Output "ENUM conformance fixtures=$(Get-DevFixtureCount) source=tests/CsSshClient.Terminal.Tests/XtermEscapeSequences"
         Write-Output 'ENUM conformance baseline=coverage 76/76 current (16/76 was 0.1.8); -Strict requires 100%'
         Write-Output 'ENUM conformance config=Debug|Release (default Debug); -Filter is output-only'
         exit 0

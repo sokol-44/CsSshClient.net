@@ -1,6 +1,6 @@
 # Task list — 0.1.30 dev lint, agent-env and agent tool wrappers
 
-Source: `docs/project-prompts/0.1.30-add-dev-lint-and-agent-env-tools.md`. Plan: `docs/project-prompts/0.1.30/plan.md`. Commit per task on completion. Status: T1–T10 complete (2026-11-29); T11 pending. Note: conformance baseline is 76/76 today (16/76 was the 0.1.8 baseline); fuzz-repro build output is redirected to a log file because `dotnet build | Out-Null` can hang on orphaned MSBuild nodes.
+Source: `docs/project-prompts/0.1.30-add-dev-lint-and-agent-env-tools.md`. Plan: `docs/project-prompts/0.1.30/plan.md`. Commit per task on completion. Status: T1–T11 complete (2026-11-29). Verification: `dev.ps1 lint` PASS (local + rig), 23 `.ps1` parse clean; `agent-env` 103 identical keys local/rig with no proxy/socket values; `fuzz-repro -All` 5/5; `audit` clean + stub High/Critical (exit 2, report written); conformance 76/76 report-only, ANSI-free; offline RigProbe profile assertion, live `rig -Scenario agent` 3/3 and key+agent+IdentitiesOnly 2/2; build 0 warnings/0 errors; tests 644 (Core 87 / Ssh 105 / Terminal 373 / Desktop 79); `just --list` 36 recipes; `git diff --check` clean. Note: conformance is 76/76 today (16/76 was the 0.1.8 baseline); fuzz-repro build output goes to a log file because `dotnet build | Out-Null` can hang on orphaned MSBuild nodes.
 
 ## T1: Write version plan + task list
 **Acceptance:** `docs/project-prompts/0.1.30/{plan,todo}.md` exist; decisions, risks, ordered tasks, checkpoints recorded.
@@ -98,13 +98,13 @@ Source: `docs/project-prompts/0.1.30-add-dev-lint-and-agent-env-tools.md`. Plan:
 **Scope:** S.
 
 ## Checkpoint: Lint foundation (after T3)
-- [ ] Clean lint scan with settings, 22 `.ps1` parse clean, no behavior drift.
+- [x] Clean lint scan with settings (23 `.ps1` incl. new module), no behavior drift.
 
 ## Checkpoint: Gatherer and replay (after T5)
-- [ ] `agent-env` redaction/JSON parity and `fuzz-repro -All` verified.
+- [x] `agent-env` redaction/JSON parity (103 keys, local + rig) and `fuzz-repro -All` (5/5) verified.
 
 ## Checkpoint: Wrappers and RigProbe (after T9)
-- [ ] Audit/conformance/rig wrappers and named auth options verified (live rig where reachable).
+- [x] Audit/conformance/rig wrappers and named auth options verified; live rig agent 3/3 and key 2/2 PASS.
 
 ## Checkpoint: Complete (after T11)
-- [ ] All acceptance criteria met; ready for review.
+- [x] All acceptance criteria met; build 0 warnings, tests 644 green, `git diff --check` clean.

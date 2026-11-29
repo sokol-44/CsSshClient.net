@@ -43,10 +43,10 @@ Dev-tooling/docs-only increment. Expose PSScriptAnalyzer as `dev.ps1 lint` (sett
 
 ### Phase 4: Wiring and verification
 - [x] T10: finish docs/config wiring (full command/Switches tables, all `###` help sections, agent-facing paths, just recipes, AGENTS/changelog/references/dev-linux/memory updates).
-- [ ] T11: final verification incl. `pwshdotnet@192.168.0.12` cross-platform smoke, build, tests, `git diff --check`.
+- [x] T11: final verification incl. `pwshdotnet@192.168.0.12` cross-platform smoke, build, tests, `git diff --check`.
 
 ### Checkpoint: Complete
-- [ ] All acceptance criteria in spec §7 met; ready for review.
+- [x] All acceptance criteria met; build 0 warnings, tests 644 green; ready for review.
 
 ## Risks and mitigations
 | Risk | Impact | Mitigation |
