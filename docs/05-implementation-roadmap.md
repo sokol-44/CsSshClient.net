@@ -17,9 +17,9 @@ markdown
 3. Implement all models, interfaces, and `JsonSessionStorage` in `LightSshClient.Core` according to `docs/01-core-contracts.md`. Ensure `LightSshClient.Core.csproj` has **zero** external `<PackageReference>` entries.
 
 ### Definition of Done (Gate 1)
-- [ ] `dotnet build LightSshClient.slnx` succeeds with 0 warnings and 0 errors.
-- [ ] `LightSshClient.Core.csproj` contains zero NuGet package references.
-- [ ] `JsonSessionStorage` correctly serializes/deserializes `SessionProfile` and `HostFingerprint` collections to `%APPDATA%/LightSshClient` (or `~/.config/LightSshClient` on Linux/macOS).
+- [x] `dotnet build LightSshClient.slnx` succeeds with 0 warnings and 0 errors.
+- [x] `LightSshClient.Core.csproj` contains zero NuGet package references.
+- [x] `JsonSessionStorage` correctly serializes/deserializes `SessionProfile` and `HostFingerprint` collections to `%APPDATA%/LightSshClient` (or `~/.config/LightSshClient` on Linux/macOS).
 
 ---
 
