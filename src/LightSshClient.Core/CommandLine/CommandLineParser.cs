@@ -37,7 +37,7 @@ public static class CommandLineParser
     private static readonly HashSet<string> SupportedOptionKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         "HostName", "Port", "User", "Cipher", "Ciphers", "Compression", "StrictHostKeyChecking", "IdentityAgent",
-        "KeepAlive", "ConnectTimeout", "Answerback",
+        "KeepAlive", "ConnectTimeout", "Answerback", "ProxyJump",
     };
 
     /// <summary>
@@ -70,6 +70,8 @@ public static class CommandLineParser
         var identityAgentSet = false;
         string? optAnswerback = null;
         var answerbackSet = false;
+        string? optProxyJump = null;
+        var proxyJumpSet = false;
         // 0.1.6: keepalive / connect-timeout overrides (null = profile default).
         int? optKeepAlive = null, optConnectTimeout = null;
         var endOfSwitches = false;
@@ -181,7 +183,7 @@ public static class CommandLineParser
                             break;
                         case "-o":
                             if (!ApplyOption(value, ref optHost, ref optUser, ref optPort, ref optCiphers,
-                                    ref optIdentityAgent, ref identityAgentSet, ref optAnswerback, ref answerbackSet, ref optKeepAlive, ref optConnectTimeout, out var optError))
+                                    ref optIdentityAgent, ref identityAgentSet, ref optAnswerback, ref answerbackSet, ref optProxyJump, ref proxyJumpSet, ref optKeepAlive, ref optConnectTimeout, out var optError))
                             {
                                 error = $"-o {value}: {optError}";
                                 return false;
@@ -218,6 +220,7 @@ public static class CommandLineParser
             IdentityAgent = identityAgentSet ? optIdentityAgent : null,
             KeepAliveInterval = optKeepAlive,
             Answerback = answerbackSet ? optAnswerback : null,
+            ProxyJump = proxyJumpSet ? optProxyJump : null,
             ConnectTimeout = optConnectTimeout,
             Verbosity = verbosity,
             ShowVersion = showVersion,
@@ -263,6 +266,7 @@ public static class CommandLineParser
     private static bool ApplyOption(string pair, ref string? host, ref string? user, ref int? port,
         ref List<string>? ciphers, ref string? identityAgent, ref bool identityAgentSet,
         ref string? answerback, ref bool answerbackSet,
+        ref string? proxyJump, ref bool proxyJumpSet,
         ref int? keepAlive, ref int? connectTimeout, out string? error)
     {
         error = null;
@@ -317,6 +321,10 @@ public static class CommandLineParser
             case "answerback":
                 answerbackSet = true;
                 answerback = value;
+                return true;
+            case "proxyjump":
+                proxyJumpSet = true;
+                proxyJump = value;
                 return true;
             case "keepalive":
                 // 0.1.6: seconds; 0 disables keepalives. Strict digits, 0–3600.

@@ -6,7 +6,8 @@
 - `src/LightSshClient.Desktop`: composition root; references `Core`, `Ssh`, `Terminal` and uses `Microsoft.Extensions.DependencyInjection` + `CommunityToolkit.Mvvm`. Keep XtermSharp buffer manipulation out of views.
 
 ## Scope Constraints (DO NOT IMPLEMENT)
-- No mRemoteNG features: no session folder trees, inherited folder settings, docking/multi-pane layouts, SFTP file browsers, or encrypted password vaults.
+- No mRemoteNG features: no session folder trees, inherited folder settings, docking/multi-pane layouts, or encrypted password vaults.
+- SFTP (minimal transfer panel, 0.1.11) and port forwarding/ProxyJump are IN SCOPE (user-approved 2026-11-23); SFTP is a lightweight panel, not a full browser.
 - Auth is SSH private keys (OpenSSH and PuTTY `.ppk` v2/v3) plus interactive keyboard/password prompts in the terminal stream.
 - Persist only non-secret metadata (`Host`, `Port`, `Username`, `PrivateKeyPath`, `FontSize`, etc.) in `sessions.json`; never store passwords or passphrases.
 

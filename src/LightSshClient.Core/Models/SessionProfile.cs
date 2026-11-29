@@ -116,6 +116,12 @@ public sealed record SessionProfile
     public string Answerback { get; init; } = string.Empty;
 
     /// <summary>
+    /// ProxyJump spec (0.1.11): <c>[user@]host[:port]</c>, comma-separated for multi-hop.
+    /// Non-secret metadata.
+    /// </summary>
+    public string? ProxyJump { get; init; }
+
+    /// <summary>
     /// Hyperlink handling (0.1.10): OSC 8 + plain-URL detection. Default on.
     /// </summary>
     public bool LinkHandling { get; init; } = true;

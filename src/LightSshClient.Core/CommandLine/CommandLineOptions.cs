@@ -52,6 +52,11 @@ public sealed record CommandLineOptions
     /// </summary>
     public string? Answerback { get; init; }
 
+    /// <summary>
+    /// ProxyJump spec (0.1.11): <c>[user@]host[:port]</c>, comma-separated.
+    /// </summary>
+    public string? ProxyJump { get; init; }
+
     /// <summary><c>-V</c>: print the client version and exit without opening a window.</summary>
     public bool ShowVersion { get; init; }
 
@@ -77,6 +82,7 @@ public sealed record CommandLineOptions
         KeepAliveInterval = KeepAliveInterval ?? 15,
         ConnectTimeout = ConnectTimeout ?? 10,
         Answerback = Answerback ?? string.Empty,
+        ProxyJump = ProxyJump,
         Name = CanAutoConnect ? $"{Username}@{Host}" : string.Empty,
     };
 }
