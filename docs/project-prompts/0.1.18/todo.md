@@ -9,5 +9,6 @@
 - [x] T8: Buffer.NextTabStop margin clamp + FuzzCrashRegressionTests crash-4e2ccd3b replay (14/14 green, suite 639).
 - [x] T9: REP line-write bounds guard + FuzzCrashRegressionTests crash-03e8c9879 replay (15/15 green, suite 640).
 - [x] T4: Retag v0.1.18 to final fixed state (tag currently at e29797f; fixes at cb5475d + 12246c4 + 73370d7 + d221fdf + 2dd9332 pending post-fix re-fuzz clean).
+  NOTE (0.1.24): tag was NOT rewritten; v0.1.18 stays at a136b48 (T3). Leftover crash-97a76894 closed in 0.1.24 (Backspace X-floor guard). Corrected state ships in 0.1.24.
 
 Terse machine-to-machine output only: facts, paths, and results; zero filler or narration.

@@ -79,8 +79,15 @@ references the versioned spec / task log that produced it.
 
 - Terminal fuzz campaign (600 s, MaxLen 4096) found crash-4808a807
   (IndexOutOfRangeException in RepeatPrecedingCharacter via BufferLine indexer);
-  fixed with X/cursor bounds guard + FuzzCrashRegressionTests replay (10/10
-  green); full suite green (635). Re-fuzz re-run in progress.
+  fixed with X/cursor bounds guard + FuzzCrashRegressionTests replay. Subsequent
+  re-fuzz campaigns found crashes T5-T9 (all fixed, suite 640). Leftover
+  crash-97a76894 (terminal invariant X=-1) closed in 0.1.24 via Backspace
+  X-floor guard + CrashArtifact_BackspaceXFloor test. Fresh-campaign crash-69b76b43
+  (NotImplementedException in MatchColor on SGR 38/48 truecolor) also closed in
+  0.1.24 (nearest-256-color matcher + CrashArtifact_MatchColorTruecolor test).
+  Full suite green (642).
+  Tag v0.1.18 (a136b48) predates fixes T5-T9 + 0.1.24 guard; corrected state
+  ships in 0.1.24 (tag not rewritten).
 - FuzzCrashRegressionTests replays committed artifacts (`tools/fuzz-findings/
   terminal/`) with TerminalTarget slicing + synthetic triggers.
 - Spec: `docs/project-prompts/0.1.18` (fix release).
