@@ -23,6 +23,18 @@ references the versioned spec / task log that produced it.
   `v0.1.28` → `70fb3af`, `v0.1.29` → `e3b193e`.
 - Release tags `v0.1.1`–`v0.1.18` are unchanged; full tag set now covers `v0.1.1`–`v0.1.29`.
 
+## `.serena/` local-only purge (2026-11-29, no code change)
+
+- All git history containing the `.serena/` project memories store (memories,
+  `project.yml`, `.gitignore`) was rewritten via
+  `git filter-repo --path .serena --invert-paths --force` (path-scoped rewrite;
+  full backup via `git archive` zip + `git bundle` in `/tmp`, tag inventory in
+  `/tmp/tags-before-serena-purge.txt`).
+- `.serena/` is now fully untracked and local-only; local memories restored to
+  the working tree from the pre-rewrite backup after filter-repo reset.
+- Release tags `v0.1.1`–`v0.1.29` moved to rewritten commits (second history
+  rewrite this week); changelog/AGENTS/docs/memories hash references updated.
+
 ## 0.1.30 (in development, dev-tooling)
 
 - New `dev.ps1 lint`: PSScriptAnalyzer gate with `tools/psscriptanalyzer-settings.psd1`.
