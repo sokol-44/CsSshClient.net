@@ -68,9 +68,9 @@ markdown
 5. Wire `MainWindowViewModel` to switch cleanly between `QuickConnectView` and active `TerminalView` sessions (supporting simple top-level session tabs).
 
 ### Definition of Done (Gate 4)
-- [ ] `dotnet build LightSshClient.slnx -c Release` succeeds with 0 warnings and 0 errors.
-- [ ] `dotnet test LightSshClient.slnx --no-build` passes 100% of unit tests.
-- [ ] Application launches cleanly without unhandled exceptions on startup.
+- [x] `dotnet build LightSshClient.slnx -c Release` succeeds with 0 warnings and 0 errors.
+- [x] `dotnet test LightSshClient.slnx --no-build` passes 100% of unit tests (105: 19 Ssh + 64 Terminal + 22 Desktop).
+- [x] Application launches cleanly without unhandled exceptions on startup (Release exe verified).
 
 ---
 

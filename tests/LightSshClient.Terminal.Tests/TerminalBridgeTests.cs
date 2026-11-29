@@ -220,4 +220,74 @@ public sealed class TerminalBridgeTests
         session.Emit("\x1b[?2004l"u8.ToArray());
         lock (bridge.AcquireLock()) Assert.False(bridge.Terminal.BracketedPasteMode);
     }
+
+    /// <summary>ClearScrollback drops history but keeps the visible screen and cursor.</summary>
+    [Fact]
+    public void ClearScrollback_KeepsViewport_DropsHistory()
+    {
+        using var bridge = new TerminalBridge();
+        var session = new FakeSession();
+        bridge.Attach(session);
+
+        // 60 CRLF-terminated lines on a 24-row grid → 37 history rows (YBase).
+        session.Emit(Encoding.UTF8.GetBytes(string.Concat(Enumerable.Range(1, 60).Select(i => $"line {i}\r\n"))));
+        lock (bridge.AcquireLock())
+        {
+            Assert.True(bridge.Terminal.Buffer.YBase > 0);
+        }
+
+        bridge.ConsumeDirty();
+        bridge.ClearScrollback();
+
+        Assert.True(bridge.ConsumeDirty()); // repaint scheduled
+        lock (bridge.AcquireLock())
+        {
+            var buffer = bridge.Terminal.Buffer;
+            Assert.Equal(0, buffer.YBase);
+            Assert.Equal(0, buffer.YDisp);
+            Assert.Equal(bridge.Terminal.Rows, buffer.Lines.Length); // exactly the viewport
+            Assert.Contains("line 60", buffer.Lines[^2].TranslateToString(true).ToString()); // last row = blank cursor row
+        }
+    }
+
+    /// <summary>ClearScrollback while scrolled back re-anchors the view on the live screen.</summary>
+    [Fact]
+    public void ClearScrollback_WhileScrolledBack_SnapsToBottom()
+    {
+        using var bridge = new TerminalBridge();
+        var session = new FakeSession();
+        bridge.Attach(session);
+
+        session.Emit(Encoding.UTF8.GetBytes(string.Concat(Enumerable.Range(1, 60).Select(i => $"line {i}\r\n"))));
+        lock (bridge.AcquireLock())
+        {
+            bridge.Terminal.ScrollLines(-10); // view history
+            Assert.True(bridge.Terminal.Buffer.YDisp < bridge.Terminal.Buffer.YBase);
+        }
+
+        bridge.ClearScrollback();
+
+        lock (bridge.AcquireLock())
+        {
+            var buffer = bridge.Terminal.Buffer;
+            Assert.Equal(0, buffer.YDisp);
+            Assert.Equal(0, buffer.YBase);
+            Assert.Contains("line 60", buffer.Lines[^2].TranslateToString(true).ToString()); // last row = blank cursor row
+        }
+    }
+
+    /// <summary>ClearScrollback on an empty/short buffer is a no-op (no dirty repaint).</summary>
+    [Fact]
+    public void ClearScrollback_NoHistory_NoOp()
+    {
+        using var bridge = new TerminalBridge();
+        var session = new FakeSession();
+        bridge.Attach(session);
+
+        session.Emit("hello"u8.ToArray());
+        bridge.ConsumeDirty();
+        bridge.ClearScrollback();
+
+        Assert.False(bridge.ConsumeDirty());
+    }
 }

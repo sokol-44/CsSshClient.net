@@ -73,6 +73,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             return;
         }
 
+        var wasSelected = ReferenceEquals(SelectedTab, tab);
         await tab.DisposeAsync();
 
         // Never show an empty window: reopen the connect form when the last tab closes.
@@ -80,9 +81,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             NewConnectionTab();
         }
-        else
+        else if (wasSelected || SelectedTab is null)
         {
-            SelectedTab ??= Tabs[^1];
+            // Removing the selected item does not null the VM property — reselect explicitly.
+            SelectedTab = Tabs[^1];
         }
     }
 

@@ -161,6 +161,34 @@ public sealed class TerminalBridge : ITerminalBridge, ITerminalDelegate
         }
     }
 
+    /// <summary>
+    /// Drops scrollback history above the current viewport, keeping the visible
+    /// screen and cursor intact (context-menu "Clear Scrollback", docs/04 §3).
+    /// The engine has no such API — Buffer.Clear() would wipe the screen too,
+    /// so we trim the circular list in place under the terminal lock.
+    /// </summary>
+    public void ClearScrollback()
+    {
+        lock (_terminalLock)
+        {
+            var buffer = _terminal.Buffer;
+            var history = buffer.Lines.Length - _terminal.Rows;
+            if (history <= 0)
+            {
+                return; // no scrollback rows exist yet (also true for the alt buffer)
+            }
+
+            // TrimStart shifts the list origin; viewport rows keep their content.
+            // Both anchors lose exactly the trimmed count (YBase counts history,
+            // YDisp tracks it while scrolled back).
+            buffer.Lines.TrimStart(history);
+            buffer.YBase = Math.Max(0, buffer.YBase - history);
+            buffer.YDisp = Math.Max(0, buffer.YDisp - history);
+        }
+
+        MarkDirty();
+    }
+
     /// <inheritdoc/>
     public void NotifyViewportResized(uint columns, uint rows, uint widthPx, uint heightPx)
     {

@@ -1,5 +1,20 @@
 # 04 — Avalonia UI & MVVM Specification
 
+> **Status update (Milestone 4 complete):** Shipped `ViewModels/` (TabItemViewModel,
+> MainWindowViewModel, QuickConnectViewModel, TerminalViewModel), `Views/` (MainWindow,
+> QuickConnectView, TerminalView, HostKeyDialog, SecretPromptDialog), `Services/`
+> (ISessionFactory/SessionFactory, IDialogService/DialogService), DI composition root in App.axaml.cs.
+> Deviations/additions vs this spec: file picker lives in view code-behind (platform service,
+> not a VM command); TerminalControl created in TerminalView code-behind (constructor needs the
+> bridge instance); Disconnect button in the status bar + Reconnect rebuilds the control via
+> `TerminalViewModel.BridgeChanged`; right-click opens a context menu (Copy/Paste/Clear Scrollback)
+> unless a selection exists (then PuTTY-style paste); `TerminalBridge.ClearScrollback()` added
+> (engine has no such API — trims CircularList in place). Avalonia 12 notes: TextBox.Watermark
+> obsolete → PlaceholderText; Window has no DialogResult (track decision field + Closing default);
+> Dispatcher.UIThread.InvokeAsync(Func<Task<T>>) already returns Task<T> (no Unwrap);
+> Avalonia.Diagnostics has no 12.x release — removed. Tests: tests/LightSshClient.Desktop.Tests
+> (22 headless ViewModel tests with fake storage/factory/dialogs).
+
 ## 1. Design Philosophy & Scope Guardrails
 
 The UI replicates the immediate, low-friction workflow of **PuTTY** modernized with **Avalonia FluentTheme (Dark Mode)**:

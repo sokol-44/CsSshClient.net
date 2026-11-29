@@ -1,6 +1,6 @@
-using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
+using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using LightSshClient.Desktop.ViewModels;
@@ -32,11 +32,59 @@ public partial class TerminalView : UserControl
     /// <summary>XAML loader hook.</summary>
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
 
+    /// <summary>Copies the current selection to the system clipboard (context menu).</summary>
+    private void OnMenuCopy(object? sender, RoutedEventArgs e) => _ = CopySelectionAsync();
+
+    /// <summary>Pastes clipboard text into the session (context menu).</summary>
+    private void OnMenuPaste(object? sender, RoutedEventArgs e) => _ = PasteAsync();
+
+    /// <summary>Drops scrollback history, keeping the visible screen (context menu).</summary>
+    private void OnMenuClearScrollback(object? sender, RoutedEventArgs e) => ClearScrollback();
+
+    /// <summary>Copies the current selection to the system clipboard (context menu).</summary>
+    public Task CopySelectionAsync() => _control?.CopySelectionAsync() ?? Task.CompletedTask;
+
+    /// <summary>Pastes clipboard text into the session (context menu).</summary>
+    public Task PasteAsync() => _control?.PasteAsync() ?? Task.CompletedTask;
+
+    /// <summary>Drops scrollback history, keeping the visible screen (context menu).</summary>
+    public void ClearScrollback()
+    {
+        if (DataContext is TerminalViewModel vm)
+        {
+            vm.Bridge.ClearScrollback();
+        }
+    }
+
     /// <summary>
     /// Builds the TerminalControl when the VM arrives (DataTemplate reuse means
-    /// DataContext can change; rebuild to rebind the new bridge).
+    /// DataContext can change; rebuild to rebind the new bridge). Also rebuilds
+    /// on BridgeChanged (Reconnect installs a fresh bridge on the same VM).
     /// </summary>
     private void OnDataContextChanged(object? sender, EventArgs e)
+    {
+        if (_subscribedVm is { } oldVm)
+        {
+            oldVm.BridgeChanged -= OnBridgeChanged;
+            _subscribedVm = null;
+        }
+
+        if (DataContext is TerminalViewModel vm)
+        {
+            vm.BridgeChanged += OnBridgeChanged;
+            _subscribedVm = vm;
+        }
+
+        RebuildControl();
+    }
+
+    private TerminalViewModel? _subscribedVm;
+
+    /// <summary>Reconnect swapped the bridge: rebuild the control against it.</summary>
+    private void OnBridgeChanged() => RebuildControl();
+
+    /// <summary>Creates the TerminalControl for the current VM's bridge.</summary>
+    private void RebuildControl()
     {
         var host = this.FindControl<Panel>("TerminalHost");
         if (host is null)

@@ -61,7 +61,8 @@ public sealed class TerminalControl : Control
         _frameTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Render, OnFrameTick);
 
         RebuildFont();
-        _bridge.StateChanged += () => { /* dirty flag already set by bridge; timer polls it */ };
+        // The timer polls the bridge's dirty flag; no StateChanged subscription
+        // needed (an empty lambda would only leak the bridge → control reference).
     }
 
     /// <summary>Terminal font size in DIPs; rebuilds metrics and re-measures the grid.</summary>
@@ -213,8 +214,8 @@ public sealed class TerminalControl : Control
         }
     }
 
-    /// <summary>Copies the engine selection to the system clipboard (Avalonia 12 DataTransfer API).</summary>
-    private async Task CopySelectionAsync()
+    /// <summary>Copies the engine selection to the system clipboard (Avalonia 12 DataTransfer API). Public for the view's context menu.</summary>
+    public async Task CopySelectionAsync()
     {
         string text;
         lock (_bridge.AcquireLock())
@@ -231,8 +232,8 @@ public sealed class TerminalControl : Control
         }
     }
 
-    /// <summary>Pastes clipboard text, honoring bracketed paste mode (docs/03 §5.3).</summary>
-    private async Task PasteAsync()
+    /// <summary>Pastes clipboard text, honoring bracketed paste mode (docs/03 §5.3). Public for the view's context menu.</summary>
+    public async Task PasteAsync()
     {
         if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard)
         {
@@ -348,8 +349,15 @@ public sealed class TerminalControl : Control
             }
             else if (props.IsRightButtonPressed)
             {
-                // PuTTY-style right-click paste.
-                _ = PasteAsync();
+                // PuTTY convention: right-click with a selection pastes it;
+                // without one, leave the event unhandled so the context menu opens.
+                if (_selection.Active && _selection.GetSelectedText().Length > 0)
+                {
+                    _ = PasteAsync();
+                    e.Handled = true;
+                }
+
+                return;
             }
         }
 

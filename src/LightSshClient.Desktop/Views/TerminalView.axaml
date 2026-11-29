@@ -21,18 +21,32 @@
             </DockPanel>
         </Border>
 
-        <!-- Status bar: user@host:port + connection state dot. -->
+        <!-- Status bar: user@host:port, Disconnect button, connection state dot. -->
         <Border DockPanel.Dock="Bottom" Background="#252526" Padding="8,3">
             <DockPanel>
                 <Ellipse DockPanel.Dock="Right" Width="8" Height="8" VerticalAlignment="Center"
                          Fill="{Binding IsConnected, Converter={x:Static views:TerminalView.StatusBrushConverter}}" />
+                <Button DockPanel.Dock="Right" Padding="8,1" FontSize="11" Margin="8,0"
+                        Command="{Binding DisconnectCommand}"
+                        IsEnabled="{Binding IsConnected}">Disconnect</Button>
                 <TextBlock FontSize="11" VerticalAlignment="Center" Opacity="0.85">
                     <Run Text="{Binding Profile.Username}" /><Run Text="@" /><Run Text="{Binding Profile.Host}" /><Run Text=":" /><Run Text="{Binding Profile.Port}" />
                 </TextBlock>
             </DockPanel>
         </Border>
 
-        <!-- Terminal surface; created in code-behind (needs the bridge instance). -->
-        <Panel x:Name="TerminalHost" Margin="4" />
+        <!-- Terminal surface; created in code-behind (needs the bridge instance).
+             Right-click context menu per docs/04 §3 (handlers live in code-behind:
+             clipboard access needs the control, not the VM). -->
+        <Panel x:Name="TerminalHost" Margin="4">
+            <Panel.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="Copy (Ctrl+Shift+C)" Click="OnMenuCopy" />
+                    <MenuItem Header="Paste (Ctrl+Shift+V)" Click="OnMenuPaste" />
+                    <Separator />
+                    <MenuItem Header="Clear Scrollback" Click="OnMenuClearScrollback" />
+                </ContextMenu>
+            </Panel.ContextMenu>
+        </Panel>
     </DockPanel>
 </UserControl>

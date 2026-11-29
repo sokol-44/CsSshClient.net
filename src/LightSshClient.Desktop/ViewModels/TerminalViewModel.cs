@@ -36,6 +36,12 @@ public sealed partial class TerminalViewModel : TabItemViewModel
     /// <summary>True while (re)connecting.</summary>
     [ObservableProperty] private bool _isBusy;
 
+    /// <summary>
+    /// Raised on the UI thread when Reconnect installs a fresh bridge; the view
+    /// must rebuild its TerminalControl (the old one is bound to the dead bridge).
+    /// </summary>
+    public event Action? BridgeChanged;
+
     /// <summary>Creates the tab and starts connecting immediately.</summary>
     /// <param name="profile">Validated connection metadata.</param>
     /// <param name="factory">Transport/terminal bundle factory.</param>
@@ -85,6 +91,13 @@ public sealed partial class TerminalViewModel : TabItemViewModel
     private void OnDisconnected(string reason)
         => Dispatcher.UIThread.Post(() =>
         {
+            // A stale event from a disposed bundle (e.g. after Reconnect) must
+            // not stomp the live session's state.
+            if (Volatile.Read(ref _disposed) != 0)
+            {
+                return;
+            }
+
             IsConnected = false;
             DisconnectReason = reason;
         });
@@ -92,6 +105,35 @@ public sealed partial class TerminalViewModel : TabItemViewModel
     /// <summary>OSC title → tab header (UI thread).</summary>
     private void OnTitleChanged(string title)
         => Dispatcher.UIThread.Post(() => Title = title);
+
+    /// <summary>
+    /// User-requested disconnect (status-bar button, docs/05 M4 task 4):
+    /// disposes the transport but keeps the tab + scrollback; the banner's
+    /// Reconnect button re-establishes the session.
+    /// </summary>
+    [RelayCommand]
+    private async Task DisconnectAsync()
+    {
+        if (!IsConnected || IsBusy)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            // Detach our handlers first: DisposeAsync raises Disconnected on the
+            // read-loop thread; we set the banner deterministically here instead.
+            _bundle.Session.Disconnected -= OnDisconnected;
+            await _bundle.Session.DisposeAsync();
+            IsConnected = false;
+            DisconnectReason = "Disconnected by user.";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
 
     /// <summary>Re-establishes the session with the same profile after a disconnect.</summary>
     [RelayCommand]
@@ -105,9 +147,14 @@ public sealed partial class TerminalViewModel : TabItemViewModel
         // Tear the old bundle down completely before creating a fresh one:
         // SshNetSession is single-use (one connect per instance).
         var old = _bundle;
+        old.Bridge.TitleChanged -= OnTitleChanged;
+        old.Session.Disconnected -= OnDisconnected;
         _bundle = _factory.Create(_profile);
         old.Bridge.Dispose();
         await old.Session.DisposeAsync();
+
+        // The view's TerminalControl still points at the old bridge — rebuild it.
+        BridgeChanged?.Invoke();
 
         await ConnectAsync();
     }
@@ -124,5 +171,8 @@ public sealed partial class TerminalViewModel : TabItemViewModel
         _bundle.Session.Disconnected -= OnDisconnected;
         _bundle.Bridge.Dispose();
         await _bundle.Session.DisposeAsync();
+
+        // Closed tabs report disconnected; late events can no longer change state.
+        IsConnected = false;
     }
 }
