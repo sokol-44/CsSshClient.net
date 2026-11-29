@@ -261,8 +261,15 @@ restore position (0.74/0.59); double-width wrap edges (0.79/0.82);
 bracketed-paste delimiter placement (0.73); clear-scrollback × selection (0.73).
 
 **Acceptance criteria:**
-- [ ] ≥8 named regression tests; each cites PuTTY version in doc comment
-- [ ] Failures found are fixed (vendor edit) before commit
+- [x] ≥8 named regression tests; each cites PuTTY version in doc comment
+- [x] Failures found are fixed (vendor edit) before commit
+
+**Findings (2026-11-22):** `PuttyTerminalRegressionTests` (12 tests, versions
+0.59/0.65/0.73/0.74/0.75/0.77/0.78/0.79/0.80/0.82). No engine fixes needed —
+all bug classes already clean. Documented behavior: raw 0x9C terminates OSC
+even mid-UTF-8 (byte-wise parser, xterm-compatible; U+009C in title → early ST
++ replacement char, recovery verified). User-scrolled YDisp stays put on new
+output (text lands at cursor row, not viewport). Suite 285/285.
 
 **Dependencies:** T4, T5. **Files:** 1–2 test files (+ engine fixes). **Scope:** M.
 
