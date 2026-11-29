@@ -14,9 +14,19 @@ try {
     $lines += "## dotnet list package --vulnerable"
     $vuln = dotnet list package --vulnerable --include-transitive 2>&1
     $lines += $vuln
+    # Echo raw output + verdict so a wrapper can build its consolidated report
+    # even on the High/Critical path, where this script exits before Set-Content.
+    Write-Output $vuln
     $high = ($vuln | Select-String -Pattern "High|Critical" -CaseSensitive:$false)
-    if ($high) { $lines += ""; $lines += "RESULT: High/Critical advisories found"; exit 1 }
-    else { $lines += ""; $lines += "RESULT: no High/Critical advisories" }
+    if ($high) {
+        $lines += ""; $lines += "RESULT: High/Critical advisories found"
+        Write-Output "RESULT: High/Critical advisories found"
+        exit 1
+    }
+    else {
+        $lines += ""; $lines += "RESULT: no High/Critical advisories"
+        Write-Output "RESULT: no High/Critical advisories"
+    }
     $lines | Set-Content $report
     Write-Host "Report: $report"
 }
