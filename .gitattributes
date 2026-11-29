@@ -1,0 +1,19 @@
+# Normalize line endings: Windows (CRLF) working tree for all text files.
+# Index stays LF (git normalizes on commit); checkout converts to CRLF.
+* text=auto eol=crlf
+
+# Fuzz seeds are byte-exact test inputs — never convert (VT/JSON bytes).
+tools/fuzz-seeds/** -text
+
+# Binary types (none tracked today; guard for the future).
+*.png binary
+*.jpg binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.snk binary
+*.pfx binary
+*.zip binary
+*.exe binary
+*.dll binary
