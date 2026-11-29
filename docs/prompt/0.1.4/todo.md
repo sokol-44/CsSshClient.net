@@ -17,10 +17,17 @@ truncated answers, FAILURE, resolver theories (SSH_AUTH_SOCK pipe/unix/
 unset/cygwin).
 
 **Acceptance criteria:**
-- [ ] Resolver: SSH_AUTH_SOCK precedence, Windows default pipe, Unix unset error
-- [ ] Framing rejects malformed lengths; partial reads handled
-- [ ] Pipe-not-found → actionable error (Get-Service hint), no crash
-- [ ] ≥15 tests; every happy path paired with unhappy
+- [x] Resolver: SSH_AUTH_SOCK precedence, Windows default pipe, Unix unset error
+- [x] Framing rejects malformed lengths; partial reads handled
+- [x] Pipe-not-found → actionable error (Get-Service hint), no crash
+- [x] ≥15 tests; every happy path paired with unhappy
+
+**Findings (2026-11-23):** `AgentProtocolTests` (24). GOTCHA:
+`NamedPipeClientStream.CanTimeout=false` — Read/WriteTimeout throw
+InvalidOperationException; I/O budget enforced via async Write/Read +
+CancellationTokenSource(5 s) per request (blocking GetResult on the auth
+worker). `Connect(ms)` already retries ERROR_PIPE_BUSY internally.
+Wedged-agent timeout test ~5 s. Ssh 90/90.
 
 **Dependencies:** none. **Files:** `Ssh/Agent/*`,
 `tests/LightSshClient.Ssh.Tests/Agent*Tests.cs`. **Scope:** M.
