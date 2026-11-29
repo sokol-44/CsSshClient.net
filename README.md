@@ -64,6 +64,19 @@ dotnet run --project tools/RigProbe            # all 36 scenarios
 dotnet run --project tools/RigProbe -- flood   # single scenario filter
 ```
 
+Coverage-guided fuzzing (0.1.5; SharpFuzz 2.2.0 + libfuzzer-dotnet, see
+`docs/prompt/0.1.5/fuzz-report.md`):
+
+```powershell
+dotnet tool install --global SharpFuzz.CommandLine --version 2.2.0  # one-time
+tools/fuzz-all.ps1 -Seconds 60                 # all 4 targets, PASS/FAIL summary
+tools/fuzz.ps1 -Target terminal -Seconds 180   # single target
+tools/fuzz-repro.ps1 -Target terminal -InputFile <artifact>  # replay a finding
+```
+
+Only project assemblies are instrumented (Core/Terminal/Ssh allowlist).
+The libFuzzer engine auto-downloads to gitignored `tools/.fuzz/`.
+
 ## Project Status
 
 0.1.0 baseline: all five milestones complete — Core contracts/JSON storage;
@@ -125,6 +138,22 @@ method with an agent-backed `IPrivateKeySource`. Agent forwarding stays
 out of scope. Gap register: `docs/todo-agents.md`; task log:
 `docs/prompt/0.1.4/todo.md`.
 
+0.1.5 (complete, tagged v0.1.5): extended fuzzing — coverage-guided
+SharpFuzz/libFuzzer campaigns over 4 hostile-input targets (terminal
+parser, CLI, JSON storage, agent protocol), instrumenting ONLY project
+assemblies (Core/Terminal/Ssh allowlist; SSH.NET/Avalonia/SkiaSharp/NStack
+never touched). 452 unit tests (71 Core + 98 Ssh + 227 Terminal + 56
+Desktop) and 36/36 rig scenarios. **8 vendored-engine bugs found and
+fixed**: CAN/SUB swallowed inside DCS (EXECUTABLES range off-by-one),
+truncated SGR 38/48 index crash, null title report NRE, RI above scroll
+region Y=-1, and 4 count-amplification DoS hangs (SU/SD, IL/DL, REP ×2,
+CHT/CBT — all count-driven loops now clamped). +22 regression tests.
+Tooling: `tools/fuzz.ps1` / `fuzz-all.ps1` / `fuzz-repro.ps1`, seeds +
+dictionary, pinned SharpFuzz 2.2.0 + libfuzzer-dotnet v2025.05.02.0904.
+Report: `docs/prompt/0.1.5/fuzz-report.md`; task log:
+`docs/prompt/0.1.5/todo.md`. Roadmap proposals beyond 0.1.5:
+`docs/roadmap-proposals.md`.
+
 ## Versioning
 
 The project follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html):
@@ -137,10 +166,11 @@ The project follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.h
 - **PATCH** — backwards-compatible bug fixes (rendering artifacts, transport
   fixes, vendor-engine corrections).
 
-Current version: **0.1.1** (PATCH complete: test-coverage expansion —
-unhappy paths, fuzz, vttest/ncurses/PuTTY-changelog regressions; see
-`docs/prompt/0.1.1/plan.md` + `todo.md`). 0.1.0 baseline: all five roadmap
-milestones complete; the public surface may still change before 1.0.0.
+Current version: **0.1.5** (PATCH complete: extended SharpFuzz fuzzing —
+coverage-guided campaigns over terminal/CLI/JSON/agent surfaces, 6 vendored
+engine bugs found and fixed; see `docs/prompt/0.1.5/fuzz-report.md`).
+0.1.0 baseline: all five roadmap milestones complete; the public surface
+may still change before 1.0.0.
 The version is set centrally in `Directory.Build.props` (`<Version>`) and
 propagates to every assembly.
 

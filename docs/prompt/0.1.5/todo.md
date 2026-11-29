@@ -120,8 +120,16 @@ not a hang). Suite 430→452 (71 Core + 98 Ssh + 227 Terminal + 56 Desktop).
 index; Serena memories; Release build+tests; commit; tag v0.1.5.
 
 **Acceptance criteria:**
-- [ ] Debug + Release 0 warnings; all tests green both configs; rig green
-- [ ] Docs/memories current; tag created
+- [x] Debug + Release 0 warnings; all tests green both configs; rig green
+- [x] Docs/memories current; tag created
+
+**Findings (2026-11-23):** Debug 452/452 + Release 452/452 (71 Core + 98 Ssh
++ 227 Terminal + 56 Desktop), 0 errors/warnings both configs; rig 36/36
+after all 8 engine fixes. Version 0.1.5 in Directory.Build.props; README
+status + fuzz commands, usage.md fuzzing section, docs/README.md index,
+AGENTS.md current state, Serena memories (core/tech_stack/task_completion/
+suggested_commands) updated. Roadmap proposals: `docs/roadmap-proposals.md`
+(separate commit). Tag `v0.1.5`.
 
 **Dependencies:** all. **Scope:** S.
 

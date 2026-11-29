@@ -10,6 +10,9 @@
   switches (forwarding, agent, exec, PTY toggles) with reasons.
 - [todo-agents.md](todo-agents.md) — SSH agent gap register: forwarding,
   Pageant WM_COPYDATA, sk-/dss keys, key management ops; environment findings.
+- [roadmap-proposals.md](roadmap-proposals.md) — deep-analysis snapshot at
+  0.1.5 + proposed versions beyond (0.1.6 UX, 0.1.7 colors/OSC 52,
+  0.1.8 vttest fidelity, 0.2.0 identity/schema MINOR); proposals, not commitments.
 
 ## For developers / AI agents
 
@@ -24,6 +27,8 @@
     `../0.1.3-add-command-line.md`; gap register: `../todo-command-line.md`)
   - `prompt/0.1.4/` — SSH agent support plan + task log (source spec:
     `../0.1.4-add-agents.md`; gap register: `../todo-agents.md`)
+  - `prompt/0.1.5/` — extended fuzzing plan + task log + `fuzz-report.md`
+    (source spec: `../0.1.5-add-more-fuzzing.md`; tools: `../tools/fuzz*.ps1`)
   - `00-architecture-and-boundaries.md` — project DAG, DI, threading contract
   - `01-core-contracts.md` — domain models and interfaces
   - `02-ssh-and-ppk-spec.md` — SSH transport, auth, host keys, key formats

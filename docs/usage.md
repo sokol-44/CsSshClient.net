@@ -1,4 +1,4 @@
-# Using LightSshClient (v0.1.4)
+# Using LightSshClient (v0.1.5)
 
 LightSshClient is a lightweight, PuTTY-inspired SSH terminal client for Windows,
 Linux, and macOS. One window, flat session tabs, saved connection profiles.
@@ -205,3 +205,16 @@ floods with responsive Ctrl+C (<40 ms).
   accented — `reset` or `printf '\033(B\017'` on the remote restores US-ASCII.
   Engine parser diagnostics are off by default; developers can enable them
   via `TerminalOptions.EnableLogging`.
+
+## For developers: fuzzing the hostile-input surfaces
+
+Since 0.1.5 the terminal parser, CLI parser, JSON storage loader, and SSH
+agent reply parser are covered by SharpFuzz/libFuzzer campaigns
+(`tools/fuzz.ps1`, `tools/fuzz-all.ps1`, `tools/fuzz-repro.ps1`). Only
+project assemblies are instrumented — never SSH.NET/Avalonia/SkiaSharp.
+The 0.1.5 campaigns found and fixed 8 vendored-engine bugs (crashes and
+count-amplification DoS hangs); every fix has a regression test in
+`ParserRobustnessTests`. Details: `docs/prompt/0.1.5/fuzz-report.md`.
+Practical effect for users: hostile escape sequences (e.g. `cat` of a
+binary, malicious MOTD) can no longer crash or hang the terminal via
+huge CSI counts, truncated SGR colors, or cancelled DCS strings.
