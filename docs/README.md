@@ -33,6 +33,13 @@
   `0.1.16-add-a11y-diagnostics-bundle.md`; infeasible/stale items
   (packaging pipelines, macOS runtime, NativeAOT, CodeQL/Dependabot,
   nullability flip, "missing Core.Tests") documented with reasons.
+- [roadmap-proposals3-analysis.md](roadmap-proposals3-analysis.md) —
+  feasibility triage of `roadmap-proposals3.md` (profiling/quality tools):
+  specs drafted for all six feasible tools at 0.1.x —
+  `0.1.19-add-profiling-toolchain.md` (PerfView/SpeedScope/gcdump/dump),
+  `0.1.20-add-benchmarking.md` (BenchmarkDotNet),
+  `0.1.21-add-static-analysis-and-formatting.md` (Roslynator/dotnet format);
+  includes verified install commands for every new tool.
 - `0.1.17-add-compression.md` — SSH transport compression spec (user directive
   2026-11-23: SSH.NET 2026.0.1 DOES support zlib@openssh.com/zlib; supersedes
   the 0.1.3 "Compression=none only" claim). Runs after 0.1.16, before the

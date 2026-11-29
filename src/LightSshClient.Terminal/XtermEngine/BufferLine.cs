@@ -158,7 +158,19 @@ namespace XtermSharp {
 
 		public void CopyCellsFrom (BufferLine src, int srcCol, int dstCol, int len)
 		{
-			Array.Copy (src.data, srcCol, data, dstCol, len); 
+			// LightSshClient vendor edit: clamp hostile reflow indices before Array.Copy
+			// (fuzz crash-a96495fe: resize/reflow drove srcCol+len past the source line ->
+			// ArgumentException 'source array was not long enough'). No exception may
+			// escape the parser; out-of-range copies become bounded no-ops.
+			if (src == null || srcCol < 0 || dstCol < 0 || len <= 0)
+				return;
+
+			var srcCount = Math.Min (len, src.data.Length - srcCol);
+			var dstCount = Math.Min (len, data.Length - dstCol);
+			if (srcCount <= 0 || dstCount <= 0)
+				return;
+
+			Array.Copy (src.data, srcCol, data, dstCol, srcCount); 
 		}
 
 		public ustring TranslateToString (bool trimRight = false, int startCol = 0, int endCol = -1)
