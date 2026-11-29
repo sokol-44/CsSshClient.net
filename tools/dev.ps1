@@ -29,6 +29,7 @@ param(
     [switch]$All,
     [string[]]$Group = @(),
     [string]$Test = '',
+    [switch]$ListGroups,
 
     [string]$CleanTarget = '',
     [int]$OlderThanDays = 7,
@@ -80,7 +81,10 @@ try {
                else { 'general' }
         Show-CommandHelp $key
     }
-    if ($Command -eq '') { Show-CommandHelp 'general' }
+    if ($Command -eq '') {
+        if ($List) { Show-DevEnumerations; exit 0 }
+        Show-CommandHelp 'general'
+    }
     if ($SubTarget -eq 'help' -and $Command -in $devCommands) { Show-CommandHelp $Command }
 
     # Extra/unknown arguments are bound into $Rest; fail before any command body.
@@ -100,6 +104,9 @@ try {
         Write-DevError -Message $problem -Command $hint
         exit 2
     }
+
+    # Command modules read this to distinguish explicit selectors from defaults.
+    $script:DevBoundParams = $PSBoundParameters
 
     switch ($Command.ToLowerInvariant()) {
         'build'          { Invoke-DevBuild }

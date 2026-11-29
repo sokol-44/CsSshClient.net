@@ -42,7 +42,7 @@ Plan: `docs/project-prompts/0.1.29/plan.md`. Commit per task on completion.
 **Acceptance:**
 - [ ] `test` supports `-SaveTo`/`-OutputPath` (consolidated raw output + markdown summary), `-NoRender` (plain summary always), `-ListGroups` (no build); plain `PASS/FAIL group=...` lines + aggregate preserved; TTY renders markdown summary.
 - [ ] `-Group`+`-Test` and `-All`+selectors rejected with documented reason.
-**Verification:** `test -ListGroups` shows 13 groups; `test -Test <one> -SaveTo <temp>` writes file and exits 0; redirected run has no ESC bytes.
+**Verification:** `test -ListGroups` shows 15 groups; `test -Test <one> -SaveTo <temp>` writes file and exits 0; redirected run has no ESC bytes.
 **Dependencies:** T4.
 **Files:** `tools/dev.ps1`, `tools/dev-lib/test.ps1`, `docs/development/dev-commands.md`.
 **Scope:** M.

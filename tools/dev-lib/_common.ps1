@@ -113,7 +113,7 @@ $script:DevAllowedSwitches = @{
     analyze       = @('AnalyzeMode', 'Projects', 'List', 'NoRender')
     format        = @('Severity', 'NoRender')
     clean         = @('SubTarget', 'CleanTarget', 'Target', 'OlderThanDays', 'List', 'Apply', 'DeleteRun', 'NoRender')
-    test          = @('All', 'Group', 'Test', 'ListGroups', 'SaveTo', 'OutputPath', 'NoRender')
+    test          = @('All', 'Group', 'Test', 'ListGroups', 'List', 'SaveTo', 'OutputPath', 'NoRender')
     'install-hooks' = @('NoRender')
     'linux-parity'  = @('OutputPath', 'NoRender')
 }
@@ -125,6 +125,9 @@ $script:DevConflicts = @(
     @{ Command = 'test';  A = 'ListGroups'; B = 'All';           Reason = '-ListGroups only lists groups; remove the run selectors.' }
     @{ Command = 'test';  A = 'ListGroups'; B = 'Group';         Reason = '-ListGroups only lists groups; remove the run selectors.' }
     @{ Command = 'test';  A = 'ListGroups'; B = 'Test';          Reason = '-ListGroups only lists groups; remove the run selectors.' }
+    @{ Command = 'test';  A = 'List';       B = 'All';           Reason = '-List only lists groups; remove the run selectors.' }
+    @{ Command = 'test';  A = 'List';       B = 'Group';         Reason = '-List only lists groups; remove the run selectors.' }
+    @{ Command = 'test';  A = 'List';       B = 'Test';          Reason = '-List only lists groups; remove the run selectors.' }
     @{ Command = 'test';  A = 'All';        B = 'Group';         Reason = '-All runs the whole suite; drop -Group or -All.' }
     @{ Command = 'test';  A = 'All';        B = 'Test';          Reason = '-All runs the whole suite; drop -Test or -All.' }
     @{ Command = 'test';  A = 'Group';      B = 'Test';          Reason = 'Choose logical groups (-Group) or a name filter (-Test), not both.' }
@@ -205,4 +208,16 @@ function Test-DevCommandArgs {
         }
     }
     return $null
+}
+
+# Bare `dev.ps1 -List`: directory of read-only catalogs. No command is run and
+# no artifact is created; each named command has its own -List for the details.
+function Show-DevEnumerations {
+    Write-Output 'ENUMERATIONS read-only (use <command> -List for details)'
+    Write-Output 'build   - configs Debug|Release|Both, RIDs win-x64|linux-x64|linux-arm64|osx-x64|osx-arm64'
+    Write-Output 'fuzz    - targets from tools/fuzz-targets.json (fuzz -List)'
+    Write-Output 'profile - modes trace|counters|gcdump|dump|all (profile -List)'
+    Write-Output 'analyze - modes Gate|Triage (analyze -List)'
+    Write-Output 'test    - groups from tools/test-groups.json (test -ListGroups / test -List)'
+    Write-Output 'clean   - dated run artifacts by target (clean -List)'
 }

@@ -3,6 +3,17 @@
 . (Join-Path $PSScriptRoot '_common.ps1')
 
 function Invoke-DevProfile {
+            if ($List) {
+                # Read-only catalog: no capture, no target lookup.
+                Write-Output 'ENUM profile modes=5 source=dev.ps1 -Mode'
+                Write-Output 'MODE trace    - dotnet-trace CPU/allocation trace; SpeedScope conversion.'
+                Write-Output 'MODE counters - dotnet-counters live counters sample.'
+                Write-Output 'MODE gcdump   - dotnet-gcdump heap snapshot.'
+                Write-Output 'MODE dump     - dotnet-dump collect; briefly pauses the target.'
+                Write-Output 'MODE all      - every mode above (dump pauses the target).'
+                exit 0
+            }
+
             $targetName = if ($ProcessName) { $ProcessName } else { "pid$ProcessId" }
             $stamp = Stamp
             $runDir = Join-Path $toolsDir ".profile/runs/$stamp-$Mode-$targetName"

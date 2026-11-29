@@ -334,7 +334,7 @@ pwsh -NoProfile -File tools/dev.ps1 test -Group terminal-parser
 pwsh -NoProfile -File tools/dev.ps1 test -Group core -Group ssh
 # One test by FullyQualifiedName substring (cannot combine with -Group).
 pwsh -NoProfile -File tools/dev.ps1 test -Test KeyMapper
-# List all 13 groups without building; -ListGroups is query-only.
+# List all 15 groups without building; -ListGroups is query-only.
 pwsh -NoProfile -File tools/dev.ps1 test -ListGroups
 # Run and save raw output + summary; -NoRender keeps summary plain on a TTY.
 pwsh -NoProfile -File tools/dev.ps1 test -Test KeyMapper -SaveTo tools/test-results.md -NoRender

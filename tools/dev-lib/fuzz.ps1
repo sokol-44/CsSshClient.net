@@ -3,6 +3,20 @@
 . (Join-Path $PSScriptRoot '_common.ps1')
 
 function Invoke-DevFuzz {
+            if ($List) {
+                # Read-only catalog: never publish, instrument or start a campaign.
+                $registry = Get-Content -Raw (Join-Path $toolsDir 'fuzz-targets.json') | ConvertFrom-Json -AsHashtable
+                $want = if ($script:DevBoundParams.ContainsKey('Target')) { $Target } else { 'all' }
+                $rows = @($registry.targets | Where-Object { $want -eq 'all' -or $_.name -eq $want } | ForEach-Object {
+                    "TARGET $($_.name) enabled=$($_.enabled) seeds=$($_.seeds) corpus=$($_.corpus) - $($_.description)"
+                })
+                $config = Get-Content -Raw (Join-Path $toolsDir 'fuzz-config.json') | ConvertFrom-Json -AsHashtable
+                $defaults = " defaults(seconds=$($config.defaults.seconds),max_len=$($config.defaults.max_len))"
+                Write-Output "ENUM fuzz targets=$($rows.Count) source=tools/fuzz-targets.json$defaults"
+                $rows | ForEach-Object { Write-Output $_ }
+                exit 0
+            }
+
             # 0.1.26 T2: enabled-target list comes from tools/fuzz-targets.json;
             # -Target all iterates the enabled registry entries (no hardcoded tuple).
             $registry = Get-Content -Raw (Join-Path $toolsDir 'fuzz-targets.json') | ConvertFrom-Json -AsHashtable

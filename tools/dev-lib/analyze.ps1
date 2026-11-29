@@ -3,6 +3,14 @@
 . (Join-Path $PSScriptRoot '_common.ps1')
 
 function Invoke-DevAnalyze {
+            if ($List) {
+                # Read-only catalog: no build, no Roslynator pass.
+                Write-Output 'ENUM analyze modes=2 source=dev.ps1 -AnalyzeMode'
+                Write-Output 'MODE Gate - fatal on warning/error lines only; exit 0 when clean.'
+                Write-Output 'MODE Triage - all severities incl. hidden/suppressed; exit 1 expected.'
+                exit 0
+            }
+
             $stamp = Stamp
             $runDir = Join-Path $toolsDir ".analysis/runs/$stamp-$AnalyzeMode"
             New-Item -ItemType Directory -Force -Path $runDir | Out-Null

@@ -6,6 +6,17 @@ function Invoke-DevTest {
             $manifestPath = Join-Path $toolsDir 'test-groups.json'
             $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
 
+            if ($ListGroups -or $List) {
+                # Read-only catalog: no build, no test run.
+                $props = @($manifest.groups.PSObject.Properties)
+                Write-Output "ENUM test groups=$($props.Count) source=tools/test-groups.json"
+                foreach ($p in $props) {
+                    $filters = @($p.Value.filters).Count
+                    Write-Output "GROUP $($p.Name) project=$($p.Value.project) filters=$filters"
+                }
+                exit 0
+            }
+
             & dotnet build (Join-Path $repoRoot 'LightSshClient.slnx') -c Debug
             if ($LASTEXITCODE -ne 0) { throw "build failed (exit $LASTEXITCODE)" }
 
