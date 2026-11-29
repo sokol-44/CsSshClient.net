@@ -96,6 +96,29 @@ Flat tab strip across the top; **+** opens a new Quick Connect tab, **✕** clos
 a tab (disconnecting its session). Terminal state, scrollback, and size are
 per-tab; resizing the window resizes the remote PTY (SIGWINCH) automatically.
 
+## Diagnostics (debug/verbose logging)
+
+Open the diagnostics window with **Ctrl+Shift+D** or the **🛈** toolbar button
+(PuTTY Event Log equivalent). It shows SSH connection lifecycle events:
+version banners, key exchange, host-key verification decisions, authentication
+steps, PTY/resize requests, and disconnect reasons.
+
+- **Level selector**: Off / 1 — Basic / 2 — Detailed / 3 — Trace
+  (OpenSSH `-v`/`-vv`/`-vvv` equivalents). Lines are prefixed `debug1:` …
+  `debug3:`. The window keeps the newest 5000 lines; **Clear** empties it,
+  **Auto-scroll** follows the newest line.
+- **Startup enable**: set the environment variable `LIGHTSSH_DEBUG=1`, `2`,
+  or `3` before launching. Lines also go to stderr with the same prefixes.
+  Invalid values are ignored (logging stays off).
+- **Secrets are never logged** at any level: no passwords, passphrases,
+  key material, or keyboard-interactive answers.
+- Closing the window stops the display but not the stderr logging; set the
+  level to Off to disable entirely.
+
+Not covered (SSH.NET library limits / scope): packet-level `SSH_MSG_*` trace,
+channel IDs/exit-status, port forwarding, agent enumeration — see
+`docs/todo-debug.md`.
+
 ## Data files
 
 Stored per-user under the platform application-data directory:

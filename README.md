@@ -60,7 +60,7 @@ Note the solution file is `.slnx` (XML solution format), not `.sln`.
 Live-rig acceptance (requires the LAN test server, see `docs/prompt/0.1.0/06` §3):
 
 ```powershell
-dotnet run --project tools/RigProbe            # all 30 scenarios
+dotnet run --project tools/RigProbe            # all 32 scenarios
 dotnet run --project tools/RigProbe -- flood   # single scenario filter
 ```
 
@@ -88,6 +88,18 @@ verification (`docs/prompt/0.1.1/sshnet-verification.md`); annotated SSH
 checklist (`docs/prompt/0.1.1/ssh-checklist-annotated.md`). See
 `docs/prompt/0.1.0/05-implementation-roadmap.md` for gates and
 `docs/prompt/0.1.1/todo.md` for the PATCH task log.
+
+0.1.2 (complete, tagged v0.1.2): debug/verbose diagnostics — 333 unit tests
+(23 Core + 59 Ssh + 205 Terminal + 46 Desktop) and 32/32 rig scenarios
+(new: `debug-events`). Three verbosity levels (`debug1:/2:/3:` prefixes,
+OpenSSH-style): Core `DebugLog` hub (BCL-only, multicast sinks, stderr
+default), session/TOFU/auth lifecycle events, and SSH.NET internal logs
+bridged via `SshDiagnostics.Enable` (banners, KEX offers, cipher/MAC
+creation, disconnect codes). GUI: read-only diagnostics window
+(Ctrl+Shift+D, ring buffer 5000 lines, level selector); env
+`LIGHTSSH_DEBUG=1|2|3` enables at startup. Secrets never logged at any
+level (redaction by construction + regression tests + live rig probe).
+Gap register: `docs/todo-debug.md`; task log: `docs/prompt/0.1.2/todo.md`.
 
 ## Versioning
 

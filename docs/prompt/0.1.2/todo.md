@@ -155,7 +155,12 @@ docs/README.md index; Serena memories (`task_completion`, `core`,
 `test_environment`); Release build + tests; commit; tag `v0.1.2`.
 
 **Acceptance criteria:**
-- [ ] Debug + Release 0 warnings; all tests green both configs; rig green
-- [ ] Docs/memories current; tag created
+- [x] Debug + Release 0 warnings; all tests green both configs; rig green
+- [x] Docs/memories current; tag created
+
+**Findings (2026-11-22):** Version 0.1.2 (user designation; spec 07 would call
+new capability MINOR pre-1.0 — additive-only, default Off, recorded in plan.md).
+Suite 333/333 Debug+Release (23 Core + 59 Ssh + 205 Terminal + 46 Desktop);
+rig 32/32. README/AGENTS/usage/docs index + Serena memories updated.
 
 **Dependencies:** all. **Scope:** S.
