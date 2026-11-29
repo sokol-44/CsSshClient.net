@@ -20,15 +20,17 @@ function Invoke-DevProfile {
             New-Item -ItemType Directory -Force -Path $runDir | Out-Null
 
             $profileScript = Join-Path $devLibDir 'profile-capture.ps1'
-            $args = @('-Mode', $Mode, '-ProcessId', "$ProcessId", '-ProcessName', $ProcessName, '-Seconds', "$Seconds", '-OutputDir', $runDir)
+            # Child-process argv alias: never assign the $args automatic variable.
+            $childArgs = @('-Mode', $Mode, '-ProcessId', "$ProcessId", '-ProcessName', $ProcessName, '-Seconds', "$Seconds", '-OutputDir', $runDir)
             Write-Output "profile-start mode=$Mode target=$targetName seconds=$Seconds run=$runDir"
-            $code = Invoke-PwshFile -File $profileScript -Arguments $args
+            $code = Invoke-PwshFile -File $profileScript -Arguments $childArgs
 
             $commandsLog = Join-Path $runDir 'commands.log'
             $trace = Join-Path $runDir 'trace.nettrace'
             $heap = Join-Path $runDir 'heap.gcdump'
             $dump = Join-Path $runDir 'process.dmp'
-            $counters = Join-Path $runDir 'counters.csv'
+            # counters.csv is produced by profile-capture.ps1; this wrapper only
+            # consumes trace/gcdump/dump reports, so no local path is stored.
 
             # Lightweight analysis excerpts (never run dotnet-dump collect here).
             $analysisLines = @()

@@ -14,7 +14,9 @@ function Save-DevTestFile {
     Write-Output "TEST-RESULTS saved=$rel"
 }
 
-function Write-DevTestResults {
+# Singular noun in 0.1.30: PSUseSingularNouns; the report layout and callers
+# are unchanged.
+function Write-DevTestResult {
     param([array]$Rows, [array]$Raw, [string]$SavePath, [switch]$NoRender)
     $passed = ($Rows | Measure-Object -Property Passed -Sum).Sum
     $failed = ($Rows | Measure-Object -Property Failed -Sum).Sum
@@ -85,7 +87,7 @@ function Invoke-DevTest {
                 $rows.Add([PSCustomObject]@{ Group = 'all'; Passed = $passed; Failed = $failed; Skipped = $skipped; Duration = $duration; Exit = $code })
                 $raw.Add("## all`n$logText")
                 Write-Output "TEST all exit=$code duration=${duration}s log=$($log.Substring($repoRoot.Length + 1))"
-                Write-DevTestResults -Rows $rows.ToArray() -Raw $raw.ToArray() -SavePath $savePath -NoRender:$NoRender
+                Write-DevTestResult -Rows $rows.ToArray() -Raw $raw.ToArray() -SavePath $savePath -NoRender:$NoRender
                 exit $code
             }
 
@@ -94,7 +96,7 @@ function Invoke-DevTest {
                 throw 'test requires -All, -Group, -Test or -ListGroups'
             }
 
-            # Unknown groups are already rejected by Test-DevCommandArgs; this
+            # Unknown groups are already rejected by Test-DevCommandArgument; this
             # check keeps the module safe when invoked directly.
             if ($selectedGroups.Count -gt 0) {
                 foreach ($g in $selectedGroups) {
@@ -134,11 +136,13 @@ function Invoke-DevTest {
                 }
 
                 $log = Join-Path $logDir "test-$groupName-$stamp.log"
-                $args = @('test', $projectAbs, '--no-build')
-                if ($filter) { $args += @('--filter', $filter) }
+                # Child-process argv alias: avoid assigning the $args automatic
+                # variable, which is reserved for unbound script arguments.
+                $childArgs = @('test', $projectAbs, '--no-build')
+                if ($filter) { $childArgs += @('--filter', $filter) }
 
                 $start = Get-Date
-                & dotnet @args 2>&1 | Tee-Object -FilePath $log
+                & dotnet @childArgs 2>&1 | Tee-Object -FilePath $log
                 $code = $LASTEXITCODE
                 $duration = [math]::Round(((Get-Date) - $start).TotalSeconds, 2)
 
@@ -160,6 +164,6 @@ function Invoke-DevTest {
                 $raw.Add("## $groupName`n$logText")
             }
 
-            Write-DevTestResults -Rows $rows.ToArray() -Raw $raw.ToArray() -SavePath $savePath -NoRender:$NoRender
+            Write-DevTestResult -Rows $rows.ToArray() -Raw $raw.ToArray() -SavePath $savePath -NoRender:$NoRender
             if ($anyFailure) { exit 1 } else { exit 0 }
 }

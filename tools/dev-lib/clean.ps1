@@ -27,7 +27,10 @@ function Invoke-DevClean {
                     try {
                         return [datetime]::ParseExact($m.Groups[1].Value, 'yyyyMMdd-HHmmss', [Globalization.CultureInfo]::InvariantCulture)
                     }
-                    catch { # Unparseable stamp: fall through to mtime.
+                    catch {
+                        # Expected for names without a run stamp; the mtime
+                        # fallback below is deliberate, so no error is raised.
+                        Write-Debug "artifact stamp not parseable: $($Item.Name)"
                     }
                 }
                 return $Item.LastWriteTime
@@ -53,7 +56,9 @@ function Invoke-DevClean {
                 if (-not $Sink.Contains($full)) { $Sink.Add($full) }
             }
 
-            function Get-SectionItems([string]$Dir, [string]$Type, [string]$Filter = '*') {
+            # Singular noun in 0.1.30: PSUseSingularNouns; only the local helper
+            # name changed, selection logic and callers are unchanged.
+            function Get-SectionItem([string]$Dir, [string]$Type, [string]$Filter = '*') {
                 if (-not (Test-Path -LiteralPath $Dir)) { return @() }
                 $params = @{ LiteralPath = $Dir; ErrorAction = 'SilentlyContinue' }
                 if ($Type -eq 'Directory') { $params.Directory = $true } else { $params.File = $true }
@@ -65,19 +70,19 @@ function Invoke-DevClean {
             $analyzeRuns = @(); $analyzeLogs = @()
 
             if ($wantFuzz) {
-                $fuzzRuns = @(Get-SectionItems (Join-Path $toolsDir '.fuzz/runs') 'Directory')
+                $fuzzRuns = @(Get-SectionItem (Join-Path $toolsDir '.fuzz/runs') 'Directory')
                 $fuzzRoot = Join-Path $toolsDir '.fuzz'
-                $fuzzLogs = @(Get-SectionItems $fuzzRoot 'File' 'campaign-*.log') +
-                            @(Get-SectionItems $fuzzRoot 'Directory' 'publish-*')
+                $fuzzLogs = @(Get-SectionItem $fuzzRoot 'File' 'campaign-*.log') +
+                            @(Get-SectionItem $fuzzRoot 'Directory' 'publish-*')
             }
             if ($wantProfile) {
-                $profileRuns = @(Get-SectionItems (Join-Path $toolsDir '.profile/runs') 'Directory') +
-                               @(Get-SectionItems (Join-Path $toolsDir '.profile') 'Directory' | Where-Object { $_.Name -match '^\d{8}-\d{6}' })
+                $profileRuns = @(Get-SectionItem (Join-Path $toolsDir '.profile/runs') 'Directory') +
+                               @(Get-SectionItem (Join-Path $toolsDir '.profile') 'Directory' | Where-Object { $_.Name -match '^\d{8}-\d{6}' })
             }
-            if ($wantBench) { $benchRuns = @(Get-SectionItems (Join-Path $toolsDir '.bench/runs') 'Directory') }
+            if ($wantBench) { $benchRuns = @(Get-SectionItem (Join-Path $toolsDir '.bench/runs') 'Directory') }
             if ($wantAnalyze) {
-                $analyzeRuns = @(Get-SectionItems (Join-Path $toolsDir '.analysis/runs') 'Directory')
-                $analyzeLogs = @(Get-SectionItems (Join-Path $toolsDir '.analysis/logs') 'File')
+                $analyzeRuns = @(Get-SectionItem (Join-Path $toolsDir '.analysis/runs') 'Directory')
+                $analyzeLogs = @(Get-SectionItem (Join-Path $toolsDir '.analysis/logs') 'File')
             }
 
             if ($List) {

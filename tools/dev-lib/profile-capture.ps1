@@ -33,7 +33,7 @@ $ErrorActionPreference = 'Stop'
 
 # Script lives in tools/dev-lib: capture artifacts stay in tools/.profile.
 $toolsDir = Split-Path -Parent $PSScriptRoot
-$repoRoot = Split-Path -Parent $toolsDir
+# No repo-root path is needed: every output path is anchored under toolsDir.
 $profileRoot = Join-Path $toolsDir '.profile'
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $runDir = if ($OutputDir) { $OutputDir } else { Join-Path $profileRoot "$stamp-$Mode-$ProcessName" }

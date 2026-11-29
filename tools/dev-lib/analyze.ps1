@@ -21,9 +21,10 @@ function Invoke-DevAnalyze {
             if ($LASTEXITCODE -ne 0) { throw "build failed (exit $LASTEXITCODE)" }
 
             $analyzeScript = Join-Path $devLibDir 'analyze-cli.ps1'
-            $args = @('-Mode', $AnalyzeMode, '-Projects', $Projects, '-ReportDir', $runDir, '-LogDir', (Join-Path $toolsDir '.analysis/logs'))
+            # Child-process argv alias: never assign the $args automatic variable.
+            $childArgs = @('-Mode', $AnalyzeMode, '-Projects', $Projects, '-ReportDir', $runDir, '-LogDir', (Join-Path $toolsDir '.analysis/logs'))
             Write-Output "analyze-start mode=$AnalyzeMode"
-            $code = Invoke-PwshFile -File $analyzeScript -Arguments $args
+            $code = Invoke-PwshFile -File $analyzeScript -Arguments $childArgs
 
             $logDir = Join-Path $toolsDir '.analysis/logs'
             $summaryCandidates = @(Get-ChildItem -LiteralPath $runDir -File -Filter "analyze-*-$AnalyzeMode.md" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)

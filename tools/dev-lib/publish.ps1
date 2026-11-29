@@ -9,10 +9,11 @@ try {
     foreach ($rid in $Rids) {
         $out = "artifacts/publish/$rid"
         New-Item -ItemType Directory -Force -Path $out | Out-Null
-        $args = @("publish", $proj, "-c", "Release", "-r", $rid, "--self-contained", "-o", $out)
-        if ($Trimmed) { $args += "/p:PublishTrimmed=true" }
+        # Child-process argv alias: never assign the $args automatic variable.
+        $childArgs = @("publish", $proj, "-c", "Release", "-r", $rid, "--self-contained", "-o", $out)
+        if ($Trimmed) { $childArgs += "/p:PublishTrimmed=true" }
         Write-Host "=== $rid ==="
-        & dotnet @args
+        & dotnet @childArgs
         if ($LASTEXITCODE -ne 0) { throw "publish failed for $rid" }
     }
 }

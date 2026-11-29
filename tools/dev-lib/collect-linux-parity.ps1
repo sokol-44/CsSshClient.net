@@ -139,7 +139,9 @@ $relevantEnvNames = @(
     'HOME', 'USERPROFILE', 'PATH', 'SHELL', 'PSModulePath',
     'WSL_DISTRO_NAME', 'WSL_INTEROP', 'DISPLAY', 'XDG_RUNTIME_DIR'
 )
-function Redact-EnvValue {
+# Approved verb 'Protect' in 0.1.30 (PSUseApprovedVerbs); the helper masks
+# proxy credentials only and its return contract is unchanged.
+function Protect-EnvValue {
     param([string]$Name, [string]$Value)
     if ($Name -match '^(HTTPS?|ALL)_PROXY$' -and $Value -match '//[^/@]+@') {
         return ($Value -replace '//[^/@]+@', '//***:***@')
@@ -149,7 +151,7 @@ function Redact-EnvValue {
 $envSnapshot = @(foreach ($name in $relevantEnvNames) {
     $val = [Environment]::GetEnvironmentVariable($name)
     if ($null -ne $val -and $val -ne '') {
-        [PSCustomObject]@{ Name = $name; Value = (Redact-EnvValue -Name $name -Value $val) }
+        [PSCustomObject]@{ Name = $name; Value = (Protect-EnvValue -Name $name -Value $val) }
     }
 })
 

@@ -88,7 +88,7 @@ try {
         Show-CommandHelp $key
     }
     if ($Command -eq '') {
-        if ($List) { Show-DevEnumerations; exit 0 }
+        if ($List) { Show-DevEnumeration; exit 0 }
         Show-CommandHelp 'general'
     }
     if ($SubTarget -eq 'help' -and $Command -in $devCommands) { Show-CommandHelp $Command }
@@ -104,7 +104,7 @@ try {
 
     # Reject nonsense before any command body runs; validation is data-driven in
     # _common.ps1 and mirrors the Switches table in dev-commands.md.
-    $problem = Test-DevCommandArgs -Command $Command -Bound $PSBoundParameters -ValidCommands $devCommands
+    $problem = Test-DevCommandArgument -Command $Command -Bound $PSBoundParameters -ValidCommands $devCommands
     if ($problem) {
         $hint = if ($problem -like 'unknown command*') { '' } else { $Command }
         Write-DevError -Message $problem -Command $hint
@@ -124,7 +124,7 @@ try {
         'lint'           { Invoke-DevLint }
         'clean'          { Invoke-DevClean }
         'test'           { Invoke-DevTest }
-        'install-hooks'  { Invoke-DevInstallHooks }
+        'install-hooks'  { Invoke-DevInstallHook }
         'linux-parity'   { Invoke-DevLinuxParity }
         default {
             Write-DevError -Message "unknown command '$Command'. valid: $($devCommands -join ' ')"

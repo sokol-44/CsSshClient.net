@@ -27,7 +27,8 @@ function Write-Report([string]$Path, [string]$Content) {
 }
 
 function Invoke-PwshFile([string]$File, [string[]]$Arguments) {
-    $psi = $null
+    # No ProcessStartInfo object is needed: Start-Process already returns the
+    # child handle and we only consume ExitCode after -Wait.
     $proc = Start-Process -FilePath 'pwsh' -ArgumentList (@('-NoProfile', '-File', $File) + $Arguments) -NoNewWindow -Wait -PassThru
     return $proc.ExitCode
 }
@@ -149,7 +150,9 @@ $script:DevConflicts = @(
 )
 
 # Returns null when arguments are usable, otherwise a ready-to-print reason.
-function Test-DevCommandArgs {
+# Singular noun in 0.1.30: PSUseSingularNouns; only the local name changed,
+# the (Command, Bound, ValidCommands) contract and callers stay identical.
+function Test-DevCommandArgument {
     param(
         [string]$Command,
         [System.Collections.IDictionary]$Bound,
@@ -227,7 +230,9 @@ function Test-DevCommandArgs {
 
 # Bare `dev.ps1 -List`: directory of read-only catalogs. No command is run and
 # no artifact is created; each named command has its own -List for the details.
-function Show-DevEnumerations {
+# Singular noun in 0.1.30: PSUseSingularNouns; catalog contents and output
+# format are unchanged.
+function Show-DevEnumeration {
     Write-Output 'ENUMERATIONS read-only (use <command> -List for details)'
     Write-Output 'build   - configs Debug|Release|Both, RIDs win-x64|linux-x64|linux-arm64|osx-x64|osx-arm64'
     Write-Output 'fuzz    - targets from tools/fuzz-targets.json (fuzz -List)'

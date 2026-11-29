@@ -2,7 +2,9 @@
 # Source spec: docs/project-prompts/0.1.28-split-dev-commands-and-document.md
 . (Join-Path $PSScriptRoot '_common.ps1')
 
-function Invoke-DevInstallHooks {
+# Singular noun in 0.1.30: PSUseSingularNouns; the command name 'install-hooks'
+# and its dispatch entry remain unchanged.
+function Invoke-DevInstallHook {
             $hooksPath = Join-Path $repoRoot 'tools/hooks'
             if (-not (Test-Path -LiteralPath (Join-Path $hooksPath 'pre-commit'))) {
                 throw "pre-commit hook missing at $hooksPath"

@@ -32,7 +32,8 @@ function Invoke-DevFuzz {
                 New-Item -ItemType Directory -Force -Path $runDir | Out-Null
 
                 $fuzzScript = Join-Path $devLibDir 'fuzz-campaign.ps1'
-                $args = @('-Target', $ft, '-Seconds', "$Seconds", '-MaxLen', "$MaxLen", '-CampaignDir', $runDir)
+                # Child-process argv alias: never assign the $args automatic variable.
+                $childArgs = @('-Target', $ft, '-Seconds', "$Seconds", '-MaxLen', "$MaxLen", '-CampaignDir', $runDir)
                 # 0.1.27 T5: capture provenance before the campaign. Without these
                 # headers a crash from stale instrumented binaries reads as a current
                 # code regression, and an early death reads as a full-length run.
@@ -55,7 +56,7 @@ function Invoke-DevFuzz {
                 Write-Output "fuzz-start target=$ft seconds=$Seconds maxlen=$MaxLen run=$runDir"
                 $startedAt = (Get-Date).ToUniversalTime()
                 $sw = [System.Diagnostics.Stopwatch]::StartNew()
-                $code = Invoke-PwshFile -File $fuzzScript -Arguments $args
+                $code = Invoke-PwshFile -File $fuzzScript -Arguments $childArgs
                 $sw.Stop()
                 $finishedAt = (Get-Date).ToUniversalTime()
 

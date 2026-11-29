@@ -23,7 +23,7 @@ Source: `docs/project-prompts/0.1.30-add-dev-lint-and-agent-env-tools.md`. Plan:
 **Acceptance:**
 - [ ] All non-suppressed findings across 22 tracked `.ps1` files fixed: `PSUseDeclaredVarsMoreThanAssignments`, `PSAvoidUsingEmptyCatchBlock`, `PSUseApprovedVerbs`, `PSUseSingularNouns` (safe renames), reviewed `PSAvoidAssignmentToAutomaticVariable` sites; each changed branch/function carries a *why* comment.
 - [ ] `WriteHost` sites and no-BOM convention unchanged; no behavior change to dispatch/switch names/exit codes/report formats.
-**Verification:** `dev.ps1 lint` (with settings) → `PASS lint scope=tools findings=0`, exit 0; raw `Invoke-ScriptAnalyzer -Path tools -Recurse -Severity Error,Warning` → 0 findings; 22 `.ps1` parse clean; smoke `dev.ps1 -Help` and `dev.ps1 clean -List`.
+**Verification:** `dev.ps1 lint` (with settings) → `PASS lint scope=tools findings=0`, exit 0; `Invoke-ScriptAnalyzer -Path tools -Recurse -Severity Error,Warning -Settings tools/psscriptanalyzer-settings.psd1` → 0 findings (raw scan still reports the 2 intentionally suppressed patterns); 23 `.ps1` parse clean (22 baseline + new lint module); smoke `dev.ps1 -Help` and `dev.ps1 clean -List`.
 **Dependencies:** T2.
 **Files:** `tools/dev.ps1`, `tools/dev-lib/*.ps1`, `tools/hooks/Normalize-LineEndings.ps1`.
 **Scope:** M.

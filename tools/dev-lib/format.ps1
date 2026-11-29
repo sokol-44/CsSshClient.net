@@ -5,9 +5,10 @@
 function Invoke-DevFormat {
             New-Item -ItemType Directory -Force -Path (Join-Path $toolsDir '.analysis/logs') | Out-Null
             $formatScript = Join-Path $devLibDir 'format-check.ps1'
-            $args = @('-Severity', $Severity, '-LogDir', (Join-Path $toolsDir '.analysis/logs'))
+            # Child-process argv alias: never assign the $args automatic variable.
+            $childArgs = @('-Severity', $Severity, '-LogDir', (Join-Path $toolsDir '.analysis/logs'))
             Write-Output "format-start severity=$Severity"
-            $code = Invoke-PwshFile -File $formatScript -Arguments $args
+            $code = Invoke-PwshFile -File $formatScript -Arguments $childArgs
 
             $logDir = Join-Path $toolsDir '.analysis/logs'
             $logs = @(Get-ChildItem -LiteralPath $logDir -File -Filter 'format-*.log' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)

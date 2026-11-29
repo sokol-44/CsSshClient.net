@@ -20,10 +20,10 @@ Dev-tooling/docs-only increment. Expose PSScriptAnalyzer as `dev.ps1 lint` (sett
 ### Phase 1: Lint foundation
 - [ ] T1: write version plan + task list (`docs/project-prompts/0.1.30/`).
 - [ ] T2: add `tools/psscriptanalyzer-settings.psd1` and wire `dev.ps1 lint` (module, dispatcher, validation/help).
-- [ ] T3: fix actionable PSScriptAnalyzer findings in 22 first-party `.ps1` files; keep intentional patterns suppressed.
+- [ ] T3: fix actionable PSScriptAnalyzer findings in the 22 baseline first-party `.ps1` files (23 including the new lint module); keep intentional patterns suppressed.
 
 ### Checkpoint: Lint foundation
-- [ ] `dev.ps1 lint` reports `PASS lint scope=tools findings=0` with settings; `-List` read-only; 22 `.ps1` parse clean; no BOM added.
+- [ ] `dev.ps1 lint` reports `PASS lint scope=tools findings=0` with settings; `-List` read-only; 23 `.ps1` parse clean; no BOM added.
 
 ### Phase 2: Gatherer and replay
 - [ ] T4: add `dev.ps1 agent-env` (module, validation/help, docs section, redaction and JSON parity).
