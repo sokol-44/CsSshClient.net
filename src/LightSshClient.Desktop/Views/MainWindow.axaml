@@ -1,0 +1,69 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:LightSshClient.Desktop.ViewModels"
+        xmlns:views="using:LightSshClient.Desktop.Views"
+        mc:Ignorable="d" d:DesignWidth="1024" d:DesignHeight="680"
+        x:Class="LightSshClient.Desktop.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Width="1024" Height="680" MinWidth="640" MinHeight="400"
+        Title="LightSshClient">
+
+    <Window.DataTemplates>
+        <DataTemplate DataType="{x:Type vm:QuickConnectViewModel}">
+            <views:QuickConnectView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:TerminalViewModel}">
+            <views:TerminalView />
+        </DataTemplate>
+    </Window.DataTemplates>
+
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Ctrl+Shift+T" Command="{Binding NewConnectionTabCommand}" />
+        <KeyBinding Gesture="Ctrl+Shift+W" Command="{Binding CloseTabCommand}" />
+        <KeyBinding Gesture="Ctrl+Tab" Command="{Binding CycleTabCommand}" />
+        <KeyBinding Gesture="Ctrl+Shift+Tab" Command="{Binding CycleTabCommand}" CommandParameter="back" />
+    </Window.KeyBindings>
+
+    <DockPanel>
+        <!-- Flat tab strip (docs/04 §3): header + close per tab, + button at the end. -->
+        <Border DockPanel.Dock="Top" Height="34" Background="#252526">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Width="34" Height="34" Padding="0"
+                        CornerRadius="0" Background="Transparent" FontSize="16"
+                        Command="{Binding NewConnectionTabCommand}" ToolTip.Tip="New connection (Ctrl+Shift+T)">+</Button>
+                <ListBox ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}"
+                         Background="Transparent" BorderThickness="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                         ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem">
+                            <Setter Property="Padding" Value="10,4" />
+                            <Setter Property="Margin" Value="0" />
+                            <Setter Property="MinHeight" Value="30" />
+                        </Style>
+                    </ListBox.Styles>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:TabItemViewModel}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" MaxWidth="180" TextTrimming="CharacterEllipsis" />
+                                <Button Padding="2,0" FontSize="11" Background="Transparent"
+                                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CloseTabCommand}"
+                                        CommandParameter="{Binding}" ToolTip.Tip="Close tab (Ctrl+Shift+W)">✕</Button>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <!-- Active tab content via DataTemplates above. -->
+        <ContentControl Content="{Binding SelectedTab}" />
+    </DockPanel>
+</Window>

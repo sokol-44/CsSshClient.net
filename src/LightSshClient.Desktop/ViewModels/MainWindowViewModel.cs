@@ -1,0 +1,114 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using LightSshClient.Core.Interfaces;
+using LightSshClient.Core.Models;
+using LightSshClient.Desktop.Services;
+
+namespace LightSshClient.Desktop.ViewModels;
+
+/// <summary>
+/// Root VM (docs/04 §2): flat tab collection, selection, new/close/cycle commands.
+/// Composition root injects storage + session factory + dialog port.
+/// </summary>
+public sealed partial class MainWindowViewModel : ObservableObject
+{
+    private readonly ISessionStorage _storage;
+    private readonly ISessionFactory _factory;
+    private readonly IDialogService _dialogs;
+
+    /// <summary>Open tabs (quick-connect forms and active sessions).</summary>
+    public ObservableCollection<TabItemViewModel> Tabs { get; } = new();
+
+    /// <summary>Currently visible tab.</summary>
+    [ObservableProperty] private TabItemViewModel? _selectedTab;
+
+    /// <summary>Creates the root VM with one initial quick-connect tab.</summary>
+    /// <param name="storage">Profile persistence.</param>
+    /// <param name="factory">Session bundle factory.</param>
+    /// <param name="dialogs">Host-key/secret dialog port.</param>
+    public MainWindowViewModel(ISessionStorage storage, ISessionFactory factory, IDialogService dialogs)
+    {
+        _storage = storage;
+        _factory = factory;
+        _dialogs = dialogs;
+        NewConnectionTab();
+    }
+
+    /// <summary>Appends and selects a fresh quick-connect tab (Ctrl+Shift+T / + button).</summary>
+    [RelayCommand]
+    private void NewConnectionTab()
+    {
+        var vm = new QuickConnectViewModel(_storage);
+        vm.ConnectRequested += profile => SwapToTerminal(vm, profile);
+        Tabs.Add(vm);
+        SelectedTab = vm;
+    }
+
+    /// <summary>
+    /// Replaces a quick-connect tab in place with an active terminal tab
+    /// (PuTTY workflow: the form becomes the session).
+    /// </summary>
+    private void SwapToTerminal(QuickConnectViewModel form, SessionProfile profile)
+    {
+        var index = Tabs.IndexOf(form);
+        if (index < 0)
+        {
+            return; // tab closed while connecting
+        }
+
+        var terminal = new TerminalViewModel(profile, _factory, _dialogs);
+        Tabs[index] = terminal;
+        SelectedTab = terminal;
+    }
+
+    /// <summary>Closes a tab, disposing its session; keeps at least one tab open (docs/04 §2).</summary>
+    /// <param name="tab">Tab to close (× button / Ctrl+Shift+W).</param>
+    [RelayCommand]
+    private async Task CloseTabAsync(TabItemViewModel? tab)
+    {
+        tab ??= SelectedTab;
+        if (tab is null || !Tabs.Remove(tab))
+        {
+            return;
+        }
+
+        await tab.DisposeAsync();
+
+        // Never show an empty window: reopen the connect form when the last tab closes.
+        if (Tabs.Count == 0)
+        {
+            NewConnectionTab();
+        }
+        else
+        {
+            SelectedTab ??= Tabs[^1];
+        }
+    }
+
+    /// <summary>Cycles selection forward (Ctrl+Tab) or backward (Ctrl+Shift+Tab).</summary>
+    /// <param name="backward">True to move to the previous tab.</param>
+    [RelayCommand]
+    private void CycleTab(string? backward)
+    {
+        if (Tabs.Count < 2 || SelectedTab is null)
+        {
+            return;
+        }
+
+        var delta = backward == "back" ? -1 : 1;
+        var index = (Tabs.IndexOf(SelectedTab) + delta + Tabs.Count) % Tabs.Count;
+        SelectedTab = Tabs[index];
+    }
+
+    /// <summary>Disposes all sessions on app shutdown.</summary>
+    public async Task ShutdownAsync()
+    {
+        foreach (var tab in Tabs.ToArray())
+        {
+            await tab.DisposeAsync();
+        }
+
+        Tabs.Clear();
+    }
+}

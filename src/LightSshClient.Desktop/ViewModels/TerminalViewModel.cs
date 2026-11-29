@@ -1,0 +1,128 @@
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using LightSshClient.Core.Interfaces;
+using LightSshClient.Core.Models;
+using LightSshClient.Desktop.Services;
+using LightSshClient.Terminal.Bridge;
+
+namespace LightSshClient.Desktop.ViewModels;
+
+/// <summary>
+/// One active SSH session tab (docs/04 §2): owns the SessionBundle lifecycle,
+/// bridges SSH-thread events to UI-thread property updates, and routes the
+/// host-key/secret callbacks through <see cref="IDialogService"/>.
+/// </summary>
+public sealed partial class TerminalViewModel : TabItemViewModel
+{
+    private readonly ISessionFactory _factory;
+    private readonly IDialogService _dialogs;
+    private readonly SessionProfile _profile;
+    private SessionBundle _bundle;
+    private int _disposed;
+
+    /// <summary>Terminal engine adapter bound to TerminalControl.</summary>
+    public TerminalBridge Bridge => _bundle.Bridge;
+
+    /// <summary>Profile in use (reconnect reuses it).</summary>
+    public SessionProfile Profile => _profile;
+
+    /// <summary>Live connection state for the status bar / banner.</summary>
+    [ObservableProperty] private bool _isConnected;
+
+    /// <summary>Human-readable disconnect reason (banner text).</summary>
+    [ObservableProperty] private string? _disconnectReason;
+
+    /// <summary>True while (re)connecting.</summary>
+    [ObservableProperty] private bool _isBusy;
+
+    /// <summary>Creates the tab and starts connecting immediately.</summary>
+    /// <param name="profile">Validated connection metadata.</param>
+    /// <param name="factory">Transport/terminal bundle factory.</param>
+    /// <param name="dialogs">Host-key/secret UI port.</param>
+    public TerminalViewModel(SessionProfile profile, ISessionFactory factory, IDialogService dialogs)
+    {
+        _profile = profile;
+        _factory = factory;
+        _dialogs = dialogs;
+        Title = string.IsNullOrEmpty(profile.Name) ? $"{profile.Username}@{profile.Host}" : profile.Name;
+        _bundle = factory.Create(profile);
+        _ = ConnectAsync();
+    }
+
+    /// <summary>Wires callbacks and connects; failures surface in the banner, not exceptions.</summary>
+    private async Task ConnectAsync()
+    {
+        IsBusy = true;
+        DisconnectReason = null;
+        try
+        {
+            var session = _bundle.Session;
+
+            // Callbacks run on SSH worker threads; the dialog service marshals to UI.
+            session.VerifyHostKeyCallback = request => _dialogs.ConfirmHostKeyAsync(request);
+            session.PromptSecretCallback = (prompt, secret) => _dialogs.PromptSecretAsync(prompt, secret);
+            session.Disconnected += OnDisconnected;
+            _bundle.Bridge.TitleChanged += OnTitleChanged;
+
+            await session.ConnectAsync(_profile, (uint)_bundle.Bridge.Terminal.Cols, (uint)_bundle.Bridge.Terminal.Rows);
+            IsConnected = true;
+        }
+        catch (Exception ex)
+        {
+            // Connect failures (auth rejected, host unreachable, cancelled prompts)
+            // are user-facing state, not crashes: show the banner with Reconnect.
+            DisconnectReason = ex.Message;
+            IsConnected = false;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    /// <summary>SSH-thread disconnect → UI-thread banner update.</summary>
+    private void OnDisconnected(string reason)
+        => Dispatcher.UIThread.Post(() =>
+        {
+            IsConnected = false;
+            DisconnectReason = reason;
+        });
+
+    /// <summary>OSC title → tab header (UI thread).</summary>
+    private void OnTitleChanged(string title)
+        => Dispatcher.UIThread.Post(() => Title = title);
+
+    /// <summary>Re-establishes the session with the same profile after a disconnect.</summary>
+    [RelayCommand]
+    private async Task ReconnectAsync()
+    {
+        if (IsConnected || IsBusy || Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
+        // Tear the old bundle down completely before creating a fresh one:
+        // SshNetSession is single-use (one connect per instance).
+        var old = _bundle;
+        _bundle = _factory.Create(_profile);
+        old.Bridge.Dispose();
+        await old.Session.DisposeAsync();
+
+        await ConnectAsync();
+    }
+
+    /// <summary>Disposes bridge + session (tab close / app shutdown).</summary>
+    public override async ValueTask DisposeAsync()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
+        _bundle.Bridge.TitleChanged -= OnTitleChanged;
+        _bundle.Session.Disconnected -= OnDisconnected;
+        _bundle.Bridge.Dispose();
+        await _bundle.Session.DisposeAsync();
+    }
+}

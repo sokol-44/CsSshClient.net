@@ -1,0 +1,180 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using LightSshClient.Core.Interfaces;
+using LightSshClient.Core.Models;
+
+namespace LightSshClient.Desktop.ViewModels;
+
+/// <summary>
+/// PuTTY-style connection form + saved-session list (docs/04 §2).
+/// On successful connect the owning <see cref="MainWindowViewModel"/> replaces
+/// this tab with a <see cref="TerminalViewModel"/> (request via <see cref="ConnectSucceeded"/>).
+/// </summary>
+public sealed partial class QuickConnectViewModel : TabItemViewModel
+{
+    private readonly ISessionStorage _storage;
+
+    /// <summary>Form: saved-session display name.</summary>
+    [ObservableProperty] private string _sessionName = string.Empty;
+
+    /// <summary>Form: remote host or IP.</summary>
+    [ObservableProperty] private string _host = string.Empty;
+
+    /// <summary>Form: TCP port.</summary>
+    [ObservableProperty] private int _port = 22;
+
+    /// <summary>Form: login user.</summary>
+    [ObservableProperty] private string _username = string.Empty;
+
+    /// <summary>Form: optional private key path (OpenSSH or .ppk).</summary>
+    [ObservableProperty] private string? _privateKeyPath;
+
+    /// <summary>Form: terminal font size.</summary>
+    [ObservableProperty] private double _fontSize = 14.0;
+
+    /// <summary>Validation/connect error shown under the action bar.</summary>
+    [ObservableProperty] private string? _errorMessage;
+
+    /// <summary>True while a connect attempt is in flight (disables the form).</summary>
+    [ObservableProperty] private bool _isConnecting;
+
+    /// <summary>Saved profiles, most recently used first.</summary>
+    public ObservableCollection<SessionProfile> SavedProfiles { get; } = new();
+
+    /// <summary>List selection; populates the form on change.</summary>
+    [ObservableProperty] private SessionProfile? _selectedProfile;
+
+    /// <summary>
+    /// Raised with the profile to connect when validation passed; the main VM
+    /// performs the tab swap (keeps this VM free of tab-collection knowledge).
+    /// </summary>
+    public event Action<SessionProfile>? ConnectRequested;
+
+    /// <summary>Creates the form VM and loads saved profiles.</summary>
+    /// <param name="storage">Profile persistence.</param>
+    public QuickConnectViewModel(ISessionStorage storage)
+    {
+        _storage = storage;
+        Title = "New Connection";
+        _ = LoadProfilesAsync();
+    }
+
+    /// <summary>Selecting a saved profile copies its fields into the form.</summary>
+    partial void OnSelectedProfileChanged(SessionProfile? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        SessionName = value.Name;
+        Host = value.Host;
+        Port = value.Port;
+        Username = value.Username;
+        PrivateKeyPath = value.PrivateKeyPath;
+        FontSize = value.FontSize;
+    }
+
+    /// <summary>Loads profiles sorted by LastUsedUtc descending (docs/04 §2).</summary>
+    private async Task LoadProfilesAsync()
+    {
+        try
+        {
+            var profiles = await _storage.LoadProfilesAsync();
+            SavedProfiles.Clear();
+            foreach (var p in profiles.OrderByDescending(p => p.LastUsedUtc))
+            {
+                SavedProfiles.Add(p);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException)
+        {
+            // Corrupt/locked storage must not kill the startup form; show inline.
+            ErrorMessage = $"Could not load saved sessions: {ex.Message}";
+        }
+    }
+
+    /// <summary>Upserts the form values as a saved profile (name defaults to user@host).</summary>
+    [RelayCommand]
+    private async Task SaveProfileAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Host) || string.IsNullOrWhiteSpace(Username))
+        {
+            ErrorMessage = "Host and Username are required.";
+            return;
+        }
+
+        var profile = BuildProfile() with
+        {
+            Name = string.IsNullOrWhiteSpace(SessionName) ? $"{Username}@{Host}" : SessionName
+        };
+
+        // Upsert by name: replace an existing saved session with the same name.
+        var all = (await _storage.LoadProfilesAsync()).Where(p => p.Name != profile.Name).Append(profile).ToList();
+        await _storage.SaveProfilesAsync(all);
+        await LoadProfilesAsync();
+        ErrorMessage = null;
+    }
+
+    /// <summary>Deletes a saved profile (list context menu).</summary>
+    /// <param name="profile">Entry to remove.</param>
+    [RelayCommand]
+    private async Task DeleteProfileAsync(SessionProfile profile)
+    {
+        var all = (await _storage.LoadProfilesAsync()).Where(p => p.Id != profile.Id).ToList();
+        await _storage.SaveProfilesAsync(all);
+        await LoadProfilesAsync();
+    }
+
+    /// <summary>Validates and requests the tab swap to an active terminal session.</summary>
+    [RelayCommand]
+    private async Task ConnectAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Host) || string.IsNullOrWhiteSpace(Username))
+        {
+            ErrorMessage = "Host and Username are required.";
+            return;
+        }
+
+        if (Port is < 1 or > 65535)
+        {
+            ErrorMessage = "Port must be 1–65535.";
+            return;
+        }
+
+        ErrorMessage = null;
+        IsConnecting = true;
+        try
+        {
+            var profile = BuildProfile();
+
+            // Update LastUsedUtc for a saved profile (match by name).
+            var saved = (await _storage.LoadProfilesAsync()).FirstOrDefault(p => p.Name == SessionName && SessionName != string.Empty);
+            if (saved is not null)
+            {
+                var updated = saved with { LastUsedUtc = DateTimeOffset.UtcNow };
+                var all = (await _storage.LoadProfilesAsync()).Select(p => p.Id == saved.Id ? updated : p).ToList();
+                await _storage.SaveProfilesAsync(all);
+                profile = profile with { Id = saved.Id, Name = saved.Name };
+            }
+
+            ConnectRequested?.Invoke(profile);
+        }
+        finally
+        {
+            IsConnecting = false;
+        }
+    }
+
+    /// <summary>Snapshots the form into an immutable profile.</summary>
+    private SessionProfile BuildProfile() => new()
+    {
+        Name = SessionName,
+        Host = Host.Trim(),
+        Port = Port,
+        Username = Username.Trim(),
+        PrivateKeyPath = string.IsNullOrWhiteSpace(PrivateKeyPath) ? null : PrivateKeyPath.Trim(),
+        FontSize = FontSize
+    };
+}
