@@ -1,0 +1,130 @@
+# Using LightSshClient (v0.1.0)
+
+LightSshClient is a lightweight, PuTTY-inspired SSH terminal client for Windows,
+Linux, and macOS. One window, flat session tabs, saved connection profiles.
+No docking layouts, SFTP browser, or credential vault.
+
+## Installation & launch
+
+Requirements: .NET 10 SDK (to build from source).
+
+```powershell
+dotnet build LightSshClient.slnx -c Release
+dotnet run --project src/LightSshClient.Desktop -c Release
+```
+
+The executable is `src/LightSshClient.Desktop/bin/Release/net10.0/LightSshClient.Desktop.exe`
+(no `.exe` suffix on Linux/macOS).
+
+## Connecting
+
+The start screen is the Quick Connect form:
+
+1. **Session name** (optional) — display name for a saved profile.
+2. **Host name (or IP address)** and **Port** (default 22, range 1–65535).
+3. **Username** — remote login user.
+4. **Private key file** (optional) — path to an OpenSSH private key or PuTTY
+   `.ppk` (v2 and v3, including Argon2-encrypted v3). Use **Browse…** or type the
+   path. If the key is passphrase-protected, you are prompted at connect time.
+5. **Font size** (10–28) for the terminal.
+
+Click **Connect** (or press Enter) to open the session in a new tab. Click
+**Save Session** to store the profile without connecting.
+
+### Saved sessions
+
+The left pane lists saved profiles (name + username).
+
+- **Double-click** a profile to connect.
+- **Single-click** loads it into the form for editing; **Save Session** updates it.
+- **Right-click → Delete** removes a profile.
+
+Only non-secret metadata is stored (host, port, username, key *path*, font
+settings, scrollback size). Passwords and passphrases are **never** saved; you
+are prompted on every connection.
+
+## Authentication
+
+- **Private key** — if a key path is set, key authentication is tried first.
+  Passphrase-protected keys open a masked prompt; a wrong passphrase re-prompts.
+- **Password** — if no key is configured (or the server refuses the key), a
+  password prompt appears. The input is masked and held only for the connection.
+- **Host key (first connection)** — a dialog shows the server's key fingerprint
+  (SHA256). Choices:
+  - **Accept and save** — trust this key permanently (Trust-On-First-Use).
+  - **Accept once** — connect without saving.
+  - **Reject** — abort.
+  If a saved host later presents a *different* key, a red **key mismatch (possible
+  MITM)** warning appears; only Reject or Accept-once are offered. Verify the
+  fingerprint out-of-band before accepting.
+
+## Terminal window
+
+Each tab shows the terminal plus a status bar (`user@host:port`, connection
+indicator, **Disconnect** button). On disconnect a banner shows the reason and
+a **Reconnect** button.
+
+### Keyboard
+
+| Keys | Action |
+| --- | --- |
+| Ctrl+Shift+C | Copy selection to clipboard |
+| Ctrl+Shift+V | Paste clipboard into the session |
+| Ctrl+Shift+T | New connection tab |
+| Ctrl+Shift+W | Close current tab |
+| Ctrl+Tab / Ctrl+Shift+Tab | Next / previous tab |
+| Ctrl+C | Interrupt remote process (sent to server, not copy) |
+
+All other keys (arrows, function keys, Ctrl/Alt combinations, keypad) are mapped
+to standard VT100/xterm sequences, including application cursor/keypad modes
+used by vim, htop, etc.
+
+### Mouse
+
+- **Drag** to select text; selection is copied with Ctrl+Shift+C or the
+  right-click menu.
+- **Right-click** opens the context menu (Copy / Paste / Clear Scrollback).
+  With an active selection, right-click pastes instead.
+- **Wheel** scrolls the scrollback (default 5000 lines per profile). When a
+  full-screen app (vim/htop/tmux) enables mouse reporting, wheel events are
+  forwarded to the app; hold **Shift** to scroll locally instead.
+- Clicks/drags are forwarded to mouse-aware remote applications.
+
+### Tabs
+
+Flat tab strip across the top; **+** opens a new Quick Connect tab, **✕** closes
+a tab (disconnecting its session). Terminal state, scrollback, and size are
+per-tab; resizing the window resizes the remote PTY (SIGWINCH) automatically.
+
+## Data files
+
+Stored per-user under the platform application-data directory:
+
+- Windows: `%APPDATA%\LightSshClient\`
+- Linux/macOS: `~/.config/LightSshClient/`
+
+| File | Contents |
+| --- | --- |
+| `sessions.json` | Saved profiles (non-secret metadata only) |
+| `known_hosts.json` | Trusted host-key fingerprints (TOFU) |
+
+Both are plain JSON, safe to back up. Deleting `known_hosts.json` resets all
+host-key trust (you will be prompted again on next connect).
+
+## Supported environments
+
+Verified against OpenSSH on Debian 13: bash, vim (alternate screen), htop,
+tmux (including live resize), vttest, CJK wide characters, 100 000-line output
+floods with responsive Ctrl+C (<40 ms).
+
+## Troubleshooting
+
+- **"Connection refused" / timeout** — check host, port, and that sshd is
+  reachable (`ssh user@host` from another client).
+- **Key rejected** — confirm the public key is in the server's
+  `~/.ssh/authorized_keys` and the file permissions are correct. Both OpenSSH
+  and `.ppk` v2/v3 formats are accepted directly; no conversion needed.
+- **Garbled full-screen apps** — resize the window once to force a redraw;
+  the terminal size is synced to the server on every resize.
+- **Host key mismatch warning** — treat as a security event. Confirm the new
+  fingerprint with the server administrator before accepting.

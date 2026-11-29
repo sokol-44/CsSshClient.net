@@ -8,7 +8,7 @@ using LightSshClient.Desktop.Services;
 namespace LightSshClient.Desktop.ViewModels;
 
 /// <summary>
-/// Root VM (prompt/0.1.0/04 §2): flat tab collection, selection, new/close/cycle commands.
+/// Root VM (docs/prompt/0.1.0/04 §2): flat tab collection, selection, new/close/cycle commands.
 /// Composition root injects storage + session factory + dialog port.
 /// </summary>
 public sealed partial class MainWindowViewModel : ObservableObject
@@ -62,7 +62,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         SelectedTab = terminal;
     }
 
-    /// <summary>Closes a tab, disposing its session; keeps at least one tab open (prompt/0.1.0/04 §2).</summary>
+    /// <summary>Closes a tab, disposing its session; keeps at least one tab open (docs/prompt/0.1.0/04 §2).</summary>
     /// <param name="tab">Tab to close (× button / Ctrl+Shift+W).</param>
     [RelayCommand]
     private async Task CloseTabAsync(TabItemViewModel? tab)

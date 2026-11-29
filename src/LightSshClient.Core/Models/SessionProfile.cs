@@ -2,7 +2,7 @@ namespace LightSshClient.Core.Models;
 
 /// <summary>
 /// A saved or ad-hoc SSH connection profile persisted as non-secret metadata in
-/// <c>sessions.json</c> (see <c>prompt/0.1.0/01-core-contracts.md</c>).
+/// <c>sessions.json</c> (see <c>docs/prompt/0.1.0/01-core-contracts.md</c>).
 /// Immutable record so profiles can be shared across threads and edited via <c>with</c>-expressions.
 /// Security invariant: never add password or passphrase fields — secrets are prompted
 /// interactively at connect time and must never be persisted.

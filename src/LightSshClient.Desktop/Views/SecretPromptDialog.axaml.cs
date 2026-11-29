@@ -6,7 +6,7 @@ using Avalonia.Markup.Xaml;
 namespace LightSshClient.Desktop.Views;
 
 /// <summary>
-/// Modal password/passphrase prompt (prompt/0.1.0/04 §2). Result: entered string or
+/// Modal password/passphrase prompt (docs/prompt/0.1.0/04 §2). Result: entered string or
 /// null on cancel/close. Never persists the secret (Core storage invariant).
 /// </summary>
 public partial class SecretPromptDialog : Window

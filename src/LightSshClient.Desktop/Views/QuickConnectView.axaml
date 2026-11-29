@@ -11,7 +11,7 @@
     <Grid ColumnDefinitions="260,*" MaxWidth="780" HorizontalAlignment="Center"
           VerticalAlignment="Center" Margin="16">
 
-        <!-- Left: saved sessions (prompt/0.1.0/04 §3). -->
+        <!-- Left: saved sessions (docs/prompt/0.1.0/04 §3). -->
         <DockPanel Grid.Column="0" Margin="0,0,16,0">
             <TextBlock DockPanel.Dock="Top" Text="Saved Sessions" FontWeight="SemiBold" Margin="0,0,0,8" />
             <ListBox ItemsSource="{Binding SavedProfiles}" SelectedItem="{Binding SelectedProfile}"

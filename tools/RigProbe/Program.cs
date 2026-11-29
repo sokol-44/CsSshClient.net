@@ -9,7 +9,7 @@ using LightSshClient.Terminal.Bridge;
 namespace RigProbe;
 
 /// <summary>
-/// Headless acceptance driver for the LAN test rig (prompt/0.1.0/06 §3, Milestone 5).
+/// Headless acceptance driver for the LAN test rig (docs/prompt/0.1.0/06 §3, Milestone 5).
 /// Connects real <see cref="SshNetSession"/> + <see cref="TerminalBridge"/> pairs
 /// (the exact production stack minus Avalonia) and asserts remote-visible
 /// behavior: auth methods, SIGWINCH propagation, alternate-screen switching,
@@ -248,7 +248,7 @@ internal static class Program
         // Bounded flood THROUGH the parser (no /dev/null): 100k lines hit the
         // engine. Meanwhile a "UI" poller measures terminal-lock acquisition
         // latency — the renderer holds this lock while painting, so a long wait
-        // here would be a visible UI stall (prompt/0.1.0/06 §3.3 pass criterion).
+        // here would be a visible UI stall (docs/prompt/0.1.0/06 §3.3 pass criterion).
         long maxLockWaitUs = 0;
         var uiPoller = Task.Run(async () =>
         {
@@ -488,7 +488,7 @@ internal static class Program
         return Task.FromResult(ok);
     }
 
-    /// <summary>Scenario 6: testssh/vttest first screen renders its menu (prompt/0.1.0/06 recorded burst).</summary>
+    /// <summary>Scenario 6: testssh/vttest first screen renders its menu (docs/prompt/0.1.0/06 recorded burst).</summary>
     private static async Task<bool> VttestFirstScreen()
     {
         var (session, bridge, state) = CreateBundle();
@@ -571,7 +571,7 @@ internal static class Program
     /// <summary>
     /// Scenario: wrong key passphrase then correct one — SshNetSession must
     /// classify the plain SshException ("random check bytes") as a wrong
-    /// passphrase, re-prompt, and succeed on the retry (prompt/0.1.0/06 §3 recorded bug).
+    /// passphrase, re-prompt, and succeed on the retry (docs/prompt/0.1.0/06 §3 recorded bug).
     /// </summary>
     private static async Task<bool> WrongPassphraseRetry()
     {

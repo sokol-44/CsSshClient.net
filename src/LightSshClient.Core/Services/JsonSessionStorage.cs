@@ -18,7 +18,7 @@ public sealed class JsonSessionStorage : ISessionStorage, IDisposable
     private const string SessionsFileName = "sessions.json";
     private const string KnownHostsFileName = "known_hosts.json";
 
-    // camelCase + indented output is part of the on-disk contract (prompt/0.1.0/01);
+    // camelCase + indented output is part of the on-disk contract (docs/prompt/0.1.0/01);
     // case-insensitive reads tolerate hand-edited files.
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {

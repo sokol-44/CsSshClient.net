@@ -24,7 +24,7 @@ against it and fails with xUnit 4.x.
 ## Architecture
 
 Strict dependency graph, all arrows toward `Core`
-(details: `prompt/0.1.0/00-architecture-and-boundaries.md`):
+(details: `docs/prompt/0.1.0/00-architecture-and-boundaries.md`):
 
 ```text
             Desktop  (composition root: DI + MVVM + views)
@@ -57,7 +57,7 @@ dotnet run   --project src/LightSshClient.Desktop/LightSshClient.Desktop.csproj
 
 Note the solution file is `.slnx` (XML solution format), not `.sln`.
 
-Live-rig acceptance (requires the LAN test server, see `prompt/0.1.0/06` §3):
+Live-rig acceptance (requires the LAN test server, see `docs/prompt/0.1.0/06` §3):
 
 ```powershell
 dotnet run --project tools/RigProbe            # all 16 scenarios
@@ -76,8 +76,8 @@ session tabs, host-key/passphrase dialogs, DI/MVVM composition root); and
 integration hardening (`tools/RigProbe` headless live-rig acceptance driver,
 16/16 scenarios PASS: auth variants, TOFU, SIGWINCH, vim/htop/tmux, 100k-line
 flood with sub-frame renderer lock waits and <40 ms Ctrl+C). See
-`prompt/0.1.0/05-implementation-roadmap.md` for gates and
-`prompt/0.1.0/06-testing-and-verification.md` for acceptance results.
+`docs/prompt/0.1.0/05-implementation-roadmap.md` for gates and
+`docs/prompt/0.1.0/06-testing-and-verification.md` for acceptance results.
 
 ## Versioning
 
@@ -96,13 +96,15 @@ milestones complete; the public surface may still change before 1.0.0).
 The version is set centrally in `Directory.Build.props` (`<Version>`) and
 propagates to every assembly.
 
-Specs are versioned alongside releases: `prompt/<version>/` holds the
-specification set that produced that version (current: `prompt/0.1.0/`).
+Specs are versioned alongside releases: `docs/prompt/<version>/` holds the
+specification set that produced that version (current: `docs/prompt/0.1.0/`).
 A new version's work starts by copying the previous set to
-`prompt/<new-version>/` and amending it there.
+`docs/prompt/<new-version>/` and amending it there.
 
 ## Documentation
 
-- `prompt/0.1.0/00`–`07` — architecture, contracts, SSH/PPK spec, rendering, UI,
+- `docs/usage.md` — user guide: connecting, authentication, shortcuts, data files.
+- `docs/README.md` — documentation index.
+- `docs/prompt/0.1.0/00`–`07` — architecture, contracts, SSH/PPK spec, rendering, UI,
   roadmap, test vectors, and versioning schema for version 0.1.0.
 - `AGENTS.md` + `.opencode/instructions/` — rules for AI coding agents.

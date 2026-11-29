@@ -11,7 +11,7 @@ namespace LightSshClient.Ssh;
 /// SSH.NET-backed implementation of <see cref="ISshSession"/> (Adapter pattern):
 /// wraps <see cref="SshClient"/> + <see cref="ShellStream"/> and exposes raw byte
 /// I/O to the Terminal layer without leaking SSH.NET types across the boundary.
-/// Threading model (prompt/0.1.0/00 §3): one background read loop raises
+/// Threading model (docs/prompt/0.1.0/00 §3): one background read loop raises
 /// <see cref="DataReceived"/> with pooled-buffer memory valid only during the
 /// callback; writes are serialized by a semaphore because ShellStream writes
 /// are not safe under concurrent callers.
@@ -349,7 +349,7 @@ public sealed class SshNetSession : ISshSession
     }
 
     /// <summary>
-    /// Deterministic teardown order (prompt/0.1.0/00 §4): cancel the read loop first,
+    /// Deterministic teardown order (docs/prompt/0.1.0/00 §4): cancel the read loop first,
     /// dispose the stream to unblock the pending Read, await the loop, then
     /// dispose the client — avoids ObjectDisposedException races.
     /// </summary>

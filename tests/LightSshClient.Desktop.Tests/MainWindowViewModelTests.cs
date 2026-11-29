@@ -6,7 +6,7 @@ using LightSshClient.Desktop.ViewModels;
 namespace LightSshClient.Desktop.Tests;
 
 /// <summary>
-/// Gate 4: tab-strip lifecycle (prompt/0.1.0/04 §2) — new/close/cycle commands, the
+/// Gate 4: tab-strip lifecycle (docs/prompt/0.1.0/04 §2) — new/close/cycle commands, the
 /// form→terminal swap, and shutdown disposal. Runs headlessly with fake
 /// storage/factory/dialogs (no network).
 /// </summary>

@@ -31,7 +31,7 @@ preserved here. **Nothing in `stash/` is compiled** (outside `src/`/`tests/`).
    `new PrivateKeyFile(keyPath, passphrase)` call with
    `PpkKeyAdapter.LoadPrivateKey(keyPath, passphrase)` (the adapter itself
    passes `-----BEGIN ...` PEM/OpenSSH files straight through to SSH.NET).
-4. Add the `PpkKeyAdapterTests` from `prompt/0.1.0/06-testing-and-verification.md` §2.A.1
+4. Add the `PpkKeyAdapterTests` from `docs/prompt/0.1.0/06-testing-and-verification.md` §2.A.1
    once real test vectors exist (see blocker below).
 
 ## Environment findings (cost us hours — do not re-learn these)
@@ -78,7 +78,7 @@ preserved here. **Nothing in `stash/` is compiled** (outside `src/`/`tests/`).
   verified against a real WinSCP-produced v3 vector (`ed-plain.ppk` exists!).
 - v3 MAC algorithm: PuTTY uses HMAC-SHA-256 for v3 and HMAC-**SHA-1** for v2 —
   the stashed `VerifyMac` uses HMACSHA256 for **both**; v2 is therefore likely WRONG
-  and must be fixed when resuming (spec `prompt/0.1.0/02` §4 also says HMAC-SHA1 for v2).
+  and must be fixed when resuming (spec `docs/prompt/0.1.0/02` §4 also says HMAC-SHA1 for v2).
 - Argon2 output split 32/16/32 (cipher/IV/MAC) matches the PuTTY spec.
 - OpenSSH container padding must be raw `1,2,3...` bytes (already fixed in stash).
 

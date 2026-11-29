@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- Semantic Versioning (see README "Versioning"); specs live in prompt/<Version>/. -->
+    <!-- Semantic Versioning (see README "Versioning"); specs live in docs/prompt/<Version>/. -->
     <Version>0.1.0</Version>
   </PropertyGroup>
 </Project>

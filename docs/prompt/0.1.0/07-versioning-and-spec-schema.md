@@ -23,12 +23,12 @@ pass against a release build with no known client-side gaps.
 - Bump it in the same commit that introduces the change requiring the bump.
 - Tag releases `v<Version>` (e.g. `v0.1.0`).
 
-## Versioned spec directories (`prompt/<version>/`)
+## Versioned spec directories (`docs/prompt/<version>/`)
 
-The specification set that produced a version lives in `prompt/<version>/`:
+The specification set that produced a version lives in `docs/prompt/<version>/`:
 
 ```text
-prompt/
+docs/prompt/
   0.1.0/          ← specs for the 0.1.0 development line (milestones 1–5)
     00-architecture-and-boundaries.md
     01-core-contracts.md
@@ -42,11 +42,11 @@ prompt/
 
 Rules:
 - A spec directory is **frozen at release**: after tagging `vX.Y.Z`, do not edit
-  `prompt/X.Y.Z/` except for factual errata (annotate, don't rewrite).
-- New development work starts by copying the latest set to `prompt/<new-version>/`
+  `docs/prompt/X.Y.Z/` except for factual errata (annotate, don't rewrite).
+- New development work starts by copying the latest set to `docs/prompt/<new-version>/`
   and amending it there; update `<Version>` and all spec references
   (`AGENTS.md`, `.opencode/instructions/`, README, XML doc comments) in the same commit.
-- Code comments reference specs as `prompt/<version>/NN-…` so the trail from any
+- Code comments reference specs as `docs/prompt/<version>/NN-…` so the trail from any
   source line to its governing spec stays resolvable after later versions ship.
 
 ## Current version

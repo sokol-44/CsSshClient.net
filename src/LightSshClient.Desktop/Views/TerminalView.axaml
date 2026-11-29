@@ -10,7 +10,7 @@
              Background="#0C0C0C">
 
     <DockPanel>
-        <!-- Disconnected banner (prompt/0.1.0/04 §3): reason + Reconnect. -->
+        <!-- Disconnected banner (docs/prompt/0.1.0/04 §3): reason + Reconnect. -->
         <Border DockPanel.Dock="Top" Background="#3A1D1D" Padding="8,6"
                 IsVisible="{Binding DisconnectReason, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
             <DockPanel>
@@ -36,7 +36,7 @@
         </Border>
 
         <!-- Terminal surface; created in code-behind (needs the bridge instance).
-             Right-click context menu per prompt/0.1.0/04 §3 (handlers live in code-behind:
+             Right-click context menu per docs/prompt/0.1.0/04 §3 (handlers live in code-behind:
              clipboard access needs the control, not the VM). -->
         <Panel x:Name="TerminalHost" Margin="4">
             <Panel.ContextMenu>

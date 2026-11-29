@@ -14,7 +14,7 @@ using XtermSharp;
 namespace LightSshClient.Terminal.Controls;
 
 /// <summary>
-/// 60 FPS Skia terminal surface (prompt/0.1.0/03 §4). Renders XtermSharp cells directly
+/// 60 FPS Skia terminal surface (docs/prompt/0.1.0/03 §4). Renders XtermSharp cells directly
 /// via <see cref="ICustomDrawOperation"/> — no TextBlock/ItemsControl. A 16 ms
 /// DispatcherTimer repaints only when the bridge's dirty flag is set or the
 /// cursor blink phase flips, so an idle terminal consumes ~0 CPU.
@@ -39,7 +39,7 @@ public sealed class TerminalControl : Control
     private int _lastReportedCols, _lastReportedRows;
     private KeyModifiers _lastKeyModifiers; // TextInput carries no modifiers in Avalonia 12
 
-    // Default terminal palette (prompt/0.1.0/03 §4.3: #1E1E1E background).
+    // Default terminal palette (docs/prompt/0.1.0/03 §4.3: #1E1E1E background).
     private static readonly SKColor DefaultBackground = new(0x1E, 0x1E, 0x1E);
     private static readonly SKColor DefaultForeground = new(0xD4, 0xD4, 0xD4);
     private static readonly SKColor SelectionColor = new(0x26, 0x4F, 0x78);
@@ -79,7 +79,7 @@ public sealed class TerminalControl : Control
         }
     }
 
-    /// <summary>Starts/stops the frame timer with visual-tree attachment (prompt/0.1.0/03 §4.1).</summary>
+    /// <summary>Starts/stops the frame timer with visual-tree attachment (docs/prompt/0.1.0/03 §4.1).</summary>
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
@@ -116,7 +116,7 @@ public sealed class TerminalControl : Control
 
     /// <summary>
     /// Loads the monospace typeface (Cascadia Mono → Consolas → DejaVu → Liberation
-    /// fallback chain, prompt/0.1.0/03 §4.2) and computes cell metrics in logical pixels.
+    /// fallback chain, docs/prompt/0.1.0/03 §4.2) and computes cell metrics in logical pixels.
     /// </summary>
     private void RebuildFont()
     {
@@ -136,7 +136,7 @@ public sealed class TerminalControl : Control
         _baselineOffset = MathF.Ceiling(-m.Ascent);
     }
 
-    /// <summary>Grid geometry from pixel size (prompt/0.1.0/03 §4.2 formulas).</summary>
+    /// <summary>Grid geometry from pixel size (docs/prompt/0.1.0/03 §4.2 formulas).</summary>
     protected override Size ArrangeOverride(Size finalSize)
     {
         var result = base.ArrangeOverride(finalSize);
@@ -170,7 +170,7 @@ public sealed class TerminalControl : Control
         context.Custom(new TerminalDrawOperation(this, new Rect(0, 0, Bounds.Width, Bounds.Height)));
     }
 
-    // ---- Input (prompt/0.1.0/03 §5) ----
+    // ---- Input (docs/prompt/0.1.0/03 §5) ----
 
     /// <summary>Key press → VT bytes via KeyMapper; clipboard shortcuts intercepted first.</summary>
     protected override void OnKeyDown(KeyEventArgs e)
@@ -178,7 +178,7 @@ public sealed class TerminalControl : Control
         base.OnKeyDown(e);
         _lastKeyModifiers = e.KeyModifiers;
 
-        // Ctrl+Shift+C / Ctrl+Shift+V: clipboard, not terminal input (prompt/0.1.0/03 §5.3).
+        // Ctrl+Shift+C / Ctrl+Shift+V: clipboard, not terminal input (docs/prompt/0.1.0/03 §5.3).
         if (e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift))
         {
             if (e.Key == Key.C) { _ = CopySelectionAsync(); e.Handled = true; return; }
@@ -200,7 +200,7 @@ public sealed class TerminalControl : Control
         }
     }
 
-    /// <summary>Composed printable text (IME/dead keys) → UTF-8 (prompt/0.1.0/03 §5.1).</summary>
+    /// <summary>Composed printable text (IME/dead keys) → UTF-8 (docs/prompt/0.1.0/03 §5.1).</summary>
     protected override void OnTextInput(TextInputEventArgs e)
     {
         base.OnTextInput(e);
@@ -232,7 +232,7 @@ public sealed class TerminalControl : Control
         }
     }
 
-    /// <summary>Pastes clipboard text, honoring bracketed paste mode (prompt/0.1.0/03 §5.3). Public for the view's context menu.</summary>
+    /// <summary>Pastes clipboard text, honoring bracketed paste mode (docs/prompt/0.1.0/03 §5.3). Public for the view's context menu.</summary>
     public async Task PasteAsync()
     {
         if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard)
@@ -279,7 +279,7 @@ public sealed class TerminalControl : Control
         => ((int)Math.Clamp(p.X / _cellWidth, 0, int.MaxValue),
             (int)Math.Clamp(p.Y / _cellHeight, 0, int.MaxValue));
 
-    /// <summary>Wheel: mouse reporting when active, else scrollback ±3 lines (prompt/0.1.0/03 §4.4).</summary>
+    /// <summary>Wheel: mouse reporting when active, else scrollback ±3 lines (docs/prompt/0.1.0/03 §4.4).</summary>
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
         base.OnPointerWheelChanged(e);
@@ -455,7 +455,7 @@ public sealed class TerminalControl : Control
     }
 
     /// <summary>
-    /// Custom Skia draw operation (prompt/0.1.0/03 §4.3). Runs on the render thread;
+    /// Custom Skia draw operation (docs/prompt/0.1.0/03 §4.3). Runs on the render thread;
     /// takes the terminal lock for the whole paint (frame budget &lt; 2 ms for
     /// an 80x24 grid, so direct-under-lock is the sanctioned option).
     /// </summary>
@@ -482,7 +482,7 @@ public sealed class TerminalControl : Control
         /// <inheritdoc/>
         public void Dispose() { }
 
-        /// <summary>Three-pass paint: backgrounds → glyph runs → cursor (prompt/0.1.0/03 §4.3).</summary>
+        /// <summary>Three-pass paint: backgrounds → glyph runs → cursor (docs/prompt/0.1.0/03 §4.3).</summary>
         public void Render(ImmediateDrawingContext context)
         {
             if (context.TryGetFeature(typeof(ISkiaSharpApiLeaseFeature)) is not ISkiaSharpApiLeaseFeature leaseFeature)

@@ -6,5 +6,6 @@
 - Comment the *why* behind design decisions, not the *what* (e.g. why a temp-file move, why a lock scope).
 - Name design patterns explicitly where used (e.g. "TOFU", "composition root", "upsert", "producer/consumer").
 - Keep project-level docs (`README.md`) current with architecture, technologies, and package versions; update them when dependencies or structure change.
+- `docs/` holds all documentation: `docs/usage.md` (human user guide — keep current with UI/shortcut/behavior changes), `docs/README.md` (index), `docs/prompt/<version>/` (versioned specs).
 - Keep instruction and documentation files short and split by logical topic; prefer several focused files over one long file.
 - **Always update project memory with all findings**: after any discovery (environment quirk, API behavior, test-server change, tooling result), persist it to Serena memories (`core`, `tech_stack`, `task_completion`, or a dedicated memory) and the relevant repo docs in the same work session — never leave findings only in the conversation.
