@@ -87,7 +87,9 @@ function Get-DevAgentEnvData {
     foreach ($name in @('pwsh', 'dotnet', 'git', 'just', 'bun', 'bunx', 'ssh', 'grep', 'jq', 'yq', 'pandoc', 'winget', 'cargo', 'wsl')) {
         $source = Get-DevToolSource -Name $name
         $data["toolchain.$name"] = if ($source) { 'present' } else { 'absent' }
-        if ($source) { $data["toolchain.$name.source"] = $source }
+        # Always emit the source key so Windows and Linux expose identical keys;
+        # absent tools report the literal 'absent' rather than omitting the key.
+        $data["toolchain.$name.source"] = if ($source) { $source } else { 'absent' }
     }
     $dotnetSource = Get-DevToolSource -Name 'dotnet'
     if ($dotnetSource) {
@@ -113,8 +115,10 @@ function Get-DevAgentEnvData {
         $value = [Environment]::GetEnvironmentVariable($name)
         $isSet = -not [string]::IsNullOrEmpty($value)
         $data["env.$name"] = if ($isSet) { 'set' } else { 'unset' }
-        if ($isSet -and $name -in $script:AgentEnvValueAllow) {
-            $data["env.$name.value"] = $value
+        # Allowlisted values are emitted on every OS with 'unset' for missing
+        # variables; sensitive names never get a value key at all.
+        if ($name -in $script:AgentEnvValueAllow) {
+            $data["env.$name.value"] = if ($isSet) { $value } else { 'unset' }
         }
     }
 
