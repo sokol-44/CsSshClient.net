@@ -205,9 +205,14 @@ public sealed class SshNetSession : ISshSession
             {
                 return new PrivateKeyFile(keyPath, passphrase);
             }
-            catch (Exception ex) when (ex is SshPassPhraseNullOrEmptyException or System.Security.Cryptography.CryptographicException)
+            catch (Exception ex) when (ex is SshPassPhraseNullOrEmptyException or System.Security.Cryptography.CryptographicException
+                || (ex is SshException sshEx && IsWrongPassphrase(sshEx)))
             {
                 // Encrypted key or wrong passphrase: ask the user and retry.
+                // Live-verified (2026-11-22): a wrong passphrase on an OpenSSH key
+                // throws plain SshException ("random check bytes ... do not match"),
+                // and a wrong .ppk passphrase throws SshException ("MAC verification
+                // failed") — neither derives from CryptographicException.
                 if (attempt >= maxAttempts - 1 || PromptSecretCallback is null)
                 {
                     throw;
@@ -219,6 +224,16 @@ public sealed class SshNetSession : ISshSession
             }
         }
     }
+
+    /// <summary>
+    /// Distinguishes wrong-passphrase SshExceptions (retryable via prompt) from
+    /// unrelated SshExceptions (corrupt file, unsupported format — not retryable).
+    /// SSH.NET surfaces these as message text only, so match the known signatures.
+    /// Internal for unit testing (InternalsVisibleTo).
+    /// </summary>
+    internal static bool IsWrongPassphrase(SshException ex)
+        => ex.Message.Contains("random check bytes", StringComparison.OrdinalIgnoreCase)   // OpenSSH check1/check2 mismatch
+        || ex.Message.Contains("MAC verification failed", StringComparison.OrdinalIgnoreCase); // PuTTY .ppk HMAC mismatch
 
     /// <summary>
     /// Bridges SSH.NET keyboard-interactive prompts to the UI callback.

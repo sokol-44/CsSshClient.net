@@ -77,16 +77,14 @@ Before declaring Milestone 5 complete, verify all functional behaviors against a
 - Host key (TOFU anchor observed): `ssh-ed25519 SHA256:8venokV7E8CDjMB5u/poD7TcJKgfOtgekJ2fvqcSnhc`.
 - Verified live (2026-11-22): connect → Debian 13 login banner → **vttest 2.7 (20241208)** main menu. Initial burst ≈1.2 KB with DEC private-mode resets (`?1l ?3l ?4l ?5l ?6l ?7h ?8l ?40h ?45l`), scroll-region reset, SGR reset, charset select, `ED` clear, absolute cursor positioning — the Milestone 3 renderer must handle these on the first screen.
 
-### Recommended host-side tooling (proposed 2026-11-22, not yet installed)
-- **Second user `testbash` with `/bin/bash`** — `testssh` stays the vttest rig; normal shell/resize/scrollback tests need a real shell.
-- TUI torture tests: `vim htop tmux mc nano` — tmux is the hardest (alt screen, SGR mouse 1006, bracketed paste, focus events, nested resize); mc exercises DEC Special Graphics charset.
-- Input ground truth: `kbd` (`showkey -a`) or `cat -v` — verify KeyMapper byte sequences.
-- Color/Unicode: `xterm` (colortest scripts, `resize`), `locales` (en_US.UTF-8 + ja_JP.UTF-8 for wide chars), Markus Kuhn `UTF-8-demo.txt`.
-- Automated conformance: `python3 git` + esctest (github.com/GeorgeNachman/esctest) — requires DECRCRA support in vendored XtermSharp (not yet implemented).
-- Throughput: `pv` (rate-limited trickle → split UTF-8), `yes`/`seq`/`base64 /dev/urandom` floods.
-- Auth matrix: sshd `KbdInteractiveAuthentication yes` (keyboard-interactive never tested live — server currently offers only publickey,password); ed25519/rsa/ecdsa keys incl. passphrase-protected in `~testbash/.ssh/authorized_keys`; `dropbear` on port 2222 with a different host key → TOFU mismatch path + host-key algorithm variety.
-- Optional: `iproute2` tc netem (latency/loss), sshd `ClientAliveInterval` / `TMOUT` for idle-disconnect tests.
-- Essentials one-liner: `sudo apt install vim htop tmux mc nano kbd xterm locales pv python3 git curl dropbear`
+### Recommended host-side tooling — INSTALLED & VERIFIED 2026-11-22
+- **`testbash` / `testbash`** (bash shell) added; `testssh` stays the vttest rig. All tools verified present via live probe: vim, htop, tmux, mc, nano, showkey, pv, python3, git, curl, resize, xterm. Locales: C.utf8, en_US.utf8, pl_PL.utf8 (no CJK locale — wide-char tests use UTF-8-demo.txt instead).
+- **Keys** in `~testbash/.ssh/`: `id_ed25519`, `id_rsa`, `id_ecdsa` (+ `~/testbash` ed25519 copy) — all passphrase-protected with **`testbash`**. `authorized_keys` was initially absent; on 2026-11-22 the four `.pub` keys were appended to it (server-side change) and **true publickey auth verified live for all three key types** (passphrase prompt only, zero password fallback).
+- Local copies of the private keys: `%TEMP%\rig-keys\` (temp — re-fetch via base64 over a password login if cleaned).
+- **Dropbear 2025.89 on :2222** — but its ed25519 host key is IDENTICAL to OpenSSH :22 (`SHA256:8ven…`); it reuses the OpenSSH host keys. The TOFU *mismatch* scenario is therefore NOT covered by this rig yet — needs a dropbear-generated host key (`dropbearkey -t ed25519 -f /etc/dropbear/dropbear_ed25519_host_key` or `-p 2222 -E ...` with its own key).
+- Server: OpenSSH_10.0p2 Debian-7+deb13u4, Debian 13, kernel 6.12.111, host `debian2`.
+- **Bug found & fixed via this rig**: wrong OpenSSH passphrase throws plain `SshException` ("random check bytes … do not match"), not `CryptographicException` — `SshNetSession` retry filter now classifies it via `IsWrongPassphrase` (also covers .ppk "MAC verification failed"); regression tests added. Wrong-then-right passphrase retry verified live (rsa key, 3 prompts, success).
+- Still open: keyboard-interactive live test (server may still offer only publickey,password — check `KbdInteractiveAuthentication yes`), TOFU mismatch (needs distinct dropbear host key), esctest (needs DECRCRA in vendored XtermSharp).
 
 1. **Authentication & Session Persistence:**
 * Connect using an `Ed25519` OpenSSH private key.

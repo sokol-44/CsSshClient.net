@@ -63,6 +63,35 @@ public sealed class OpenSshKeyLoadingTests : IDisposable
     }
 
     /// <summary>
+    /// Live-discovered (2026-11-22, rig test): loading an encrypted OpenSSH key with a
+    /// WRONG passphrase throws plain SshException ("random check bytes ... do not match"),
+    /// NOT CryptographicException. This regression test pins that contract, because
+    /// SshNetSession's passphrase-retry filter depends on it.
+    /// </summary>
+    [Fact]
+    public void EncryptedOpenSshKey_WrongPassphrase_ThrowsRetryableSshException()
+    {
+        var keyPath = GenerateKey(Passphrase);
+
+        var ex = Assert.Throws<Renci.SshNet.Common.SshException>(
+            () => new Renci.SshNet.PrivateKeyFile(keyPath, "definitely-wrong"));
+
+        Assert.Contains("random check bytes", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.True(SshNetSession.IsWrongPassphrase(ex), "Retry filter must classify this as a wrong passphrase.");
+    }
+
+    /// <summary>
+    /// The retry classifier must NOT treat unrelated SshExceptions (corrupt file,
+    /// unsupported format) as wrong-passphrase — those must fail fast, not prompt.
+    /// </summary>
+    [Fact]
+    public void UnrelatedSshException_IsNotClassifiedAsWrongPassphrase()
+    {
+        Assert.False(SshNetSession.IsWrongPassphrase(new Renci.SshNet.Common.SshException("Invalid data length.")));
+        Assert.False(SshNetSession.IsWrongPassphrase(new Renci.SshNet.Common.SshException("The file format is not supported.")));
+    }
+
+    /// <summary>
     /// Generates an ed25519 key via ssh-keygen into the isolated temp directory.
     /// Skips the test (xUnit v3 dynamic skip) when ssh-keygen is unavailable.
     /// </summary>
