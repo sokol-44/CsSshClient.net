@@ -8,6 +8,7 @@ Lightweight PuTTY-inspired SSH client: .NET 10, Avalonia 12, SkiaSharp, XtermSha
 - Quick check: `dotnet build LightSshClient.slnx -c Debug` then `dotnet test LightSshClient.slnx --no-build`.
 
 ## Detailed Rules (loaded automatically via `opencode.json` `instructions`)
+- `.opencode/instructions/output-style.md` — terse machine-to-machine output only: facts, paths, results; zero filler/narration
 - `.opencode/instructions/build-and-test.md` — commands, toolchain pins, test quirks
 - `.opencode/instructions/architecture.md` — project boundaries, scope exclusions, spec index
 - `.opencode/instructions/threading.md` — SSH/terminal/UI thread contract
