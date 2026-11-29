@@ -69,17 +69,31 @@ Level Off. Structured templates rendered with their arguments (no secrets
 in SSH.NET templates — verified by string scan, T3 test pins the mapping).
 
 **Acceptance criteria:**
-- [ ] Enable(2) routes an SSH.NET Information log to debug1, Debug→debug2, Trace→debug3
-- [ ] Warning/Error reach sinks at level ≥1
-- [ ] Disable() detaches (no further output); idempotent Enable/Disable
-- [ ] ≥5 tests using a fake ILogger write through the adapter
+- [x] Enable(2) routes an SSH.NET Information log to debug1, Debug→debug2, Trace→debug3
+- [x] Warning/Error reach sinks at level ≥1
+- [x] Disable() detaches (no further output); idempotent Enable/Disable
+- [x] ≥5 tests using a fake ILogger write through the adapter
+
+**Findings (2026-11-22):** `SshDiagnosticsTests` (7). Adapter =
+`SshNetLoggerFactory : ILoggerFactory` (factory IS the provider); category
+filter `Renci.SshNet*`; exceptions appended type+message. Explicit
+`Microsoft.Extensions.Logging.Abstractions 8.0.3` PackageReference (same
+version SSH.NET depends on). SSH.NET `LoggerFactory` property is internal —
+wiring test uses reflection. RigProbe `RIG_DEBUG=1|2|3` env enables
+diagnostics for any scenario. Ssh 59/59.
 
 **Dependencies:** T1. **Files:** `Ssh/SshDiagnostics.cs`,
 `Ssh/SshNetLoggerAdapter.cs`, `tests/LightSshClient.Ssh.Tests/SshDiagnosticsTests.cs`. **Scope:** M.
 
 ## Checkpoint A (after T1–T3)
-- [ ] Build 0 warnings; all tests green
-- [ ] Rig smoke: RigProbe connect with `SshDiagnostics.Enable(Trace)` shows banners/KEX/auth lines, session still PASSes
+- [x] Build 0 warnings; all tests green
+- [x] Rig smoke: RigProbe connect with `SshDiagnostics.Enable(Trace)` shows banners/KEX/auth lines, session still PASSes
+
+**Smoke evidence (2026-11-22):** `RIG_DEBUG=3 password-auth` PASS; stderr shows
+server banner (OpenSSH_10.0p2), strict-kex, mlkem768x25519-sha256 KEX,
+aes128-ctr/hmac-sha2-256 cipher creation, TOFU first-use + decision, password
+auth selection, pty-req 80x24, graceful SSH_MSG_DISCONNECT + socket teardown.
+No secrets in any line.
 
 ## T4: Desktop bootstrap + diagnostics window
 

@@ -28,6 +28,14 @@ internal static class Program
         var only = args.Length > 0 ? args[0] : null;
         var failures = 0;
 
+        // 0.1.2: RIG_DEBUG=1|2|3 enables SSH diagnostics for any scenario
+        // (stderr debugN lines; scenarios assert on the terminal buffer, not stderr).
+        var rigDebug = Environment.GetEnvironmentVariable("RIG_DEBUG");
+        if (rigDebug is "1" or "2" or "3")
+        {
+            SshDiagnostics.Enable((DiagnosticLevel)int.Parse(rigDebug));
+        }
+
         // Each scenario is independent: one broken check must not hide the rest.
         foreach (var (name, run) in new (string, Func<Task<bool>>)[]
         {
