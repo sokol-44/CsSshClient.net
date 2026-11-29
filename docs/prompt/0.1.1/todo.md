@@ -1,0 +1,254 @@
+# 0.1.1 Task List — Test Coverage Expansion
+
+Plan: `docs/prompt/0.1.1/plan.md`. Commit convention per task:
+`git add -A; git commit -m "Milestone 0.1.1 - <part>"`.
+Verification baseline every task: `dotnet build LightSshClient.slnx -c Debug`
+(0 warnings) + `dotnet test LightSshClient.slnx --no-build`; rig tasks also
+`dotnet run --project tools/RigProbe [-- filter]`.
+
+---
+
+## T1: Version scaffold 0.1.1
+
+**Description:** Copy spec set `docs/prompt/0.1.0/00–07` → `docs/prompt/0.1.1/`,
+bump `<Version>` in `Directory.Build.props` to `0.1.1`, update spec-path
+references (AGENTS.md, `.opencode/instructions/architecture.md`, README,
+Serena memories) per `07-versioning-and-spec-schema.md`. Keep plan.md/todo.md.
+
+**Acceptance criteria:**
+- [ ] `docs/prompt/0.1.1/` contains 00–07 + plan.md + todo.md
+- [ ] Assembly FileVersion = 0.1.1.0
+- [ ] No stale `0.1.0` spec references outside frozen `docs/prompt/0.1.0/`
+
+**Verification:** build + tests; `git grep "prompt/0.1.0"` outside frozen dir empty.
+**Dependencies:** none. **Scope:** M (mechanical, many files).
+
+## T2: Core storage/model unhappy paths (new test project)
+
+**Description:** Create `tests/LightSshClient.Core.Tests` (xUnit v3 3.2.2,
+`OutputType Exe`, BCL only, add to slnx). Unhappy paths for `JsonSessionStorage`
+and `SessionProfile`.
+
+**Acceptance criteria:**
+- [ ] Corrupt/truncated/empty `sessions.json` + `known_hosts.json` → defined recovery (no crash, no data loss of other file)
+- [ ] Read-only/missing directory, concurrent save/load, duplicate Id upsert, unknown JSON fields forward-compat
+- [ ] Host/port validation edge cases (port 0/65536, empty host, whitespace) per model rules
+- [ ] ≥2 unhappy tests per existing happy behavior; secrets-never-persisted invariant asserted on hostile input
+
+**Verification:** `dotnet test tests/LightSshClient.Core.Tests/... --no-build`.
+**Dependencies:** T1. **Files:** new test project + slnx. **Scope:** M.
+
+## T3: Ssh key/auth unhappy paths
+
+**Description:** Extend `OpenSshKeyLoadingTests` + `AuthenticationPromptBridgeTests`.
+
+**Acceptance criteria:**
+- [ ] Malformed key files: garbage bytes, truncated PEM/OpenSSH/.ppk (each format), zero-length, wrong passphrase, empty passphrase on encrypted key, .ppk v3 wrong-MAC → clean error, no hang (PuTTY 0.76/0.85 regressions)
+- [ ] Passphrase retry limit respected (no infinite prompt loop); user-cancel aborts connect
+- [ ] Host-key verifier: Reject fails closed; storage I/O failure during save surfaces error, does not silently trust
+
+**Verification:** focused `--filter FullyQualifiedName~Ssh`.
+**Dependencies:** T1. **Files:** 2 test files (+ fixtures). **Scope:** M.
+
+## T4: Terminal parser hostile-input unhappy paths
+
+**Description:** New `ParserRobustnessTests` in Terminal.Tests.
+
+**Acceptance criteria:**
+- [ ] Malformed/truncated CSI (missing final byte, >16 params, params >65535, private-marker soup), OSC (unterminated, huge title, embedded BEL/ST/0x9C), DCS (unterminated `$q`, garbage) → no exception, parser recovers on next valid sequence
+- [ ] Cursor/erase/scroll ops with out-of-range params clamp (CUU 9999, DECSTBM inverted, IL/DL beyond region, ECH huge — PuTTY 0.66 vuln-ech-overflow class)
+- [ ] C1 controls (0x84/0x85/0x88) mid-UTF-8 don't corrupt decoder
+
+**Verification:** focused filter; each case asserts recovery via subsequent `CSI 6n` DSR round-trip.
+**Dependencies:** T1. **Files:** 1 new test file. **Scope:** M.
+
+## T5: KeyMapper/Bridge/Control unhappy paths
+
+**Description:** Extend KeyMapperTests/TerminalBridgeTests/TerminalControlTests.
+
+**Acceptance criteria:**
+- [ ] Paste: empty clipboard, huge paste (>64 KB), paste containing ESC/bracketed-paste delimiters (PuTTY 0.73 injection class) with mode on/off
+- [ ] Selection: inverted drag, drag beyond bounds, clear-scrollback during active selection (PuTTY 0.73 line==NULL class), copy empty selection
+- [ ] Resize to 1x1 and 500x200; resize dedup; feed after dispose; detach/reattach session
+
+**Verification:** focused filters (headless Avalonia where needed).
+**Dependencies:** T1. **Files:** 3 test files. **Scope:** M.
+
+## T6: Desktop VM unhappy paths
+
+**Description:** Extend QuickConnect/Terminal/MainWindow VM tests.
+
+**Acceptance criteria:**
+- [ ] Connect validation: empty host/username, port bounds, nonexistent key path → ErrorMessage, no tab created
+- [ ] Failed connect → tab shows disconnect banner, Reconnect uses fresh bundle; host-key Reject → no session leak; secret-dialog cancel → clean abort
+- [ ] Close last tab returns to QuickConnect; close during connect cancels cleanly; double-click stale profile after deletion
+
+**Verification:** `dotnet test tests/LightSshClient.Desktop.Tests/...`.
+**Dependencies:** T1. **Files:** 3 test files. **Scope:** M.
+
+## Checkpoint A (after T2–T6)
+- [ ] Build 0 warnings; all unit tests green; commit per task done
+- [ ] Review unhappy/happy ratio per test file ≥ 2:1 for new coverage
+
+## T7: Random-byte robustness (fuzz)
+
+**Description:** Unit: seeded PRNG 64 KiB fed through `TerminalBridge` in
+random slice sizes (1..4096) under watchdog; invariants: no exception, cursor
+in bounds, YBase/YDisp consistent, parser accepts valid sequence afterwards.
+Rig: `dd if=/dev/urandom bs=1024 count=64` scenario in RigProbe; pass = stream
+completes <30 s, shell responsive afterwards (`echo FUZZ_OK`), Ctrl+C works.
+
+**Acceptance criteria:**
+- [ ] Unit fuzz deterministic (fixed seed list, ≥5 seeds), mangled output allowed
+- [ ] Rig scenario `urandom-fuzz` PASS; hang/crash = fail with captured tail saved to %TEMP%
+
+**Verification:** focused unit filter + `dotnet run --project tools/RigProbe -- urandom`.
+**Dependencies:** T4 (parser recovery). **Files:** 1 test file + RigProbe/Program.cs. **Scope:** M.
+
+## T8: vttest menu 1 — cursor movements (items 1–4)
+
+**Description:** RigProbe scenario driving `vttest -c cmdfile` (menu 1) or
+capture/replay fallback. Assert: E/*/+ frames at 80 cols (item 1), 132-col
+variant engine-level with `Allow80To132` (item 2), cursor-control chars inside
+ESC sequences (item 3), leading zeros in params (item 4). Items 3–4 also as
+offline unit tests.
+
+**Acceptance criteria:**
+- [ ] `vttest-menu1` scenario PASS (or documented replay equivalent)
+- [ ] Unit tests: `CSI 007H` == `CSI 7H`; embedded CR/BS inside sequences per xterm behavior
+
+**Dependencies:** T1. **Files:** RigProbe + 1 test file. **Scope:** M.
+
+## T9: vttest menu 2 — screen features (items 5–15, 48–50; SGR 16–47 unit-level)
+
+**Description:** Wrap mode 3 identical lines (5), tab set/reset (6), DECCOLM
+light/dark (7–10, engine-level), scroll variants (11–14; smooth scroll = known
+gap, jump only), origin mode 2 parts (15), save/restore cursor AAAA/lines/
+diamonds (48–50). SGR distinctness matrix (16–47) as attribute-flag unit tests
+(rendering distinctness: bold/underline/blink/inverse combinations).
+
+**Acceptance criteria:**
+- [ ] `vttest-menu2` scenario(s) PASS for supported items; smooth-scroll gap recorded
+- [ ] SGR combination matrix test: all 16 flag combos produce distinct attribute values
+
+**Dependencies:** T8. **Files:** RigProbe + 1–2 test files. **Scope:** M.
+
+## T10: vttest menu 3 — character sets (items 51–54)
+
+**Description:** UK pound vs US `#` in 3rd position (51–52), SO/SI G1 shift
+(53), DEC special graphics real glyphs U+2500-range not ASCII simulation (54).
+Unit tests + rig scenario via vttest menu 3.
+
+**Acceptance criteria:**
+- [ ] `ESC ( A` vs `ESC ( 0` + SO/SI produce correct runes in buffer
+- [ ] `vttest-menu3` PASS
+
+**Dependencies:** T1. **Files:** RigProbe + 1 test file. **Scope:** S.
+
+## T11: vttest menu 4 + known-gap register (items 55–64)
+
+**Description:** Double-height/width are empty stubs in InputHandler — NOT
+supported. Add no-crash/no-corruption tests: `ESC #3/#4/#5/#6/#8` leave buffer
+sane, subsequent output normal. Record gap in score card + plan (0.2.0 candidate).
+
+**Acceptance criteria:**
+- [ ] `ESC #`-family no-op safety tests green; `vttest-menu4` documented SKIP (unsupported), not FAIL
+- [ ] Gap register lists: double-size chars, VT52, answerback/ENQ, LEDs, smooth scroll, DECRCRA
+
+**Dependencies:** T4. **Files:** 1 test file + score card doc. **Scope:** S.
+
+## T12: Score card remainder + filled score card
+
+**Description:** Cover remaining supported items not in T8–T11: keyboard
+(67–69, 71–72, 76 via KeyMapper), reports (78–84: LNM, DSR5/6, DA1, DECRQSS),
+VT102 insert/delete (89–92, 94–98, 100 at 80/132 engine-level), RIS/DECSTR
+(105), underline/blink rendering (102–103, existing renderer). Produce
+`docs/prompt/0.1.1/vttest-scorecard.md` from `docs/VT100-test.md` template:
+every item marked PASS / GAP / N/A with test name or scenario as evidence.
+
+**Acceptance criteria:**
+- [ ] All supported items have a named test/scenario; unsupported marked GAP with reason
+- [ ] Score card committed with numeric score + gap list
+
+**Dependencies:** T8–T11. **Files:** 2–3 test files + scorecard doc. **Scope:** M.
+
+## Checkpoint B (after T7–T12)
+- [ ] Full rig suite green; unit suite green; score card committed
+
+## T13: ncurses-examples rig scenarios
+
+**Description:** RigProbe scenarios launching curated
+`/usr/libexec/ncurses-examples` binaries as testbash: `ncurses` (next/prev
+paging + q), `test_sgr` (attribute screen), `test_vidputs`/`test_vid_puts`
+(non-interactive capability exerciser), `worm`/`rain`/`tclock` (timed animation,
+q/Ctrl+C exit), `dots` (auto-run). Assert: alt-screen entered, expected marker
+text present, clean exit restores shell, no parser error flood.
+
+**Acceptance criteria:**
+- [ ] ≥6 ncurses scenarios PASS; each exits cleanly (shell echo marker after)
+- [ ] Any rendering bug found → vendor/bridge fix + offline regression test
+
+**Dependencies:** T7. **Files:** RigProbe/Program.cs (+ fixes). **Scope:** M.
+
+## T14: PuTTY changelog terminal regressions
+
+**Description:** Offline regression tests named for changelog entries:
+`ESC[0m` must not reset scrollback viewport (0.80); OSC crash forms + title
+with UTF-8 0x9C byte + title flood bounded (0.78/0.77/0.75); alt-screen cursor
+restore position (0.74/0.59); double-width wrap edges (0.79/0.82);
+`CSI 13 t` no invalid response (0.65); `CSI 3 J` clears scrollback (0.59);
+bracketed-paste delimiter placement (0.73); clear-scrollback × selection (0.73).
+
+**Acceptance criteria:**
+- [ ] ≥8 named regression tests; each cites PuTTY version in doc comment
+- [ ] Failures found are fixed (vendor edit) before commit
+
+**Dependencies:** T4, T5. **Files:** 1–2 test files (+ engine fixes). **Scope:** M.
+
+## T15: PuTTY changelog transport regressions + dependency verification
+
+**Description:** Truncated/malicious key no tight loop (0.76/0.85 — overlaps
+T3, add timing bound); auth banner delivered when server closes immediately
+(0.79, rig or fake); connect timeout at login prompt no hang (0.83, rig
+blackhole scenario); kex-strict/Terrapin + rsa-sha2 padding: verify SSH.NET
+2026.0.1 behavior, document as covered-by-dependency (no client code exists);
+>window-size bidirectional transfer no stall (checklist §5).
+
+**Acceptance criteria:**
+- [ ] Timing-bound tests (≤10 s watchdogs) green; rig `connect-timeout` scenario PASS
+- [ ] SSH.NET verification findings recorded in docs + memories
+
+**Dependencies:** T3. **Files:** Ssh tests + RigProbe + docs. **Scope:** M.
+
+## T16: SSH checklist missing cases
+
+**Description:** Annotate `docs/ssh_client_test_checklist.md` copy in
+`docs/prompt/0.1.1/` — every item: covered (test name) / added (this task) /
+N/A (scope). Add tests for: known_hosts keyed on host+non-22 port; weak
+host-key algorithm policy (document SSH.NET defaults); graceful disconnect
+sends SSH_MSG_DISCONNECT + no task/socket leak; cancel mid-handshake cleanup;
+error/log sanitization (no secrets in exception messages); oversized auth
+prompt bounded.
+
+**Acceptance criteria:**
+- [ ] Every checklist line annotated; N/A items cite architecture scope rule
+- [ ] ≥6 new tests (port-keyed lookup, disconnect cleanup, cancellation, sanitization, prompt bounds, algorithm policy)
+
+**Dependencies:** T3, T15. **Files:** 2 test files + annotated checklist. **Scope:** M.
+
+## T17: Release wrap-up
+
+**Description:** Update README/AGENTS Current State + test counts, docs/usage.md
+if behavior changed, Serena memories (`core`, `task_completion`,
+`test_environment`), tick 0.1.1 gates in copied roadmap. Release build + tests
++ full RigProbe re-run. Commit; tag `v0.1.1`.
+
+**Acceptance criteria:**
+- [ ] Debug + Release 0 warnings; all tests green both configs; rig suite green
+- [ ] Docs/memories current; tag created
+
+**Dependencies:** all. **Scope:** S.
+
+## Checkpoint C (final)
+- [ ] All acceptance criteria met; score card + annotated checklist committed
+- [ ] Human review before tagging
