@@ -5,9 +5,10 @@
 #
 # Bootstrap (one-time):
 #   dotnet tool install --global SharpFuzz.CommandLine --version 2.2.0
-#   libfuzzer-dotnet-windows.exe (release v2025.05.02.0904) from
-#   https://github.com/Metalnem/libfuzzer-dotnet/releases into tools/.fuzz/
-#   (this script auto-downloads it when missing).
+#   libfuzzer-dotnet engine (release v2025.05.02.0904) into tools/.fuzz/
+#   Asset is platform-selected from tools/fuzz-config.json: Windows ->
+#   libfuzzer-dotnet-windows.exe, Linux -> libfuzzer-dotnet-debian.
+#   (this script auto-downloads the selected asset when missing).
 #
 # Usage:
 #   tools/dev-lib/fuzz-campaign.ps1 -Target terminal [-Seconds 60] [-MaxLen 65536]
@@ -57,7 +58,8 @@ if ($null -eq $config.defaults) { throw "fuzz-config missing 'defaults' section:
 if ($null -eq $config.instrumentation) { throw "fuzz-config missing 'instrumentation' section: $configPath" }
 if ($null -eq $config.paths) { throw "fuzz-config missing 'paths' section: $configPath" }
 if ($null -eq $config.engine) { throw "fuzz-config missing 'engine' section: $configPath" }
-if ($null -eq $config.engine.exe) { throw "fuzz-config engine.exe missing: $configPath" }
+if ($null -eq $config.engine.pinned_release) { throw "fuzz-config engine.pinned_release missing: $configPath" }
+if ($null -eq $config.engine.platforms) { throw "fuzz-config engine.platforms missing: $configPath" }
 
 $defaults = $config.defaults
 if ($null -eq $defaults.seconds -or $defaults.seconds -lt 1) { throw "fuzz-config defaults.seconds invalid (<1): $($defaults.seconds) in $configPath" }
@@ -114,11 +116,36 @@ foreach ($f in @($overrides.extra_flags)) {
 $dictPath = if ($null -ne $defaults.dictionary -and $defaults.dictionary) { Join-Path $repoRoot $defaults.dictionary } else { Join-Path $toolsDir 'fuzz.dict' }
 
 # --- engine bootstrap -------------------------------------------------------
-$libFuzzer = Join-Path $fuzzDirAbs $config.engine.exe
-if (-not (Test-Path -LiteralPath $libFuzzer)) {
-    Write-Output "downloading libfuzzer-dotnet-windows.exe ($($config.engine.pinned_release)) into $($config.paths.fuzz_dir)"
-    Invoke-WebRequest -Uri "https://github.com/Metalnem/libfuzzer-dotnet/releases/download/$($config.engine.pinned_release)/libfuzzer-dotnet-windows.exe" -OutFile $libFuzzer -TimeoutSec 120
+# 0.1.31: the pinned release publishes native Windows + Debian/Ubuntu engines.
+# Selecting by OS avoids launching a Windows PE through the shell on Linux.
+$onWindows = [System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform(
+    [System.Runtime.InteropServices.OSPlatform]::Windows)
+$platformKey = if ($onWindows) { 'windows' } else { 'linux' }
+$engineEntry = $config.engine.platforms[$platformKey]
+if ($null -eq $engineEntry -or [string]::IsNullOrWhiteSpace($engineEntry.exe)) {
+    throw "fuzz-config missing engine.platforms.$platformKey.exe: $configPath"
 }
+$engineAsset = [string]$engineEntry.exe
+$libFuzzer = Join-Path $fuzzDirAbs $engineAsset
+if (-not (Test-Path -LiteralPath $libFuzzer -PathType Leaf)) {
+    Write-Output "downloading $engineAsset ($($config.engine.pinned_release)) into $($config.paths.fuzz_dir) platform=$platformKey"
+    $engineUrl = "https://github.com/Metalnem/libfuzzer-dotnet/releases/download/$($config.engine.pinned_release)/$engineAsset"
+    Invoke-WebRequest -Uri $engineUrl -OutFile $libFuzzer -TimeoutSec 120
+    if (-not (Test-Path -LiteralPath $libFuzzer -PathType Leaf)) { throw "engine download failed: $engineUrl" }
+}
+# Release assets are not marked executable; chmod is required on Linux before launch.
+if (-not $onWindows) {
+    $chmod = Get-Command chmod -ErrorAction SilentlyContinue
+    if ($chmod) {
+        & $chmod.Source +x $libFuzzer
+        if ($LASTEXITCODE -ne 0) { throw "chmod +x failed for $libFuzzer (exit $LASTEXITCODE)" }
+    }
+    else {
+        # Missing chmod is not fatal: the downloaded asset may already be executable.
+        Write-Output "notice: chmod not found; ensure $engineAsset is executable"
+    }
+}
+Write-Output "engine platform=$platformKey asset=$engineAsset path=$libFuzzer"
 
 $sharpfuzz = Get-Command sharpfuzz -ErrorAction SilentlyContinue
 if (-not $sharpfuzz) {
@@ -181,7 +208,16 @@ foreach ($f in @($extraFlags)) {
 # (fuzz-all.ps1 redirects console output too; a stale log from an earlier
 # run once caused mis-triage of a finding written by a newer process).
 $logFile = if ($CampaignDir) { Join-Path $CampaignDir 'campaign.log' } else { Join-Path $fuzzDir "campaign-$Target.log" }
-& $libFuzzer @fuzzArgs 2>&1 | Tee-Object -FilePath $logFile
+# A launch failure (wrong binary format, missing execute bit) throws before
+# libFuzzer can produce an exit code; report it instead of letting fuzz.ps1
+# mislabel the run as a zero-finding crash report.
+try {
+    & $libFuzzer @fuzzArgs 2>&1 | Tee-Object -FilePath $logFile
+}
+catch {
+    throw "libFuzzer engine launch failed for $engineAsset ($libFuzzer): $($_.Exception.Message)"
+}
+if ($null -eq $LASTEXITCODE) { throw "libFuzzer engine produced no exit code: $engineAsset" }
 $code = $LASTEXITCODE
 Write-Output "libFuzzer exit=$code (findings: $findingsDir)"
 exit $code

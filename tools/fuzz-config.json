@@ -1,9 +1,12 @@
 {
   "version": 1,
   "engine": {
-    "exe": "libfuzzer-dotnet-windows.exe",
     "pinned_release": "v2025.05.02.0904",
-    "sharpfuzz_version": "2.2.0"
+    "sharpfuzz_version": "2.2.0",
+    "platforms": {
+      "windows": { "exe": "libfuzzer-dotnet-windows.exe" },
+      "linux": { "exe": "libfuzzer-dotnet-debian", "sibling": "libfuzzer-dotnet-ubuntu" }
+    }
   },
   "defaults": {
     "seconds": 60,
