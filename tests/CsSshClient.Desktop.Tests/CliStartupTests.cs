@@ -274,4 +274,29 @@ public sealed class CliStartupTests
         Assert.Equal(["k1", "k2"], form.IdentityFiles);
         Assert.True(form.IdentitiesOnly);
     }
+
+    /// <summary>0.1.34: forwarding + proxy CLI metadata reaches the transport profile.</summary>
+    [AvaloniaFact]
+    public async Task ProxyAndForwards_FlowToProfile()
+    {
+        var factory = new FakeSessionFactory();
+        var vm = new MainWindowViewModel(new FakeStorage(), factory, new FakeDialogs());
+
+        vm.ApplyStartupOptions(Parse("-L", "8080:localhost:22", "-D", "1080", "-g",
+            "-o", "Proxy=Socks5", "-o", "ProxyHost=proxy.example", "-o", "ProxyPort=1080",
+            "-o", "ProxyUser=proxyuser", "-o", "ProxyJump=jump.example", "u@h"));
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        RunDispatcher();
+
+        var profile = factory.Sessions[0].LastProfile!;
+        Assert.Single(profile.LocalForwards);
+        Assert.Single(profile.DynamicForwards);
+        Assert.True(profile.GatewayPorts);
+        Assert.Equal("socks5", profile.Proxy);
+        Assert.Equal("proxy.example", profile.ProxyHost);
+        Assert.Equal(1080, profile.ProxyPort);
+        Assert.Equal("proxyuser", profile.ProxyUser);
+        Assert.Equal("jump.example", profile.ProxyJump);
+        await vm.ShutdownAsync();
+    }
 }

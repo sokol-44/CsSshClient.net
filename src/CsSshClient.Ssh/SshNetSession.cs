@@ -87,7 +87,10 @@ public sealed class SshNetSession : ISshSession
         DebugLog.Emit(DiagnosticLevel.Basic,
             $"Connecting to {profile.Host}:{profile.Port} as '{profile.Username}' (SSH.NET {typeof(SshClient).Assembly.GetName().Version})");
 
-        var connectionInfo = BuildConnectionInfo(profile);
+        // 0.1.34 T3: proxy credential is prompted through the existing masked
+        // secret callback and held only for this connection — never persisted.
+        var proxyPassword = await PromptProxyPasswordAsync(profile).ConfigureAwait(false);
+        var connectionInfo = BuildConnectionInfo(profile, proxyPassword);
         var client = new SshClient(connectionInfo)
         {
             // 0.1.6: profile-configurable keepalive; 0 → InfiniteTimeSpan, which
@@ -197,13 +200,62 @@ public sealed class SshNetSession : ISshSession
     }
 
     /// <summary>
+    /// Prompts for the proxy password only when a proxy is configured and a
+    /// secret callback exists. A null answer means anonymous proxy access; no
+    /// retry loop exists here because the proxy handshake happens inside SSH.NET.
+    /// </summary>
+    /// <param name="profile">Connection profile with proxy metadata.</param>
+    /// <returns>Prompted password, or null when none is needed/available.</returns>
+    internal async Task<string?> PromptProxyPasswordAsync(SessionProfile profile)
+    {
+        if (ParseProxyType(profile.Proxy) == ProxyTypes.None)
+        {
+            return null;
+        }
+        if (PromptSecretCallback is not { } prompt)
+        {
+            return null; // offline transports/tests have no UI prompt
+        }
+        return await prompt($"Proxy password for {profile.ProxyUser ?? profile.Username}@{profile.ProxyHost}:", true)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Maps a persisted/CLI proxy name to SSH.NET's <see cref="ProxyTypes"/>.
+    /// Unknown names fail fast (hand-edited sessions.json must not silently
+    /// downgrade to a direct connection).
+    /// </summary>
+    /// <param name="value">Proxy name from the profile.</param>
+    /// <returns>The corresponding proxy type.</returns>
+    private static ProxyTypes ParseProxyType(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Equals("none", StringComparison.OrdinalIgnoreCase))
+        {
+            return ProxyTypes.None;
+        }
+        if (value.Equals("socks4", StringComparison.OrdinalIgnoreCase))
+        {
+            return ProxyTypes.Socks4;
+        }
+        if (value.Equals("socks5", StringComparison.OrdinalIgnoreCase))
+        {
+            return ProxyTypes.Socks5;
+        }
+        if (value.Equals("http", StringComparison.OrdinalIgnoreCase))
+        {
+            return ProxyTypes.Http;
+        }
+        throw new ArgumentException($"invalid Proxy '{value}' (none|socks4|socks5|http)", nameof(value));
+    }
+
+    /// <summary>
     /// Builds authentication methods per spec §2.1 + 0.1.4: agent identities
     /// first (when enabled and reachable), then the configured private key
     /// (SSH.NET 2026.0.1 parses OpenSSH/PEM AND PuTTY .ppk v2/v3 natively),
     /// always keyboard-interactive so password/2FA prompts reach the UI callback.
     /// Internal for unit testing (InternalsVisibleTo): auth order assertions.
     /// </summary>
-    internal ConnectionInfo BuildConnectionInfo(SessionProfile profile)
+    internal ConnectionInfo BuildConnectionInfo(SessionProfile profile, string? proxyPassword = null)
     {
         var methods = new List<AuthenticationMethod>();
 
@@ -247,12 +299,33 @@ public sealed class SshNetSession : ISshSession
         DebugLog.Emit(DiagnosticLevel.Detailed,
             $"{profile.Host}:{profile.Port} auth methods configured: {string.Join(", ", methods.Select(m => m.Name))}");
 
-        var connectionInfo = new ConnectionInfo(profile.Host, profile.Port, profile.Username, methods.ToArray())
+        // 0.1.34 T3: proxy-aware ConnectionInfo carries the SAME auth methods;
+        // the proxy password is passed in memory only (never logged/persisted).
+        var proxyType = ParseProxyType(profile.Proxy);
+        ConnectionInfo connectionInfo;
+        if (proxyType == ProxyTypes.None)
         {
-            // 0.1.6: profile-configurable connect timeout (clamp defensively —
-            // profiles can also come from JSON edited by hand).
-            Timeout = TimeSpan.FromSeconds(Math.Clamp(profile.ConnectTimeout, 1, 3600))
-        };
+            connectionInfo = new ConnectionInfo(profile.Host, profile.Port, profile.Username, methods.ToArray());
+        }
+        else
+        {
+            // Validate here so hand-edited JSON fails before any TCP connect.
+            if (string.IsNullOrWhiteSpace(profile.ProxyHost))
+            {
+                throw new ArgumentException("ProxyHost is required when Proxy is enabled", nameof(profile));
+            }
+            if (profile.ProxyPort is < 1 or > 65535)
+            {
+                throw new ArgumentOutOfRangeException(nameof(profile), "ProxyPort must be 1-65535 when Proxy is enabled");
+            }
+            connectionInfo = new ConnectionInfo(profile.Host, profile.Port, profile.Username,
+                proxyType, profile.ProxyHost, profile.ProxyPort, profile.ProxyUser, proxyPassword, methods.ToArray());
+            DebugLog.Emit(DiagnosticLevel.Basic,
+                $"{profile.Host}:{profile.Port} via {proxyType} proxy {profile.ProxyHost}:{profile.ProxyPort} as '{profile.ProxyUser ?? "anonymous"}'");
+        }
+        // 0.1.6: profile-configurable connect timeout (clamp defensively —
+        // profiles can also come from JSON edited by hand).
+        connectionInfo.Timeout = TimeSpan.FromSeconds(Math.Clamp(profile.ConnectTimeout, 1, 3600));
 
         ApplyCipherPreference(connectionInfo, profile.Ciphers);
         ApplyAlgorithmPreferences(connectionInfo, profile.KexAlgorithms, profile.MACs, profile.HostKeyAlgorithms);

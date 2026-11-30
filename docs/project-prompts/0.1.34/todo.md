@@ -20,11 +20,13 @@ Plan: `docs/project-prompts/0.1.34/plan.md`
 - [x] Offline tests: `ForwardingTests` (6 cases) — factory mapping, gateway bind, start/stop order, rollback, skip, idempotent swallow
 - Verification: build 0 warnings / 0 errors; tests 695/695 green (Core 117, Ssh 122, Terminal 373, Desktop 83). One unrelated pre-existing Terminal flake observed once (`InputHandler` static-dictionary race under parallel tests); clean on re-run. Live shutdown proof deferred to T5 rig scenarios (manual-only).
 
-## T3 — proxy [ ]
-- [ ] CLI `-o Proxy=None|Socks4|Socks5|Http`, `-o ProxyHost=`, `-o ProxyPort=`, `-o ProxyUser=` (+ runtime masked password, never persisted)
-- [ ] `CommandLineOptions`/`SessionProfile` proxy fields (no password field); proxy-aware `ConnectionInfo` built from existing auth methods
-- [ ] Invalid proxy type/host/port → exit 2 before TCP; tests incl. secret audit (password absent from sessions.json + diagnostics)
-- Verification: build 0 warnings; tests green; secret audit clean
+## T3 — proxy [x]
+- [x] CLI `-o Proxy=None|Socks4|Socks5|Http`, `-o ProxyHost=`, `-o ProxyPort=`, `-o ProxyUser=`; canonicalized to lowercase; consistency gate (enabled ⇒ host+port required; partial config rejected)
+- [x] Proxy password via existing masked `PromptSecretCallback` only (NO `-o ProxyPassword` — argv rejected); held in memory for one connect
+- [x] `CommandLineOptions`/`SessionProfile` proxy fields (no password field); `BuildConnectionInfo(profile, proxyPassword)` builds proxy-aware `ConnectionInfo` with the SAME auth methods
+- [x] Invalid proxy values / hand-edited JSON fail before TCP; Desktop VM wiring (proxy fields + previously dropped `ProxyJump`)
+- [x] Tests: `ProxyOptionTests` (CLI gate + canonicalization + secret field audit), `ProxyConnectionTests` (enum mapping, prompted password, invalid profiles, diagnostics/JSON secret audit), Desktop flow test
+- Verification: build 0 warnings / 0 errors; tests 719/719 green (Core 130, Ssh 132, Terminal 373, Desktop 84)
 
 ## T4 — ProxyJump [ ]
 - [ ] Reuse `-o ProxyJump=` parse; compose jump chain via jump-hop `ForwardedPortLocal` + target `ConnectionInfo`

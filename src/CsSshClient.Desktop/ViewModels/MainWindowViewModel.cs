@@ -79,6 +79,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         form.DynamicForwards = options.DynamicForwards;
         form.GatewayPorts = options.GatewayPorts;
         form.ExitOnForwardFailure = options.ExitOnForwardFailure ?? false;
+        form.Proxy = options.Proxy;
+        form.ProxyHost = options.ProxyHost;
+        form.ProxyPort = options.ProxyPort ?? 0;
+        form.ProxyUser = options.ProxyUser;
+        form.ProxyJump = options.ProxyJump;
 
         // Auto-connect reuses the exact form→terminal swap path (validation,
         // LastUsed bookkeeping, error display all stay in QuickConnectViewModel).

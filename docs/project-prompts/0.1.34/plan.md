@@ -43,7 +43,7 @@ when no forwarding or proxy option is set.
 
 ### Features
 - [x] T2: forwarding execution (SshNetSession maps specs → ForwardedPort*, lifecycle, diagnostics events)
-- [ ] T3: proxy CLI (`-o Proxy=`/Host/Port/User + runtime password), proxy-aware `ConnectionInfo`, secret audit
+- [x] T3: proxy CLI (`-o Proxy=`/Host/Port/User + runtime password), proxy-aware `ConnectionInfo`, secret audit
 - [ ] T4: ProxyJump chain composition (hop cap/loop rejection, offline tests; rig validation if available)
 
 ### Checkpoint: Features

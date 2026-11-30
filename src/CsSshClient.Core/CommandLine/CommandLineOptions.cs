@@ -105,6 +105,21 @@ public sealed record CommandLineOptions
     /// </summary>
     public bool? ExitOnForwardFailure { get; init; }
 
+    /// <summary>
+    /// Proxy type from <c>-o Proxy=</c> (0.1.34): canonical "none" | "socks4" |
+    /// "socks5" | "http". Default "none".
+    /// </summary>
+    public string Proxy { get; init; } = "none";
+
+    /// <summary>Proxy hostname from <c>-o ProxyHost=</c>; null = no proxy.</summary>
+    public string? ProxyHost { get; init; }
+
+    /// <summary>Proxy TCP port from <c>-o ProxyPort=</c>; required when a proxy is enabled.</summary>
+    public int? ProxyPort { get; init; }
+
+    /// <summary>Proxy username from <c>-o ProxyUser=</c>; null = anonymous. Password is prompted, never CLI/persisted.</summary>
+    public string? ProxyUser { get; init; }
+
     /// <summary><c>-V</c>: print the client version and exit without opening a window.</summary>
     public bool ShowVersion { get; init; }
 
@@ -142,6 +157,10 @@ public sealed record CommandLineOptions
         DynamicForwards = DynamicForwards,
         GatewayPorts = GatewayPorts,
         ExitOnForwardFailure = ExitOnForwardFailure ?? false,
+        Proxy = Proxy,
+        ProxyHost = ProxyHost,
+        ProxyPort = ProxyPort ?? 0,
+        ProxyUser = ProxyUser,
         Name = CanAutoConnect ? $"{Username}@{Host}" : string.Empty,
     };
 }

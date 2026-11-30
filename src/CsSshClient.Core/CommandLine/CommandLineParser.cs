@@ -40,6 +40,7 @@ public static class CommandLineParser
         "HostName", "Port", "User", "Cipher", "Ciphers", "KexAlgorithms", "MACs", "HostKeyAlgorithms",
         "IdentityFile", "IdentitiesOnly", "Compression", "StrictHostKeyChecking", "IdentityAgent",
         "KeepAlive", "ConnectTimeout", "Answerback", "ProxyJump", "ExitOnForwardFailure",
+        "Proxy", "ProxyHost", "ProxyPort", "ProxyUser",
     };
 
     /// <summary>
@@ -91,6 +92,10 @@ public static class CommandLineParser
         var dynamicForwards = new List<ForwardSpec>();
         var gatewayPorts = false;
         bool? optExitOnForwardFailure = null;
+        // 0.1.34 T3: proxy metadata (password is NEVER accepted here — argv is
+        // world-readable; it is prompted at connect time instead).
+        string? optProxy = null, optProxyHost = null, optProxyUser = null;
+        int? optProxyPort = null;
         var endOfSwitches = false;
 
         for (var i = 0; i < args.Length; i++)
@@ -233,7 +238,7 @@ public static class CommandLineParser
                             if (!ApplyOption(value, ref optHost, ref optUser, ref optPort, ref optCiphers,
                                     ref optKex, ref optMacs, ref optHostKeys,
                                     ref identity, ref identities, ref optIdentitiesOnly,
-                                    ref optIdentityAgent, ref identityAgentSet, ref optAnswerback, ref answerbackSet, ref optProxyJump, ref proxyJumpSet, ref optCompression, ref compressionSet, ref optKeepAlive, ref optConnectTimeout, ref optExitOnForwardFailure, out var optError))
+                                    ref optIdentityAgent, ref identityAgentSet, ref optAnswerback, ref answerbackSet, ref optProxyJump, ref proxyJumpSet, ref optCompression, ref compressionSet, ref optKeepAlive, ref optConnectTimeout, ref optExitOnForwardFailure, ref optProxy, ref optProxyHost, ref optProxyPort, ref optProxyUser, out var optError))
                             {
                                 error = $"-o {value}: {optError}";
                                 return false;
@@ -266,6 +271,28 @@ public static class CommandLineParser
             ciphers = oc;
         }
 
+        // 0.1.34 T3: proxy consistency gate. Fail here (exit 2) rather than
+        // letting SSH.NET throw mid-connect or silently ignore half a config.
+        var proxyType = optProxy ?? "none";
+        if (!string.Equals(proxyType, "none", StringComparison.Ordinal))
+        {
+            if (string.IsNullOrWhiteSpace(optProxyHost))
+            {
+                error = "ProxyHost is required when Proxy is enabled";
+                return false;
+            }
+            if (optProxyPort is null)
+            {
+                error = "ProxyPort is required when Proxy is enabled";
+                return false;
+            }
+        }
+        else if (optProxyHost is not null || optProxyPort is not null || optProxyUser is not null)
+        {
+            error = "ProxyHost/ProxyPort/ProxyUser require -o Proxy=Socks4|Socks5|Http";
+            return false;
+        }
+
         options = new CommandLineOptions
         {
             Host = host,
@@ -289,6 +316,10 @@ public static class CommandLineParser
             DynamicForwards = dynamicForwards,
             GatewayPorts = gatewayPorts,
             ExitOnForwardFailure = optExitOnForwardFailure,
+            Proxy = proxyType,
+            ProxyHost = optProxyHost,
+            ProxyPort = optProxyPort,
+            ProxyUser = optProxyUser,
             Verbosity = verbosity,
             ShowVersion = showVersion,
         };
@@ -346,6 +377,7 @@ public static class CommandLineParser
         ref string? proxyJump, ref bool proxyJumpSet,
         ref string? compression, ref bool compressionSet,
         ref int? keepAlive, ref int? connectTimeout, ref bool? exitOnForwardFailure,
+        ref string? proxy, ref string? proxyHost, ref int? proxyPort, ref string? proxyUser,
         out string? error)
     {
         error = null;
@@ -439,6 +471,42 @@ public static class CommandLineParser
                 proxyJumpSet = true;
                 proxyJump = value;
                 return true;
+            case "proxy":
+                // Canonicalize to SSH.NET's spelling so JSON/CLI agree.
+                if (value.Equals("none", StringComparison.OrdinalIgnoreCase))
+                {
+                    proxy = "none";
+                }
+                else if (value.Equals("socks4", StringComparison.OrdinalIgnoreCase))
+                {
+                    proxy = "socks4";
+                }
+                else if (value.Equals("socks5", StringComparison.OrdinalIgnoreCase))
+                {
+                    proxy = "socks5";
+                }
+                else if (value.Equals("http", StringComparison.OrdinalIgnoreCase))
+                {
+                    proxy = "http";
+                }
+                else
+                {
+                    error = "invalid Proxy (None|Socks4|Socks5|Http)";
+                    return false;
+                }
+                return true;
+            case "proxyhost":
+                if (string.IsNullOrWhiteSpace(value)) { error = "empty ProxyHost"; return false; }
+                proxyHost = value;
+                return true;
+            case "proxyport":
+                if (!TryParsePort(value, out var pp)) { error = $"invalid ProxyPort '{value}'"; return false; }
+                proxyPort = pp;
+                return true;
+            case "proxyuser":
+                if (string.IsNullOrWhiteSpace(value)) { error = "empty ProxyUser"; return false; }
+                proxyUser = value;
+                return true;
             case "exitonforwardfailure":
                 // 0.1.34: abort the connection when a requested forward cannot start.
                 if (value.Equals("yes", StringComparison.OrdinalIgnoreCase))
@@ -518,8 +586,9 @@ public static class CommandLineParser
           -g               gateway ports: allow non-loopback binds
           -o <Key=Value>   HostName, Port, User, IdentityFile, IdentitiesOnly=yes|no,
                            Ciphers, KexAlgorithms, MACs, HostKeyAlgorithms,
-                           ExitOnForwardFailure=yes|no, Compression=none,
-                           StrictHostKeyChecking=ask|accept-new,
+                           ExitOnForwardFailure=yes|no, Proxy=None|Socks4|Socks5|Http,
+                           ProxyHost=<host>, ProxyPort=<1-65535>, ProxyUser=<user>,
+                           Compression=none, StrictHostKeyChecking=ask|accept-new,
                            IdentityAgent=none|SSH_AUTH_SOCK|<pipe path>,
                            KeepAlive=<0-3600 s>, ConnectTimeout=<1-3600 s> (repeatable)
           -v / -vv / -vvv  debug verbosity (stderr + diagnostics window)

@@ -179,6 +179,21 @@ public sealed record SessionProfile
     /// </summary>
     public bool ExitOnForwardFailure { get; init; }
 
+    /// <summary>
+    /// Proxy type (0.1.34): "none" | "socks4" | "socks5" | "http". Default none.
+    /// Non-secret metadata; the proxy password is never stored on this record.
+    /// </summary>
+    public string Proxy { get; init; } = "none";
+
+    /// <summary>Proxy hostname/IP (0.1.34); null when no proxy is configured.</summary>
+    public string? ProxyHost { get; init; }
+
+    /// <summary>Proxy TCP port (0.1.34); 0 when no proxy is configured.</summary>
+    public int ProxyPort { get; init; }
+
+    /// <summary>Proxy username (0.1.34); null = anonymous. No password field by design.</summary>
+    public string? ProxyUser { get; init; }
+
     /// <summary>Timestamp of the last successful use, for sorting recently used sessions.</summary>
     public DateTimeOffset LastUsedUtc { get; init; } = DateTimeOffset.UtcNow;
 }

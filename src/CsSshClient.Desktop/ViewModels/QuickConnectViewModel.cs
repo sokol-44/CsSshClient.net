@@ -79,6 +79,21 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     /// <summary>ExitOnForwardFailure (0.1.34); not shown in the form UI.</summary>
     public bool ExitOnForwardFailure { get; set; }
 
+    /// <summary>Proxy type (0.1.34 CLI -o Proxy=); not shown in the form UI.</summary>
+    public string Proxy { get; set; } = "none";
+
+    /// <summary>Proxy host (0.1.34); not shown in the form UI.</summary>
+    public string? ProxyHost { get; set; }
+
+    /// <summary>Proxy port (0.1.34); not shown in the form UI.</summary>
+    public int ProxyPort { get; set; }
+
+    /// <summary>Proxy user (0.1.34); not shown in the form UI. No password field by design.</summary>
+    public string? ProxyUser { get; set; }
+
+    /// <summary>ProxyJump spec (0.1.11/0.1.34); not shown in the form UI.</summary>
+    public string? ProxyJump { get; set; }
+
     /// <summary>Validation/connect error shown under the action bar.</summary>
     [ObservableProperty] private string? _errorMessage;
 
@@ -132,6 +147,11 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         DynamicForwards = value.DynamicForwards;
         GatewayPorts = value.GatewayPorts;
         ExitOnForwardFailure = value.ExitOnForwardFailure;
+        Proxy = value.Proxy;
+        ProxyHost = value.ProxyHost;
+        ProxyPort = value.ProxyPort;
+        ProxyUser = value.ProxyUser;
+        ProxyJump = value.ProxyJump;
     }
 
     /// <summary>Loads profiles sorted by LastUsedUtc descending (docs/prompt/0.1.0/04 §2).</summary>
@@ -255,6 +275,11 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         RemoteForwards = RemoteForwards,
         DynamicForwards = DynamicForwards,
         GatewayPorts = GatewayPorts,
-        ExitOnForwardFailure = ExitOnForwardFailure
+        ExitOnForwardFailure = ExitOnForwardFailure,
+        Proxy = Proxy,
+        ProxyHost = ProxyHost,
+        ProxyPort = ProxyPort,
+        ProxyUser = ProxyUser,
+        ProxyJump = ProxyJump
     };
 }
