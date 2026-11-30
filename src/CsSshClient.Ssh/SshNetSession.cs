@@ -34,6 +34,7 @@ public sealed class SshNetSession : ISshSession
     private int _disconnectRaised; // 0/1 flag; Interlocked guarantees single Disconnected event
     private bool _disposed;
     private AgentPrivateKeySource? _agentSource; // agent connection lifetime = session lifetime
+    private ForwardingManager? _forwarding; // 0.1.34: owns forwards for this connection
 
     /// <inheritdoc/>
     public bool IsConnected
@@ -120,6 +121,13 @@ public sealed class SshNetSession : ISshSession
                 $"hostkey={negotiated.CurrentHostKeyAlgorithm ?? "-"}, " +
                 $"cipher={negotiated.CurrentClientEncryption ?? "-"}/{negotiated.CurrentServerEncryption ?? "-"}, " +
                 $"mac={negotiated.CurrentClientHmacAlgorithm ?? "-"}/{negotiated.CurrentServerHmacAlgorithm ?? "-"}");
+
+            // 0.1.34: forwards are attached and started after authentication,
+            // before the shell, so a failed forward is reported before any
+            // remote command runs. Ports are stopped in DisposeCoreAsync.
+            _forwarding = new ForwardingManager(new ForwardedPortFactory(),
+                (level, message) => DebugLog.Emit(level, message));
+            _forwarding.Start(client, profile);
 
             // xterm-256color matches the terminal emulator's capabilities.
             _shellStream = client.CreateShellStream(
@@ -642,6 +650,12 @@ public sealed class SshNetSession : ISshSession
     /// </summary>
     private async Task DisposeCoreAsync()
     {
+        // 0.1.34: stop forwards first — they are independent listeners and may
+        // hold sockets that would delay client disposal. Stop is idempotent, so
+        // SshClient.Disconnect() stopping them again is harmless.
+        _forwarding?.Stop();
+        _forwarding = null;
+
         _readCts?.Cancel();
         _shellStream?.Dispose(); // pulses the monitor inside ShellStream.Read
 

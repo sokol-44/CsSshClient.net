@@ -42,7 +42,7 @@ when no forwarding or proxy option is set.
 - [x] Build 0 warnings; parser fail-fast matrix verified; tests 689/689 green
 
 ### Features
-- [ ] T2: forwarding execution (SshNetSession maps specs → ForwardedPort*, lifecycle, diagnostics events, shutdown proof)
+- [x] T2: forwarding execution (SshNetSession maps specs → ForwardedPort*, lifecycle, diagnostics events)
 - [ ] T3: proxy CLI (`-o Proxy=`/Host/Port/User + runtime password), proxy-aware `ConnectionInfo`, secret audit
 - [ ] T4: ProxyJump chain composition (hop cap/loop rejection, offline tests; rig validation if available)
 

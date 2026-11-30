@@ -11,13 +11,14 @@ Plan: `docs/project-prompts/0.1.34/plan.md`
 - [x] Tests: new `ForwardSpecParserTests` (11 cases incl. happy/unhappy/pairs), updated unsupported-switch + usage matrices; version bump 0.1.33→0.1.34
 - Verification: build 0 warnings / 0 errors; tests 689/689 green (Core 117, Ssh 116, Terminal 373, Desktop 83)
 
-## T2 — forwarding execution [ ]
-- [ ] Ssh service maps specs → `ForwardedPortLocal`/`ForwardedPortRemote`/`ForwardedPortDynamic`; `AddForwardedPort` then `Start()`
-- [ ] Bind address / gateway ports; `BoundPort` write-back for port 0 (local/dynamic only)
-- [ ] Teardown: Stop ports → cancel read loop → dispose; no I/O while holding terminal lock
-- [ ] `Closing`/`Exception`/`RequestReceived` at diagnostics level 1/2
-- [ ] Offline tests: lifecycle, ordering, shutdown (no ObjectDisposedException), diagnostics no secrets
-- Verification: build 0 warnings; tests green; shutdown proof
+## T2 — forwarding execution [x]
+- [x] `ForwardingManager` maps specs → `ForwardedPortLocal`/`ForwardedPortRemote`/`ForwardedPortDynamic` via injectable `IForwardedPortFactory`; attach (`AddForwardedPort`) then `Start()`
+- [x] Bind address: loopback default, `-g` → `0.0.0.0`; remote uses IPAddress overload; `BoundPort` read back after start (port 0 = OS-assigned)
+- [x] Teardown: `SshNetSession.DisposeCoreAsync` stops ports first, then cancels read loop / disposes client; no I/O under terminal lock
+- [x] `Closing`/`Exception`/`RequestReceived` subscribed in `SshForwardedPortHandle`; diagnostics level 1/2, secret-free
+- [x] `ExitOnForwardFailure=yes` rolls back started forwards and rethrows; otherwise refused forwards are logged and skipped
+- [x] Offline tests: `ForwardingTests` (6 cases) — factory mapping, gateway bind, start/stop order, rollback, skip, idempotent swallow
+- Verification: build 0 warnings / 0 errors; tests 695/695 green (Core 117, Ssh 122, Terminal 373, Desktop 83). One unrelated pre-existing Terminal flake observed once (`InputHandler` static-dictionary race under parallel tests); clean on re-run. Live shutdown proof deferred to T5 rig scenarios (manual-only).
 
 ## T3 — proxy [ ]
 - [ ] CLI `-o Proxy=None|Socks4|Socks5|Http`, `-o ProxyHost=`, `-o ProxyPort=`, `-o ProxyUser=` (+ runtime masked password, never persisted)
