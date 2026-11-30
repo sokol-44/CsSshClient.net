@@ -30,7 +30,7 @@ build-release *args:
 build-list *args:
     pwsh -NoProfile -File {{dev}} build {{ if args == "help" { "help" } else { "-List" } }}
 
-# Fuzz campaign: dev.ps1 fuzz -Target terminal|cli|json|agent|sshconfig|all -Seconds N -MaxLen N. Append 'help'.
+# Fuzz campaign: dev.ps1 fuzz -Target terminal|cli|json|agent|sshconfig|all -Seconds N -MaxLen N; engine is platform-selected (wine fallback). Append 'help'.
 fuzz *args:
     pwsh -NoProfile -File {{dev}} fuzz {{ if args == "help" { "help" } else { args } }}
 

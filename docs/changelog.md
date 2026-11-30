@@ -35,6 +35,25 @@ references the versioned spec / task log that produced it.
 - Release tags `v0.1.1`–`v0.1.29` moved to rewritten commits (second history
   rewrite this week); changelog/AGENTS/docs/memories hash references updated.
 
+## 0.1.31 (in development, dev-tooling)
+
+- Fixed Linux `just fuzz` on `pwshdotnet@192.168.0.12`: a Windows PE engine was
+  being launched on Linux, making `fuzz-campaign.ps1` fail and `fuzz.ps1` emit a
+  zero-count FINDINGS report. `tools/fuzz-config.json` now maps
+  `engine.platforms` (Windows `libfuzzer-dotnet-windows.exe`, Linux
+  `libfuzzer-dotnet-debian`, release `v2025.05.02.0904`); the campaign script
+  selects by OS, downloads the right asset, sets `+x` on Linux and reports launch
+  failures explicitly. `libfuzzer-dotnet-ubuntu` is documented as the glibc sibling.
+- Wine availability is checked dynamically (`Get-Command wine` + `wine --version`,
+  cached per process) via `Test-WineAvailable` in `tools/dev-lib/_common.ps1`. The
+  Windows engine is used through wine only as a fallback; PerfView 4.0.2 likewise
+  runs through wine when detected, otherwise the wrapper emits an
+  unsupported-on-Linux notice. Managed `dotnet tool install -g` binaries are
+  cross-platform and unchanged.
+- `clean` hard exclusions now cover both Linux engine assets and wine artifacts.
+- Spec/tasks: `docs/project-prompts/0.1.31-linux-toolchain-and-fuzz-engine.md`,
+  `docs/project-prompts/0.1.31/{plan,todo}.md`. No product/UI/test changes.
+
 ## 0.1.30 (in development, dev-tooling)
 
 - New `dev.ps1 lint`: PSScriptAnalyzer gate with `tools/psscriptanalyzer-settings.psd1`.

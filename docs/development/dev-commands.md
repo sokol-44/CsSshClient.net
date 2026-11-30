@@ -1,4 +1,4 @@
-# Developer commands (0.1.29)
+# Developer commands (0.1.31)
 
 `tools/dev.ps1` is the single source of truth for developer workflows. Humans may
 use the optional `just` wrapper (`just --list`) instead of calling PowerShell
@@ -196,6 +196,16 @@ requested vs actual elapsed and `stale_binaries` (publish older than the newest
 commit touching instrumented sources) so stale binaries are not read as a new
 regression.
 
+**Engine selection (0.1.31).** `tools/fuzz-config.json` maps
+`engine.platforms.windows` to `libfuzzer-dotnet-windows.exe` and
+`engine.platforms.linux` to `libfuzzer-dotnet-debian` (release
+`v2025.05.02.0904`; `libfuzzer-dotnet-ubuntu` is the documented glibc sibling).
+The campaign script detects the OS, downloads the selected asset and sets `+x` on
+Linux. If the native asset cannot be obtained, the Windows engine is launched
+through wine only when `wine --version` is detected dynamically; otherwise the
+run fails with an explicit unsupported-on-Linux notice (no Windows PE attempt).
+No `-Platform` switch exists; the resolved engine and launcher are logged.
+
 **Fuzz time and completion.** `-Seconds N` is passed to libFuzzer as
 `-max_total_time=N` — a wall-clock budget for the fuzzing loop, not a guarantee
 of exact duration. The engine resolves it as CLI (`-Seconds`) > per-target
@@ -271,8 +281,10 @@ just profile-list
 
 Global dotnet diagnostic tools may be absent from `PATH`; the wrappers fall back
 to `%USERPROFILE%\.dotnet\tools`. PerfView GCStats converts HTML to Markdown via
-`pandoc` when available. `dotnet-dump` pauses the target; never use `dump`/`all`
-inside automated gates.
+`pandoc` when available. PerfView is Windows-only: on Linux it is wrapped in wine
+only when `wine --version` is detected dynamically, otherwise the run emits an
+unsupported-on-Linux notice and keeps the `dotnet-trace`/SpeedScope evidence.
+`dotnet-dump` pauses the target; never use `dump`/`all` inside automated gates.
 
 ### bench
 
@@ -497,6 +509,7 @@ Age comes from the stamp in a run name (`yyyyMMdd-HHmmss`), with the directory's
 `LastWriteTime` as fallback; this avoids `candidates=0` when a run was touched
 after its stamp date. HARD EXCLUSIONS (never deleted): `fuzz-seeds`,
 `fuzz-corpus`, `fuzz-findings`, `perfview`, `libfuzzer-dotnet-windows.exe`,
+`libfuzzer-dotnet-debian`, `libfuzzer-dotnet-ubuntu`, `.wine`/`wine-prefix`,
 `BenchmarkDotNet.Artifacts`.
 
 ### test

@@ -108,10 +108,13 @@ just --list                                    # recipe catalog
 just dev test -ListGroups                      # raw passthrough
 ```
 
-The fuzz engine's pinned `libfuzzer-dotnet-windows.exe` is Windows-only; treat
-fuzzing as a Windows-host activity (the published binary cannot run natively on
-Linux). `dotnet build`/`dotnet test`, `clean`, `linux-parity`, help/enumeration
-and `analyze`/`format` work natively. Publish RIDs from 0.1.15:
+The fuzz engine is platform-selected from `tools/fuzz-config.json` since 0.1.31:
+Linux uses the native `libfuzzer-dotnet-debian` asset (release `v2025.05.02.0904`),
+so `just fuzz` works on this host. The Windows asset is only a wine fallback and
+is never launched silently as a PE. Wine is detected dynamically via
+`wine --version`; without it the campaign emits an unsupported-on-Linux notice.
+`dotnet build`/`dotnet test`, `clean`, `linux-parity`, help/enumeration and
+`analyze`/`format` work natively. Publish RIDs from 0.1.15:
 `linux-x64`, `linux-arm64` (plus `osx-*` build-verified only).
 
 ## Profiling on Linux (PerfView alternatives)

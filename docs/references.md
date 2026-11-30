@@ -224,10 +224,14 @@ Contributors (build/test/architecture). Page 4.3.2 "Interactive Shell" most rele
 
 ### Fuzzing (0.1.5 / 0.1.26 refresh)
 
-- libFuzzer via prebuilt `libfuzzer-dotnet-windows.exe` v2025.05.02.0904 (auto-download to gitignored
-  `tools/.fuzz/`), SharpFuzz 2.2.0 pinned. Driver `tools/CsSshClient.Fuzz/` NOT in slnx. Targets (0.1.26):
+- libFuzzer engine v2025.05.02.0904 (auto-download to gitignored `tools/.fuzz/`), SharpFuzz 2.2.0 pinned.
+  Platform-selected since 0.1.31: Windows -> `libfuzzer-dotnet-windows.exe`, Linux -> `libfuzzer-dotnet-debian`
+  (`libfuzzer-dotnet-ubuntu` is the documented glibc sibling). Driver `tools/CsSshClient.Fuzz/` NOT in slnx. Targets (0.1.26):
   terminal / cli / json / agent / sshconfig (5). Instrumentation ALLOWLIST Core/Terminal/Ssh dlls only (vendored XtermEngine IS
   project code; never SSH.NET/Avalonia/SkiaSharp/NStack).
+- 0.1.31: `tools/fuzz-config.json` `engine.platforms` map replaces the single `engine.exe` pin. Wine is
+  detected dynamically (`Get-Command wine` + `wine --version`) and used only as a fallback for the
+  Windows engine; without wine the campaign emits an unsupported-on-Linux notice instead of a PE launch.
 - Scripts: `tools/dev-lib/fuzz-campaign.ps1` (Tees own campaign log!), `tools/dev-lib/fuzz-all.ps1`,
   `tools/dev-lib/fuzz-repro.ps1`. Replay invocation
   `Fuzz.exe <file> --target=<name>` (file FIRST — SharpFuzz reads `args[1]` literally).
@@ -330,13 +334,25 @@ Development/Testing, Reference (dictionaries, scripts).
 
 ## libFuzzer-dotnet engine (dev tooling)
 
-- **Binary**: `libfuzzer-dotnet-windows.exe` v2025.05.02.0904, auto-downloaded to gitignored `tools/.fuzz/`.
+- **Pinned release**: `v2025.05.02.0904` (GitHub `Metalnem/libfuzzer-dotnet`); assets auto-downloaded to gitignored `tools/.fuzz/`:
+
+  | Asset | Bytes | Platform |
+  |---|---|---|
+  | `libfuzzer-dotnet-windows.exe` | 1,512,448 | Windows; wine fallback on Linux |
+  | `libfuzzer-dotnet-debian` | 820,008 | Debian Linux (primary on Linux) |
+  | `libfuzzer-dotnet-ubuntu` | 827,976 | Ubuntu/glibc Linux (documented sibling) |
+
 - **Used in**: fuzz campaigns (dev only). Not shipped.
 - **License**: Apache-2.0.
-- **Windows run flow** (from our `tools/dev-lib/fuzz-campaign.ps1`):
+- **Platform selection (0.1.31)**: `tools/fuzz-config.json` `engine.platforms` +
+  `RuntimeInformation.IsOSPlatform`; native Linux asset gets `chmod +x` before launch. Wine is used only
+  when the native asset is unavailable and `wine --version` is detected; otherwise an
+  unsupported-on-Linux notice is emitted (no silent Windows-PE launch).
+- **Run flow** (from our `tools/dev-lib/fuzz-campaign.ps1`):
   1. Publish target (`dotnet publish`).
   2. Instrument assemblies with `sharpfuzz` (allowlist above).
-  3. Launch `libfuzzer-dotnet-windows.exe dotnet bin/Target.dll -corpus=...`.
+  3. Launch the selected engine with `--target_path=<exe>` / `--target_arg=--target=<name>` and corpus flags.
+- **Wine on the Linux rig**: `wine-10.0 (Debian 10.0~repack-6)` (checked dynamically, never hardcoded).
 - **Replay**: `Fuzz.exe <file> --target=<name>` (file FIRST).
 
 ## PuTTY (external reference client)
@@ -394,7 +410,9 @@ Development/Testing, Reference (dictionaries, scripts).
 - `dotnet-dump` pauses the target -> local/manual runs only, never in test gates.
 - Global tools not on this shell's PATH -> script resolves `%USERPROFILE%\.dotnet\tools`.
 - PerfView 4.0.2 CLI: `/NoGui UserCommand GCStats <trace>` (qualifiers first, command token has
-  no dash); produces `.gcStats.html` + per-PID CSV. PerfView is NOT a NuGet global tool.
+  no dash); produces `.gcStats.html` + per-PID CSV. PerfView is NOT a NuGet global tool and has no
+  native Linux build; on Linux it runs via wine only when `wine --version` is detected dynamically,
+  otherwise the wrapper emits an unsupported-on-Linux notice and keeps `dotnet-trace`/SpeedScope.
 - SpeedScope 1.25.0: `speedscope <trace.speedscope.json>` (local browser), or https://www.speedscope.app.
 - Evidence: `docs/project-prompts/0.1.19/capture-report.md`, `analysis.md`.
 
