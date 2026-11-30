@@ -47,7 +47,7 @@ no change to terminal negotiation/auth defaults. Secrets are never persisted.
 - [x] Checkpoint: build 0 warnings; tests 748/748 green (Core 147, Ssh 144, Terminal 373, Desktop 84). Reflection on 2026.0.1 found `ScpClient(ConnectionInfo)` obsolete (path injection) → `RemotePathTransformation.ShellQuote` used.
 
 ### Features
-- [ ] T2: Desktop SFTP panel (VM + view + tab wiring): list/upload/download/mkdir/delete, progress, cancel
+- [x] T2: Desktop SFTP panel (VM + view + tab wiring): list/upload/download/mkdir/delete, progress, cancel
 - [ ] T3: SCP panel actions (stream-wrapped upload/download, finite timeout, progress events)
 - [ ] Checkpoint: build + tests green; UI-thread progress and mid-transfer disposal covered by tests
 

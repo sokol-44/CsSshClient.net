@@ -49,6 +49,9 @@
                 <Ellipse DockPanel.Dock="Right" Width="8" Height="8" VerticalAlignment="Center"
                          Fill="{Binding IsConnected, Converter={x:Static views:TerminalView.StatusBrushConverter}}" />
                 <Button DockPanel.Dock="Right" Padding="8,1" FontSize="11" Margin="8,0"
+                        Command="{Binding Transfer.TogglePanelCommand}"
+                        ToolTip.Tip="SFTP / SCP transfer panel">SFTP</Button>
+                <Button DockPanel.Dock="Right" Padding="8,1" FontSize="11" Margin="8,0"
                         Command="{Binding DisconnectCommand}"
                         IsEnabled="{Binding IsConnected}">Disconnect</Button>
                 <!-- 0.1.6: current font size (zoom indicator). -->
@@ -57,6 +60,67 @@
                 <TextBlock FontSize="11" VerticalAlignment="Center" Opacity="0.85">
                     <Run Text="{Binding Profile.Username}" /><Run Text="@" /><Run Text="{Binding Profile.Host}" /><Run Text=":" /><Run Text="{Binding Profile.Port}" />
                 </TextBlock>
+            </DockPanel>
+        </Border>
+
+        <!-- 0.1.35: flat SFTP/SCP panel. Not a browser — one directory, explicit
+             local/remote names, and six actions. All commands live in the VM. -->
+        <Border DockPanel.Dock="Bottom" Background="#1E1E1E" BorderBrush="#333333" BorderThickness="0,1,0,0"
+                Padding="8" MinHeight="230" MaxHeight="330"
+                IsVisible="{Binding Transfer.IsPanelVisible}">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <Button DockPanel.Dock="Right" Margin="6,0,0,0" Padding="10,2"
+                            Command="{Binding Transfer.ListDirectoryCommand}">List</Button>
+                    <Button DockPanel.Dock="Right" Margin="6,0,0,0" Padding="10,2"
+                            Command="{Binding Transfer.CancelCommand}">Cancel</Button>
+                    <TextBox FontSize="12" PlaceholderText="Remote directory (.)"
+                             Text="{Binding Transfer.RemotePath, Mode=TwoWay}" />
+                </DockPanel>
+
+                <ListBox DockPanel.Dock="Top" Height="96" FontSize="12"
+                         ItemsSource="{Binding Transfer.Entries}"
+                         SelectedItem="{Binding Transfer.SelectedEntry, Mode=TwoWay}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock>
+                                <Run Text="{Binding Name}" />
+                                <Run Text="  " />
+                                <Run Text="{Binding Length}" />
+                                <Run Text=" bytes" />
+                            </TextBlock>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="11" Margin="8,0"
+                               MaxWidth="360" TextTrimming="CharacterEllipsis" Text="{Binding Transfer.Status}" />
+                    <ProgressBar Minimum="0" Maximum="{Binding Transfer.ProgressTotal}"
+                                 Value="{Binding Transfer.ProgressBytes}" Height="10" />
+                </DockPanel>
+
+                <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" Margin="0,6,0,0">
+                    <TextBox Grid.Row="0" Grid.Column="0" Margin="0,0,6,4" FontSize="12"
+                             PlaceholderText="Local file path" Text="{Binding Transfer.LocalPath, Mode=TwoWay}" />
+                    <TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,6,4" FontSize="12"
+                             PlaceholderText="Remote file name" Text="{Binding Transfer.RemoteFileName, Mode=TwoWay}" />
+                    <TextBox Grid.Row="0" Grid.Column="2" Margin="0,0,6,4" FontSize="12"
+                             PlaceholderText="New folder name" Text="{Binding Transfer.NewFolderName, Mode=TwoWay}" />
+
+                    <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" Spacing="4">
+                        <Button Padding="8,2" Command="{Binding Transfer.UploadCommand}">SFTP Upload</Button>
+                        <Button Padding="8,2" Command="{Binding Transfer.DownloadCommand}">SFTP Download</Button>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                        <Button Padding="8,2" Command="{Binding Transfer.ScpUploadCommand}">SCP Upload</Button>
+                        <Button Padding="8,2" Command="{Binding Transfer.ScpDownloadCommand}">SCP Download</Button>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                        <Button Padding="8,2" Command="{Binding Transfer.CreateDirectoryCommand}">New Folder</Button>
+                        <Button Padding="8,2" Command="{Binding Transfer.DeleteCommand}">Delete</Button>
+                    </StackPanel>
+                </Grid>
             </DockPanel>
         </Border>
 

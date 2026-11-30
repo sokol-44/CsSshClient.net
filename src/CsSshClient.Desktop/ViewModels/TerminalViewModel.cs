@@ -31,6 +31,9 @@ public sealed partial class TerminalViewModel : TabItemViewModel
     /// <summary>Terminal engine adapter bound to TerminalControl.</summary>
     public TerminalBridge Bridge => _bundle.Bridge;
 
+    /// <summary>0.1.35: flat SFTP/SCP panel state (service read live from the bundle).</summary>
+    public FileTransferViewModel Transfer { get; }
+
     /// <summary>Profile in use (reconnect reuses it).</summary>
     public SessionProfile Profile => _profile;
 
@@ -106,6 +109,7 @@ public sealed partial class TerminalViewModel : TabItemViewModel
         _zoomFontSize = Math.Clamp(profile.FontSize, MinFontSize, MaxFontSize);
         Title = string.IsNullOrEmpty(profile.Name) ? $"{profile.Username}@{profile.Host}" : profile.Name;
         _bundle = factory.Create(profile);
+        Transfer = new FileTransferViewModel(() => _bundle.FileTransfer);
         _ = ConnectAsync();
     }
 
@@ -418,6 +422,12 @@ public sealed partial class TerminalViewModel : TabItemViewModel
             // read-loop thread; we set the banner deterministically here instead.
             _bundle.Session.Disconnected -= OnDisconnected;
             await _bundle.Session.DisposeAsync();
+            // 0.1.35: the transfer clients are independent transports; close
+            // them too so a later Reconnect starts with a fresh service.
+            if (_bundle.FileTransfer is { } transfer)
+            {
+                await transfer.DisposeAsync();
+            }
             IsConnected = false;
             DisconnectReason = "Disconnected by user.";
         }
@@ -446,6 +456,10 @@ public sealed partial class TerminalViewModel : TabItemViewModel
         _bundle = _factory.Create(_profile);
         old.Bridge.Dispose();
         await old.Session.DisposeAsync();
+        if (old.FileTransfer is { } oldTransfer)
+        {
+            await oldTransfer.DisposeAsync();
+        }
 
         // The view's TerminalControl still points at the old bridge — rebuild it.
         BridgeChanged?.Invoke();
@@ -463,10 +477,17 @@ public sealed partial class TerminalViewModel : TabItemViewModel
 
         // Stop any auto-reconnect cycle before tearing the bundle down.
         _reconnectCts?.Cancel();
+        Transfer.Dispose();
         _bundle.Bridge.TitleChanged -= OnTitleChanged;
         _bundle.Session.Disconnected -= OnDisconnected;
         _bundle.Bridge.Dispose();
         await _bundle.Session.DisposeAsync();
+        if (_bundle.FileTransfer is { } transfer)
+        {
+            // Cancel + swallow is handled inside the service; teardown must
+            // never throw from tab close (even mid-transfer).
+            await transfer.DisposeAsync();
+        }
 
         // Closed tabs report disconnected; late events can no longer change state.
         IsConnected = false;

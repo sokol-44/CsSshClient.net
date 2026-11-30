@@ -11,11 +11,11 @@ Plan: `docs/project-prompts/0.1.35/plan.md`
 - [x] Tests: `FileTransferServiceTests` (8 offline cases), `FileTransferContractTests` (5 cases incl. legacy JSON + secret audit); version bump 0.1.34→0.1.35
 - Verification: build 0 warnings / 0 errors; tests 748/748 green (Core 147, Ssh 144, Terminal 373, Desktop 84)
 
-## T2 — SFTP panel [ ]
-- [ ] Desktop `FileTransferViewModel`: list/upload/download/create dir/delete (file+dir), cancel, status/progress, UI-thread marshalling
-- [ ] `TerminalView` bottom panel + status-bar toggle; `TerminalViewModel` owns/disposes the VM (including mid-transfer tab close)
-- [ ] Tests: VM commands with fake service + temp files; no-service degradation
-- Verification: build 0 warnings / 0 errors; tests green
+## T2 — SFTP panel [x]
+- [x] Desktop `FileTransferViewModel`: list/upload/download/create dir/delete (file+dir), cancel, status/progress, UI-thread marshalling
+- [x] `TerminalView` bottom panel + status-bar toggle; `TerminalViewModel` owns/disposes the VM + per-session service on disconnect/reconnect/tab close (mid-transfer cancel)
+- [x] Tests: `FileTransferViewModelTests` (7 AvaloniaFact cases: listing/selection, upload path+bytes, download bytes, delete kind, mkdir, no-service degradation, cancel)
+- Verification: build 0 warnings / 0 errors; tests 755/755 green (Core 147, Ssh 144, Terminal 373, Desktop 91). Avalonia 12 `TextBox.Watermark` is obsolete → `PlaceholderText`.
 
 ## T3 — SCP transfer [ ]
 - [ ] `ScpUpload`/`ScpDownload` on the service (stream-wrapped, `Uploading`/`Downloading` progress events, finite timeout)
