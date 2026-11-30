@@ -54,6 +54,9 @@ For library *API syntax* prefer `context7`; for repository *architecture* prefer
 | CommunityToolkit.Mvvm | MVVM | 8.4.2 | MIT | Desktop | CommunityToolkit/dotnet |
 | NStack.Core | Unicode/strings | 0.12.0 | MIT | Terminal (vendored XtermSharp dep) | migueldeicaza/NStack |
 | XtermSharp | terminal engine | vendored @ `1bed529` | MIT | Terminal/XtermEngine | migueldeicaza/XtermSharp |
+| Inconsolata | bundled terminal font | google/fonts @ `5026800` (2026-11-30) | SIL OFL 1.1 | Desktop/Fonts (embedded) | google/fonts (`ofl/inconsolata`) |
+| JetBrains Mono | bundled terminal font | JetBrainsMono @ `1937130` (2026-11-30) | SIL OFL 1.1 | Desktop/Fonts (embedded) | JetBrains/JetBrainsMono |
+| Source Code Pro | bundled terminal font | source-code-pro @ `803b7e2` (2026-11-30) | SIL OFL 1.1 | Desktop/Fonts (embedded) | adobe-fonts/source-code-pro |
 | xUnit v3 | test framework | 3.2.2 (`xunit.v3.mtp-off`) | Apache-2.0 | all test projects | xunit/xunit |
 | xunit.runner.visualstudio | test runner | 4.0.1 | Apache-2.0 | all test projects | xunit/xunit |
 | Microsoft.NET.Test.Sdk | test platform | 18.12.0 | MIT | all test projects | microsoft/vstest |
@@ -280,6 +283,22 @@ Contributors (build/test/architecture). Page 4.3.2 "Interactive Shell" most rele
 - **Upstream**: https://github.com/migueldeicaza/NStack (dependency of vendored XtermSharp).
 - **Used in**: Terminal (transitively, via XtermSharp). No direct references in our code.
 - **License**: MIT.
+
+## Bundled terminal fonts (0.1.36)
+
+- **Assets**: `src/CsSshClient.Desktop/Fonts/*.ttf` embedded as resources
+  (`LogicalName=Fonts.*`); full license texts in `Fonts/licenses/`.
+- **Families / upstreams / licenses**:
+  - Inconsolata — https://github.com/google/fonts (`ofl/inconsolata`, @ `5026800`) — SIL OFL 1.1.
+  - JetBrains Mono — https://github.com/JetBrains/JetBrainsMono (@ `1937130`) — SIL OFL 1.1.
+  - Source Code Pro — https://github.com/adobe-fonts/source-code-pro (@ `803b7e2`) — SIL OFL 1.1
+    (Reserved Font Name "Source"; unmodified files shipped).
+- **API verified via Context7 `/mono/skiasharp`**: `SKTypeface.FromStream(Stream,int)`
+  delegates to `SKFontManager.Default.CreateTypeface`; stream ownership transfers to Skia.
+- **Runtime**: `BundledFonts.Register()` (Desktop composition root) → `FontCatalog`
+  (Terminal, cached `Lazy<SKTypeface?>`) → `TerminalControl.FontFamily`. Unknown names
+  keep the existing system fallback chain. Consolas/Courier New are proprietary and
+  are NOT bundled (`docs/todo/todo-ui.md`).
 
 ## CommunityToolkit.Mvvm 8.4.2
 

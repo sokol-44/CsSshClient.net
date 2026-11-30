@@ -56,6 +56,7 @@
             <Button Content="Advanced options…" HorizontalAlignment="Left" Click="OnAdvancedOptions" />
 
             <TextBlock Text="Font Size" FontWeight="SemiBold" Margin="0,6,0,0" />
+            <ComboBox Width="200" HorizontalAlignment="Left" ItemsSource="{Binding FontFamilies}" SelectedItem="{Binding FontFamily}" />
             <NumericUpDown Minimum="10" Maximum="28" Value="{Binding FontSize}" FormatString="0" Width="80" HorizontalAlignment="Left" />
 
             <TextBlock Text="{Binding ErrorMessage}" Foreground="#F48771" TextWrapping="Wrap"

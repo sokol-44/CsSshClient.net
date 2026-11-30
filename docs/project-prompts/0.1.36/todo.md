@@ -26,12 +26,12 @@ Plan: `docs/project-prompts/0.1.36/plan.md`
 - [x] Tests: `AdvancedOptionsViewModelTests` (7 cases) — commit round-trip, invalid forward/jump/proxy rejection with no form mutation, keepalive toggle, compression default, forward rows add/remove; `docs/usage.md` documents the dialog
 - Verification: build 0 warnings / 0 errors; Desktop 102/102 green; rig proxy/forward scenarios unchanged
 
-## T4 — bundled font choice [ ]
-- [ ] Embed OFL `.ttf` for Inconsolata, JetBrains Mono, Source Code Pro + full license texts (`EmbeddedResource`); update `README.md` / `docs/references.md` with versions, OFL 1.1, upstream URLs; `.gitignore` for any generated artifacts
-- [ ] `FontCatalog` in Terminal uses `SKTypeface.FromStream` with cached typefaces + existing hardcoded fallback chain; combo options `System default`, `Inconsolata`, `JetBrains Mono`, `Source Code Pro`
-- [ ] Wire `SessionProfile.FontFamily` -> `QuickConnectViewModel` -> `TerminalViewModel` -> `TerminalControl.RebuildFont()`
-- [ ] Tests: catalog resolves each bundled family, missing/invalid name falls back, choice persists/loads; no proprietary font bundled
-- Verification: build 0 warnings; tests green (757+); manual check combo changes terminal glyphs
+## T4 — bundled font choice [x]
+- [x] Embedded OFL `.ttf` for Inconsolata, JetBrains Mono, Source Code Pro + full license texts in `src/CsSshClient.Desktop/Fonts/`; `README.md` / `docs/references.md` list upstream commits, OFL 1.1, URLs
+- [x] `FontCatalog` (Terminal) uses `SKTypeface.FromStream` with cached `Lazy<SKTypeface?>`, `BundledFonts.Register()` in the composition root; combo options `System default`, `Inconsolata`, `JetBrains Mono`, `Source Code Pro`
+- [x] Wire `SessionProfile.FontFamily` -> `QuickConnectViewModel` -> `TerminalViewModel` -> `TerminalControl.FontFamily` -> `RebuildFont()`; system fallback preserved; shared typefaces are never disposed by controls
+- [x] Tests: `BundledFontsTests` (3 cases) — real embedded streams resolve + cache, unknown names fall back, profile round-trip, legacy values map to System default; no proprietary font bundled
+- Verification: build 0 warnings / 0 errors; Desktop 105/105 green; manual check combo changes terminal glyphs
 
 ## T5 — Information/About dialog [ ]
 - [ ] `BeforeCompile` MSBuild target generates gitignored `BuildInfo.g.cs` (obj) with `Version`, `BuildNumber`, `BuildDate` (UTC ISO); no new NuGet deps; `$(Version)` single source of truth

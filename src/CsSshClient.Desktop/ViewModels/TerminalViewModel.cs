@@ -62,6 +62,9 @@ public sealed partial class TerminalViewModel : TabItemViewModel
     /// <summary>Effective terminal font size (profile size ± zoom, clamped 6–72).</summary>
     [ObservableProperty] private double _zoomFontSize;
 
+    /// <summary>0.1.36: selected font face from the connection profile.</summary>
+    [ObservableProperty] private string _fontFamily;
+
     /// <summary>Status-bar indicator text for the current font size.</summary>
     public string FontSizeDisplay => $"{ZoomFontSize:0.#} pt";
 
@@ -113,6 +116,7 @@ public sealed partial class TerminalViewModel : TabItemViewModel
         _dialogs = dialogs;
         _storage = storage;
         _zoomFontSize = Math.Clamp(profile.FontSize, MinFontSize, MaxFontSize);
+        _fontFamily = profile.FontFamily;
         Title = string.IsNullOrEmpty(profile.Name) ? $"{profile.Username}@{profile.Host}" : profile.Name;
         _bundle = factory.Create(profile);
         Transfer = new FileTransferViewModel(() => _bundle.FileTransfer);

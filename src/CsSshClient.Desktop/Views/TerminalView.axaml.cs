@@ -104,6 +104,10 @@ public partial class TerminalView : UserControl
         {
             control.FontSize = vm.ZoomFontSize;
         }
+        else if (e.PropertyName == nameof(TerminalViewModel.FontFamily) && _control is { } fontControl)
+        {
+            fontControl.FontFamily = vm.FontFamily;
+        }
         else if (e.PropertyName == nameof(TerminalViewModel.IsSearchVisible))
         {
             if (vm.IsSearchVisible)
@@ -160,7 +164,11 @@ public partial class TerminalView : UserControl
 
         if (DataContext is TerminalViewModel vm)
         {
-            _control = new TerminalControl(vm.Bridge) { FontSize = vm.ZoomFontSize };
+            _control = new TerminalControl(vm.Bridge)
+            {
+                FontSize = vm.ZoomFontSize,
+                FontFamily = vm.FontFamily
+            };
             // 0.1.6: control raises intent, VM owns state (MVVM seam).
             _control.SearchRequested += () => vm.ToggleSearchCommand.Execute(null);
             _control.ZoomRequested += delta =>

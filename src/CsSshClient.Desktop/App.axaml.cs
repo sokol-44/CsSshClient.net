@@ -4,6 +4,7 @@ using Avalonia.Markup.Xaml;
 using CsSshClient.Core.CommandLine;
 using CsSshClient.Core.Interfaces;
 using CsSshClient.Core.Services;
+using CsSshClient.Desktop.Fonts;
 using CsSshClient.Desktop.Services;
 using CsSshClient.Desktop.ViewModels;
 using CsSshClient.Desktop.Views;
@@ -38,6 +39,10 @@ public partial class App : Application
     /// </summary>
     public override void OnFrameworkInitializationCompleted()
     {
+        // 0.1.36: make the bundled fonts available to the Terminal layer before
+        // any terminal control is constructed.
+        BundledFonts.Register();
+
         // Composition root: singletons only — one storage, one dialog service;
         // sessions are created per tab by the factory, not by the container.
         var services = new ServiceCollection();

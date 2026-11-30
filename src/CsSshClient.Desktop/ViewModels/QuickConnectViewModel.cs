@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CsSshClient.Core.Interfaces;
 using CsSshClient.Core.Models;
+using CsSshClient.Terminal.Fonts;
 
 namespace CsSshClient.Desktop.ViewModels;
 
@@ -41,6 +42,12 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
 
     /// <summary>Form: terminal font size.</summary>
     [ObservableProperty] private double _fontSize = 14.0;
+
+    /// <summary>Form: terminal font face (0.1.36). "System default" keeps the legacy fallback chain.</summary>
+    [ObservableProperty] private string _fontFamily = "System default";
+
+    /// <summary>Font faces offered in the form (system default + bundled OFL fonts).</summary>
+    public IReadOnlyList<string> FontFamilies { get; } = FontCatalog.BundledFamilies;
 
     /// <summary>
     /// 0.1.36: compression preference from the Advanced options popup. New
@@ -149,6 +156,7 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         IdentityFiles = value.IdentityFiles;
         IdentitiesOnly = value.IdentitiesOnly;
         FontSize = value.FontSize;
+        FontFamily = NormalizeFontFamily(value.FontFamily);
         Compression = value.Compression;
         KeepAliveInterval = value.KeepAliveInterval;
         Ciphers = value.Ciphers;
@@ -269,6 +277,16 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         }
     }
 
+    /// <summary>
+    /// Maps a persisted family to a combo entry. Anything that is not one of the
+    /// bundled faces becomes "System default", which keeps the legacy fallback
+    /// chain (and avoids showing a value the renderer cannot resolve).
+    /// </summary>
+    private static string NormalizeFontFamily(string? family)
+        => FontCatalog.BundledFamilies.Contains(family, StringComparer.OrdinalIgnoreCase)
+            ? family!
+            : "System default";
+
     /// <summary>Snapshots the form into an immutable profile.</summary>
     private SessionProfile BuildProfile() => new()
     {
@@ -280,6 +298,9 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         IdentityFiles = IdentityFiles,
         IdentitiesOnly = IdentitiesOnly,
         FontSize = FontSize,
+        FontFamily = string.Equals(FontFamily, "System default", StringComparison.OrdinalIgnoreCase)
+            ? "Cascadia Mono, Consolas, Monospace"
+            : FontFamily,
         Compression = Compression,
         KeepAliveInterval = KeepAliveInterval,
         Ciphers = Ciphers,

@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Rendering.SceneGraph;
 using Avalonia.Skia;
 using Avalonia.Threading;
+using CsSshClient.Terminal.Fonts;
 using CsSshClient.Terminal.Bridge;
 using CsSshClient.Terminal.Input;
 using SkiaSharp;
@@ -28,11 +29,13 @@ public sealed class TerminalControl : Control
     private readonly SKPaint _fillPaint = new() { IsAntialias = false };
     private SKFont _font = null!;
     private SKTypeface _typeface = null!;
+    private bool _ownsTypeface; // cached catalog typefaces are shared; never dispose them here
 
     private float _cellWidth = 8f;
     private float _cellHeight = 16f;
     private float _baselineOffset = 12f;
     private double _fontSize = 14.0;
+    private string _fontFamily = string.Empty;
     private bool _blinkOn = true;
     private DateTime _lastBlinkFlip = DateTime.UtcNow;
     private bool _selecting;
@@ -158,6 +161,24 @@ public sealed class TerminalControl : Control
         }
     }
 
+    /// <summary>
+    /// 0.1.36: selected font family. "System default" (or an unregistered name)
+    /// uses the existing fallback chain; bundled families resolve through
+    /// <see cref="FontCatalog"/>.
+    /// </summary>
+    public string FontFamily
+    {
+        get => _fontFamily;
+        set
+        {
+            if (string.Equals(_fontFamily, value, StringComparison.Ordinal)) return;
+            _fontFamily = value ?? string.Empty;
+            RebuildFont();
+            InvalidateMeasure();
+            _bridge.MarkDirty();
+        }
+    }
+
     /// <summary>Starts/stops the frame timer with visual-tree attachment (docs/prompt/0.1.0/03 §4.1).</summary>
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -194,15 +215,22 @@ public sealed class TerminalControl : Control
     }
 
     /// <summary>
-    /// Loads the monospace typeface (Cascadia Mono → Consolas → DejaVu → Liberation
-    /// fallback chain, docs/prompt/0.1.0/03 §4.2) and computes cell metrics in logical pixels.
+    /// Loads the selected bundled typeface when available, then falls back to
+    /// the system monospace chain (Cascadia Mono → Consolas → DejaVu → Liberation,
+    /// docs/prompt/0.1.0/03 §4.2). Cell metrics are recomputed in logical pixels.
     /// </summary>
     private void RebuildFont()
     {
-        _typeface?.Dispose();
+        if (_ownsTypeface)
+        {
+            _typeface?.Dispose();
+        }
         _font?.Dispose();
 
-        _typeface = SKTypeface.FromFamilyName("Cascadia Mono")
+        var bundled = FontCatalog.Resolve(_fontFamily);
+        _ownsTypeface = bundled is null;
+        _typeface = bundled
+            ?? SKTypeface.FromFamilyName("Cascadia Mono")
             ?? SKTypeface.FromFamilyName("Consolas")
             ?? SKTypeface.FromFamilyName("DejaVu Sans Mono")
             ?? SKTypeface.FromFamilyName("Liberation Mono")
@@ -526,7 +554,11 @@ public sealed class TerminalControl : Control
         base.OnUnloaded(e);
         _frameTimer.Stop();
         _font.Dispose();
-        _typeface.Dispose();
+        // Bundled typefaces are owned by FontCatalog's cache and shared across tabs.
+        if (_ownsTypeface)
+        {
+            _typeface.Dispose();
+        }
         _textPaint.Dispose();
         _fillPaint.Dispose();
     }
