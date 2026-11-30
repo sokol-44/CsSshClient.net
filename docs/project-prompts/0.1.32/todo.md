@@ -1,7 +1,7 @@
 # 0.1.32 — Remove stash PPK adapter
 
 Source: `docs/project-prompts/0.1.32-remove-stash-ppk-adapter.md`
-Status: in progress (2026-11-30)
+Status: complete (2026-11-30); report: `docs/project-prompts/0.1.32/report.md`
 
 ## T1 — Delete prototype + version bump [x]
 * `Directory.Build.props`: `<Version>` 0.1.31 → 0.1.32.
@@ -24,13 +24,13 @@ Status: in progress (2026-11-30)
 * Acceptance: `git grep -n "stash/ppk-adapter"` → 0.
 * Commit: `Milestone 0.1.32 - T4 purge stash from historical docs`.
 
-## T5 — Verification + status sync [ ]
+## T5 — Verification + status sync [x]
 * Build/test/format/grep gates from prompt §6; add 0.1.32 changelog entry; sync this file; task report.
 * Acceptance: all §6 criteria pass; all `Tx` marked `[x]`; changelog 0.1.32 present.
 * Commit: `Milestone 0.1.32 - T5 final verification and task status sync`.
 
 ## Checkpoint: after T2
-- [ ] stash dir gone, tooling clean, version bumped.
+- [x] stash dir gone, tooling clean, version bumped.
 
 ## Checkpoint: after T5
-- [ ] Build 0 warnings; tests green; format exit 0; `XtermEngine/` untouched.
+- [x] Build 0 warnings; tests green (644); format exit 0; `XtermEngine/` untouched.

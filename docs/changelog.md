@@ -35,6 +35,19 @@ references the versioned spec / task log that produced it.
 - Release tags `v0.1.1`–`v0.1.29` moved to rewritten commits (second history
   rewrite this week); changelog/AGENTS/docs/memories hash references updated.
 
+## 0.1.32 (in development, dev-tooling)
+
+- Removed obsolete `stash/ppk-adapter/` prototype (5 files) and the empty `stash/`
+  directory. It was superseded 2026-11-22 by SSH.NET 2026.0.1 native `.ppk` v2/v3
+  parsing; nothing in it was compiled, and its test vector was byte-identical to
+  the checked-in `tests/CsSshClient.Ssh.Tests/TestVectors/` copy.
+- Purged stale `stash/` pointers from agent instructions, active docs, versioned
+  specs/reports, the format gate (`tools/dev-lib/format-check.ps1`), and two
+  comment-only references in `OpenSshKeyLoadingTests.cs`. No product behavior,
+  UI, or test-asset change.
+- Spec/tasks: `docs/project-prompts/0.1.32-remove-stash-ppk-adapter.md`,
+  `docs/project-prompts/0.1.32/{prompt,todo}.md`.
+
 ## 0.1.31 (in development, dev-tooling)
 
 - Fixed Linux `just fuzz` on `pwshdotnet@192.168.0.12`: a Windows PE engine was
