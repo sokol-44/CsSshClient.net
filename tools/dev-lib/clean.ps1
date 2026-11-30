@@ -37,7 +37,8 @@ function Invoke-DevClean {
             }
 
             function Test-Excluded([string]$Full) {
-                foreach ($needle in @('fuzz-seeds', 'fuzz-corpus', 'fuzz-findings', '.profile\perfview', 'libfuzzer-dotnet-windows.exe', 'BenchmarkDotNet.Artifacts')) {
+                # 0.1.31: protect the platform-selected engines and wine state.
+                foreach ($needle in @('fuzz-seeds', 'fuzz-corpus', 'fuzz-findings', '.profile\perfview', 'libfuzzer-dotnet-windows.exe', 'libfuzzer-dotnet-debian', 'libfuzzer-dotnet-ubuntu', '.wine', 'wine-prefix', 'BenchmarkDotNet.Artifacts')) {
                     if ($Full -like "*$needle*") { return $true }
                 }
                 return $false
