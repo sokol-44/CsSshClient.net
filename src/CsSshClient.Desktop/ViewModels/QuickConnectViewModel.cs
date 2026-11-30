@@ -30,6 +30,15 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     /// <summary>Form: optional private key path (OpenSSH or .ppk).</summary>
     [ObservableProperty] private string? _privateKeyPath;
 
+    /// <summary>
+    /// Ordered identity paths (0.1.33 repeated <c>-i</c>); empty falls back to
+    /// <see cref="PrivateKeyPath"/>. Not shown in the form UI — set from CLI/profile.
+    /// </summary>
+    public IReadOnlyList<string> IdentityFiles { get; set; } = [];
+
+    /// <summary>OpenSSH <c>IdentitiesOnly</c> (0.1.33): true = no agent key sweep.</summary>
+    public bool IdentitiesOnly { get; set; }
+
     /// <summary>Form: terminal font size.</summary>
     [ObservableProperty] private double _fontSize = 14.0;
 
@@ -95,6 +104,8 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         Port = value.Port;
         Username = value.Username;
         PrivateKeyPath = value.PrivateKeyPath;
+        IdentityFiles = value.IdentityFiles;
+        IdentitiesOnly = value.IdentitiesOnly;
         FontSize = value.FontSize;
         Ciphers = value.Ciphers;
         KexAlgorithms = value.KexAlgorithms;
@@ -212,6 +223,8 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         Port = Port,
         Username = Username.Trim(),
         PrivateKeyPath = string.IsNullOrWhiteSpace(PrivateKeyPath) ? null : PrivateKeyPath.Trim(),
+        IdentityFiles = IdentityFiles,
+        IdentitiesOnly = IdentitiesOnly,
         FontSize = FontSize,
         Ciphers = Ciphers,
         KexAlgorithms = KexAlgorithms,

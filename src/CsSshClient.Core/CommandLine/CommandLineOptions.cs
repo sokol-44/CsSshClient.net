@@ -19,8 +19,14 @@ public sealed record CommandLineOptions
     /// <summary>TCP port from <c>-p</c> or <c>-o Port=</c>; default 22.</summary>
     public int Port { get; init; } = 22;
 
-    /// <summary>Identity file from <c>-i</c> (OpenSSH or .ppk); null = interactive auth.</summary>
+    /// <summary>First identity file from <c>-i</c> (OpenSSH or .ppk); null = interactive auth.</summary>
     public string? IdentityFile { get; init; }
+
+    /// <summary>
+    /// All identity files from repeated <c>-i</c>, in offer order (0.1.33).
+    /// Replaces the previous last-wins behavior; empty when no <c>-i</c> was given.
+    /// </summary>
+    public IReadOnlyList<string> IdentityFiles { get; init; } = [];
 
     /// <summary>Cipher preference order from <c>-c</c>/<c>-o Ciphers=</c>; empty = library default order.</summary>
     public IReadOnlyList<string> Ciphers { get; init; } = [];
@@ -72,6 +78,12 @@ public sealed record CommandLineOptions
     /// </summary>
     public string? ProxyJump { get; init; }
 
+    /// <summary>
+    /// OpenSSH <c>IdentitiesOnly</c> from <c>-o IdentitiesOnly=</c> (0.1.33);
+    /// null = profile default (agent sweep allowed), true = only configured keys.
+    /// </summary>
+    public bool? IdentitiesOnly { get; init; }
+
     /// <summary><c>-V</c>: print the client version and exit without opening a window.</summary>
     public bool ShowVersion { get; init; }
 
@@ -91,6 +103,8 @@ public sealed record CommandLineOptions
         Port = Port,
         Username = Username ?? string.Empty,
         PrivateKeyPath = IdentityFile,
+        IdentityFiles = IdentityFiles,
+        IdentitiesOnly = IdentitiesOnly ?? false,
         Ciphers = Ciphers,
         KexAlgorithms = KexAlgorithms,
         MACs = MACs,

@@ -293,4 +293,36 @@ public sealed class CommandLineParserTests
     [InlineData("HostKeyAlgorithms=", "expected Key=Value")]
     public void AlgorithmOptions_Unhappy(string pair, string expected)
         => Assert.Contains(expected, Bad("-o", pair));
+
+    /// <summary>0.1.33: repeated -i accumulates in offer order; first path keeps the legacy field.</summary>
+    [Fact]
+    public void RepeatedIdentity_AccumulatesInOrder()
+    {
+        var o = Ok("-i", "k1.ppk", "-i", "k2", "-i", "k3", "u@h");
+        Assert.Equal("k1.ppk", o.IdentityFile);
+        Assert.Equal(["k1.ppk", "k2", "k3"], o.IdentityFiles);
+        Assert.Equal(o.IdentityFiles, o.ToProfile().IdentityFiles);
+        Assert.Equal("k1.ppk", o.ToProfile().PrivateKeyPath);
+    }
+
+    /// <summary>0.1.33: -o IdentityFile accumulates with -i; later -o IdentitiesOnly wins.</summary>
+    [Fact]
+    public void IdentityOptions_AccumulateAndMap()
+    {
+        var o = Ok("-i", "k1", "-o", "IdentityFile=k2", "-o", "IdentitiesOnly=yes", "u@h");
+        Assert.Equal(["k1", "k2"], o.IdentityFiles);
+        Assert.True(o.IdentitiesOnly);
+        var p = o.ToProfile();
+        Assert.Equal(["k1", "k2"], p.IdentityFiles);
+        Assert.True(p.IdentitiesOnly);
+
+        Assert.False(Ok("-o", "IdentitiesOnly=no", "u@h").ToProfile().IdentitiesOnly);
+    }
+
+    /// <summary>0.1.33: invalid IdentitiesOnly and empty IdentityFile fail fast.</summary>
+    [Theory]
+    [InlineData("IdentitiesOnly=maybe", "invalid IdentitiesOnly")]
+    [InlineData("IdentityFile=", "expected Key=Value")]
+    public void IdentityOptions_Unhappy(string pair, string expected)
+        => Assert.Contains(expected, Bad("-o", pair));
 }

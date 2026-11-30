@@ -66,6 +66,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         form.Username = options.Username ?? string.Empty;
         form.Port = options.Port;
         form.PrivateKeyPath = options.IdentityFile;
+        form.IdentityFiles = options.IdentityFiles;
+        form.IdentitiesOnly = options.IdentitiesOnly ?? false;
         form.Ciphers = options.Ciphers;
         form.KexAlgorithms = options.KexAlgorithms;
         form.MACs = options.MACs;

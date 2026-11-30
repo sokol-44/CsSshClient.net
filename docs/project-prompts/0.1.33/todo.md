@@ -13,12 +13,13 @@ Plan: `docs/project-prompts/0.1.33/plan.md`
 - [x] Tests: parser happy/unhappy, reorder/no-partial-mutation, JSON legacy default, VM mapping; version bump to 0.1.33
 - Verification: build 0 warnings, 0 errors; tests 661/661 green (Core 94, Ssh 113, Terminal 373, Desktop 81)
 
-## T2 — ordered multi-identity CLI [ ]
-- [ ] `CommandLineOptions.IdentityFiles`; repeated `-i` accumulates in order (replaces last-wins)
-- [ ] Map to `SessionProfile.IdentityFiles`; `PrivateKeyPath` legacy fallback unchanged; agent-first/IdentitiesOnly behavior unchanged
-- [ ] Desktop startup wiring (`MainWindowViewModel` → `QuickConnectViewModel`)
-- [ ] Tests: accumulation order, precedence, `ToProfile` mapping, missing key fails fast at connect
-- Verification: build 0 warnings; tests green; `docs/todo/todo-command-line.md` last-wins note replaced
+## T2 — ordered multi-identity CLI [x]
+- [x] `CommandLineOptions.IdentityFiles`; repeated `-i` accumulates in order (replaces last-wins)
+- [x] Map to `SessionProfile.IdentityFiles`; `PrivateKeyPath` legacy fallback unchanged; agent-first/IdentitiesOnly behavior unchanged
+- [x] CLI `-o IdentityFile=` (accumulates) and `-o IdentitiesOnly=yes|no` added (OpenSSH parity)
+- [x] Desktop startup wiring (`MainWindowViewModel` → `QuickConnectViewModel`)
+- [x] Tests: accumulation order, precedence, `ToProfile` mapping, missing key fails fast before TCP
+- Verification: build 0 warnings, 0 errors; tests 670/670 green (Core 98, Ssh 116, Terminal 373, Desktop 83)
 
 ## T3 — docs + final verification [ ]
 - [ ] Update `docs/usage.md`, `docs/changelog.md`, `AGENTS.md` Current State, `docs/todo/todo-command-line.md`

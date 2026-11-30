@@ -236,4 +236,42 @@ public sealed class CliStartupTests
         Assert.Equal(["hmac-sha2-256"], form.MACs);
         Assert.Equal(["ssh-ed25519"], form.HostKeyAlgorithms);
     }
+
+    /// <summary>0.1.33: repeated -i and IdentitiesOnly reach the transport profile in order.</summary>
+    [AvaloniaFact]
+    public async Task MultiIdentity_FlowsToProfile()
+    {
+        var factory = new FakeSessionFactory();
+        var vm = new MainWindowViewModel(new FakeStorage(), factory, new FakeDialogs());
+
+        vm.ApplyStartupOptions(Parse("-i", "k1.ppk", "-i", "k2", "-o", "IdentitiesOnly=yes", "u@h"));
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        RunDispatcher();
+
+        var profile = factory.Sessions[0].LastProfile!;
+        Assert.Equal(["k1.ppk", "k2"], profile.IdentityFiles);
+        Assert.Equal("k1.ppk", profile.PrivateKeyPath);
+        Assert.True(profile.IdentitiesOnly);
+        await vm.ShutdownAsync();
+    }
+
+    /// <summary>0.1.33: selecting a saved profile restores its identity list and policy.</summary>
+    [AvaloniaFact]
+    public async Task SavedProfile_RestoresIdentities()
+    {
+        var storage = new FakeStorage();
+        storage.Profiles.Add(new CsSshClient.Core.Models.SessionProfile
+        {
+            Name = "rig", Host = "h", Username = "u",
+            IdentityFiles = ["k1", "k2"], IdentitiesOnly = true
+        });
+        var vm = new MainWindowViewModel(storage, new FakeSessionFactory(), new FakeDialogs());
+        var form = (QuickConnectViewModel)vm.SelectedTab!;
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        RunDispatcher();
+
+        form.SelectedProfile = form.SavedProfiles.Single(p => p.Name == "rig");
+        Assert.Equal(["k1", "k2"], form.IdentityFiles);
+        Assert.True(form.IdentitiesOnly);
+    }
 }

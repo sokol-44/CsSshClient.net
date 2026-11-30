@@ -37,7 +37,7 @@ public static class CommandLineParser
     private static readonly HashSet<string> SupportedOptionKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         "HostName", "Port", "User", "Cipher", "Ciphers", "KexAlgorithms", "MACs", "HostKeyAlgorithms",
-        "Compression", "StrictHostKeyChecking", "IdentityAgent",
+        "IdentityFile", "IdentitiesOnly", "Compression", "StrictHostKeyChecking", "IdentityAgent",
         "KeepAlive", "ConnectTimeout", "Answerback", "ProxyJump",
     };
 
@@ -56,6 +56,8 @@ public static class CommandLineParser
         error = null;
 
         string? host = null, user = null, identity = null;
+        // 0.1.33: repeated -i accumulates in offer order (OpenSSH IdentityFile parity).
+        var identities = new List<string>();
         var port = 22;
         var verbosity = 0;
         var showVersion = false;
@@ -75,6 +77,8 @@ public static class CommandLineParser
         var answerbackSet = false;
         string? optProxyJump = null;
         var proxyJumpSet = false;
+        // 0.1.33: IdentitiesOnly=yes limits auth to configured -i paths (no agent sweep).
+        bool? optIdentitiesOnly = null;
         string? optCompression = null;
         var compressionSet = false;
         // 0.1.6: keepalive / connect-timeout overrides (null = profile default).
@@ -179,7 +183,9 @@ public static class CommandLineParser
                             break;
                         case "-i":
                             if (string.IsNullOrWhiteSpace(value)) { error = "-i requires a key file path"; return false; }
-                            identity = value;
+                            // 0.1.33: accumulate, do not overwrite (last-wins was 0.1.3 behavior).
+                            identities.Add(value);
+                            identity ??= value; // first path keeps the legacy single-key field/UI hint
                             break;
                         case "-c":
                             if (!TryParseCipherList(value, out var cs, out var cipherError)) { error = $"-c: {cipherError}"; return false; }
@@ -189,6 +195,7 @@ public static class CommandLineParser
                         case "-o":
                             if (!ApplyOption(value, ref optHost, ref optUser, ref optPort, ref optCiphers,
                                     ref optKex, ref optMacs, ref optHostKeys,
+                                    ref identity, ref identities, ref optIdentitiesOnly,
                                     ref optIdentityAgent, ref identityAgentSet, ref optAnswerback, ref answerbackSet, ref optProxyJump, ref proxyJumpSet, ref optCompression, ref compressionSet, ref optKeepAlive, ref optConnectTimeout, out var optError))
                             {
                                 error = $"-o {value}: {optError}";
@@ -222,6 +229,8 @@ public static class CommandLineParser
             Username = user,
             Port = port,
             IdentityFile = identity,
+            IdentityFiles = identities,
+            IdentitiesOnly = optIdentitiesOnly,
             Ciphers = ciphers,
             KexAlgorithms = optKex ?? [],
             MACs = optMacs ?? [],
@@ -283,6 +292,7 @@ public static class CommandLineParser
     /// </summary>
     private static bool ApplyOption(string pair, ref string? host, ref string? user, ref int? port,
         ref List<string>? ciphers, ref List<string>? kex, ref List<string>? macs, ref List<string>? hostKeys,
+        ref string? identity, ref List<string> identities, ref bool? identitiesOnly,
         ref string? identityAgent, ref bool identityAgentSet,
         ref string? answerback, ref bool answerbackSet,
         ref string? proxyJump, ref bool proxyJumpSet,
@@ -324,6 +334,28 @@ public static class CommandLineParser
             case "port":
                 if (!TryParsePort(value, out var p)) { error = $"invalid port '{value}'"; return false; }
                 port = p;
+                return true;
+            case "identityfile":
+                // OpenSSH allows repeated IdentityFile lines; accumulate like -i.
+                if (value.Length == 0) { error = "empty IdentityFile"; return false; }
+                identities.Add(value);
+                identity ??= value;
+                return true;
+            case "identitiesonly":
+                // TOFU-adjacent auth policy: yes = only configured keys, no = agent sweep too.
+                if (value.Equals("yes", StringComparison.OrdinalIgnoreCase))
+                {
+                    identitiesOnly = true;
+                }
+                else if (value.Equals("no", StringComparison.OrdinalIgnoreCase))
+                {
+                    identitiesOnly = false;
+                }
+                else
+                {
+                    error = "invalid IdentitiesOnly (yes|no)";
+                    return false;
+                }
                 return true;
             case "cipher":
             case "ciphers":
@@ -413,10 +445,11 @@ public static class CommandLineParser
         Usage: CsSshClient [options] [user@]host
           -l <user>        login name
           -p <port>        TCP port (default 22)
-          -i <keyfile>     OpenSSH or PuTTY .ppk identity file
+          -i <keyfile>     OpenSSH or PuTTY .ppk identity file (repeatable)
           -c <ciphers>     comma-separated cipher preference list
-          -o <Key=Value>   HostName, Port, User, Ciphers, KexAlgorithms, MACs,
-                           HostKeyAlgorithms, Compression=none,
+          -o <Key=Value>   HostName, Port, User, IdentityFile, IdentitiesOnly=yes|no,
+                           Ciphers, KexAlgorithms, MACs, HostKeyAlgorithms,
+                           Compression=none,
                            StrictHostKeyChecking=ask|accept-new,
                            IdentityAgent=none|SSH_AUTH_SOCK|<pipe path>,
                            KeepAlive=<0-3600 s>, ConnectTimeout=<1-3600 s> (repeatable)

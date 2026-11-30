@@ -37,10 +37,10 @@ defaults when option lists are empty.
 - [x] Build 0 warnings; full test suite green (661/661); parser fail-fast matrix verified
 
 ### Features
-- [ ] T2: ordered multi-identity CLI (`-i` accumulates, maps to `IdentityFiles`)
+- [x] T2: ordered multi-identity CLI (`-i` accumulates, maps to `IdentityFiles`)
 
 ### Checkpoint: Features
-- [ ] Build + tests green; identity order preserved in profile
+- [x] Build + tests green (670/670); identity order preserved in profile
 
 ### Polish
 - [ ] T3: docs/gap register sync + final verification
