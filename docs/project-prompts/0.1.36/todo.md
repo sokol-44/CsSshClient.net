@@ -1,0 +1,55 @@
+# Task Log: 0.1.36 — UI Interface Changes & Single-Connection Mode
+
+Spec: `docs/project-prompts/0.1.36-add-ui-interface-changes.md`
+Plan: `docs/project-prompts/0.1.36/plan.md`
+
+## T1 — version bump + `--no-tabs` single-connection mode [ ]
+- [ ] `Directory.Build.props`: `Version` 0.1.35 -> 0.1.36
+- [ ] `CommandLineOptions`: add `bool NoTabs`; `CommandLineParser.TryParse` accepts long-only `--no-tabs` (no short alias); `-S`/`--single` stay exit 2; `Usage` updated; `--` / positional `[user@]host` unchanged
+- [ ] Core tests: `--no-tabs` parsed, repeated flag idempotent, `-S`/`--single` rejected, no alias, usage string contains flag
+- [ ] `MainWindowViewModel`: `NoTabs=true` hides tab strip (`Border.IsVisible=false`), disables `NewConnectionTabCommand`, keeps one form; `CloseTabAsync` returns to form on disconnect instead of re-creating a tab; auto-connect only via `CanAutoConnect`; window close still exits
+- [ ] `MainWindow.axaml` / code-behind / `App.axaml.cs` wiring via existing `StartupOptions` path; `Startup_HasOneQuickConnectTab` semantics preserved
+- [ ] Desktop tests: no tabs on startup, auto-connect prefill, close/disconnect returns to form, tab mode unaffected
+- Verification: build 0 warnings / 0 errors; tests green (757 baseline + new)
+
+## T2 — layout fill + centered glyphs + Information button [ ]
+- [ ] `QuickConnectView.axaml`: root `Grid` `HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Margin="16"`; remove/raise `MaxWidth`; inner `StackPanel` stretches; text inputs fill width; port control 120 / font-size control 80 retained; "Font Size" label retained
+- [ ] Preserve existing uncommitted edits (`+` FontSize=38, `⚕` FontSize=24, port 120, margin 16); commit them with T2
+- [ ] `MainWindow.axaml`: tab-strip buttons `HorizontalContentAlignment="Center" VerticalContentAlignment="Center"`; add Information button `🛈` with ToolTip "Information/About"; no new keybinding
+- [ ] `docs/usage.md`: `🛈` = Information/About, `⚕` = Diagnostics, `--no-tabs` documented
+- Verification: build 0 warnings; tests green; manual check form fills window with 16px margins and glyphs centered
+
+## T3 — Advanced options popup [ ]
+- [ ] New `AdvancedOptionsView` / `AdvancedOptionsViewModel` (Desktop, `DialogService` pattern), opened by button placed BEFORE "Font Size"; Cancel / Apply; invalid input blocks Apply
+- [ ] Fields: Compression combo `none|zlib@openssh.com|zlib` (new-profile default `zlib@openssh.com`; existing profiles keep stored value); KeepAlive checkbox (on => `KeepAliveInterval` default 15, off => 0); Proxy type/host/port/user + ProxyJump (no password field); forward rows Local/Remote/Dynamic with add/remove via `ForwardSpecParser.TryParse` + `ProxyJumpParser.TryParse`
+- [ ] Persistence: non-secret `SessionProfile` fields only via `JsonSessionStorage`; `QuickConnectViewModel.BuildProfile()` / saved-session select round-trip; no secrets in `sessions.json` or diagnostics
+- [ ] Tests: validation rejects malformed forward/jump specs; compression/keepalive values round-trip; forward rows add/remove; secret audit clean
+- Verification: build 0 warnings; tests green; rig proxy/forward scenarios unchanged
+
+## T4 — bundled font choice [ ]
+- [ ] Embed OFL `.ttf` for Inconsolata, JetBrains Mono, Source Code Pro + full license texts (`EmbeddedResource`); update `README.md` / `docs/references.md` with versions, OFL 1.1, upstream URLs; `.gitignore` for any generated artifacts
+- [ ] `FontCatalog` in Terminal uses `SKTypeface.FromStream` with cached typefaces + existing hardcoded fallback chain; combo options `System default`, `Inconsolata`, `JetBrains Mono`, `Source Code Pro`
+- [ ] Wire `SessionProfile.FontFamily` -> `QuickConnectViewModel` -> `TerminalViewModel` -> `TerminalControl.RebuildFont()`
+- [ ] Tests: catalog resolves each bundled family, missing/invalid name falls back, choice persists/loads; no proprietary font bundled
+- Verification: build 0 warnings; tests green (757+); manual check combo changes terminal glyphs
+
+## T5 — Information/About dialog [ ]
+- [ ] `BeforeCompile` MSBuild target generates gitignored `BuildInfo.g.cs` (obj) with `Version`, `BuildNumber`, `BuildDate` (UTC ISO); no new NuGet deps; `$(Version)` single source of truth
+- [ ] New `AboutWindow` / `AboutViewModel` opened by `🛈`; fields exactly: app name `C#sshClient.net`, short description (README intro), author `Michał Sokołowski`, version from tag synced with `Directory.Build.props` (0.1.36), build number + date, GitHub URL `https://github.com/sokol-44/CsSshClient.net`; omit unreadable fields (no placeholders)
+- [ ] GitHub link opens externally via existing service
+- [ ] Tests: generated metadata present; About VM omits missing fields; link target correct
+- Verification: build 0 warnings; tests green; manual check all readable fields displayed
+
+## T6 — Diagnostics second tab [ ]
+- [ ] `DiagnosticsWindow.axaml`: `TabControl` -> tab 1 "Log" (existing ListBox + toolbar), tab 2 "Connection" read-only key/value list; tab 2 hidden when no terminal tab selected
+- [ ] `MainWindowViewModel.OpenDiagnostics` passes `SelectedTab` snapshot to `DiagnosticsViewModel` (code-behind wiring in `MainWindow.axaml.cs`); snapshot reads configured `SessionProfile` fields only (Host, Port, Username, Compression, KeepAliveInterval, ConnectTimeout, AutoReconnect, Ciphers/KexAlgorithms/MACs/HostKeyAlgorithms, Proxy/ProxyHost/ProxyPort/ProxyUser/ProxyJump, forwards, GatewayPorts, ExitOnForwardFailure); no negotiated values, no live ports, no secrets; omit unreadable fields
+- [ ] Tests: snapshot has configured fields, excludes secrets/unreadable, tab hidden without terminal; existing 5000-line ring / level tests unchanged
+- Verification: build 0 warnings; tests green; manual check two tabs and hidden connection tab without terminal
+
+## Final checkpoint
+- [ ] `dotnet build CsSshClient.slnx -c Debug` 0 warnings; `dotnet test CsSshClient.slnx --no-build` green (757 baseline + new tests)
+- [ ] Docs synced: `docs/usage.md`, `README.md`, `docs/references.md`, `docs/changelog.md`, `AGENTS.md` Current State, `docs/todo/todo-ui.md`
+- [ ] One commit per task: `Milestone 0.1.36 - T[x] <short comment>`, committed immediately on completion
+- [ ] `git diff --check` clean; lightweight tag `v0.1.36` on final task commit; changelog records tag
+- [ ] Local memory `.serena/memories/0-1-36-ui-changes.md` written
+- Verification: spec §8 acceptance criteria met
