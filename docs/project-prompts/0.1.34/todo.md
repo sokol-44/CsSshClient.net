@@ -28,11 +28,14 @@ Plan: `docs/project-prompts/0.1.34/plan.md`
 - [x] Tests: `ProxyOptionTests` (CLI gate + canonicalization + secret field audit), `ProxyConnectionTests` (enum mapping, prompted password, invalid profiles, diagnostics/JSON secret audit), Desktop flow test
 - Verification: build 0 warnings / 0 errors; tests 719/719 green (Core 130, Ssh 132, Terminal 373, Desktop 84)
 
-## T4 — ProxyJump [ ]
-- [ ] Reuse `-o ProxyJump=` parse; compose jump chain via jump-hop `ForwardedPortLocal` + target `ConnectionInfo`
-- [ ] Cap hop count (default 3), reject loops; destination user config not applied to jump hosts
-- [ ] Offline tests; rig validation if available, else doc limitation + gap register
-- Verification: build 0 warnings; tests green; no untestable shipped path
+## T4 — ProxyJump [x]
+- [x] `ProxyJumpParser` (Core BCL-only): `[user@]host[:port]`, comma-separated, cap 3, loop/host-repeat rejection, IPv6 ambiguity rejected
+- [x] `ProxyJumpConnector` composes real hop clients + loopback `ForwardedPortLocal` forwards; hop i carries hop i+1 (or target); final profile rewritten to last forward
+- [x] Per-hop TOFU (`OnHostKeyReceived(hopProfile, ...)`) + auth; destination-only config (proxy/forwards/ProxyJump/OSC) not copied to hops
+- [x] Reverse teardown on success and on mid-chain failure; `SshNetSession.DisposeCoreAsync` disposes jump connector after destination client
+- [x] Offline tests: `ProxyJumpParserTests`, `ProxyJumpConnectorTests` (single/two hops, isolation, reverse teardown, invalid chain, mid-chain cleanup)
+- [x] Gap register `docs/todo/todo-proxyjump.md`: live rig round-trip PENDING (rig manual-only), IPv6/cap/-J/ProxyCommand limitations documented
+- Verification: build 0 warnings / 0 errors; tests 736/736 green (Core 142, Ssh 137, Terminal 373, Desktop 84)
 
 ## T5 — tests/docs/commits [ ]
 - [ ] RigProbe scenarios: local/remote/dynamic round-trip, gateway bind, SOCKS5/HTTP proxy, jump hop (scenarios authored; execution manual-only)

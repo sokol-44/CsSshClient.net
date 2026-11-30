@@ -35,6 +35,7 @@ public sealed class SshNetSession : ISshSession
     private bool _disposed;
     private AgentPrivateKeySource? _agentSource; // agent connection lifetime = session lifetime
     private ForwardingManager? _forwarding; // 0.1.34: owns forwards for this connection
+    private ProxyJumpConnector? _jumpConnector; // 0.1.34 T4: owns jump-hop clients/forwards
 
     /// <inheritdoc/>
     public bool IsConnected
@@ -90,22 +91,61 @@ public sealed class SshNetSession : ISshSession
         // 0.1.34 T3: proxy credential is prompted through the existing masked
         // secret callback and held only for this connection — never persisted.
         var proxyPassword = await PromptProxyPasswordAsync(profile).ConfigureAwait(false);
-        var connectionInfo = BuildConnectionInfo(profile, proxyPassword);
+
+        // 0.1.34 T4: ProxyJump is a composed chain of real SSH connections.
+        // Each hop gets its own TOFU check and auth; the connector rewrites the
+        // destination to the last hop's loopback forward. The final client below
+        // is connected exactly as in the direct case.
+        SessionProfile effective = profile;
+        if (!string.IsNullOrWhiteSpace(profile.ProxyJump))
+        {
+            _jumpConnector = new ProxyJumpConnector(
+                async (hopProfile, token) =>
+                {
+                    var hopInfo = BuildConnectionInfo(hopProfile, null);
+                    var hopClient = new SshClient(hopInfo)
+                    {
+                        KeepAliveInterval = hopProfile.KeepAliveInterval <= 0
+                            ? Timeout.InfiniteTimeSpan
+                            : TimeSpan.FromSeconds(hopProfile.KeepAliveInterval)
+                    };
+                    // Per-hop TOFU: never reuse the destination's trust decision.
+                    hopClient.HostKeyReceived += (_, e) => OnHostKeyReceived(hopProfile, e);
+                    await hopClient.ConnectAsync(token).ConfigureAwait(false);
+                    return hopClient;
+                },
+                (c, h, p) => new SshJumpForward(c, h, p),
+                (level, message) => DebugLog.Emit(level, message));
+            try
+            {
+                effective = await _jumpConnector.ConnectAsync(profile, ct).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Connector self-disposes on failure; this guards the outer
+                // field so a failed connect leaves no dangling hop sockets.
+                _jumpConnector.Dispose();
+                _jumpConnector = null;
+                throw;
+            }
+        }
+
+        var connectionInfo = BuildConnectionInfo(effective, proxyPassword);
         var client = new SshClient(connectionInfo)
         {
             // 0.1.6: profile-configurable keepalive; 0 → InfiniteTimeSpan, which
             // SSH.NET treats as "stop the keepalive timer" (decompile-verified:
             // BaseClient.KeepAliveInterval setter, EnsureValidTimeout allows -1 ms).
-            KeepAliveInterval = profile.KeepAliveInterval <= 0
+            KeepAliveInterval = effective.KeepAliveInterval <= 0
                 ? Timeout.InfiniteTimeSpan
-                : TimeSpan.FromSeconds(profile.KeepAliveInterval)
+                : TimeSpan.FromSeconds(effective.KeepAliveInterval)
         };
         // Spec H (level 2): keepalive configuration for this session.
         DebugLog.Emit(DiagnosticLevel.Detailed,
-            $"{profile.Host}:{profile.Port} keepalive interval {(profile.KeepAliveInterval <= 0 ? "off" : $"{profile.KeepAliveInterval} s")}, connect timeout {profile.ConnectTimeout} s");
+            $"{profile.Host}:{profile.Port} keepalive interval {(effective.KeepAliveInterval <= 0 ? "off" : $"{effective.KeepAliveInterval} s")}, connect timeout {effective.ConnectTimeout} s");
 
         // Subscribe BEFORE connecting: the event fires during the key exchange.
-        client.HostKeyReceived += (_, e) => OnHostKeyReceived(profile, e);
+        client.HostKeyReceived += (_, e) => OnHostKeyReceived(effective, e);
 
         _client = client;
 
@@ -767,6 +807,11 @@ public sealed class SshNetSession : ISshSession
             client.Dispose();
             _client = null;
         }
+
+        // 0.1.34 T4: jump-hop clients are torn down AFTER the destination
+        // client (they carry the transport it used). Dispose is idempotent.
+        _jumpConnector?.Dispose();
+        _jumpConnector = null;
 
         // 0.1.4: close the agent connection AFTER the client (auth may still
         // reference the source while the client tears down).

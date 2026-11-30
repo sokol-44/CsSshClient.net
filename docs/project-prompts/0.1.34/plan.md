@@ -44,10 +44,10 @@ when no forwarding or proxy option is set.
 ### Features
 - [x] T2: forwarding execution (SshNetSession maps specs → ForwardedPort*, lifecycle, diagnostics events)
 - [x] T3: proxy CLI (`-o Proxy=`/Host/Port/User + runtime password), proxy-aware `ConnectionInfo`, secret audit
-- [ ] T4: ProxyJump chain composition (hop cap/loop rejection, offline tests; rig validation if available)
+- [x] T4: ProxyJump chain composition (hop cap/loop rejection, offline tests; live rig validation recorded as pending gap)
 
 ### Checkpoint: Features
-- [ ] Build + tests green; no ObjectDisposedException on disconnect with active ports; proxy password absent from sessions.json
+- [x] Build + tests green (736/736); offline teardown/rollback proven; proxy password absent from sessions.json and diagnostics (T3 audit)
 
 ### Polish
 - [ ] T5: RigProbe scenarios, fuzz seeds/dictionary, docs/gap registers, final verification
