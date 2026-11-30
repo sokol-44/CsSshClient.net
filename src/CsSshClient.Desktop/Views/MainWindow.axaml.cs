@@ -77,7 +77,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        _diagnostics = new DiagnosticsWindow(new DiagnosticsViewModel());
+        // Snapshot the selected tab at open time: the connection tab shows
+        // configured values only and is hidden when no terminal is selected.
+        _diagnostics = new DiagnosticsWindow(new DiagnosticsViewModel(DataContext as MainWindowViewModel is { } vm ? vm.SelectedTab : null));
         _diagnostics.Show(this);
     }
 

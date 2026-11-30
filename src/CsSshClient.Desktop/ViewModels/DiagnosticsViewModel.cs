@@ -2,10 +2,16 @@ using System.Collections.ObjectModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CsSshClient.Core.Models;
 using CsSshClient.Core.Services;
 using CsSshClient.Ssh;
 
 namespace CsSshClient.Desktop.ViewModels;
+
+/// <summary>One read-only configured connection value shown on the second tab.</summary>
+/// <param name="Label">Field name.</param>
+/// <param name="Value">Configured value (never a secret or negotiated runtime value).</param>
+public sealed record ConnectionField(string Label, string Value);
 
 /// <summary>
 /// Read-only diagnostics window VM (PuTTY Event Log equivalent,
@@ -38,9 +44,21 @@ public sealed partial class DiagnosticsViewModel : ObservableObject, IDisposable
     /// <summary>Auto-scroll the view to the newest line (view binds to this).</summary>
     [ObservableProperty] private bool _autoScroll = true;
 
-    /// <summary>Creates the VM, subscribes the hub sink, and starts the flush timer.</summary>
-    public DiagnosticsViewModel()
+    /// <summary>0.1.36: configured connection fields for the second tab.</summary>
+    public ObservableCollection<ConnectionField> ConnectionFields { get; } = new();
+
+    /// <summary>0.1.36: true when a terminal tab supplied readable connection metadata.</summary>
+    [ObservableProperty] private bool _hasConnectionInfo;
+
+    /// <summary>
+    /// Creates the VM, subscribes the hub sink, starts the flush timer, and
+    /// snapshots the selected tab's configured connection metadata.
+    /// </summary>
+    /// <param name="selectedTab">Selected tab at open time; only terminal tabs carry metadata.</param>
+    public DiagnosticsViewModel(TabItemViewModel? selectedTab = null)
     {
+        SetConnectionSnapshot(selectedTab);
+
         _selectedLevel = (int)DebugLog.Level;
         _sink = OnLogLine;
         DebugLog.AddSink(_sink);
@@ -50,6 +68,87 @@ public sealed partial class DiagnosticsViewModel : ObservableObject, IDisposable
         _flushTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         _flushTimer.Tick += (_, _) => Flush();
         _flushTimer.Start();
+    }
+
+    /// <summary>
+    /// Refreshes the connection tab from a terminal tab. Only configured
+    /// <see cref="SessionProfile"/> values are shown: negotiated algorithms and
+    /// live bound ports are not exposed by the Ssh layer, and secrets are never
+    /// read. A non-terminal selection hides the tab entirely.
+    /// </summary>
+    /// <param name="selectedTab">Currently selected tab, or null.</param>
+    public void SetConnectionSnapshot(TabItemViewModel? selectedTab)
+    {
+        ConnectionFields.Clear();
+        if (selectedTab is not TerminalViewModel terminal)
+        {
+            HasConnectionInfo = false;
+            return;
+        }
+
+        HasConnectionInfo = true;
+        var p = terminal.Profile;
+        Add("Host", $"{p.Host}:{p.Port}");
+        Add("Username", p.Username);
+        Add("Compression", p.Compression);
+        Add("Keepalive", p.KeepAliveInterval == 0 ? "off" : $"{p.KeepAliveInterval} s");
+        Add("Connect timeout", $"{p.ConnectTimeout} s");
+        Add("Auto reconnect", p.AutoReconnect ? "on" : "off");
+        AddList("Ciphers", p.Ciphers);
+        AddList("KEX", p.KexAlgorithms);
+        AddList("MACs", p.MACs);
+        AddList("Host keys", p.HostKeyAlgorithms);
+
+        if (!string.Equals(p.Proxy, "none", StringComparison.OrdinalIgnoreCase))
+        {
+            Add("Proxy", $"{p.Proxy} {p.ProxyHost}:{p.ProxyPort}");
+            Add("Proxy user", p.ProxyUser);
+        }
+        // Proxy password is prompted at connect time and never part of the profile.
+        Add("ProxyJump", p.ProxyJump);
+        AddForwards("Local forwards", p.LocalForwards);
+        AddForwards("Remote forwards", p.RemoteForwards);
+        AddForwards("Dynamic forwards", p.DynamicForwards);
+        Add("Gateway ports", p.GatewayPorts ? "on" : "off");
+        Add("Exit on forward failure", p.ExitOnForwardFailure ? "on" : "off");
+    }
+
+    /// <summary>Adds a configured value only when it is readable.</summary>
+    private void Add(string label, string? value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            ConnectionFields.Add(new ConnectionField(label, value!));
+        }
+    }
+
+    /// <summary>Adds a configured list only when it has entries.</summary>
+    private void AddList(string label, IEnumerable<string> values)
+    {
+        var text = string.Join(", ", values);
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            ConnectionFields.Add(new ConnectionField(label, text));
+        }
+    }
+
+    /// <summary>Adds configured forward specs only when any exist.</summary>
+    private void AddForwards(string label, IEnumerable<ForwardSpec> forwards)
+    {
+        var text = string.Join(", ", forwards.Select(ToSpec));
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            ConnectionFields.Add(new ConnectionField(label, text));
+        }
+    }
+
+    /// <summary>Renders a forward spec in the same grammar as CLI -L/-R/-D.</summary>
+    private static string ToSpec(ForwardSpec forward)
+    {
+        var prefix = string.IsNullOrEmpty(forward.BindHost) ? string.Empty : forward.BindHost + ":";
+        return forward.Kind == ForwardKind.Dynamic
+            ? $"{prefix}{forward.BoundPort}"
+            : $"{prefix}{forward.BoundPort}:{forward.DestinationHost}:{forward.DestinationPort}";
     }
 
     /// <summary>Level selector change: route through the facade so SSH.NET follows.</summary>

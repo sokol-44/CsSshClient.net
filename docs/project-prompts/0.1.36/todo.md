@@ -40,11 +40,11 @@ Plan: `docs/project-prompts/0.1.36/plan.md`
 - [x] Tests: `AboutViewModelTests` (3 cases) — generated metadata present, missing fields omitted, number-only build; `docs/usage.md` documents the dialog
 - Verification: build 0 warnings / 0 errors; Desktop 108/108 green; manual check all readable fields displayed
 
-## T6 — Diagnostics second tab [ ]
-- [ ] `DiagnosticsWindow.axaml`: `TabControl` -> tab 1 "Log" (existing ListBox + toolbar), tab 2 "Connection" read-only key/value list; tab 2 hidden when no terminal tab selected
-- [ ] `MainWindowViewModel.OpenDiagnostics` passes `SelectedTab` snapshot to `DiagnosticsViewModel` (code-behind wiring in `MainWindow.axaml.cs`); snapshot reads configured `SessionProfile` fields only (Host, Port, Username, Compression, KeepAliveInterval, ConnectTimeout, AutoReconnect, Ciphers/KexAlgorithms/MACs/HostKeyAlgorithms, Proxy/ProxyHost/ProxyPort/ProxyUser/ProxyJump, forwards, GatewayPorts, ExitOnForwardFailure); no negotiated values, no live ports, no secrets; omit unreadable fields
-- [ ] Tests: snapshot has configured fields, excludes secrets/unreadable, tab hidden without terminal; existing 5000-line ring / level tests unchanged
-- Verification: build 0 warnings; tests green; manual check two tabs and hidden connection tab without terminal
+## T6 — Diagnostics second tab [x]
+- [x] `DiagnosticsWindow.axaml`: `TabControl` -> tab 1 "Log" (existing ListBox + toolbar), tab 2 "Connection" read-only key/value ListBox; tab 2 hidden when no terminal tab selected
+- [x] `MainWindow.axaml.cs` passes `SelectedTab` snapshot to `DiagnosticsViewModel`; snapshot reads configured `SessionProfile` fields only (Host/Port, Username, Compression, KeepAlive, ConnectTimeout, AutoReconnect, algorithm lists, proxy without password, ProxyJump, forwards, GatewayPorts, ExitOnForwardFailure); no negotiated values, no live bound ports, no secrets; unreadable/empty values omitted
+- [x] Tests: `DiagnosticsConnectionTabTests` (3 cases) — configured fields, hidden without terminal, snapshot clear; existing 5000-line ring / level tests unchanged
+- Verification: build 0 warnings / 0 errors; Desktop 111/111 green; manual check two tabs and hidden connection tab without terminal
 
 ## Final checkpoint
 - [ ] `dotnet build CsSshClient.slnx -c Debug` 0 warnings; `dotnet test CsSshClient.slnx --no-build` green (757 baseline + new tests)

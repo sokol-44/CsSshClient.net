@@ -16,16 +16,37 @@
             <CheckBox Content="Auto-scroll" IsChecked="{Binding AutoScroll}" VerticalAlignment="Center" />
         </StackPanel>
 
-        <!-- Read-only log (PuTTY Event Log equivalent); monospace, selectable. -->
-        <ListBox Name="LogList" ItemsSource="{Binding Lines}"
-                 FontFamily="Consolas,Menlo,monospace" FontSize="12"
-                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                 Margin="8,0,8,8">
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <TextBlock Text="{Binding}" TextWrapping="NoWrap" />
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
+        <TabControl>
+            <!-- Tab 1: existing read-only log (PuTTY Event Log equivalent). -->
+            <TabItem Header="Log">
+                <ListBox Name="LogList" ItemsSource="{Binding Lines}"
+                         FontFamily="Consolas,Menlo,monospace" FontSize="12"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                         Margin="8,0,8,8">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" TextWrapping="NoWrap" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </TabItem>
+
+            <!-- Tab 2: configured-only connection settings; hidden without a terminal. -->
+            <TabItem Header="Connection" IsVisible="{Binding HasConnectionInfo}">
+                <ListBox ItemsSource="{Binding ConnectionFields}" Margin="8,0,8,8"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:ConnectionField}">
+                            <Grid ColumnDefinitions="180,*">
+                                <TextBlock Grid.Column="0" Text="{Binding Label}" FontWeight="SemiBold"
+                                           VerticalAlignment="Top" />
+                                <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap"
+                                           VerticalAlignment="Top" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </TabItem>
+        </TabControl>
     </DockPanel>
 </Window>

@@ -333,6 +333,10 @@ Diagnostics shows SSH connection lifecycle events:
 version banners, key exchange, host-key verification decisions, authentication
 steps, PTY/resize requests, and disconnect reasons.
 
+- **Two tabs**: **Log** (above) and **Connection** — read-only configured
+  session settings (host, auth policy, compression/keepalive, proxy and forward
+  specs). Negotiated algorithms and live bound ports are not exposed by the SSH
+  layer and are omitted; the Connection tab is hidden when no terminal is open.
 - **Level selector**: Off / 1 — Basic / 2 — Detailed / 3 — Trace
   (OpenSSH `-v`/`-vv`/`-vvv` equivalents). Lines are prefixed `debug1:` …
   `debug3:`. The window keeps the newest 5000 lines; **Clear** empties it,
