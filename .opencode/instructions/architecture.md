@@ -1,7 +1,7 @@
 # Architecture & Dependency Rules
 
 - `src/CsSshClient.Core`: pure domain models, interfaces, JSON storage. **Zero NuGet dependencies** (BCL only). `JsonSessionStorage` writes `sessions.json` and `known_hosts.json` under `%APPDATA%/CsSshClient`; its `string baseDirectory` constructor exists for tests.
-- `src/CsSshClient.Ssh`: references `Core` and `SSH.NET` (currently `2026.0.1`, which parses OpenSSH **and** PuTTY `.ppk` v2/v3 natively — no custom adapter; prototype stashed in `stash/ppk-adapter/`). Never reference Avalonia, SkiaSharp, or `Terminal`.
+- `src/CsSshClient.Ssh`: references `Core` and `SSH.NET` (currently `2026.0.1`, which parses OpenSSH **and** PuTTY `.ppk` v2/v3 natively — no custom adapter). Never reference Avalonia, SkiaSharp, or `Terminal`.
 - `src/CsSshClient.Terminal`: references `Core`, `Avalonia.Skia` (Avalonia `12.1.6`). Never reference `SSH.NET` or `Ssh`; communicate only via `ISshSession` / `ITerminalBridge`.
 - `src/CsSshClient.Desktop`: composition root; references `Core`, `Ssh`, `Terminal` and uses `Microsoft.Extensions.DependencyInjection` + `CommunityToolkit.Mvvm`. Keep XtermSharp buffer manipulation out of views.
 

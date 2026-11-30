@@ -14,7 +14,7 @@ Status: in progress (2026-11-30)
 * Acceptance: `git grep -n stash tools/` → 0.
 * Commit: `Milestone 0.1.32 - T2 purge stash from dev tooling`.
 
-## T3 — Purge active docs / instructions [ ]
+## T3 — Purge active docs / instructions [x]
 * `AGENTS.md`, `.opencode/instructions/architecture.md`, `docs/references.md`, `docs/development/dev-commands.md`: drop `stash/` pointers; keep native-parsing facts.
 * Acceptance: no live `stash/` references in active docs.
 * Commit: `Milestone 0.1.32 - T3 purge stash from active docs`.

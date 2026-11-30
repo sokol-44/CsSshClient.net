@@ -360,7 +360,7 @@ Development/Testing, Reference (dictionaries, scripts).
 - **Installed at**: `C:\Program Files\Internet\PuTTY`. `puttygen.exe --version` opens the GUI and hangs the
   shell — never use as a CLI version check.
 - **Used in**: manual testing and as the source of truth for `.ppk` v2/v3 key format (SSH.NET parses these
-  natively, so no custom adapter — prototype stashed in `stash/ppk-adapter/`).
+  natively, so no custom adapter).
 - **License**: MIT.
 
 ## OpenSSH sshd (test server)
@@ -447,8 +447,7 @@ Development/Testing, Reference (dictionaries, scripts).
 ## dotnet format (SDK-integrated 10.0.404, dev-only, 0.1.21)
 
 - **Used in**: `tools/dev-lib/format-check.ps1` — check-only gate on OUR code (Core/Ssh/Desktop
-  plus four hand-written Terminal files), explicit `--exclude` for `XtermEngine/`
-  and `stash/`.
+  plus four hand-written Terminal files), explicit `--exclude` for `XtermEngine/`.
 - **Syntax (DeepWiki `dotnet/format`)**: `dotnet format [<PROJECT|SOLUTION>] [--verify-no-changes] [--severity info|warn|error] [--include <paths...>] [--exclude <paths...>] [--verbosity q|m|n|d|diag]`; subcommands `whitespace|style|analyzers` (root = all three). Folder paths in include/exclude must end with a separator; globbing supported; do not enable `--include-generated`.
 - `--verify-no-changes` sets `ChangesAreErrors=true`, `SaveFormattedFiles=false`
   (no source rewrites); exit 0 = clean, 2 = would-change, 1/3/4 = tool failure.

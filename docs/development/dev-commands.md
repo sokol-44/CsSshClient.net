@@ -343,8 +343,8 @@ pwsh -NoProfile -File tools/dev.ps1 format -Severity warn
 just format
 ```
 
-Vendored `XtermEngine/` and `stash/` are excluded explicitly; include/exclude
-folder paths need trailing separators. No `--include-generated`.
+Vendored `XtermEngine/` is excluded explicitly; include/exclude folder paths need
+trailing separators. No `--include-generated`.
 
 ### lint
 
