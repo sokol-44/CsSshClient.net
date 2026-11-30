@@ -3,7 +3,7 @@
 Source: `docs/project-prompts/0.1.32-remove-stash-ppk-adapter.md`
 Status: in progress (2026-11-30)
 
-## T1 — Delete prototype + version bump [ ]
+## T1 — Delete prototype + version bump [x]
 * `Directory.Build.props`: `<Version>` 0.1.31 → 0.1.32.
 * `git rm -r stash/ppk-adapter/` (5 files; vector preserved in tests).
 * Acceptance: `Test-Path stash` = false; no edits in `src/`, `tests/`, `.slnx`.
