@@ -20,7 +20,7 @@ Scope: dev tooling only. No UI/behavior change. Source spec:
 | `pwsh -File tools/analyze.ps1 -Mode Gate` | CLI exit 1 from hidden vendor diagnostics only; `blocking-diagnostics: 0`; script exit 0 |
 | `pwsh -File tools/format-check.ps1` | `exit-code: 0`, `FORMAT CHECK: clean` |
 | `dotnet run --project tools/RigProbe/RigProbe.csproj -c Debug` | 39/39 PASS, exit 0 |
-| `git diff --name-only -- src/CsSshClient.Terminal/XtermEngine/ stash/` | empty |
+| `git diff --name-only -- src/CsSshClient.Terminal/XtermEngine/` | empty |
 
 ## Disposition
 
@@ -30,7 +30,7 @@ Scope: dev tooling only. No UI/behavior change. Source spec:
 - 22 WHITESPACE firings from the initial format check: all in
   `src/CsSshClient.Ssh/SshNetSession.cs`; corrected by hand (indentation +
   duplicated comment); final format check clean. No repo-wide sweep.
-- Vendored XtermSharp and `stash/` untouched in every diff.
+- Vendored XtermSharp untouched in every diff.
 
 ## Evidence files
 

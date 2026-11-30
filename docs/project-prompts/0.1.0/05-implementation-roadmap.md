@@ -28,7 +28,7 @@ markdown
 
 ### Tasks
 1. Add `SSH.NET` (`>= 2024.2.0`) to `CsSshClient.Ssh.csproj`.
-2. ~~Implement `PpkKeyAdapter.cs`~~ **Superseded:** SSH.NET `2026.0.1` parses PuTTY `.ppk` v2/v3 natively (incl. Argon2 KDF); `SshNetSession` loads keys directly via `PrivateKeyFile`. A custom adapter was prototyped and stashed under `stash/ppk-adapter/` (reference only).
+2. ~~Implement `PpkKeyAdapter.cs`~~ **Superseded:** SSH.NET `2026.0.1` parses PuTTY `.ppk` v2/v3 natively (incl. Argon2 KDF); `SshNetSession` loads keys directly via `PrivateKeyFile`. A custom adapter was prototyped but never shipped; the prototype was removed in 0.1.32.
 3. Implement `KnownHostsVerifier.cs` using Trust On First Use (TOFU) persisted via `ISessionStorage`.
 4. Implement `SshNetSession.cs` wrapping `SshClient` and `ShellStream` (`xterm-256color`, initial `80x24`), running a background read loop using pooled buffers (`ArrayPool<byte>`) and exposing `DataReceived` and `ResizeTerminal`.
 5. Authentication: keyboard-interactive prompts via `ISshSession.PromptSecretCallback` (`AuthenticationPromptBridge`) plus lazy password auth (`PromptPasswordAuthenticationMethod`) for servers offering only `publickey,password`. Verified live (password login + TOFU persistence + silent second connect).

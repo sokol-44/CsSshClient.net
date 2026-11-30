@@ -2,7 +2,7 @@
 
 > **Status update (Milestone 2 complete):** SSH.NET `2026.0.1` parses PuTTY `.ppk` v2/v3 **natively**
 > (including Argon2 KDF), so the custom `PpkKeyAdapter` described in §4 was NOT shipped;
-> the prototype and all environment findings are stashed under `stash/ppk-adapter/` (reference only).
+> the unshipped prototype and its reference notes were removed in 0.1.32.
 > `SshNetSession` loads keys via `new PrivateKeyFile(path, passphrase)` with a bounded
 > passphrase-prompt retry loop. Password auth uses `PromptPasswordAuthenticationMethod`
 > (lazy prompt, only when the server selects "password") alongside keyboard-interactive

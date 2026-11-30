@@ -3,7 +3,7 @@
 Command (from `tools/format-check.ps1`, repo root):
 
 ```
-dotnet format CsSshClient.slnx --verify-no-changes --severity warn --include ./src/CsSshClient.Core/ ./src/CsSshClient.Ssh/ ./src/CsSshClient.Desktop/ ./src/CsSshClient.Terminal/Input/KeyMapper.cs ./src/CsSshClient.Terminal/Bridge/TerminalBridge.cs ./src/CsSshClient.Terminal/Bridge/SearchMatchInfo.cs ./src/CsSshClient.Terminal/Controls/TerminalControl.cs --exclude ./src/CsSshClient.Terminal/XtermEngine/ ./stash/ --verbosity minimal
+dotnet format CsSshClient.slnx --verify-no-changes --severity warn --include ./src/CsSshClient.Core/ ./src/CsSshClient.Ssh/ ./src/CsSshClient.Desktop/ ./src/CsSshClient.Terminal/Input/KeyMapper.cs ./src/CsSshClient.Terminal/Bridge/TerminalBridge.cs ./src/CsSshClient.Terminal/Bridge/SearchMatchInfo.cs ./src/CsSshClient.Terminal/Controls/TerminalControl.cs --exclude ./src/CsSshClient.Terminal/XtermEngine/ --verbosity minimal
 ```
 
 - SDK: `10.0.404-servicing.26529.119+2ab2854867733112c84ac12c4273d7970ac3afdf`.
@@ -19,7 +19,7 @@ dotnet format CsSshClient.slnx --verify-no-changes --severity warn --include ./s
 ## Vendor-pristine proof
 
 ```
-git diff --name-only -- src/CsSshClient.Terminal/XtermEngine/ stash/
+git diff --name-only -- src/CsSshClient.Terminal/XtermEngine/
 (empty)
 git status --short
  M docs/project-prompts/0.1.21-add-static-analysis-and-formatting.md   # pre-existing user edits
@@ -27,6 +27,6 @@ git status --short
  M src/CsSshClient.Ssh/SshNetSession.cs             # this task's whitespace fix
 ```
 
-`XtermEngine/` and `stash/` are absent from all diffs: vendored source untouched.
+`XtermEngine/` is absent from all diffs: vendored source untouched.
 
 Terse machine-to-machine output only: facts, paths, and results; zero filler or narration.

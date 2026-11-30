@@ -18,7 +18,7 @@ Commit: `Milestone 0.1.21 - T2 add scoped Roslynator analyzers in triage mode`
 
 ## T3 Analysis + format-check scripts
 Status: [x]
-Acceptance: `tools/analyze.ps1` resolves CLI (PATH → `%USERPROFILE%\.dotnet\tools\roslynator.exe`), runs `analyze CsSshClient.slnx` with `--file-log`/`--file-log-verbosity`/`--severity-level`, supports `-Triage` (exit 1 non-fatal) and `-Gate` (exit 0 required), tees output into `docs/prompt/0.1.21/`; `tools/format-check.ps1` runs `dotnet format CsSshClient.slnx --verify-no-changes --severity warn --include <OUR paths> --exclude src/CsSshClient.Terminal/XtermEngine/** stash/** --verbosity minimal` from repo root; script comments state vendor-pristine rationale before any include omission.
+Acceptance: `tools/analyze.ps1` resolves CLI (PATH → `%USERPROFILE%\.dotnet\tools\roslynator.exe`), runs `analyze CsSshClient.slnx` with `--file-log`/`--file-log-verbosity`/`--severity-level`, supports `-Triage` (exit 1 non-fatal) and `-Gate` (exit 0 required), tees output into `docs/prompt/0.1.21/`; `tools/format-check.ps1` runs `dotnet format CsSshClient.slnx --verify-no-changes --severity warn --include <OUR paths> --exclude src/CsSshClient.Terminal/XtermEngine/** --verbosity minimal` from repo root; script comments state vendor-pristine rationale before any include omission.
 Verify: `-Triage` produces non-empty report; `-Gate` reports firings without throwing; format script completes and reports would-change files (fixes deferred to T6); no files rewritten by verify runs (`git status` diff limited to scripts/reports).
 Dependencies: T1, T2. Scope: M (2 files + generated reports).
 Files: `tools/analyze.ps1`, `tools/format-check.ps1`.
@@ -42,7 +42,7 @@ Commit: `Milestone 0.1.21 - T5 enable Roslynator build gate`
 
 ## T6 Format gate on OUR code
 Status: [x]
-Acceptance: `tools/format-check.ps1` exit 0; any would-change files in included OUR paths fixed via targeted `dotnet format` runs with explicit vendor exclusions or justified in `docs/prompt/0.1.21/format-report.md`; `format-report.md` contains exact command, exit code, and `git status`/`git diff` proof that `XtermEngine/` and `stash/` are untouched.
+Acceptance: `tools/format-check.ps1` exit 0; any would-change files in included OUR paths fixed via targeted `dotnet format` runs with explicit vendor exclusions or justified in `docs/prompt/0.1.21/format-report.md`; `format-report.md` contains exact command, exit code, and `git status`/`git diff` proof that `XtermEngine/` is untouched.
 Verify: format-check exit 0; vendor diff empty; Debug build + tests green after any formatting edits.
 Dependencies: T3, T5. Scope: S–M (report + targeted formatting edits).
 Files: `docs/prompt/0.1.21/format-report.md`, touched OUR files from targeted format.

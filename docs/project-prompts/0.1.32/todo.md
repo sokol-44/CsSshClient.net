@@ -19,7 +19,7 @@ Status: in progress (2026-11-30)
 * Acceptance: no live `stash/` references in active docs.
 * Commit: `Milestone 0.1.32 - T3 purge stash from active docs`.
 
-## T4 — Purge historical records [ ]
+## T4 — Purge historical records [x]
 * `docs/changelog.md`, `docs/project-prompts/0.1.0/{02,05,06}*.md`, all 0.1.21/0.1.22 files: drop `stash/ppk-adapter/` path pointer; preserve historical native-parsing fact; where needed use "(prototype removed in 0.1.32)".
 * Acceptance: `git grep -n "stash/ppk-adapter"` → 0.
 * Commit: `Milestone 0.1.32 - T4 purge stash from historical docs`.

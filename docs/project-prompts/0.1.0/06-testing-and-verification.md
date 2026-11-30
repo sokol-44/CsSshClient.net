@@ -21,7 +21,7 @@ dotnet test CsSshClient.slnx --no-build --verbosity normal
 Use xUnit v3 (`xunit.v3.mtp-off` `3.2.2`) to verify key parsing and host verification without requiring a live SSH server. Do not upgrade to xUnit 4.x while `Avalonia.Headless.XUnit` is `12.1.6`; it fails during discovery with `MissingMethodException`.
 
 1. **Key loading (`OpenSshKeyLoadingTests`)**
-   SSH.NET `2026.0.1` parses OpenSSH/PEM **and** PuTTY `.ppk` v2/v3 natively (incl. Argon2 KDF) — no custom adapter is needed. The prototype adapter is stashed under `stash/ppk-adapter/` (reference only, superseded).
+   SSH.NET `2026.0.1` parses OpenSSH/PEM **and** PuTTY `.ppk` v2/v3 natively (incl. Argon2 KDF) — no custom adapter is needed. The prototype adapter was removed in 0.1.32 (superseded, never shipped).
 * **Test 1 (OpenSSH unencrypted):** generated ed25519 key loads via `PrivateKeyFile` (dynamic skip when `ssh-keygen` is absent).
 * **Test 2 (OpenSSH encrypted):** loads with the correct passphrase; without one throws `SshPassPhraseNullOrEmptyException` (the prompt-and-retry signal).
 * **Test 3 (PPK v3 native):** checked-in WinSCP-generated `.ppk` v3 vector (`TestVectors/ed25519-v3-unencrypted.ppk`) loads natively.

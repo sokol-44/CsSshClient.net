@@ -3,7 +3,7 @@ namespace CsSshClient.Ssh.Tests;
 /// <summary>
 /// Key-loading tests: OpenSSH passthrough, passphrase signaling, and native
 /// PuTTY .ppk v3 support (SSH.NET 2026.0.1 parses .ppk v2/v3 incl. Argon2 itself —
-/// no custom adapter needed; see stash/ppk-adapter/README.md).
+/// no custom adapter needed).
 /// Generates throwaway OpenSSH keys with the Windows ssh-keygen; skips
 /// gracefully when it is absent. The .ppk vector was produced by WinSCP
 /// /keygen from an unencrypted ed25519 key and is checked in as a test asset.
@@ -51,7 +51,7 @@ public sealed class OpenSshKeyLoadingTests : IDisposable
 
     /// <summary>
     /// A real WinSCP-generated .ppk v3 (Encryption: none) loads natively —
-    /// proves .ppk support without the stashed custom adapter.
+    /// proves .ppk support without a custom adapter.
     /// </summary>
     [Fact]
     public void PpkV3UnencryptedVector_LoadsNatively()

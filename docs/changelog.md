@@ -491,4 +491,4 @@ references the versioned spec / task log that produced it.
 - Milestone 2: `Ssh` implements `SshNetSession` (SSH.NET transport, pooled-buffer
   read loop, resize), TOFU `KnownHostsVerifier`, keyboard-interactive + lazy
   password auth, native OpenSSH/.ppk key loading (SSH.NET 2026.0.1 parses .ppk
-  v2/v3 itself — custom adapter superseded, stashed in `stash/ppk-adapter/`).
+  v2/v3 itself; no custom adapter).
