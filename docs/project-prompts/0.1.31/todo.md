@@ -1,6 +1,6 @@
 # Task list — 0.1.31 Linux toolchain + fuzz engine
 
-Source: `docs/project-prompts/0.1.31-linux-toolchain-and-fuzz-engine.md`. Plan: `docs/project-prompts/0.1.31/plan.md`. Commit per task on completion. Status: prep + T1–T4 done; T5 rig smoke found a second platform bug (driver apphost suffix) -> T6 added; T5 final verification pending. Verification results appended at completion.
+Source: `docs/project-prompts/0.1.31-linux-toolchain-and-fuzz-engine.md`. Plan: `docs/project-prompts/0.1.31/plan.md`. Commit per task on completion. Status: prep + T1–T6 complete (2026-11-30). Verification: build 0 warnings/0 errors; tests 644 (Core 87 / Ssh 105 / Terminal 373 / Desktop 79); `dev.ps1 lint` PASS; `fuzz -List` 5 targets; local sshconfig 2 s campaign exit 0 / NO FINDINGS; `fuzz-repro -All` 5/5; `agent-env` 103 identical keys local/rig (proxy/socket redacted); `clean fuzz -List` read-only; `just --list` 36 recipes; wine detection simulated present/absent/invalid = True/False/False; rig `just fuzz` (20261130-063713-terminal) native Debian engine → `libFuzzer exit=0`, NO FINDINGS, 133466 runs in 61 s; `git diff --check` clean. No product/UI/test changes.
 
 ## Prep: spec, plan, task list
 **Acceptance:** spec file saved by user; `plan.md` + this file exist; decisions, risks, ordered tasks and checkpoints recorded.
@@ -47,17 +47,17 @@ Source: `docs/project-prompts/0.1.31-linux-toolchain-and-fuzz-engine.md`. Plan: 
 
 ## T5: Final verification and rig smoke
 **Acceptance:**
-- [ ] Build 0 warnings/0 errors; tests 644 green; `dev.ps1 lint` PASS; `fuzz-repro -All` 5/5; `agent-env` key parity unchanged.
-- [ ] Local commits pushed; rig `git pull --ff-only origin master`; `just fuzz` completes with NO FINDINGS.
-- [ ] `todo.md` status synced; working tree clean.
-**Verification:** commands in plan §Verification; results recorded here.
-**Dependencies:** T4.
+- [x] Build 0 warnings/0 errors; tests 644 green; `dev.ps1 lint` PASS; `fuzz-repro -All` 5/5; `agent-env` 103 identical keys local/rig.
+- [x] Local commits pushed; rig `git pull --ff-only origin master` to `2c90cab`; `just fuzz` completes with NO FINDINGS (`libFuzzer exit=0`, run `20261130-063713-terminal`).
+- [x] `todo.md` status synced; working tree clean after final commit.
+**Verification:** commands in plan §Verification; initial smoke found `execlp() failed` (fixed in T6), rerun green.
+**Dependencies:** T4 (+ T6 fix).
 **Files:** `docs/project-prompts/0.1.31/todo.md` (status only).
 **Scope:** M.
 
 ## T6: Resolve platform driver apphost in campaign and replay
 **Acceptance:**
-- [ ] `fuzz-campaign.ps1` resolves `CsSshClient.Fuzz.exe` (Windows) or extensionless
+- [x] `fuzz-campaign.ps1` resolves `CsSshClient.Fuzz.exe` (Windows) or extensionless
   `CsSshClient.Fuzz` (Linux) before passing `--target_path`; `fuzz-repro.ps1` uses
   the same fallback. No product/test changes.
 **Verification:** local `fuzz-repro -All` 5/5; rig `just fuzz` → NO FINDINGS; `dev.ps1 lint` PASS.
@@ -72,4 +72,7 @@ Source: `docs/project-prompts/0.1.31-linux-toolchain-and-fuzz-engine.md`. Plan: 
 - [x] Help text consistent after stripping `just`'s echoed command line; docs/version consistent; one commit per task.
 
 ## Checkpoint: Complete (after T5 + T6)
-- [ ] All acceptance criteria met; rig `just fuzz` green; `git diff --check` clean.
+- [x] All acceptance criteria met; rig `just fuzz` green (native Debian engine, exit 0); `git diff --check` clean.
+## To Do (not in this increment)
+- [ ] Force the wine fallback path end-to-end (hide the Linux engine asset on a host where wine is present) and record the result; native Linux asset is the normal path and was verified.
+- [ ] Native Linux PerfView binary does not exist (Windows-only release); wine detection covers it, otherwise `dotnet-trace`/SpeedScope is the supported path.
