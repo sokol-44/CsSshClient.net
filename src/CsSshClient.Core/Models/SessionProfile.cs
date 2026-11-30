@@ -155,6 +155,30 @@ public sealed record SessionProfile
     /// </summary>
     public bool LinkHandling { get; init; } = true;
 
+    /// <summary>
+    /// Local port forwards (0.1.34), in declaration order. Non-secret metadata:
+    /// listen/destination addresses and ports only, never credentials.
+    /// </summary>
+    public IReadOnlyList<ForwardSpec> LocalForwards { get; init; } = [];
+
+    /// <summary>Remote port forwards (0.1.34), in declaration order. Non-secret metadata.</summary>
+    public IReadOnlyList<ForwardSpec> RemoteForwards { get; init; } = [];
+
+    /// <summary>Dynamic (SOCKS) port forwards (0.1.34), in declaration order. Non-secret metadata.</summary>
+    public IReadOnlyList<ForwardSpec> DynamicForwards { get; init; } = [];
+
+    /// <summary>
+    /// Gateway ports (0.1.34): allow non-loopback bind addresses for forwards;
+    /// subject to server policy. Default off (safe loopback-only binding).
+    /// </summary>
+    public bool GatewayPorts { get; init; }
+
+    /// <summary>
+    /// Abort the connection when a requested forward fails to start (0.1.34).
+    /// Default off: a failed forward is reported but does not kill the shell.
+    /// </summary>
+    public bool ExitOnForwardFailure { get; init; }
+
     /// <summary>Timestamp of the last successful use, for sorting recently used sessions.</summary>
     public DateTimeOffset LastUsedUtc { get; init; } = DateTimeOffset.UtcNow;
 }

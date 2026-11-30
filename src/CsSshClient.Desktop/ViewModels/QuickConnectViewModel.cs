@@ -64,6 +64,21 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     /// </summary>
     public string? IdentityAgent { get; set; }
 
+    /// <summary>Local port forwards (0.1.34 CLI -L); not shown in the form UI.</summary>
+    public IReadOnlyList<ForwardSpec> LocalForwards { get; set; } = [];
+
+    /// <summary>Remote port forwards (0.1.34 CLI -R); not shown in the form UI.</summary>
+    public IReadOnlyList<ForwardSpec> RemoteForwards { get; set; } = [];
+
+    /// <summary>Dynamic (SOCKS) forwards (0.1.34 CLI -D); not shown in the form UI.</summary>
+    public IReadOnlyList<ForwardSpec> DynamicForwards { get; set; } = [];
+
+    /// <summary>Gateway ports (0.1.34 CLI -g); not shown in the form UI.</summary>
+    public bool GatewayPorts { get; set; }
+
+    /// <summary>ExitOnForwardFailure (0.1.34); not shown in the form UI.</summary>
+    public bool ExitOnForwardFailure { get; set; }
+
     /// <summary>Validation/connect error shown under the action bar.</summary>
     [ObservableProperty] private string? _errorMessage;
 
@@ -112,6 +127,11 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         MACs = value.MACs;
         HostKeyAlgorithms = value.HostKeyAlgorithms;
         IdentityAgent = value.IdentityAgent;
+        LocalForwards = value.LocalForwards;
+        RemoteForwards = value.RemoteForwards;
+        DynamicForwards = value.DynamicForwards;
+        GatewayPorts = value.GatewayPorts;
+        ExitOnForwardFailure = value.ExitOnForwardFailure;
     }
 
     /// <summary>Loads profiles sorted by LastUsedUtc descending (docs/prompt/0.1.0/04 §2).</summary>
@@ -230,6 +250,11 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         KexAlgorithms = KexAlgorithms,
         MACs = MACs,
         HostKeyAlgorithms = HostKeyAlgorithms,
-        IdentityAgent = IdentityAgent
+        IdentityAgent = IdentityAgent,
+        LocalForwards = LocalForwards,
+        RemoteForwards = RemoteForwards,
+        DynamicForwards = DynamicForwards,
+        GatewayPorts = GatewayPorts,
+        ExitOnForwardFailure = ExitOnForwardFailure
     };
 }

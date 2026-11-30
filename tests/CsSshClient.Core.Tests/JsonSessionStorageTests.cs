@@ -193,6 +193,13 @@ public sealed class JsonSessionStorageTests : IDisposable
             Name = "rig", Host = "192.168.0.12", Port = 2222, Username = "u",
             PrivateKeyPath = @"C:\keys\id_ed25519", FontSize = 16, ScrollbackLines = 9000,
             FontFamily = "Consolas", Ciphers = ["aes256-ctr", "aes128-ctr"],
+            // 0.1.34: a populated forward spec must survive JSON round-trip.
+            LocalForwards = [new ForwardSpec
+            {
+                Kind = ForwardKind.Local, BindHost = "127.0.0.1",
+                BoundPort = 8080, DestinationHost = "localhost", DestinationPort = 22
+            }],
+            GatewayPorts = true, ExitOnForwardFailure = true,
         };
         await storage.SaveProfilesAsync([profile], CT);
 
@@ -203,6 +210,8 @@ public sealed class JsonSessionStorageTests : IDisposable
         Assert.Equal(profile.KexAlgorithms, loaded.KexAlgorithms);
         Assert.Equal(profile.MACs, loaded.MACs);
         Assert.Equal(profile.HostKeyAlgorithms, loaded.HostKeyAlgorithms);
+        // 0.1.34: forward lists are also reference-compared by record equality.
+        Assert.Equal(profile.LocalForwards, loaded.LocalForwards);
         Assert.Equal(profile, loaded with
         {
             LastUsedUtc = loaded.LastUsedUtc,
@@ -210,7 +219,10 @@ public sealed class JsonSessionStorageTests : IDisposable
             IdentityFiles = profile.IdentityFiles,
             KexAlgorithms = profile.KexAlgorithms,
             MACs = profile.MACs,
-            HostKeyAlgorithms = profile.HostKeyAlgorithms
+            HostKeyAlgorithms = profile.HostKeyAlgorithms,
+            LocalForwards = profile.LocalForwards,
+            RemoteForwards = profile.RemoteForwards,
+            DynamicForwards = profile.DynamicForwards
         });
 
         // Security invariant: the serialized form has no password/passphrase/secret keys.

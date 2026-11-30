@@ -73,6 +73,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
         form.MACs = options.MACs;
         form.HostKeyAlgorithms = options.HostKeyAlgorithms;
         form.IdentityAgent = options.IdentityAgent;
+        // 0.1.34: forwarding is metadata on the form; the Ssh layer owns execution.
+        form.LocalForwards = options.LocalForwards;
+        form.RemoteForwards = options.RemoteForwards;
+        form.DynamicForwards = options.DynamicForwards;
+        form.GatewayPorts = options.GatewayPorts;
+        form.ExitOnForwardFailure = options.ExitOnForwardFailure ?? false;
 
         // Auto-connect reuses the exact form→terminal swap path (validation,
         // LastUsed bookkeeping, error display all stay in QuickConnectViewModel).

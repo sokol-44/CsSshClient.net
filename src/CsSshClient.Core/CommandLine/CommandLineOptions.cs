@@ -84,6 +84,27 @@ public sealed record CommandLineOptions
     /// </summary>
     public bool? IdentitiesOnly { get; init; }
 
+    /// <summary>Local forwards from repeated <c>-L</c> (0.1.34), in declaration order.</summary>
+    public IReadOnlyList<ForwardSpec> LocalForwards { get; init; } = [];
+
+    /// <summary>Remote forwards from repeated <c>-R</c> (0.1.34), in declaration order.</summary>
+    public IReadOnlyList<ForwardSpec> RemoteForwards { get; init; } = [];
+
+    /// <summary>Dynamic (SOCKS) forwards from repeated <c>-D</c> (0.1.34), in declaration order.</summary>
+    public IReadOnlyList<ForwardSpec> DynamicForwards { get; init; } = [];
+
+    /// <summary>
+    /// Gateway ports from <c>-g</c> (0.1.34): allow non-loopback bind addresses.
+    /// Server policy (<c>GatewayPorts</c>) still decides whether the bind succeeds.
+    /// </summary>
+    public bool GatewayPorts { get; init; }
+
+    /// <summary>
+    /// <c>-o ExitOnForwardFailure=</c> (0.1.34): abort the connection when a
+    /// requested forward fails to start; null = profile default (false).
+    /// </summary>
+    public bool? ExitOnForwardFailure { get; init; }
+
     /// <summary><c>-V</c>: print the client version and exit without opening a window.</summary>
     public bool ShowVersion { get; init; }
 
@@ -116,6 +137,11 @@ public sealed record CommandLineOptions
         Answerback = Answerback ?? string.Empty,
         ProxyJump = ProxyJump,
         Compression = Compression ?? "none",
+        LocalForwards = LocalForwards,
+        RemoteForwards = RemoteForwards,
+        DynamicForwards = DynamicForwards,
+        GatewayPorts = GatewayPorts,
+        ExitOnForwardFailure = ExitOnForwardFailure ?? false,
         Name = CanAutoConnect ? $"{Username}@{Host}" : string.Empty,
     };
 }

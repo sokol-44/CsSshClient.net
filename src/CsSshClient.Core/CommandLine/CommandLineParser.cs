@@ -1,13 +1,17 @@
+using CsSshClient.Core.Models;
+
 namespace CsSshClient.Core.CommandLine;
 
 /// <summary>
 /// OpenSSH/Dropbear-style CLI parser (docs/project-prompts/0.1.3-add-command-line.md),
 /// BCL-only. Pure function: no environment, no I/O — Desktop's Program.Main
 /// applies the result. Design decisions (recommended actions, user directive):
-/// unsupported-but-recognized switches (-A -b -f -g -L -N -R -s -T -t) and
-/// unknown switches FAIL FAST with a message (exit 2 in Desktop) instead of
-/// being silently ignored — a typo'd tunnel flag must never look like a
-/// tunnel is up. Arguments after the host are rejected: this client has no
+/// unsupported-but-recognized switches (-A -b -f -N -s -T -t) and unknown
+/// switches FAIL FAST with a message (exit 2 in Desktop) instead of being
+/// silently ignored — a typo'd flag must never look like it took effect.
+/// 0.1.34 adds the forwarding switches (-L/-R/-D/-g); their specs are validated
+/// here (syntax/ranges) and executed by the Ssh layer. Arguments after the host
+/// are rejected: this client has no
 /// remote-exec support (architecture scope).
 /// Precedence: explicit flags (-l/-p/-i/-c) override -o values regardless of
 /// order; later -o wins over earlier -o; positional user@ overrides -o User
@@ -22,12 +26,9 @@ public static class CommandLineParser
     private static readonly Dictionary<string, string> UnsupportedSwitches = new(StringComparer.Ordinal)
     {
         ["-A"] = "agent forwarding (SSH agent support arrives in 0.1.4)",
-        ["-b"] = "local bind address",
+        ["-b"] = "local bind address (use [bind:] inside -L/-R/-D instead)",
         ["-f"] = "background/fork mode (GUI client)",
-        ["-g"] = "gateway ports (no port forwarding)",
-        ["-L"] = "local port forwarding",
         ["-N"] = "no-shell mode (GUI terminal always opens a shell)",
-        ["-R"] = "remote port forwarding",
         ["-s"] = "subsystem request (no sftp/exec support)",
         ["-T"] = "PTY disable (GUI terminal always allocates a PTY)",
         ["-t"] = "PTY force (GUI terminal always allocates a PTY)",
@@ -38,7 +39,7 @@ public static class CommandLineParser
     {
         "HostName", "Port", "User", "Cipher", "Ciphers", "KexAlgorithms", "MACs", "HostKeyAlgorithms",
         "IdentityFile", "IdentitiesOnly", "Compression", "StrictHostKeyChecking", "IdentityAgent",
-        "KeepAlive", "ConnectTimeout", "Answerback", "ProxyJump",
+        "KeepAlive", "ConnectTimeout", "Answerback", "ProxyJump", "ExitOnForwardFailure",
     };
 
     /// <summary>
@@ -83,6 +84,13 @@ public static class CommandLineParser
         var compressionSet = false;
         // 0.1.6: keepalive / connect-timeout overrides (null = profile default).
         int? optKeepAlive = null, optConnectTimeout = null;
+        // 0.1.34: forwarding specs accumulate in declaration order; -g is a
+        // boolean bind-policy flag, ExitOnForwardFailure a transport policy.
+        var localForwards = new List<ForwardSpec>();
+        var remoteForwards = new List<ForwardSpec>();
+        var dynamicForwards = new List<ForwardSpec>();
+        var gatewayPorts = false;
+        bool? optExitOnForwardFailure = null;
         var endOfSwitches = false;
 
         for (var i = 0; i < args.Length; i++)
@@ -162,6 +170,9 @@ public static class CommandLineParser
                 case "-i":
                 case "-c":
                 case "-o":
+                case "-L":
+                case "-R":
+                case "-D":
                     // Value-taking switches: consume the next argument.
                     if (i + 1 >= args.Length)
                     {
@@ -192,17 +203,49 @@ public static class CommandLineParser
                             ciphers = cs;
                             flagCipher = true;
                             break;
+                        // 0.1.34: forward specs are validated here (no I/O) and
+                        // executed later by the Ssh layer after authentication.
+                        case "-L":
+                            if (!ForwardSpecParser.TryParse(value, ForwardKind.Local, out var local, out var localError))
+                            {
+                                error = $"-L: {localError}";
+                                return false;
+                            }
+                            localForwards.Add(local);
+                            break;
+                        case "-R":
+                            if (!ForwardSpecParser.TryParse(value, ForwardKind.Remote, out var remote, out var remoteError))
+                            {
+                                error = $"-R: {remoteError}";
+                                return false;
+                            }
+                            remoteForwards.Add(remote);
+                            break;
+                        case "-D":
+                            if (!ForwardSpecParser.TryParse(value, ForwardKind.Dynamic, out var dynamic, out var dynamicError))
+                            {
+                                error = $"-D: {dynamicError}";
+                                return false;
+                            }
+                            dynamicForwards.Add(dynamic);
+                            break;
                         case "-o":
                             if (!ApplyOption(value, ref optHost, ref optUser, ref optPort, ref optCiphers,
                                     ref optKex, ref optMacs, ref optHostKeys,
                                     ref identity, ref identities, ref optIdentitiesOnly,
-                                    ref optIdentityAgent, ref identityAgentSet, ref optAnswerback, ref answerbackSet, ref optProxyJump, ref proxyJumpSet, ref optCompression, ref compressionSet, ref optKeepAlive, ref optConnectTimeout, out var optError))
+                                    ref optIdentityAgent, ref identityAgentSet, ref optAnswerback, ref answerbackSet, ref optProxyJump, ref proxyJumpSet, ref optCompression, ref compressionSet, ref optKeepAlive, ref optConnectTimeout, ref optExitOnForwardFailure, out var optError))
                             {
                                 error = $"-o {value}: {optError}";
                                 return false;
                             }
                             break;
                     }
+                    continue;
+
+                case "-g":
+                    // Gateway ports: allow non-loopback binds. Server policy can
+                    // still refuse; the Ssh layer reports that via diagnostics.
+                    gatewayPorts = true;
                     continue;
 
                 default:
@@ -241,6 +284,11 @@ public static class CommandLineParser
             ProxyJump = proxyJumpSet ? optProxyJump : null,
             Compression = compressionSet ? optCompression : null,
             ConnectTimeout = optConnectTimeout,
+            LocalForwards = localForwards,
+            RemoteForwards = remoteForwards,
+            DynamicForwards = dynamicForwards,
+            GatewayPorts = gatewayPorts,
+            ExitOnForwardFailure = optExitOnForwardFailure,
             Verbosity = verbosity,
             ShowVersion = showVersion,
         };
@@ -297,7 +345,8 @@ public static class CommandLineParser
         ref string? answerback, ref bool answerbackSet,
         ref string? proxyJump, ref bool proxyJumpSet,
         ref string? compression, ref bool compressionSet,
-        ref int? keepAlive, ref int? connectTimeout, out string? error)
+        ref int? keepAlive, ref int? connectTimeout, ref bool? exitOnForwardFailure,
+        out string? error)
     {
         error = null;
         var sep = pair.IndexOf('=');
@@ -390,6 +439,22 @@ public static class CommandLineParser
                 proxyJumpSet = true;
                 proxyJump = value;
                 return true;
+            case "exitonforwardfailure":
+                // 0.1.34: abort the connection when a requested forward cannot start.
+                if (value.Equals("yes", StringComparison.OrdinalIgnoreCase))
+                {
+                    exitOnForwardFailure = true;
+                }
+                else if (value.Equals("no", StringComparison.OrdinalIgnoreCase))
+                {
+                    exitOnForwardFailure = false;
+                }
+                else
+                {
+                    error = "invalid ExitOnForwardFailure (yes|no)";
+                    return false;
+                }
+                return true;
             case "keepalive":
                 // 0.1.6: seconds; 0 disables keepalives. Strict digits, 0–3600.
                 if (!int.TryParse(value, System.Globalization.NumberStyles.None,
@@ -447,9 +512,13 @@ public static class CommandLineParser
           -p <port>        TCP port (default 22)
           -i <keyfile>     OpenSSH or PuTTY .ppk identity file (repeatable)
           -c <ciphers>     comma-separated cipher preference list
+          -L [bind:]lport:host:hport  local port forward (repeatable)
+          -R [bind:]lport:host:hport  remote port forward (repeatable)
+          -D [bind:]lport  dynamic (SOCKS) forward (repeatable)
+          -g               gateway ports: allow non-loopback binds
           -o <Key=Value>   HostName, Port, User, IdentityFile, IdentitiesOnly=yes|no,
                            Ciphers, KexAlgorithms, MACs, HostKeyAlgorithms,
-                           Compression=none,
+                           ExitOnForwardFailure=yes|no, Compression=none,
                            StrictHostKeyChecking=ask|accept-new,
                            IdentityAgent=none|SSH_AUTH_SOCK|<pipe path>,
                            KeepAlive=<0-3600 s>, ConnectTimeout=<1-3600 s> (repeatable)

@@ -190,10 +190,7 @@ public sealed class CommandLineParserTests
     [InlineData("-A")]
     [InlineData("-b")]
     [InlineData("-f")]
-    [InlineData("-g")]
-    [InlineData("-L")]
     [InlineData("-N")]
-    [InlineData("-R")]
     [InlineData("-s")]
     [InlineData("-T")]
     [InlineData("-t")]
@@ -246,7 +243,7 @@ public sealed class CommandLineParserTests
     [Fact]
     public void Usage_CoversImplementedSwitches()
     {
-        foreach (var sw in new[] { "-l", "-p", "-i", "-c", "-o", "-v", "-V" })
+        foreach (var sw in new[] { "-l", "-p", "-i", "-c", "-L", "-R", "-D", "-g", "-o", "-v", "-V" })
         {
             Assert.Contains(sw, CommandLineParser.Usage);
         }
