@@ -32,11 +32,17 @@
         <Border DockPanel.Dock="Top" Height="34" Background="#252526">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Width="34" Height="34" Padding="0"
-                        CornerRadius="0" Background="Transparent" FontSize="16"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        CornerRadius="0" Background="Transparent" FontSize="38"
                         Command="{Binding NewConnectionTabCommand}" ToolTip.Tip="New connection (Ctrl+Shift+T)">+</Button>
                 <Button DockPanel.Dock="Right" Width="34" Height="34" Padding="0"
-                        CornerRadius="0" Background="Transparent" FontSize="14"
-                        Command="{Binding OpenDiagnosticsCommand}" ToolTip.Tip="Diagnostics (Ctrl+Shift+D)">🛈</Button>
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        CornerRadius="0" Background="Transparent" FontSize="24"
+                        Command="{Binding OpenDiagnosticsCommand}" ToolTip.Tip="Diagnostics (Ctrl+Shift+D)">⚕</Button>
+                <Button DockPanel.Dock="Right" Width="34" Height="34" Padding="0"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                        CornerRadius="0" Background="Transparent" FontSize="20"
+                        Command="{Binding OpenAboutCommand}" ToolTip.Tip="Information / About">🛈</Button>
                 <ListBox ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}"
                          Background="Transparent" BorderThickness="0"
                          ScrollViewer.HorizontalScrollBarVisibility="Auto"

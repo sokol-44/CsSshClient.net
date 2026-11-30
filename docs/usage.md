@@ -18,7 +18,7 @@ The executable is `src/CsSshClient.Desktop/bin/Release/net10.0/CsSshClient.Deskt
 
 ### Command line
 
-OpenSSH-style switches for the implemented features (current version: 0.1.35):
+OpenSSH-style switches for the implemented features (current version: 0.1.36):
 
 ```
 CsSshClient [options] [user@]host
@@ -40,10 +40,14 @@ CsSshClient [options] [user@]host
                    (repeatable; later wins)
   -v / -vv / -vvv  debug verbosity (stderr + diagnostics window)
   -V               print version and exit
+  --no-tabs        single connection: hide tab strip; disconnect returns to the form
 ```
 
 - With both host and user present, the app opens an auto-connecting tab;
   host-only pre-fills the Quick Connect form. No arguments → normal GUI.
+- `--no-tabs` is long-only (no short alias). It hides the tab strip and keeps
+  exactly one form/terminal: disconnecting returns to the Quick Connect form,
+  never quits the app. Closing the window still exits.
 - Explicit flags override `-o` values; `user@host` overrides `-o User=`.
 - Unsupported switches (`-A -b -f -N -s -T -t`, remote commands after the
   host) **fail with exit code 2** and an explanatory message — they are never
@@ -69,6 +73,7 @@ CsSshClient [options] [user@]host
   - `Answerback` (string returned to host on ENQ, 0.1.8)
 - `-v / -vv / -vvv` — debug verbosity (stderr + diagnostics window).
 - `-V` — print version and exit.
+- `--no-tabs` — single-connection mode (long-only; 0.1.36).
 
 #### Exit codes
 
@@ -309,8 +314,9 @@ KeeAgent/KeePass, 1Password (pipe mode), etc.
 
 ## Diagnostics (debug/verbose logging)
 
-Open the diagnostics window with **Ctrl+Shift+D** or the **🛈** toolbar button
-(PuTTY Event Log equivalent). It shows SSH connection lifecycle events:
+Open the diagnostics window with **Ctrl+Shift+D** or the **⚕** toolbar button
+(PuTTY Event Log equivalent). The adjacent **🛈** button opens Information/About.
+Diagnostics shows SSH connection lifecycle events:
 version banners, key exchange, host-key verification decisions, authentication
 steps, PTY/resize requests, and disconnect reasons.
 

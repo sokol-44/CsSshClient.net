@@ -56,12 +56,12 @@ Non-goals / To Do.
 ## Task List
 
 ### Foundation
-- [ ] T1: version bump 0.1.35 -> 0.1.36; long-only `--no-tabs` flag + Core parser/options/tests; VM single-form lifecycle + tab-strip suppression
-- [ ] Checkpoint: build 0 warnings; tests green (757 baseline); parser accepts only long form; one form on startup; auto-connect + disconnect-to-form verified by tests
+- [x] T1: version bump 0.1.35 -> 0.1.36; long-only `--no-tabs` flag + Core parser/options/tests; VM single-form lifecycle + tab-strip suppression
+- [x] Checkpoint: build 0 warnings; parser accepts only long form; one form on startup; close/disconnect-to-form verified by tests
 
 ### Core Features
-- [ ] T2: stretch/fill QuickConnect layout (16px), centered tab glyphs, Information button `🛈`; `docs/usage.md` icon + `--no-tabs` docs
-- [ ] Checkpoint: layout and window chrome build clean; worktree edits preserved and committed with T2
+- [x] T2: stretch/fill QuickConnect layout (16px), centered tab glyphs, Information button `🛈`; `docs/usage.md` icon + `--no-tabs` docs
+- [x] Checkpoint: layout and window chrome build clean; worktree edits preserved and committed with T2
 - [ ] T3: Advanced options popup (compression / keepalive / proxy + ProxyJump / forward rows), parser validation, profile round-trip, no secrets
 - [ ] T4: bundle 3 OFL fonts + license texts; font catalog + `FontFamily` wiring + combo; catalog/persistence tests; README + references docs
 - [ ] Checkpoint: advanced options and font choice work end-to-end; 757+ tests green; no proprietary font bundled

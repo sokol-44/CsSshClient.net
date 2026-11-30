@@ -47,6 +47,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void OpenDiagnostics() => DiagnosticsRequested?.Invoke();
 
+    /// <summary>
+    /// 0.1.36: raised when the user clicks the Information (🛈) toolbar button.
+    /// The View owns window creation; the dialog itself arrives in T5.
+    /// </summary>
+    public event Action? AboutRequested;
+
+    /// <summary>Requests the Information/About window.</summary>
+    [RelayCommand]
+    private void OpenAbout() => AboutRequested?.Invoke();
+
     /// <summary>Creates the root VM with one initial quick-connect tab.</summary>
     /// <param name="storage">Profile persistence.</param>
     /// <param name="factory">Session bundle factory.</param>

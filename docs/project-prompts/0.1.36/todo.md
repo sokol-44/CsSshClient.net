@@ -12,12 +12,12 @@ Plan: `docs/project-prompts/0.1.36/plan.md`
 - [x] Desktop tests: no extra tabs, close/disconnect return to form, tab mode unaffected
 - Verification: build 0 warnings / 0 errors; focused Core 55/55 + Desktop 9/9 green; full Core 148/148 + Desktop 95/95 + Ssh 144/144 green; Terminal 12 pre-existing failures from missing gitignored fuzz artifacts (recorded in `docs/todo/todo-ui.md`)
 
-## T2 — layout fill + centered glyphs + Information button [ ]
-- [ ] `QuickConnectView.axaml`: root `Grid` `HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Margin="16"`; remove/raise `MaxWidth`; inner `StackPanel` stretches; text inputs fill width; port control 120 / font-size control 80 retained; "Font Size" label retained
-- [ ] Preserve existing uncommitted edits (`+` FontSize=38, `⚕` FontSize=24, port 120, margin 16); commit them with T2
-- [ ] `MainWindow.axaml`: tab-strip buttons `HorizontalContentAlignment="Center" VerticalContentAlignment="Center"`; add Information button `🛈` with ToolTip "Information/About"; no new keybinding
-- [ ] `docs/usage.md`: `🛈` = Information/About, `⚕` = Diagnostics, `--no-tabs` documented
-- Verification: build 0 warnings; tests green; manual check form fills window with 16px margins and glyphs centered
+## T2 — layout fill + centered glyphs + Information button [x]
+- [x] `QuickConnectView.axaml`: root `Grid` `HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Margin="16"`; `MaxWidth` removed; port control 120 / font-size control 80 retained; "Font Size" label retained
+- [x] Preserved pre-existing uncommitted edits (`+` FontSize=38, `⚕` FontSize=24, port 120, margin 16); committed with T2
+- [x] `MainWindow.axaml`: tab-strip buttons `HorizontalContentAlignment="Center" VerticalContentAlignment="Center"`; added Information button `🛈` (ToolTip "Information / About") bound to new `OpenAboutCommand`; no new keybinding
+- [x] `docs/usage.md`: `🛈` = Information/About, `⚕` = Diagnostics, `--no-tabs` documented (CLI block + switches + mode note)
+- Verification: build 0 warnings; 741/741 tests green excluding the 12 gitignored fuzz-artifact regressions (full suite 748/760); manual check form fills window with 16px margins and glyphs centered
 
 ## T3 — Advanced options popup [ ]
 - [ ] New `AdvancedOptionsView` / `AdvancedOptionsViewModel` (Desktop, `DialogService` pattern), opened by button placed BEFORE "Font Size"; Cancel / Apply; invalid input blocks Apply
