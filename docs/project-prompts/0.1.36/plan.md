@@ -67,9 +67,9 @@ Non-goals / To Do.
 - [ ] Checkpoint: advanced options and font choice work end-to-end; 757+ tests green; no proprietary font bundled
 
 ### Polish
-- [ ] T5: About window + VM + generated build metadata; all requested fields when readable, omitted otherwise; external GitHub link
-- [ ] T6: Diagnostics `TabControl` with Log + Connection tabs; configured-only snapshot; hidden without terminal; tests
-- [ ] Checkpoint: spec §8 acceptance criteria met; docs synced (`usage.md`, `README.md`, `references.md`, `changelog.md`, `AGENTS.md`, `docs/todo/todo-ui.md`); one commit per task; `git diff --check` clean; tag `v0.1.36`
+- [x] T5: About window + VM + generated build metadata; all requested fields when readable, omitted otherwise; external GitHub link
+- [x] T6: Diagnostics `TabControl` with Log + Connection tabs; configured-only snapshot; hidden without terminal; tests
+- [x] Checkpoint: spec §8 acceptance criteria met; docs synced (`usage.md`, `README.md`, `references.md`, `changelog.md`, `AGENTS.md`, `docs/todo/todo-ui.md`); one commit per task; `git diff --check` clean; tag `v0.1.36` on T6 commit `8d27629`
 
 ## Dependency Graph
 

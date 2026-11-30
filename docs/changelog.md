@@ -47,6 +47,35 @@ references the versioned spec / task log that produced it.
   rule index updated. Tagging is mandatory at version end, trailing meta commits
   after the tag are allowed.
 
+## 0.1.36 (complete, tagged `v0.1.36` → `8d27629`)
+
+- Added long-only `--no-tabs` single-connection mode: tab strip hidden, one
+  form/terminal, auto-connect unchanged, manual disconnect returns to the form,
+  window close still exits.
+- Quick Connect now stretches to the window with 16px margins; toolbar glyphs
+  are centered (`+` 38px, diagnostics `⚕` 24px) and the Information (`🛈`)
+  button was added.
+- Added an **Advanced options…** popup for compression (new profiles default to
+  `zlib@openssh.com`), keepalives, proxy/ProxyJump and local/remote/dynamic
+  forwards. All edits are non-secret `SessionProfile` fields; proxy passwords
+  stay prompt-only. Invalid input blocks Apply atomically.
+- Bundled three SIL OFL 1.1 fonts (Inconsolata, JetBrains Mono, Source Code Pro)
+  as embedded resources with a `FontCatalog` and a font-face chooser; system
+  fallback chain preserved. Consolas/Courier New remain proprietary and are not
+  shipped (`docs/todo/todo-ui.md`).
+- Added an Information/About dialog with app name, description, author, version
+  tag, MSBuild-generated build number/date and GitHub URL; unreadable fields
+  are omitted.
+- Diagnostics now has a Log tab and a Connection tab showing configured session
+  settings only; negotiated values and live bound ports are omitted because the
+  Ssh layer does not expose them.
+- Spec/tasks: `docs/project-prompts/0.1.36-add-ui-interface-changes.md`,
+  `docs/project-prompts/0.1.36/{plan,todo}.md`. Build 0 warnings; 757/757 tests
+  green excluding 12 pre-existing `FuzzCrashRegressionTests` failures caused by
+  missing gitignored `tools/fuzz-findings/terminal/` artifacts.
+- Tag caveat: local/remote tags still stop at `v0.1.29` despite the older
+  changelog entries claiming `v0.1.30`–`v0.1.35`; those need separate backfill.
+
 ## 0.1.35 (in development)
 
 - Added a flat SFTP/SCP transfer panel (status-bar **SFTP** button): directory
