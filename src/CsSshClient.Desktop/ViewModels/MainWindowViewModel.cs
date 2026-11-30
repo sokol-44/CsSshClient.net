@@ -98,6 +98,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         form.MACs = options.MACs;
         form.HostKeyAlgorithms = options.HostKeyAlgorithms;
         form.IdentityAgent = options.IdentityAgent;
+        // 0.1.36: CLI compression/keepalive metadata is pre-filled too. CLI
+        // semantics keep compression "none" unless -o Compression was given;
+        // GUI-only new forms use the Advanced-popup default (zlib@openssh.com).
+        form.Compression = options.Compression ?? "none";
+        form.KeepAliveInterval = options.KeepAliveInterval ?? 15;
         // 0.1.34: forwarding is metadata on the form; the Ssh layer owns execution.
         form.LocalForwards = options.LocalForwards;
         form.RemoteForwards = options.RemoteForwards;

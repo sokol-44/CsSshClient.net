@@ -1,0 +1,65 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:vm="using:CsSshClient.Desktop.ViewModels"
+        d:DesignWidth="560" d:DesignHeight="620"
+        x:Class="CsSshClient.Desktop.Views.AdvancedOptionsWindow"
+        x:DataType="vm:AdvancedOptionsViewModel"
+        Width="560" Height="620" MinWidth="420" MinHeight="400"
+        Title="Advanced options">
+
+    <DockPanel Margin="16">
+        <!-- Dialog actions stay at the bottom; validation text appears above them. -->
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Cancel" Click="OnCancel" />
+            <Button Classes="accent" Content="Apply" Click="OnApply" />
+        </StackPanel>
+
+        <ScrollViewer>
+            <StackPanel Spacing="8">
+                <TextBlock Text="Compression" FontWeight="SemiBold" />
+                <ComboBox Width="220" ItemsSource="{Binding CompressionOptions}" SelectedItem="{Binding Compression}" />
+
+                <TextBlock Text="Keepalive" FontWeight="SemiBold" Margin="0,10,0,0" />
+                <CheckBox Content="Send keepalives" IsChecked="{Binding KeepAliveEnabled}" />
+                <NumericUpDown Width="160" HorizontalAlignment="Left" Minimum="1" Maximum="3600"
+                               Value="{Binding KeepAliveInterval}" FormatString="0"
+                               IsEnabled="{Binding KeepAliveEnabled}" />
+
+                <TextBlock Text="Proxy" FontWeight="SemiBold" Margin="0,10,0,0" />
+                <ComboBox Width="220" ItemsSource="{Binding ProxyTypeOptions}" SelectedItem="{Binding Proxy}" />
+                <TextBox PlaceholderText="Proxy host" Text="{Binding ProxyHost}" />
+                <Grid ColumnDefinitions="*,*">
+                    <NumericUpDown Grid.Column="0" Margin="0,0,8,0" Minimum="0" Maximum="65535"
+                                   Value="{Binding ProxyPort}" FormatString="0" />
+                    <TextBox Grid.Column="1" PlaceholderText="Proxy user (optional)" Text="{Binding ProxyUser}" />
+                </Grid>
+                <TextBox PlaceholderText="ProxyJump: [user@]host[:port],... (optional)" Text="{Binding ProxyJump}" />
+
+                <TextBlock Text="Port forwarding" FontWeight="SemiBold" Margin="0,10,0,0" />
+                <CheckBox Content="Gateway ports (non-loopback binds)" IsChecked="{Binding GatewayPorts}" />
+                <CheckBox Content="Exit on forward failure" IsChecked="{Binding ExitOnForwardFailure}" />
+                <ListBox ItemsSource="{Binding Forwards}" MinHeight="80" MaxHeight="220">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:ForwardRowViewModel}">
+                            <Grid ColumnDefinitions="100,*,34">
+                                <ComboBox Grid.Column="0" Margin="0,0,6,0"
+                                          ItemsSource="{Binding $parent[Window].((vm:AdvancedOptionsViewModel)DataContext).ForwardKindOptions}"
+                                          SelectedItem="{Binding Kind}" />
+                                <TextBox Grid.Column="1" Margin="0,0,6,0" PlaceholderText="[bind:]port:host:hostport"
+                                         Text="{Binding Spec}" />
+                                <Button Grid.Column="2" Padding="4,0" Content="✕"
+                                        Command="{Binding $parent[Window].((vm:AdvancedOptionsViewModel)DataContext).RemoveForwardCommand}"
+                                        CommandParameter="{Binding}" ToolTip.Tip="Remove forward" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <Button Content="Add forward" HorizontalAlignment="Left" Command="{Binding AddForwardCommand}" />
+
+                <TextBlock Text="{Binding ValidationError}" Foreground="#F48771" TextWrapping="Wrap"
+                           IsVisible="{Binding ValidationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

@@ -53,6 +53,8 @@
                 <Button Grid.Column="1" Click="OnBrowseKey">Browse…</Button>
             </Grid>
 
+            <Button Content="Advanced options…" HorizontalAlignment="Left" Click="OnAdvancedOptions" />
+
             <TextBlock Text="Font Size" FontWeight="SemiBold" Margin="0,6,0,0" />
             <NumericUpDown Minimum="10" Maximum="28" Value="{Binding FontSize}" FormatString="0" Width="80" HorizontalAlignment="Left" />
 

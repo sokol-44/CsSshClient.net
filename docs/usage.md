@@ -95,6 +95,13 @@ The start screen is the Quick Connect form:
 Click **Connect** (or press Enter) to open the session in a new tab. Click
 **Save Session** to store the profile without connecting.
 
+**Advanced options…** opens a dialog for compression (on by default for new
+profiles via `zlib@openssh.com`), keepalives (on = 15 s, off = 0), proxy type /
+host / port / user, ProxyJump, and local / remote / dynamic forward rows.
+Specs use the same grammar as `-L`/`-R`/`-D` and are validated before Apply.
+Only non-secret fields are saved; the proxy password is still prompted at
+connect time.
+
 ### Compression (0.1.17)
 
 `-o Compression=<none|zlib@openssh.com|zlib>` selects the SSH transport

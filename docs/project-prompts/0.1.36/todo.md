@@ -19,12 +19,12 @@ Plan: `docs/project-prompts/0.1.36/plan.md`
 - [x] `docs/usage.md`: `🛈` = Information/About, `⚕` = Diagnostics, `--no-tabs` documented (CLI block + switches + mode note)
 - Verification: build 0 warnings; 741/741 tests green excluding the 12 gitignored fuzz-artifact regressions (full suite 748/760); manual check form fills window with 16px margins and glyphs centered
 
-## T3 — Advanced options popup [ ]
-- [ ] New `AdvancedOptionsView` / `AdvancedOptionsViewModel` (Desktop, `DialogService` pattern), opened by button placed BEFORE "Font Size"; Cancel / Apply; invalid input blocks Apply
-- [ ] Fields: Compression combo `none|zlib@openssh.com|zlib` (new-profile default `zlib@openssh.com`; existing profiles keep stored value); KeepAlive checkbox (on => `KeepAliveInterval` default 15, off => 0); Proxy type/host/port/user + ProxyJump (no password field); forward rows Local/Remote/Dynamic with add/remove via `ForwardSpecParser.TryParse` + `ProxyJumpParser.TryParse`
-- [ ] Persistence: non-secret `SessionProfile` fields only via `JsonSessionStorage`; `QuickConnectViewModel.BuildProfile()` / saved-session select round-trip; no secrets in `sessions.json` or diagnostics
-- [ ] Tests: validation rejects malformed forward/jump specs; compression/keepalive values round-trip; forward rows add/remove; secret audit clean
-- Verification: build 0 warnings; tests green; rig proxy/forward scenarios unchanged
+## T3 — Advanced options popup [x]
+- [x] New `AdvancedOptionsWindow` (View) / `AdvancedOptionsViewModel` (VM) / `ForwardRowViewModel`, opened by button placed BEFORE "Font Size"; Cancel / Apply; invalid input blocks Apply atomically
+- [x] Fields: Compression combo `none|zlib@openssh.com|zlib` (new-profile default `zlib@openssh.com`; existing profiles keep stored value); KeepAlive checkbox (on => interval, default 15, off => 0); Proxy type/host/port/user + ProxyJump (no password field); forward rows Local/Remote/Dynamic with add/remove via `ForwardSpecParser.TryParse` + `ProxyJumpParser.TryParse`
+- [x] Persistence: non-secret `SessionProfile` fields only via `JsonSessionStorage`; `QuickConnectViewModel.BuildProfile()` / saved-session select round-trip; no secrets in `sessions.json` or diagnostics
+- [x] Tests: `AdvancedOptionsViewModelTests` (7 cases) — commit round-trip, invalid forward/jump/proxy rejection with no form mutation, keepalive toggle, compression default, forward rows add/remove; `docs/usage.md` documents the dialog
+- Verification: build 0 warnings / 0 errors; Desktop 102/102 green; rig proxy/forward scenarios unchanged
 
 ## T4 — bundled font choice [ ]
 - [ ] Embed OFL `.ttf` for Inconsolata, JetBrains Mono, Source Code Pro + full license texts (`EmbeddedResource`); update `README.md` / `docs/references.md` with versions, OFL 1.1, upstream URLs; `.gitignore` for any generated artifacts

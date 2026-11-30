@@ -22,6 +22,22 @@ public partial class QuickConnectView : UserControl
     /// <summary>XAML loader hook.</summary>
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
 
+    /// <summary>
+    /// Opens the modal Advanced options dialog. The View owns window creation;
+    /// all field state and validation stay in <see cref="AdvancedOptionsViewModel"/>.
+    /// </summary>
+    private async void OnAdvancedOptions(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not QuickConnectViewModel vm
+            || TopLevel.GetTopLevel(this) is not Window owner)
+        {
+            return;
+        }
+
+        var dialog = new AdvancedOptionsWindow(new AdvancedOptionsViewModel(vm));
+        await dialog.ShowDialog<bool?>(owner);
+    }
+
     /// <summary>Double-click on a saved profile connects immediately (PuTTY behavior).</summary>
     private void OnProfileDoubleTapped(object? sender, TappedEventArgs e)
     {

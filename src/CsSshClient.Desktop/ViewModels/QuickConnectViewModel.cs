@@ -43,6 +43,18 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     [ObservableProperty] private double _fontSize = 14.0;
 
     /// <summary>
+    /// 0.1.36: compression preference from the Advanced options popup. New
+    /// forms default to <c>zlib@openssh.com</c> (compression on); saved profiles
+    /// keep their stored value through <see cref="OnSelectedProfileChanged"/>.
+    /// </summary>
+    public string Compression { get; set; } = "zlib@openssh.com";
+
+    /// <summary>
+    /// 0.1.36: keepalive interval in seconds (0 = off) from Advanced options.
+    /// </summary>
+    public int KeepAliveInterval { get; set; } = 15;
+
+    /// <summary>
     /// Cipher preference order (0.1.3 CLI -c / -o Ciphers=); empty = library
     /// default. Not shown in the form UI — set from the CLI or a saved profile.
     /// </summary>
@@ -137,6 +149,8 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         IdentityFiles = value.IdentityFiles;
         IdentitiesOnly = value.IdentitiesOnly;
         FontSize = value.FontSize;
+        Compression = value.Compression;
+        KeepAliveInterval = value.KeepAliveInterval;
         Ciphers = value.Ciphers;
         KexAlgorithms = value.KexAlgorithms;
         MACs = value.MACs;
@@ -266,6 +280,8 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         IdentityFiles = IdentityFiles,
         IdentitiesOnly = IdentitiesOnly,
         FontSize = FontSize,
+        Compression = Compression,
+        KeepAliveInterval = KeepAliveInterval,
         Ciphers = Ciphers,
         KexAlgorithms = KexAlgorithms,
         MACs = MACs,
