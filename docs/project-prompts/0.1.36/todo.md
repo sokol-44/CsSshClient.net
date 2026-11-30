@@ -47,9 +47,9 @@ Plan: `docs/project-prompts/0.1.36/plan.md`
 - Verification: build 0 warnings / 0 errors; Desktop 111/111 green; manual check two tabs and hidden connection tab without terminal
 
 ## Final checkpoint
-- [ ] `dotnet build CsSshClient.slnx -c Debug` 0 warnings; `dotnet test CsSshClient.slnx --no-build` green (757 baseline + new tests)
-- [ ] Docs synced: `docs/usage.md`, `README.md`, `docs/references.md`, `docs/changelog.md`, `AGENTS.md` Current State, `docs/todo/todo-ui.md`
-- [ ] One commit per task: `Milestone 0.1.36 - T[x] <short comment>`, committed immediately on completion
-- [ ] `git diff --check` clean; lightweight tag `v0.1.36` on final task commit; changelog records tag
-- [ ] Local memory `.serena/memories/0-1-36-ui-changes.md` written
-- Verification: spec §8 acceptance criteria met
+- [x] `dotnet build CsSshClient.slnx -c Debug` 0 warnings / 0 errors; `dotnet test CsSshClient.slnx --no-build --filter "FullyQualifiedName!~FuzzCrashRegressionTests"` green — 757/757 (Core 148, Terminal 354, Desktop 111, Ssh 144). The 12 `FuzzCrashRegressionTests` replay cases fail with `FileNotFoundException` because gitignored `tools/fuzz-findings/terminal/` crash artifacts are absent; pre-existing, recorded in `docs/todo/todo-ui.md`.
+- [x] Docs synced: `docs/usage.md`, `README.md`, `docs/references.md`, `docs/changelog.md`, `AGENTS.md` Current State, `docs/todo/todo-ui.md`
+- [x] One commit per task: `Milestone 0.1.36 - T[x] <short comment>` (`5dfb95f`, `93fef69`, `6cb0596`, `c45ffc6`, `abf7eaf`, `8d27629`), committed immediately on completion
+- [x] `git diff --check` clean; lightweight tag `v0.1.36` on final task commit `8d27629`; changelog records tag; `-V` -> `CsSshClient 0.1.36.0`
+- [x] Local memory `.serena/memories/0-1-36-ui-changes.md` written
+- Verification: spec §8 acceptance criteria met; version closed 2026-11-30

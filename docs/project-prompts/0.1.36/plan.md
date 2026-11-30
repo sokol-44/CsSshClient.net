@@ -62,9 +62,9 @@ Non-goals / To Do.
 ### Core Features
 - [x] T2: stretch/fill QuickConnect layout (16px), centered tab glyphs, Information button `🛈`; `docs/usage.md` icon + `--no-tabs` docs
 - [x] Checkpoint: layout and window chrome build clean; worktree edits preserved and committed with T2
-- [ ] T3: Advanced options popup (compression / keepalive / proxy + ProxyJump / forward rows), parser validation, profile round-trip, no secrets
-- [ ] T4: bundle 3 OFL fonts + license texts; font catalog + `FontFamily` wiring + combo; catalog/persistence tests; README + references docs
-- [ ] Checkpoint: advanced options and font choice work end-to-end; 757+ tests green; no proprietary font bundled
+- [x] T3: Advanced options popup (compression / keepalive / proxy + ProxyJump / forward rows), parser validation, profile round-trip, no secrets
+- [x] T4: bundle 3 OFL fonts + license texts; font catalog + `FontFamily` wiring + combo; catalog/persistence tests; README + references docs
+- [x] Checkpoint: advanced options and font choice work end-to-end; 757/757 tests green excluding 12 missing-artifact fuzz regressions; no proprietary font bundled
 
 ### Polish
 - [x] T5: About window + VM + generated build metadata; all requested fields when readable, omitted otherwise; external GitHub link
