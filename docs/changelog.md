@@ -35,6 +35,24 @@ references the versioned spec / task log that produced it.
 - Release tags `v0.1.1`–`v0.1.29` moved to rewritten commits (second history
   rewrite this week); changelog/AGENTS/docs/memories hash references updated.
 
+## 0.1.34 (in development)
+
+- Added local/remote/dynamic port forwarding (`-L`/`-R`/`-D`, repeatable) with a
+  BCL-only forward-spec parser (`ForwardSpec`/`ForwardKind`), `-g` gateway binds,
+  `-o ExitOnForwardFailure=yes|no`, and non-secret persistence on `SessionProfile`.
+  `SshNetSession` maps specs to SSH.NET forwarded ports, reads back OS-assigned
+  `BoundPort`, emits `Closing`/`Exception`/`RequestReceived` at diagnostics
+  level 1/2 and stops all ports before client disposal.
+- Added SOCKS4/SOCKS5/HTTP proxy support via `-o Proxy=`/`ProxyHost=`/`ProxyPort=`/
+  `ProxyUser=` and a proxy-aware `ConnectionInfo`. The proxy password is prompted
+  through the masked secret callback and never persisted, logged or passed in argv.
+- Composed ProxyJump from per-hop SSH clients + loopback forwards (`ProxyJumpParser`
+  cap 3/loop rejection, `ProxyJumpConnector` reverse teardown, per-hop TOFU;
+  destination-only config not applied to hops). Live two-hop rig validation is
+  pending; limitations recorded in `docs/todo/todo-proxyjump.md`.
+- Spec/tasks: `docs/project-prompts/0.1.34-add-forwarding-and-proxy.md`,
+  `docs/project-prompts/0.1.34/{plan,todo}.md`.
+
 ## 0.1.33 (in development)
 
 - Added ordered algorithm preference lists: `-o KexAlgorithms=`, `-o MACs=`,

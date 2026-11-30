@@ -1,4 +1,4 @@
-# SSH.NET-Only Feature Gap Register (0.1.33)
+# SSH.NET-Only Feature Gap Register (0.1.34)
 
 Source: `docs/project-prompts/0.1.33-add-sshnet-client-feature-parity.md` §4.
 Features present in SSH.NET 2026.0.1 but absent from the PuTTY 0.85 /
@@ -24,3 +24,9 @@ user accepted this on 2026-11-30).
   `-o KexAlgorithms=` once verified.
 - PuTTY itself has no DeepWiki index; its feature inventory came from the
   official 0.85 manual (`https://the.earth.li/~sgtatham/putty/latest/htmldoc/`).
+- 0.1.34 update: SSH.NET has **no native ProxyJump** (DeepWiki-verified). It is
+  composed from per-hop `SshClient` + `ForwardedPortLocal` in
+  `ProxyJumpConnector` (`docs/todo/todo-proxyjump.md`); live two-hop rig
+  validation is pending, not an SSH.NET-only feature. Forwarding/proxy APIs
+  (`ForwardedPort*`, proxy-aware `ConnectionInfo`) ARE native and were consumed
+  in 0.1.34 T2/T3 — no new SSH.NET-only items were added.

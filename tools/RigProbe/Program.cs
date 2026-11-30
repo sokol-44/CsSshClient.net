@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using CsSshClient.Core.CommandLine;
 using CsSshClient.Core.Interfaces;
@@ -131,6 +133,14 @@ internal static class Program
             ("keepalive-interval", KeepAliveIntervalScenario),
             ("connect-timeout-override", ConnectTimeoutOverride),
             ("osc-colors", OscColorsScenario),
+            // 0.1.34: forwarding / proxy / ProxyJump (manual-only live rig).
+            ("forward-local", ForwardLocal),
+            ("forward-remote", ForwardRemote),
+            ("forward-dynamic", ForwardDynamic),
+            ("forward-gateway", ForwardGateway),
+            ("forward-exit-on-failure", ForwardExitOnFailure),
+            ("proxy-forced-bad", ProxyForcedBad),
+            ("proxyjump-two-hop", ProxyJumpTwoHop),
         })
         {
             if (only is not null && !name.Contains(only, StringComparison.OrdinalIgnoreCase))
@@ -2039,6 +2049,219 @@ internal static class Program
         return rejected
             && seen is { IsKeyMismatch: true }
             && seen.PreviousFingerprint == "SHA256:BOGUSANCHORBOGUSANCHOR";
+    }
+
+    // ---------------------------------------------------------------------
+    // 0.1.34: forwarding / proxy / ProxyJump scenarios. These require the LAN
+    // rig with AllowTcpForwarding=yes (remote/gateway scenarios additionally
+    // need GatewayPorts clientspecified). dev.ps1 rig is manual-only.
+    // ---------------------------------------------------------------------
+
+    /// <summary>Local forward: a TCP client on the probe reads the rig's SSH banner.</summary>
+    private static async Task<bool> ForwardLocal()
+    {
+        var (session, _, _) = CreateBundle();
+        var profile = Profile() with
+        {
+            LocalForwards = [new ForwardSpec
+            {
+                Kind = ForwardKind.Local, BindHost = "127.0.0.1", BoundPort = 22301,
+                DestinationHost = "127.0.0.1", DestinationPort = 22
+            }]
+        };
+        try
+        {
+            await session.ConnectAsync(profile, 80, 24);
+            using var tcp = new TcpClient();
+            await tcp.ConnectAsync("127.0.0.1", 22301);
+            var buffer = new byte[64];
+            var read = await tcp.GetStream().ReadAsync(buffer.AsMemory());
+            return Encoding.ASCII.GetString(buffer, 0, read).StartsWith("SSH-", StringComparison.Ordinal);
+        }
+        finally
+        {
+            await session.DisposeAsync(); // active forward must tear down without ObjectDisposedException
+        }
+    }
+
+    /// <summary>Remote forward: the rig connects back to a listener on the probe.</summary>
+    private static async Task<bool> ForwardRemote()
+    {
+        var (session, _, _) = CreateBundle();
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var localPort = ((IPEndPoint)listener.LocalEndpoint).Port;
+        _ = Task.Run(async () =>
+        {
+            using var accepted = await listener.AcceptTcpClientAsync();
+            await accepted.GetStream().WriteAsync(Encoding.ASCII.GetBytes("REMOTE-OK\r\n"));
+        });
+        var profile = Profile() with
+        {
+            GatewayPorts = true,
+            RemoteForwards = [new ForwardSpec
+            {
+                Kind = ForwardKind.Remote, BindHost = string.Empty, BoundPort = 22303,
+                DestinationHost = "127.0.0.1", DestinationPort = localPort
+            }]
+        };
+        try
+        {
+            await session.ConnectAsync(profile, 80, 24);
+            using var tcp = new TcpClient();
+            await tcp.ConnectAsync(Host, 22303); // non-loopback bind needs server GatewayPorts
+            var buffer = new byte[64];
+            var read = await tcp.GetStream().ReadAsync(buffer.AsMemory());
+            return Encoding.ASCII.GetString(buffer, 0, read).Contains("REMOTE-OK", StringComparison.Ordinal);
+        }
+        finally
+        {
+            listener.Stop();
+            await session.DisposeAsync();
+        }
+    }
+
+    /// <summary>Dynamic forward: manual SOCKS5 CONNECT to the rig's SSH port.</summary>
+    private static async Task<bool> ForwardDynamic()
+    {
+        var (session, _, _) = CreateBundle();
+        var profile = Profile() with
+        {
+            DynamicForwards = [new ForwardSpec
+            {
+                Kind = ForwardKind.Dynamic, BindHost = "127.0.0.1", BoundPort = 22302
+            }]
+        };
+        try
+        {
+            await session.ConnectAsync(profile, 80, 24);
+            using var tcp = new TcpClient();
+            await tcp.ConnectAsync("127.0.0.1", 22302);
+            var stream = tcp.GetStream();
+            await stream.WriteAsync(new byte[] { 0x05, 0x01, 0x00 }); // no-auth method
+            var greeting = new byte[2];
+            await stream.ReadExactlyAsync(greeting);
+            if (greeting[0] != 0x05 || greeting[1] != 0x00) return false;
+
+            var request = new List<byte> { 0x05, 0x01, 0x00, 0x01 }; // IPv4
+            request.AddRange(IPAddress.Parse(Host).GetAddressBytes());
+            request.AddRange(new byte[] { 0x00, 0x16 }); // port 22
+            await stream.WriteAsync(request.ToArray());
+            var reply = new byte[4];
+            await stream.ReadExactlyAsync(reply);
+            if (reply[0] != 0x05 || reply[1] != 0x00) return false;
+
+            var buffer = new byte[64];
+            var read = await stream.ReadAsync(buffer.AsMemory());
+            return Encoding.ASCII.GetString(buffer, 0, read).StartsWith("SSH-", StringComparison.Ordinal);
+        }
+        finally
+        {
+            await session.DisposeAsync();
+        }
+    }
+
+    /// <summary>Gateway ports: a non-loopback local bind is reachable via the probe's LAN IP.</summary>
+    private static async Task<bool> ForwardGateway()
+    {
+        var (session, _, _) = CreateBundle();
+        var profile = Profile() with
+        {
+            GatewayPorts = true,
+            LocalForwards = [new ForwardSpec
+            {
+                Kind = ForwardKind.Local, BindHost = string.Empty, BoundPort = 22304,
+                DestinationHost = "127.0.0.1", DestinationPort = 22
+            }]
+        };
+        try
+        {
+            await session.ConnectAsync(profile, 80, 24);
+            var lan = Dns.GetHostAddresses(Dns.GetHostName())
+                .First(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork);
+            using var tcp = new TcpClient();
+            await tcp.ConnectAsync(lan, 22304);
+            var buffer = new byte[64];
+            var read = await tcp.GetStream().ReadAsync(buffer.AsMemory());
+            return Encoding.ASCII.GetString(buffer, 0, read).StartsWith("SSH-", StringComparison.Ordinal);
+        }
+        finally
+        {
+            await session.DisposeAsync();
+        }
+    }
+
+    /// <summary>ExitOnForwardFailure: a refused local bind fails the whole connect.</summary>
+    private static async Task<bool> ForwardExitOnFailure()
+    {
+        var (session, _, _) = CreateBundle();
+        var blocker = new TcpListener(IPAddress.Loopback, 22305);
+        blocker.Start(); // deliberately occupy the forward's listen port
+        var profile = Profile() with
+        {
+            ExitOnForwardFailure = true,
+            LocalForwards = [new ForwardSpec
+            {
+                Kind = ForwardKind.Local, BindHost = "127.0.0.1", BoundPort = 22305,
+                DestinationHost = "127.0.0.1", DestinationPort = 22
+            }]
+        };
+        try
+        {
+            await session.ConnectAsync(profile, 80, 24);
+            return false; // the bind conflict should have aborted the connection
+        }
+        catch (Exception)
+        {
+            return !session.IsConnected; // fail-fast: no half-connected shell left behind
+        }
+        finally
+        {
+            blocker.Stop();
+            await session.DisposeAsync();
+        }
+    }
+
+    /// <summary>Proxy fail-fast: a dead SOCKS5 endpoint aborts the connect quickly.</summary>
+    private static async Task<bool> ProxyForcedBad()
+    {
+        var (session, _, _) = CreateBundle();
+        var profile = Profile() with
+        {
+            Proxy = "socks5", ProxyHost = "127.0.0.1", ProxyPort = 1, ProxyUser = "probe"
+        };
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+        try
+        {
+            await session.ConnectAsync(profile, 80, 24, cts.Token);
+            return false;
+        }
+        catch (Exception)
+        {
+            return !session.IsConnected;
+        }
+        finally
+        {
+            await session.DisposeAsync();
+        }
+    }
+
+    /// <summary>ProxyJump two-hop: rig is both jump and target (target named localhost).</summary>
+    private static async Task<bool> ProxyJumpTwoHop()
+    {
+        var (session, bridge, state) = CreateBundle();
+        var profile = Profile() with { Host = "localhost", ProxyJump = Host };
+        try
+        {
+            await session.ConnectAsync(profile, 80, 24);
+            // Per-hop TOFU + destination TOFU: two separate first-use prompts.
+            if (state.HostKeyPrompts < 1) return false;
+            return await RunAndAwait(bridge, session, "echo PROXYJUMP-OK", "PROXYJUMP-OK");
+        }
+        finally
+        {
+            await session.DisposeAsync();
+        }
     }
 
     /// <summary>Scripted-dialog counters for auth assertions.</summary>

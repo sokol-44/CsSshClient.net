@@ -50,10 +50,10 @@ when no forwarding or proxy option is set.
 - [x] Build + tests green (736/736); offline teardown/rollback proven; proxy password absent from sessions.json and diagnostics (T3 audit)
 
 ### Polish
-- [ ] T5: RigProbe scenarios, fuzz seeds/dictionary, docs/gap registers, final verification
+- [x] T5: RigProbe scenarios, fuzz seeds/dictionary, docs/gap registers, final verification
 
 ### Checkpoint: Complete
-- [ ] Spec §5 acceptance criteria met (rig manual-only, not a gate); one commit per task; `git diff --check` clean
+- [x] Spec §5 acceptance criteria met (rig manual-only, not a gate); one commit per task; `git diff --check` clean
 
 ## Risks and Mitigations
 

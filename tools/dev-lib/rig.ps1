@@ -12,7 +12,9 @@ $script:DevRigScenarios = @(
     'ncurses-tclock', 'ncurses-dots', 'wrong-passphrase-retry', 'tofu-first-use-persist',
     'tofu-mismatch-reject', 'big-transfer', 'connect-timeout', 'urandom-replay',
     'debug-events', 'cli-options', 'agent-custom-pipe', 'agent-system-listing',
-    'agent-fallback', 'keepalive-interval', 'connect-timeout-override', 'osc-colors'
+    'agent-fallback', 'keepalive-interval', 'connect-timeout-override', 'osc-colors',
+    'forward-local', 'forward-remote', 'forward-dynamic', 'forward-gateway',
+    'forward-exit-on-failure', 'proxy-forced-bad', 'proxyjump-two-hop'
 )
 
 function Invoke-DevRig {

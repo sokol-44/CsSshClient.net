@@ -37,9 +37,10 @@ Plan: `docs/project-prompts/0.1.34/plan.md`
 - [x] Gap register `docs/todo/todo-proxyjump.md`: live rig round-trip PENDING (rig manual-only), IPv6/cap/-J/ProxyCommand limitations documented
 - Verification: build 0 warnings / 0 errors; tests 736/736 green (Core 142, Ssh 137, Terminal 373, Desktop 84)
 
-## T5 — tests/docs/commits [ ]
-- [ ] RigProbe scenarios: local/remote/dynamic round-trip, gateway bind, SOCKS5/HTTP proxy, jump hop (scenarios authored; execution manual-only)
-- [ ] Fuzz seeds + `tools/fuzz.dict` tokens for new CLI/JSON surface
-- [ ] Docs: `docs/usage.md`, `docs/changelog.md`, `AGENTS.md` Current State, `docs/todo/todo-command-line.md`; gap registers for Non-goals
-- [ ] Final build 0 warnings / tests green; conformance 76/76; fuzz 5/5 unchanged; `git diff --check` clean; one commit per task
-- Verification: spec §5 acceptance criteria met
+## T5 — tests/docs/commits [x]
+- [x] RigProbe scenarios authored: `forward-local`, `forward-remote`, `forward-dynamic` (SOCKS5), `forward-gateway`, `forward-exit-on-failure`, `proxy-forced-bad`, `proxyjump-two-hop`; registered in `Program.cs` + `tools/dev-lib/rig.ps1` catalog. RigProbe builds 0 warnings. Execution manual-only (never a gate).
+- [x] Fuzz: `tools/fuzz.dict` CLI switch/option + JSON field tokens; byte-exact seed `tools/fuzz-seeds/cli/0.1.34-forward-proxy`
+- [x] Docs: `docs/usage.md` (v0.1.34 + forwarding/proxy/ProxyJump section), `docs/changelog.md`, `AGENTS.md` Current State, `docs/todo/todo-command-line.md`, `docs/todo/todo-sshnet-only.md`; gap register `docs/todo/todo-proxyjump.md` (rig validation pending, IPv6/cap/-J/ProxyCommand limitations)
+- [x] Final build 0 warnings / 0 errors; tests 736/736 green; conformance 76/76; fuzz 5/5 NO FINDINGS (10 s/target); `git diff --check` clean; one commit per task
+- [x] Local memory `.serena/memories/0-1-34-forwarding-proxy.md` written
+- Verification: spec §5 acceptance criteria met except live rig round-trips (manual-only by design, recorded as pending gap)

@@ -1,4 +1,4 @@
-# Using C#sshClient.net (v0.1.33)
+# Using C#sshClient.net (v0.1.34)
 
 C#sshClient.net is a lightweight, PuTTY-inspired SSH terminal client for Windows,
 Linux, and macOS. One window, flat session tabs, saved connection profiles.
@@ -18,7 +18,7 @@ The executable is `src/CsSshClient.Desktop/bin/Release/net10.0/CsSshClient.Deskt
 
 ### Command line
 
-OpenSSH-style switches for the implemented features (current version: 0.1.33):
+OpenSSH-style switches for the implemented features (current version: 0.1.34):
 
 ```
 CsSshClient [options] [user@]host
@@ -26,11 +26,18 @@ CsSshClient [options] [user@]host
   -p <port>        TCP port (default 22)
   -i <keyfile>     OpenSSH or PuTTY .ppk identity file (repeatable, offered in order)
   -c <ciphers>     comma-separated cipher preference list (e.g. aes256-ctr,aes128-ctr)
+  -L [bind:]l:h:hport  local port forward (repeatable)
+  -R [bind:]l:h:hport  remote port forward (repeatable)
+  -D [bind:]lport  dynamic (SOCKS) forward (repeatable)
+  -g               gateway ports: allow non-loopback binds
   -o <Key=Value>   HostName, Port, User, IdentityFile, IdentitiesOnly=yes|no,
                    Ciphers, KexAlgorithms, MACs, HostKeyAlgorithms,
+                   ExitOnForwardFailure=yes|no, Proxy=None|Socks4|Socks5|Http,
+                   ProxyHost=<host>, ProxyPort=<1-65535>, ProxyUser=<user>,
                    Compression=none, StrictHostKeyChecking=ask|accept-new,
                    IdentityAgent=none|SSH_AUTH_SOCK|<pipe path>,
-                   KeepAlive=<0-3600 s>, ConnectTimeout=<1-3600 s> (repeatable; later wins)
+                   KeepAlive=<0-3600 s>, ConnectTimeout=<1-3600 s>, ProxyJump=...
+                   (repeatable; later wins)
   -v / -vv / -vvv  debug verbosity (stderr + diagnostics window)
   -V               print version and exit
 ```
@@ -38,9 +45,9 @@ CsSshClient [options] [user@]host
 - With both host and user present, the app opens an auto-connecting tab;
   host-only pre-fills the Quick Connect form. No arguments → normal GUI.
 - Explicit flags override `-o` values; `user@host` overrides `-o User=`.
-- Unsupported switches (`-A -b -f -g -L -N -R -s -T -t`, remote commands
-  after the host) **fail with exit code 2** and an explanatory message —
-  they are never silently ignored. See `docs/todo/todo-command-line.md`.
+- Unsupported switches (`-A -b -f -N -s -T -t`, remote commands after the
+  host) **fail with exit code 2** and an explanatory message — they are never
+  silently ignored. See `docs/todo/todo-command-line.md`.
 
 #### Switches
 
@@ -103,6 +110,27 @@ Repeat `-i` (or use `-o IdentityFile=`) to offer multiple private keys in the
 given order. Agent keys are still tried first unless `-o IdentitiesOnly=yes`.
 All identity lists are non-secret metadata; passphrases are prompted at connect
 time and never persisted.
+
+### Port forwarding, proxy & ProxyJump (0.1.34)
+
+`-L`/`-R` take `[bind:]port:host:hostport`; `-D` takes `[bind:]port` (SOCKS).
+Repeat the switches for several tunnels; specs are started in declaration order
+(local, remote, dynamic). An empty bind listens on loopback only; `-g` opts into
+`0.0.0.0` (server policy still applies). Listen port `0` lets the OS assign a
+port — the effective port appears in the diagnostics window and `sessions.json`.
+`-o ExitOnForwardFailure=yes` aborts the connection if a tunnel cannot start.
+Tunnels are stopped before the SSH client is disposed, including on disconnect.
+
+`-o Proxy=Socks4|Socks5|Http` with `ProxyHost`, `ProxyPort` and optional
+`ProxyUser` connects through a proxy. The proxy password is requested via the
+masked secret prompt at connect time and is **never** stored in `sessions.json`,
+passed on the command line, or written to diagnostics.
+
+`-o ProxyJump=[user@]host[:port]` (comma-separated, max 3 hops) connects through
+jump hosts. Each hop gets its own host-key (TOFU) decision and authentication;
+destination-only settings are not applied to hops. Live two-hop rig validation
+is still pending — see `docs/todo/todo-proxyjump.md`. IPv6 hop literals,
+`-A`/`-X`, ProxyCommand and more than three hops are not supported.
 
 ### Answerback / ENQ (0.1.8)
 
