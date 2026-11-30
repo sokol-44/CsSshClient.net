@@ -52,8 +52,8 @@ no change to terminal negotiation/auth defaults. Secrets are never persisted.
 - [x] Checkpoint: build + tests green (757/757); UI-thread progress and mid-transfer cancellation covered by tests; rig shutdown proof authored in T4 (manual-only)
 
 ### Polish
-- [ ] T4: RigProbe SFTP/SCP scenarios (4 MB md5-verified), fuzz JSON tokens, docs/gap registers, final verification
-- [ ] Checkpoint: spec §5 acceptance criteria met; one commit per task; `git diff --check` clean
+- [x] T4: RigProbe SFTP/SCP scenarios (4 MB md5-verified), fuzz JSON tokens, docs/gap registers, final verification
+- [x] Checkpoint: spec §5 acceptance criteria met (rig manual-only, not a gate); one commit per task; `git diff --check` clean
 
 ## Risks and Mitigations
 

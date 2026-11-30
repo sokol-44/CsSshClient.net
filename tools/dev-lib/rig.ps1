@@ -14,7 +14,8 @@ $script:DevRigScenarios = @(
     'debug-events', 'cli-options', 'agent-custom-pipe', 'agent-system-listing',
     'agent-fallback', 'keepalive-interval', 'connect-timeout-override', 'osc-colors',
     'forward-local', 'forward-remote', 'forward-dynamic', 'forward-gateway',
-    'forward-exit-on-failure', 'proxy-forced-bad', 'proxyjump-two-hop'
+    'forward-exit-on-failure', 'proxy-forced-bad', 'proxyjump-two-hop',
+    'sftp-put-get', 'sftp-list-delete', 'scp-put-get'
 )
 
 function Invoke-DevRig {

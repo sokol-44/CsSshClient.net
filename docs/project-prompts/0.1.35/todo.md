@@ -22,9 +22,10 @@ Plan: `docs/project-prompts/0.1.35/plan.md`
 - [x] Panel actions (`SCP Upload`/`SCP Download`) + 2 dedicated VM tests; no CLI switch (`-s` remains fail-fast, note recorded for `docs/todo/todo-command-line.md`)
 - Verification: build 0 warnings / 0 errors; tests 757/757 green (Core 147, Ssh 144, Terminal 373, Desktop 93)
 
-## T4 — tests/docs/commits [ ]
-- [ ] RigProbe scenarios: `sftp-put-get`, `sftp-list-delete`, `scp-put-get` (4 MB md5-verified); registered in `tools/dev-lib/rig.ps1` catalog; manual-only
-- [ ] Fuzz JSON tokens for the new profile fields; docs: `usage.md`, `changelog.md`, `AGENTS.md`, `todo-command-line.md`, `todo-sshnet-only.md`
-- [ ] Final build 0 warnings / tests green; conformance 76/76; fuzz 5/5 unchanged; `git diff --check` clean; one commit per task
-- [ ] Local Serena memory written
+## T4 — tests/docs/commits [x]
+- [x] RigProbe scenarios authored: `sftp-put-get`, `sftp-list-delete`, `scp-put-get` (4 MB md5-verified payloads, remote cleanup); registered in `Program.cs` + `tools/dev-lib/rig.ps1` catalog. RigProbe builds 0 warnings. Execution manual-only (never a gate).
+- [x] Fuzz: `tools/fuzz.dict` JSON tokens `transferTimeoutSeconds`/`transferBufferSize` (no new CLI surface)
+- [x] Docs: `docs/usage.md` (v0.1.35 + transfer-panel section), `docs/changelog.md`, `AGENTS.md` Current State, `docs/todo/todo-command-line.md` (`-s` note), `docs/todo/todo-sshnet-only.md` (obsolete SCP ctor finding)
+- [x] Final build 0 warnings / 0 errors; tests 757/757 green; conformance 76/76; fuzz 5/5 NO FINDINGS (10 s/target); `git diff --check` clean; one commit per task
+- [x] Local memory `.serena/memories/0-1-35-sftp-scp.md` written
 - Verification: spec §5 acceptance criteria met except live rig round-trips (manual-only by design)

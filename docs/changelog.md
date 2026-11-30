@@ -35,6 +35,24 @@ references the versioned spec / task log that produced it.
 - Release tags `v0.1.1`–`v0.1.29` moved to rewritten commits (second history
   rewrite this week); changelog/AGENTS/docs/memories hash references updated.
 
+## 0.1.35 (in development)
+
+- Added a flat SFTP/SCP transfer panel (status-bar **SFTP** button): directory
+  listing, stream upload/download, create/delete directory/file, cancel and
+  UI-thread progress. `FileTransferService` (Ssh) owns independently connected
+  `SftpClient`/`ScpClient` over the terminal's `ConnectionInfo` with the same
+  TOFU decision; `HostKeyDecisionHelper` is shared by the shell, ProxyJump hops
+  and transfer clients. SSH.NET 2026.0.1 API signatures were verified against
+  the shipped DLL; `ScpClient(ConnectionInfo)` is obsolete (path injection), so
+  `RemotePathTransformation.ShellQuote` is used.
+- Profile fields `transferTimeoutSeconds` (finite default 30 s) and
+  `transferBufferSize` (default 32768 B) are non-secret metadata. No credentials
+  are persisted or logged; no CLI switches were added (`-s`/`-f` stay fail-fast).
+- RigProbe scenarios authored (manual-only): `sftp-put-get`, `sftp-list-delete`,
+  `scp-put-get` (4 MB md5-verified payloads).
+- Spec/tasks: `docs/project-prompts/0.1.35-add-sftp-scp.md`,
+  `docs/project-prompts/0.1.35/{plan,todo}.md`.
+
 ## 0.1.34 (in development)
 
 - Added local/remote/dynamic port forwarding (`-L`/`-R`/`-D`, repeatable) with a

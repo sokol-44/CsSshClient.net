@@ -1,4 +1,4 @@
-# SSH.NET-Only Feature Gap Register (0.1.34)
+# SSH.NET-Only Feature Gap Register (0.1.35)
 
 Source: `docs/project-prompts/0.1.33-add-sshnet-client-feature-parity.md` §4.
 Features present in SSH.NET 2026.0.1 but absent from the PuTTY 0.85 /
@@ -24,6 +24,14 @@ user accepted this on 2026-11-30).
   `-o KexAlgorithms=` once verified.
 - PuTTY itself has no DeepWiki index; its feature inventory came from the
   official 0.85 manual (`https://the.earth.li/~sgtatham/putty/latest/htmldoc/`).
+- 0.1.35 update: `SftpClient`/`ScpClient` were consumed via reflection-verified
+  stream APIs (no new SSH.NET-only items). GOTCHA: `ScpClient(ConnectionInfo)`
+  is marked **obsolete** in 2026.0.1 (remote command injection with unescaped
+  paths) — the `IRemotePathTransformation` overload with
+  `RemotePathTransformation.ShellQuote` is required; `SftpClient` has no such
+  restriction. Async SFTP methods exist but were not used: sync callbacks are
+  wrapped in `Task.Run` with a finite `OperationTimeout` (same responsiveness,
+  one progress contract). Rig round-trips remain manual-only.
 - 0.1.34 update: SSH.NET has **no native ProxyJump** (DeepWiki-verified). It is
   composed from per-hop `SshClient` + `ForwardedPortLocal` in
   `ProxyJumpConnector` (`docs/todo/todo-proxyjump.md`); live two-hop rig

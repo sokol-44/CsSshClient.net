@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using Renci.SshNet;
 using System.Net.Sockets;
 using System.Text;
 using CsSshClient.Core.CommandLine;
@@ -141,6 +142,10 @@ internal static class Program
             ("forward-exit-on-failure", ForwardExitOnFailure),
             ("proxy-forced-bad", ProxyForcedBad),
             ("proxyjump-two-hop", ProxyJumpTwoHop),
+            // 0.1.35: file transfer (manual-only live rig).
+            ("sftp-put-get", SftpPutGet),
+            ("sftp-list-delete", SftpListDelete),
+            ("scp-put-get", ScpPutGet),
         })
         {
             if (only is not null && !name.Contains(only, StringComparison.OrdinalIgnoreCase))
@@ -2261,6 +2266,136 @@ internal static class Program
         finally
         {
             await session.DisposeAsync();
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // 0.1.35: SFTP/SCP file-transfer scenarios. They use the production
+    // FileTransferService over the rig's password auth (no Avalonia) and
+    // verify 4 MB md5-identical round-trips and remote-visible file ops.
+    // dev.ps1 rig is manual-only; these are never an automated gate.
+    // ---------------------------------------------------------------------
+
+    /// <summary>Creates a transfer service with rig password auth and scripted TOFU acceptance.</summary>
+    private static FileTransferService TransferService(SessionProfile profile)
+    {
+        var info = new ConnectionInfo(Host, 22, User, new PasswordAuthenticationMethod(User, Password));
+        return new FileTransferService(
+            () => info,
+            profile with { TransferTimeoutSeconds = 120 },
+            () => null,
+            () => _ => Task.FromResult(HostKeyDecision.AcceptAndSave));
+    }
+
+    /// <summary>Deterministic payload so md5 can be compared across transports.</summary>
+    private static byte[] RigPayload(int size)
+    {
+        var data = new byte[size];
+        for (var i = 0; i < data.Length; i++)
+        {
+            data[i] = (byte)(i % 251);
+        }
+        return data;
+    }
+
+    /// <summary>SFTP: 4 MB upload + download, md5-identical on both sides.</summary>
+    private static async Task<bool> SftpPutGet()
+    {
+        var service = TransferService(Profile());
+        var payload = RigPayload(4 * 1024 * 1024);
+        var local = Path.Combine(Path.GetTempPath(), "lsc-rig-" + Guid.NewGuid().ToString("N") + ".bin");
+        var remote = "lsc-rig-" + Guid.NewGuid().ToString("N") + ".bin";
+        try
+        {
+            await File.WriteAllBytesAsync(local, payload);
+            await using (var source = File.OpenRead(local))
+            {
+                await service.UploadAsync(source, remote);
+            }
+            if (!await service.ExistsAsync(remote))
+            {
+                return false;
+            }
+            using var downloaded = new MemoryStream();
+            await service.DownloadAsync(remote, downloaded);
+            return System.Security.Cryptography.MD5.HashData(payload)
+                .SequenceEqual(System.Security.Cryptography.MD5.HashData(downloaded.ToArray()));
+        }
+        finally
+        {
+            try { await service.DeleteFileAsync(remote); }
+            catch (Exception) { /* Best-effort cleanup: a failed delete must not mask the assertion. */ }
+            await service.DisposeAsync();
+            try { File.Delete(local); }
+            catch (IOException) { /* Best-effort local cleanup. */ }
+        }
+    }
+
+    /// <summary>SFTP: list/Exists/CreateDirectory/DeleteFile/DeleteDirectory round-trip.</summary>
+    private static async Task<bool> SftpListDelete()
+    {
+        var service = TransferService(Profile());
+        var suffix = Guid.NewGuid().ToString("N");
+        var a = "lsc-list-a-" + suffix + ".txt";
+        var b = "lsc-list-b-" + suffix + ".txt";
+        var dir = "lsc-dir-" + suffix;
+        try
+        {
+            foreach (var name in new[] { a, b })
+            {
+                await using var source = new MemoryStream(name.Length);
+                await service.UploadAsync(source, name);
+            }
+            var entries = await service.ListDirectoryAsync(".", null, CancellationToken.None);
+            var names = entries.Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
+            if (!names.Contains(a) || !names.Contains(b) || !await service.ExistsAsync(a))
+            {
+                return false;
+            }
+
+            await service.CreateDirectoryAsync(dir);
+            if (!await service.ExistsAsync(dir))
+            {
+                return false;
+            }
+            await service.DeleteFileAsync(a);
+            await service.DeleteDirectoryAsync(dir);
+            return !await service.ExistsAsync(a) && !await service.ExistsAsync(dir);
+        }
+        finally
+        {
+            try { await service.DeleteFileAsync(b); }
+            catch (Exception) { /* Best-effort cleanup. */ }
+            await service.DisposeAsync();
+        }
+    }
+
+    /// <summary>SCP: 4 MB upload + download through the event-progress transport.</summary>
+    private static async Task<bool> ScpPutGet()
+    {
+        var service = TransferService(Profile());
+        var payload = RigPayload(4 * 1024 * 1024);
+        var local = Path.Combine(Path.GetTempPath(), "lsc-scp-rig-" + Guid.NewGuid().ToString("N") + ".bin");
+        var remote = "lsc-scp-" + Guid.NewGuid().ToString("N") + ".bin";
+        try
+        {
+            await File.WriteAllBytesAsync(local, payload);
+            await using (var source = File.OpenRead(local))
+            {
+                await service.ScpUploadAsync(source, remote);
+            }
+            using var downloaded = new MemoryStream();
+            await service.ScpDownloadAsync(remote, downloaded);
+            return System.Security.Cryptography.MD5.HashData(payload)
+                .SequenceEqual(System.Security.Cryptography.MD5.HashData(downloaded.ToArray()));
+        }
+        finally
+        {
+            try { await service.DeleteFileAsync(remote); }
+            catch (Exception) { /* Best-effort cleanup. */ }
+            await service.DisposeAsync();
+            try { File.Delete(local); }
+            catch (IOException) { /* Best-effort local cleanup. */ }
         }
     }
 

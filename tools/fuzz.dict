@@ -192,4 +192,7 @@ j_field_kind="\"kind\":"
 j_field_boundPort="\"boundPort\":"
 j_field_destinationHost="\"destinationHost\":"
 j_field_destinationPort="\"destinationPort\":"
+# 0.1.35 transfer settings (json target; no CLI surface).
+j_field_transferTimeoutSeconds="\"transferTimeoutSeconds\":"
+j_field_transferBufferSize="\"transferBufferSize\":"
 j_field_sessions="\"sessions\":["

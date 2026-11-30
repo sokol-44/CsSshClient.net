@@ -1,8 +1,8 @@
-# Using C#sshClient.net (v0.1.34)
+# Using C#sshClient.net (v0.1.35)
 
 C#sshClient.net is a lightweight, PuTTY-inspired SSH terminal client for Windows,
 Linux, and macOS. One window, flat session tabs, saved connection profiles.
-No docking layouts, SFTP browser, or credential vault.
+No docking layouts, full SFTP browser, or credential vault.
 
 ## Installation & launch
 
@@ -18,7 +18,7 @@ The executable is `src/CsSshClient.Desktop/bin/Release/net10.0/CsSshClient.Deskt
 
 ### Command line
 
-OpenSSH-style switches for the implemented features (current version: 0.1.34):
+OpenSSH-style switches for the implemented features (current version: 0.1.35):
 
 ```
 CsSshClient [options] [user@]host
@@ -131,6 +131,29 @@ jump hosts. Each hop gets its own host-key (TOFU) decision and authentication;
 destination-only settings are not applied to hops. Live two-hop rig validation
 is still pending — see `docs/todo/todo-proxyjump.md`. IPv6 hop literals,
 `-A`/`-X`, ProxyCommand and more than three hops are not supported.
+
+### File transfer panel — SFTP & SCP (0.1.35)
+
+The status-bar **SFTP** button opens a flat transfer panel on the active tab.
+It is a one-directory panel, not a file browser: no tree, drag-drop, wildcards,
+remote editing or credential vault. It uses SSH.NET's `SftpClient`/`ScpClient`
+over the same authenticated connection as the terminal, with the same TOFU
+host-key decision. No CLI switch is involved (`-s` remains unsupported).
+
+- **List** fills the grid from `ListDirectory(RemotePath)`. Selecting a row
+  pre-fills the remote file name.
+- **SFTP Upload/Download** stream the file at `LocalPath`; upload targets
+  `RemotePath` + the local file name, download writes to `LocalPath`.
+- **SCP Upload/Download** use the explicit remote file name (SCP has no listing).
+  Remote paths are shell-quoted by SSH.NET (`RemotePathTransformation.ShellQuote`)
+  so a crafted path cannot inject remote commands.
+- **New Folder** creates a directory; **Delete** removes the selected row
+  (file or directory). **Cancel** aborts the in-flight operation.
+- Transfer progress is marshalled to the UI thread; `transferTimeoutSeconds`
+  (default 30 s) and `transferBufferSize` (default 32768 B) are non-secret
+  `sessions.json` fields on the profile. A finite timeout keeps the UI from
+  hanging; closing the tab cancels the operation and disposes both clients.
+- Credentials are never persisted. The panel logs paths and byte counts only.
 
 ### Answerback / ENQ (0.1.8)
 
