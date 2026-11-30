@@ -3,13 +3,13 @@
 Spec: `docs/project-prompts/0.1.35-add-sftp-scp.md`
 Plan: `docs/project-prompts/0.1.35/plan.md`
 
-## T1 — transfer contract + Ssh service [ ]
-- [ ] Core `RemoteFileEntry`, `IFileTransferService`, `IFileTransferSessionFactory`; `SessionProfile` timeout/buffer fields (non-secret, finite defaults)
-- [ ] Ssh `FileTransferService` over injectable `IFileTransferClientFactory`; independent SFTP/SCP clients from the live `ConnectionInfo`; TOFU via extracted `HostKeyDecision.Apply`
-- [ ] Gate + lifetime CTS + finite timeout; progress callbacks; cancellation; dispose-before-disconnect; diagnostics secret-free
-- [ ] `SshNetSession : IFileTransferSessionFactory`, `SessionBundle.FileTransfer` (optional, fake-safe)
-- [ ] Tests: `FileTransferServiceTests` (offline seam), Core JSON/default tests; version bump 0.1.34→0.1.35
-- Verification: build 0 warnings / 0 errors; tests green
+## T1 — transfer contract + Ssh service [x]
+- [x] Core `RemoteFileEntry`, `IFileTransferService`, `IFileTransferSessionFactory`; `SessionProfile.TransferTimeoutSeconds`/`TransferBufferSize` (non-secret, finite defaults 30 s / 32768 B)
+- [x] Ssh `FileTransferService` over injectable `IFileTransferClientFactory`; independent SFTP/SCP clients from the live `ConnectionInfo`; TOFU via extracted `HostKeyDecisionHelper.Apply` (shared by shell/hops/transfers)
+- [x] Gate + lifetime CTS + finite timeout; progress callbacks; cancellation; dispose-before-disconnect; diagnostics secret-free. SSH.NET API verified by reflection on 2026.0.1 DLL; `ScpClient(ConnectionInfo)` is OBSOLETE (path injection) → used `RemotePathTransformation.ShellQuote`
+- [x] `SshNetSession : IFileTransferSessionFactory`, `SessionBundle.FileTransfer` (optional, fake-safe)
+- [x] Tests: `FileTransferServiceTests` (8 offline cases), `FileTransferContractTests` (5 cases incl. legacy JSON + secret audit); version bump 0.1.34→0.1.35
+- Verification: build 0 warnings / 0 errors; tests 748/748 green (Core 147, Ssh 144, Terminal 373, Desktop 84)
 
 ## T2 — SFTP panel [ ]
 - [ ] Desktop `FileTransferViewModel`: list/upload/download/create dir/delete (file+dir), cancel, status/progress, UI-thread marshalling

@@ -24,7 +24,14 @@ public interface ISessionFactory
 /// </summary>
 /// <param name="Session">SSH transport; callbacks must be set before ConnectAsync.</param>
 /// <param name="Bridge">Terminal engine adapter, already attached to <paramref name="Session"/>.</param>
-public sealed record SessionBundle(ISshSession Session, TerminalBridge Bridge);
+/// <param name="FileTransfer">
+/// Optional per-session file-transfer service (0.1.35); null when the transport
+/// does not implement <see cref="IFileTransferSessionFactory"/> (e.g. test fakes).
+/// </param>
+public sealed record SessionBundle(
+    ISshSession Session,
+    TerminalBridge Bridge,
+    IFileTransferService? FileTransfer = null);
 
 /// <summary>
 /// Production factory (composition root): SshNetSession + KnownHostsVerifier +
@@ -60,6 +67,11 @@ public sealed class SessionFactory : ISessionFactory
             LinkHandling = profile.LinkHandling
         });
         bridge.Attach(session);
-        return new SessionBundle(session, bridge);
+        // 0.1.35: if the transport supports file transfer, bind one service to
+        // its live auth/TOFU settings. Fakes omit the interface (null is safe).
+        var transfer = session is IFileTransferSessionFactory factory
+            ? factory.CreateFileTransferService(profile)
+            : null;
+        return new SessionBundle(session, bridge, transfer);
     }
 }

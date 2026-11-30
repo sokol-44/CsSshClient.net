@@ -43,8 +43,8 @@ no change to terminal negotiation/auth defaults. Secrets are never persisted.
 ## Task List
 
 ### Foundation
-- [ ] T1: Core transfer contract + profile settings; Ssh `FileTransferService`, client factory seam, shared TOFU helper, session factory seam
-- [ ] Checkpoint: build 0 warnings; Core/Ssh offline tests green
+- [x] T1: Core transfer contract + profile settings; Ssh `FileTransferService`, client factory seam, shared TOFU helper, session factory seam
+- [x] Checkpoint: build 0 warnings; tests 748/748 green (Core 147, Ssh 144, Terminal 373, Desktop 84). Reflection on 2026.0.1 found `ScpClient(ConnectionInfo)` obsolete (path injection) → `RemotePathTransformation.ShellQuote` used.
 
 ### Features
 - [ ] T2: Desktop SFTP panel (VM + view + tab wiring): list/upload/download/mkdir/delete, progress, cancel

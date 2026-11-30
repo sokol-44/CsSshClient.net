@@ -18,7 +18,7 @@ namespace CsSshClient.Ssh;
 /// callback; writes are serialized by a semaphore because ShellStream writes
 /// are not safe under concurrent callers.
 /// </summary>
-public sealed class SshNetSession : ISshSession
+public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
 {
     private const int ReadBufferSize = 16384;   // 16 KB pooled read buffer (spec §2.2)
     private const int ShellBufferSize = 65536;  // ShellStream internal buffer
@@ -643,43 +643,25 @@ public sealed class SshNetSession : ISshSession
         => AuthenticationPromptBridge.Respond(e, PromptSecretCallback);
 
     /// <summary>
-    /// Host-key decision during key exchange: delegate to the TOFU verifier when
-    /// present, otherwise to the raw UI callback. Runs on an SSH.NET thread, so
-    /// async decisions are awaited synchronously.
+    /// Host-key decision during key exchange. Delegates to the shared TOFU
+    /// helper (0.1.35) so the terminal, ProxyJump hops and SFTP/SCP clients
+    /// apply exactly the same trust policy.
     /// </summary>
     private void OnHostKeyReceived(SessionProfile profile, HostKeyEventArgs e)
+        => HostKeyDecisionHelper.Apply(profile, e, HostKeyVerifier, VerifyHostKeyCallback);
+
+    /// <inheritdoc/>
+    public IFileTransferService CreateFileTransferService(SessionProfile profile)
     {
-        if (HostKeyVerifier is not null)
-        {
-            e.CanTrust = HostKeyVerifier
-                .VerifyAsync(profile.Host, profile.Port, e, VerifyHostKeyCallback)
-                .ConfigureAwait(false).GetAwaiter().GetResult();
-            // Spec E (level 1): final decision (TOFU detail logged by the verifier).
-            DebugLog.Emit(DiagnosticLevel.Basic,
-                $"{profile.Host}:{profile.Port} host key {e.HostKeyName}: {(e.CanTrust ? "accepted" : "REJECTED")}");
-            return;
-        }
-
-        // No verifier: ask the UI directly (AcceptOnce semantics, nothing persisted).
-        if (VerifyHostKeyCallback is null)
-        {
-            e.CanTrust = false; // fail closed: never trust silently without a decision path
-            return;
-        }
-
-        var request = new HostKeyVerificationRequest(
-            profile.Host,
-            profile.Port,
-            e.HostKeyName,
-            $"SHA256:{Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(e.HostKey)).TrimEnd('=')}",
-            IsKeyMismatch: false,
-            PreviousFingerprint: null);
-
-        var decision = VerifyHostKeyCallback(request).ConfigureAwait(false).GetAwaiter().GetResult();
-        e.CanTrust = decision != HostKeyDecision.Reject;
-        // Spec E (level 1): fingerprint + decision, no verifier configured.
-        DebugLog.Emit(DiagnosticLevel.Basic,
-            $"{profile.Host}:{profile.Port} host key {e.HostKeyName} {request.Sha256Fingerprint}: {decision}");
+        ArgumentNullException.ThrowIfNull(profile);
+        // Factories read live state: callbacks are installed by the VM after
+        // the bundle is created, and ConnectionInfo exists only after connect.
+        return new FileTransferService(
+            () => _client?.ConnectionInfo
+                ?? throw new InvalidOperationException("Connect the session before transferring files."),
+            profile,
+            () => HostKeyVerifier,
+            () => VerifyHostKeyCallback);
     }
 
     /// <summary>

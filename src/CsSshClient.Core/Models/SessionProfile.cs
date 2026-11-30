@@ -194,6 +194,19 @@ public sealed record SessionProfile
     /// <summary>Proxy username (0.1.34); null = anonymous. No password field by design.</summary>
     public string? ProxyUser { get; init; }
 
+    /// <summary>
+    /// SFTP/SCP operation timeout in seconds (0.1.35). Finite by default so a
+    /// stalled transfer cannot hang the UI; the service clamps to 1–3600.
+    /// Non-secret metadata (no credentials are ever stored on this record).
+    /// </summary>
+    public int TransferTimeoutSeconds { get; init; } = 30;
+
+    /// <summary>
+    /// SFTP/SCP transfer buffer size in bytes (0.1.35). Defaults match SSH.NET
+    /// (SFTP 32768 / SCP 16384); the service clamps to 1024–1048576.
+    /// </summary>
+    public int TransferBufferSize { get; init; } = 32768;
+
     /// <summary>Timestamp of the last successful use, for sorting recently used sessions.</summary>
     public DateTimeOffset LastUsedUtc { get; init; } = DateTimeOffset.UtcNow;
 }
