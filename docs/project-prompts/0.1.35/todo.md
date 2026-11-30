@@ -17,10 +17,10 @@ Plan: `docs/project-prompts/0.1.35/plan.md`
 - [x] Tests: `FileTransferViewModelTests` (7 AvaloniaFact cases: listing/selection, upload path+bytes, download bytes, delete kind, mkdir, no-service degradation, cancel)
 - Verification: build 0 warnings / 0 errors; tests 755/755 green (Core 147, Ssh 144, Terminal 373, Desktop 91). Avalonia 12 `TextBox.Watermark` is obsolete → `PlaceholderText`.
 
-## T3 — SCP transfer [ ]
-- [ ] `ScpUpload`/`ScpDownload` on the service (stream-wrapped, `Uploading`/`Downloading` progress events, finite timeout)
-- [ ] Panel actions + tests; no CLI switch (`-s` remains fail-fast, documented note)
-- Verification: build 0 warnings / 0 errors; tests green
+## T3 — SCP transfer [x]
+- [x] `ScpUploadAsync`/`ScpDownloadAsync` on the service (stream-wrapped over the reflection-verified `Upload(Stream,path)` / `Download(path,Stream)`; `Uploading`/`Downloading` events → `IProgress<ulong>`; finite profile timeout; `RemotePathTransformation.ShellQuote` blocks path injection)
+- [x] Panel actions (`SCP Upload`/`SCP Download`) + 2 dedicated VM tests; no CLI switch (`-s` remains fail-fast, note recorded for `docs/todo/todo-command-line.md`)
+- Verification: build 0 warnings / 0 errors; tests 757/757 green (Core 147, Ssh 144, Terminal 373, Desktop 93)
 
 ## T4 — tests/docs/commits [ ]
 - [ ] RigProbe scenarios: `sftp-put-get`, `sftp-list-delete`, `scp-put-get` (4 MB md5-verified); registered in `tools/dev-lib/rig.ps1` catalog; manual-only

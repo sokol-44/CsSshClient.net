@@ -48,8 +48,8 @@ no change to terminal negotiation/auth defaults. Secrets are never persisted.
 
 ### Features
 - [x] T2: Desktop SFTP panel (VM + view + tab wiring): list/upload/download/mkdir/delete, progress, cancel
-- [ ] T3: SCP panel actions (stream-wrapped upload/download, finite timeout, progress events)
-- [ ] Checkpoint: build + tests green; UI-thread progress and mid-transfer disposal covered by tests
+- [x] T3: SCP panel actions (stream-wrapped upload/download, finite timeout, progress events)
+- [x] Checkpoint: build + tests green (757/757); UI-thread progress and mid-transfer cancellation covered by tests; rig shutdown proof authored in T4 (manual-only)
 
 ### Polish
 - [ ] T4: RigProbe SFTP/SCP scenarios (4 MB md5-verified), fuzz JSON tokens, docs/gap registers, final verification

@@ -148,6 +148,41 @@ public sealed class FileTransferViewModelTests : IDisposable
         vm.Dispose();
     }
 
+    /// <summary>SCP upload uses the local stream and the same combined remote path.</summary>
+    [AvaloniaFact]
+    public async Task ScpUpload_StreamsLocalFileToCombinedPath()
+    {
+        var service = new FakeTransferService();
+        var vm = new FileTransferViewModel(() => service);
+        var file = Path.Combine(_dir, "scp-up.bin");
+        await File.WriteAllBytesAsync(file, [4, 5]);
+        vm.LocalPath = file;
+        vm.RemotePath = "/home/u";
+
+        await vm.ScpUploadCommand.ExecuteAsync(null);
+
+        Assert.Equal("/home/u/scp-up.bin", service.UploadPath);
+        Assert.Equal([4, 5], service.ScpUploaded.ToArray());
+        vm.Dispose();
+    }
+
+    /// <summary>SCP download has no listing: the explicit remote name is used and written locally.</summary>
+    [AvaloniaFact]
+    public async Task ScpDownload_WritesRemoteBytesToLocalFile()
+    {
+        var service = new FakeTransferService { DownloadPayload = [6, 7] };
+        var vm = new FileTransferViewModel(() => service);
+        var file = Path.Combine(_dir, "scp-down.bin");
+        vm.LocalPath = file;
+        vm.RemoteFileName = "remote-scp.bin";
+
+        await vm.ScpDownloadCommand.ExecuteAsync(null);
+
+        Assert.Equal("remote-scp.bin", service.DownloadPath);
+        Assert.Equal([6, 7], await File.ReadAllBytesAsync(file));
+        vm.Dispose();
+    }
+
     /// <summary>Scripted transfer service; no sockets and no SSH.NET types.</summary>
     private sealed class FakeTransferService : IFileTransferService
     {
@@ -172,8 +207,11 @@ public sealed class FileTransferViewModelTests : IDisposable
         /// <summary>Last download path.</summary>
         public string? DownloadPath { get; private set; }
 
-        /// <summary>Bytes received by UploadAsync.</summary>
+        /// <summary>Bytes received by UploadAsync (SFTP).</summary>
         public List<byte> Uploaded { get; } = [];
+
+        /// <summary>Bytes received by ScpUploadAsync.</summary>
+        public List<byte> ScpUploaded { get; } = [];
 
         /// <summary>Last created directory.</summary>
         public string? CreatedDirectory { get; private set; }
@@ -249,10 +287,16 @@ public sealed class FileTransferViewModelTests : IDisposable
         }
 
         /// <inheritdoc/>
-        public Task ScpUploadAsync(Stream source, string remotePath, IProgress<ulong>? progress = null, CancellationToken ct = default)
+        public async Task ScpUploadAsync(Stream source, string remotePath, IProgress<ulong>? progress = null, CancellationToken ct = default)
         {
             UploadPath = remotePath;
-            return Task.CompletedTask;
+            var buffer = new byte[8192];
+            int read;
+            while ((read = await source.ReadAsync(buffer, ct)) > 0)
+            {
+                ScpUploaded.AddRange(buffer.AsSpan(0, read).ToArray());
+            }
+            progress?.Report((ulong)ScpUploaded.Count);
         }
 
         /// <inheritdoc/>
