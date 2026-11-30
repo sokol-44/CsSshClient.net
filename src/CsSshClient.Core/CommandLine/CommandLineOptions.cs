@@ -25,6 +25,15 @@ public sealed record CommandLineOptions
     /// <summary>Cipher preference order from <c>-c</c>/<c>-o Ciphers=</c>; empty = library default order.</summary>
     public IReadOnlyList<string> Ciphers { get; init; } = [];
 
+    /// <summary>Key exchange preference order from <c>-o KexAlgorithms=</c> (0.1.33); empty = library default.</summary>
+    public IReadOnlyList<string> KexAlgorithms { get; init; } = [];
+
+    /// <summary>MAC preference order from <c>-o MACs=</c> (0.1.33); empty = library default.</summary>
+    public IReadOnlyList<string> MACs { get; init; } = [];
+
+    /// <summary>Host key preference order from <c>-o HostKeyAlgorithms=</c> (0.1.33); empty = library default.</summary>
+    public IReadOnlyList<string> HostKeyAlgorithms { get; init; } = [];
+
     /// <summary>
     /// Agent endpoint selection from <c>-o IdentityAgent=</c> (0.1.4):
     /// null = default (SSH_AUTH_SOCK → Windows pipe), "none" = disabled,
@@ -83,6 +92,9 @@ public sealed record CommandLineOptions
         Username = Username ?? string.Empty,
         PrivateKeyPath = IdentityFile,
         Ciphers = Ciphers,
+        KexAlgorithms = KexAlgorithms,
+        MACs = MACs,
+        HostKeyAlgorithms = HostKeyAlgorithms,
         IdentityAgent = IdentityAgent,
         // 0.1.6: null keeps the record defaults (15 s keepalive / 10 s timeout).
         KeepAliveInterval = KeepAliveInterval ?? 15,

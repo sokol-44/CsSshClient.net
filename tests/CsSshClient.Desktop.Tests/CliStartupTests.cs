@@ -192,4 +192,48 @@ public sealed class CliStartupTests
         form.SelectedProfile = form.SavedProfiles.Single(p => p.Name == "rig");
         Assert.Equal(["aes256-ctr"], form.Ciphers);
     }
+
+    /// <summary>0.1.33: algorithm preference options reach the transport profile.</summary>
+    [AvaloniaFact]
+    public async Task AlgorithmPreferences_FlowToProfile()
+    {
+        var factory = new FakeSessionFactory();
+        var vm = new MainWindowViewModel(new FakeStorage(), factory, new FakeDialogs());
+
+        vm.ApplyStartupOptions(Parse(
+            "-o", "KexAlgorithms=curve25519-sha256",
+            "-o", "MACs=hmac-sha2-256",
+            "-o", "HostKeyAlgorithms=ssh-ed25519", "u@h"));
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        RunDispatcher();
+
+        var profile = factory.Sessions[0].LastProfile!;
+        Assert.Equal(["curve25519-sha256"], profile.KexAlgorithms);
+        Assert.Equal(["hmac-sha2-256"], profile.MACs);
+        Assert.Equal(["ssh-ed25519"], profile.HostKeyAlgorithms);
+        await vm.ShutdownAsync();
+    }
+
+    /// <summary>0.1.33: selecting a saved profile restores all three preference lists.</summary>
+    [AvaloniaFact]
+    public async Task SavedProfile_RestoresAlgorithmPreferences()
+    {
+        var storage = new FakeStorage();
+        storage.Profiles.Add(new CsSshClient.Core.Models.SessionProfile
+        {
+            Name = "rig", Host = "h", Username = "u",
+            KexAlgorithms = ["curve25519-sha256"],
+            MACs = ["hmac-sha2-256"],
+            HostKeyAlgorithms = ["ssh-ed25519"]
+        });
+        var vm = new MainWindowViewModel(storage, new FakeSessionFactory(), new FakeDialogs());
+        var form = (QuickConnectViewModel)vm.SelectedTab!;
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        RunDispatcher();
+
+        form.SelectedProfile = form.SavedProfiles.Single(p => p.Name == "rig");
+        Assert.Equal(["curve25519-sha256"], form.KexAlgorithms);
+        Assert.Equal(["hmac-sha2-256"], form.MACs);
+        Assert.Equal(["ssh-ed25519"], form.HostKeyAlgorithms);
+    }
 }

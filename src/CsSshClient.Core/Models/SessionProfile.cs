@@ -65,6 +65,24 @@ public sealed record SessionProfile
     public IReadOnlyList<string> Ciphers { get; init; } = [];
 
     /// <summary>
+    /// Key exchange preference order (0.1.33 CLI <c>-o KexAlgorithms=</c>); empty =
+    /// transport-library default order. Non-secret algorithm names only.
+    /// </summary>
+    public IReadOnlyList<string> KexAlgorithms { get; init; } = [];
+
+    /// <summary>
+    /// MAC preference order (0.1.33 CLI <c>-o MACs=</c>); empty = transport-library
+    /// default order. Non-secret algorithm names only.
+    /// </summary>
+    public IReadOnlyList<string> MACs { get; init; } = [];
+
+    /// <summary>
+    /// Host key preference order (0.1.33 CLI <c>-o HostKeyAlgorithms=</c>); empty =
+    /// transport-library default order. Non-secret algorithm names only.
+    /// </summary>
+    public IReadOnlyList<string> HostKeyAlgorithms { get; init; } = [];
+
+    /// <summary>
     /// SSH agent endpoint selection (0.1.4, mirrors OpenSSH <c>IdentityAgent</c>):
     /// null = default resolution (SSH_AUTH_SOCK, else the Windows OpenSSH pipe);
     /// "none" = agent auth disabled; any other value = explicit endpoint path

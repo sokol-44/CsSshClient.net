@@ -67,6 +67,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         form.Port = options.Port;
         form.PrivateKeyPath = options.IdentityFile;
         form.Ciphers = options.Ciphers;
+        form.KexAlgorithms = options.KexAlgorithms;
+        form.MACs = options.MACs;
+        form.HostKeyAlgorithms = options.HostKeyAlgorithms;
         form.IdentityAgent = options.IdentityAgent;
 
         // Auto-connect reuses the exact form→terminal swap path (validation,

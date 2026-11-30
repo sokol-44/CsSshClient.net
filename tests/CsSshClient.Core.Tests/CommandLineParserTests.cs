@@ -250,5 +250,47 @@ public sealed class CommandLineParserTests
         {
             Assert.Contains(sw, CommandLineParser.Usage);
         }
+        foreach (var key in new[] { "KexAlgorithms", "MACs", "HostKeyAlgorithms" })
+        {
+            Assert.Contains(key, CommandLineParser.Usage);
+        }
     }
+
+    /// <summary>0.1.33: algorithm preference -o keys parse and flow into the profile.</summary>
+    [Fact]
+    public void AlgorithmOptions_ParsedAndMapped()
+    {
+        var o = Ok("-o", "KexAlgorithms=curve25519-sha256,ecdh-sha2-nistp256",
+            "-o", "MACs=hmac-sha2-256,hmac-sha1",
+            "-o", "HostKeyAlgorithms=ssh-ed25519,rsa-sha2-512", "u@h");
+        Assert.Equal(["curve25519-sha256", "ecdh-sha2-nistp256"], o.KexAlgorithms);
+        Assert.Equal(["hmac-sha2-256", "hmac-sha1"], o.MACs);
+        Assert.Equal(["ssh-ed25519", "rsa-sha2-512"], o.HostKeyAlgorithms);
+
+        var p = o.ToProfile();
+        Assert.Equal(o.KexAlgorithms, p.KexAlgorithms);
+        Assert.Equal(o.MACs, p.MACs);
+        Assert.Equal(o.HostKeyAlgorithms, p.HostKeyAlgorithms);
+    }
+
+    /// <summary>0.1.33: later -o wins per key; explicit -c still beats -o Ciphers.</summary>
+    [Fact]
+    public void AlgorithmOptions_LaterWins()
+    {
+        var o = Ok("-o", "KexAlgorithms=curve25519-sha256", "-o", "KexAlgorithms=ecdh-sha2-nistp256",
+            "-o", "MACs=hmac-sha1", "-o", "HostKeyAlgorithms=ssh-ed25519",
+            "-o", "Ciphers=aes128-ctr", "-c", "aes256-ctr", "u@h");
+        Assert.Equal(["ecdh-sha2-nistp256"], o.KexAlgorithms);
+        Assert.Equal(["hmac-sha1"], o.MACs);
+        Assert.Equal(["ssh-ed25519"], o.HostKeyAlgorithms);
+        Assert.Equal(["aes256-ctr"], o.Ciphers);
+    }
+
+    /// <summary>0.1.33: empty entries in any preference list fail fast (syntax gate).</summary>
+    [Theory]
+    [InlineData("KexAlgorithms=curve25519-sha256,,ecdh-sha2-nistp256", "empty key exchange name")]
+    [InlineData("MACs=hmac-sha2-256,", "empty MAC name")]
+    [InlineData("HostKeyAlgorithms=", "expected Key=Value")]
+    public void AlgorithmOptions_Unhappy(string pair, string expected)
+        => Assert.Contains(expected, Bad("-o", pair));
 }

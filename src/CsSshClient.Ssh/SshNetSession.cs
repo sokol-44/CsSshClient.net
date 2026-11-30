@@ -112,6 +112,15 @@ public sealed class SshNetSession : ISshSession
             DebugLog.Emit(DiagnosticLevel.Basic,
                 $"{profile.Host}:{profile.Port} authenticated; opening shell");
 
+            // 0.1.33 (level 2): negotiated algorithm names from SSH.NET's
+            // ConnectionInfo. Nullable strings: AEAD ciphers have no separate MAC.
+            var negotiated = client.ConnectionInfo;
+            DebugLog.Emit(DiagnosticLevel.Detailed,
+                $"{profile.Host}:{profile.Port} negotiated: kex={negotiated.CurrentKeyExchangeAlgorithm ?? "-"}, " +
+                $"hostkey={negotiated.CurrentHostKeyAlgorithm ?? "-"}, " +
+                $"cipher={negotiated.CurrentClientEncryption ?? "-"}/{negotiated.CurrentServerEncryption ?? "-"}, " +
+                $"mac={negotiated.CurrentClientHmacAlgorithm ?? "-"}/{negotiated.CurrentServerHmacAlgorithm ?? "-"}");
+
             // xterm-256color matches the terminal emulator's capabilities.
             _shellStream = client.CreateShellStream(
                 terminalName: "xterm-256color",
@@ -238,6 +247,7 @@ public sealed class SshNetSession : ISshSession
         };
 
         ApplyCipherPreference(connectionInfo, profile.Ciphers);
+        ApplyAlgorithmPreferences(connectionInfo, profile.KexAlgorithms, profile.MACs, profile.HostKeyAlgorithms);
         ApplyCompressionPreference(connectionInfo, profile.Compression ?? "none");
         return connectionInfo;
     }
@@ -279,6 +289,82 @@ public sealed class SshNetSession : ISshSession
 
         DebugLog.Emit(DiagnosticLevel.Basic,
             $"{connectionInfo.Host}:{connectionInfo.Port} cipher preference: {string.Join(", ", ciphers)}");
+    }
+
+    /// <summary>
+    /// Applies the 0.1.33 ordered preferences for key exchange, MAC and host key
+    /// by reordering SSH.NET's supported-algorithm dictionaries in place. All
+    /// names are validated BEFORE any dictionary is cleared, so an invalid name
+    /// cannot leave the connection half-configured. Empty list = library default.
+    /// Internal for unit testing.
+    /// </summary>
+    /// <param name="connectionInfo">Connection being configured.</param>
+    /// <param name="kexAlgorithms">Key exchange preference order.</param>
+    /// <param name="macs">MAC preference order.</param>
+    /// <param name="hostKeyAlgorithms">Host key preference order.</param>
+    internal static void ApplyAlgorithmPreferences(
+        ConnectionInfo connectionInfo,
+        IReadOnlyList<string> kexAlgorithms,
+        IReadOnlyList<string> macs,
+        IReadOnlyList<string> hostKeyAlgorithms)
+    {
+        // Validate all three lists first — a single typo must not partially
+        // reorder the negotiation surface (fail fast, before TCP connect).
+        var kex = BuildPreference(connectionInfo.KeyExchangeAlgorithms, kexAlgorithms, "key exchange");
+        var mac = BuildPreference(connectionInfo.HmacAlgorithms, macs, "MAC");
+        var hostKey = BuildPreference(connectionInfo.HostKeyAlgorithms, hostKeyAlgorithms, "host key");
+
+        CommitPreference(connectionInfo.KeyExchangeAlgorithms, kex);
+        CommitPreference(connectionInfo.HmacAlgorithms, mac);
+        CommitPreference(connectionInfo.HostKeyAlgorithms, hostKey);
+
+        if (kexAlgorithms.Count > 0 || macs.Count > 0 || hostKeyAlgorithms.Count > 0)
+        {
+            DebugLog.Emit(DiagnosticLevel.Basic,
+                $"{connectionInfo.Host}:{connectionInfo.Port} algorithm preference: " +
+                $"kex=[{string.Join(", ", kexAlgorithms)}] mac=[{string.Join(", ", macs)}] " +
+                $"hostkey=[{string.Join(", ", hostKeyAlgorithms)}]");
+        }
+    }
+
+    /// <summary>
+    /// Validates a preference list against the supported algorithm names and
+    /// returns the ordered (name, factory) entries; empty input yields no change.
+    /// </summary>
+    private static List<KeyValuePair<string, T>> BuildPreference<T>(
+        IOrderedDictionary<string, T> supported, IReadOnlyList<string> names, string label)
+    {
+        if (names.Count == 0)
+        {
+            return []; // library default order (security-reviewed)
+        }
+
+        var ordered = new List<KeyValuePair<string, T>>(names.Count);
+        foreach (var name in names)
+        {
+            if (!supported.TryGetValue(name, out var factory))
+            {
+                throw new ArgumentException(
+                    $"unknown {label} algorithm '{name}'; supported: {string.Join(", ", supported.Keys)}", nameof(names));
+            }
+            ordered.Add(new KeyValuePair<string, T>(name, factory));
+        }
+        return ordered;
+    }
+
+    /// <summary>Commits pre-validated entries in preference order; SSH.NET iterates insertion order.</summary>
+    private static void CommitPreference<T>(
+        IOrderedDictionary<string, T> supported, List<KeyValuePair<string, T>> ordered)
+    {
+        if (ordered.Count == 0)
+        {
+            return;
+        }
+        supported.Clear();
+        foreach (var (name, factory) in ordered)
+        {
+            supported[name] = factory;
+        }
     }
 
     internal static void ApplyCompressionPreference(ConnectionInfo connectionInfo, string compression)

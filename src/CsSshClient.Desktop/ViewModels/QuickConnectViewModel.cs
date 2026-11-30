@@ -39,6 +39,15 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     /// </summary>
     public IReadOnlyList<string> Ciphers { get; set; } = [];
 
+    /// <summary>Key exchange preference order (0.1.33 CLI -o KexAlgorithms=); empty = library default.</summary>
+    public IReadOnlyList<string> KexAlgorithms { get; set; } = [];
+
+    /// <summary>MAC preference order (0.1.33 CLI -o MACs=); empty = library default.</summary>
+    public IReadOnlyList<string> MACs { get; set; } = [];
+
+    /// <summary>Host key preference order (0.1.33 CLI -o HostKeyAlgorithms=); empty = library default.</summary>
+    public IReadOnlyList<string> HostKeyAlgorithms { get; set; } = [];
+
     /// <summary>
     /// Agent endpoint selection (0.1.4 CLI -o IdentityAgent=); null = default
     /// resolution, "none" = disabled, other = explicit path. Not in the form
@@ -88,6 +97,9 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         PrivateKeyPath = value.PrivateKeyPath;
         FontSize = value.FontSize;
         Ciphers = value.Ciphers;
+        KexAlgorithms = value.KexAlgorithms;
+        MACs = value.MACs;
+        HostKeyAlgorithms = value.HostKeyAlgorithms;
         IdentityAgent = value.IdentityAgent;
     }
 
@@ -202,6 +214,9 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         PrivateKeyPath = string.IsNullOrWhiteSpace(PrivateKeyPath) ? null : PrivateKeyPath.Trim(),
         FontSize = FontSize,
         Ciphers = Ciphers,
+        KexAlgorithms = KexAlgorithms,
+        MACs = MACs,
+        HostKeyAlgorithms = HostKeyAlgorithms,
         IdentityAgent = IdentityAgent
     };
 }

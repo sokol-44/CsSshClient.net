@@ -197,10 +197,21 @@ public sealed class JsonSessionStorageTests : IDisposable
         await storage.SaveProfilesAsync([profile], CT);
 
         var loaded = Assert.Single(await storage.LoadProfilesAsync(CT));
-        // Record equality compares IReadOnlyList by reference; compare the
-        // cipher sequence separately (0.1.3 added the collection field).
+        // Record equality compares IReadOnlyList by reference; compare every
+        // collection sequence separately (0.1.3 ciphers, 0.1.33 algorithms).
         Assert.Equal(profile.Ciphers, loaded.Ciphers);
-        Assert.Equal(profile, loaded with { LastUsedUtc = loaded.LastUsedUtc, Ciphers = profile.Ciphers, IdentityFiles = profile.IdentityFiles });
+        Assert.Equal(profile.KexAlgorithms, loaded.KexAlgorithms);
+        Assert.Equal(profile.MACs, loaded.MACs);
+        Assert.Equal(profile.HostKeyAlgorithms, loaded.HostKeyAlgorithms);
+        Assert.Equal(profile, loaded with
+        {
+            LastUsedUtc = loaded.LastUsedUtc,
+            Ciphers = profile.Ciphers,
+            IdentityFiles = profile.IdentityFiles,
+            KexAlgorithms = profile.KexAlgorithms,
+            MACs = profile.MACs,
+            HostKeyAlgorithms = profile.HostKeyAlgorithms
+        });
 
         // Security invariant: the serialized form has no password/passphrase/secret keys.
         var json = (await File.ReadAllTextAsync(Path.Combine(_dir, "sessions.json"), CT)).ToLowerInvariant();

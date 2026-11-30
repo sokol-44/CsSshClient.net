@@ -36,7 +36,8 @@ public static class CommandLineParser
     /// <summary>-o keys accepted (ssh_config-style subset for implemented features).</summary>
     private static readonly HashSet<string> SupportedOptionKeys = new(StringComparer.OrdinalIgnoreCase)
     {
-        "HostName", "Port", "User", "Cipher", "Ciphers", "Compression", "StrictHostKeyChecking", "IdentityAgent",
+        "HostName", "Port", "User", "Cipher", "Ciphers", "KexAlgorithms", "MACs", "HostKeyAlgorithms",
+        "Compression", "StrictHostKeyChecking", "IdentityAgent",
         "KeepAlive", "ConnectTimeout", "Answerback", "ProxyJump",
     };
 
@@ -65,6 +66,8 @@ public static class CommandLineParser
         string? optHost = null, optUser = null;
         int? optPort = null;
         List<string>? optCiphers = null;
+        // 0.1.33: algorithm preference lists (no explicit-flag counterpart; later -o wins).
+        List<string>? optKex = null, optMacs = null, optHostKeys = null;
         // IdentityAgent: sentinel distinguishes "not given" from explicit default.
         string? optIdentityAgent = null;
         var identityAgentSet = false;
@@ -185,6 +188,7 @@ public static class CommandLineParser
                             break;
                         case "-o":
                             if (!ApplyOption(value, ref optHost, ref optUser, ref optPort, ref optCiphers,
+                                    ref optKex, ref optMacs, ref optHostKeys,
                                     ref optIdentityAgent, ref identityAgentSet, ref optAnswerback, ref answerbackSet, ref optProxyJump, ref proxyJumpSet, ref optCompression, ref compressionSet, ref optKeepAlive, ref optConnectTimeout, out var optError))
                             {
                                 error = $"-o {value}: {optError}";
@@ -219,6 +223,9 @@ public static class CommandLineParser
             Port = port,
             IdentityFile = identity,
             Ciphers = ciphers,
+            KexAlgorithms = optKex ?? [],
+            MACs = optMacs ?? [],
+            HostKeyAlgorithms = optHostKeys ?? [],
             IdentityAgent = identityAgentSet ? optIdentityAgent : null,
             KeepAliveInterval = optKeepAlive,
             Answerback = answerbackSet ? optAnswerback : null,
@@ -241,21 +248,29 @@ public static class CommandLineParser
 
     /// <summary>Comma-separated cipher list (OpenSSH -c syntax); rejects empty entries.</summary>
     private static bool TryParseCipherList(string value, out List<string> ciphers, out string? error)
+        => TryParseAlgorithmList(value, "cipher", out ciphers, out error);
+
+    /// <summary>
+    /// Comma-separated algorithm preference list shared by <c>-c</c> and the 0.1.33
+    /// <c>-o</c> keys. Syntax only — name validity is checked by the transport
+    /// against the supported algorithm dictionaries before any TCP connect.
+    /// </summary>
+    private static bool TryParseAlgorithmList(string value, string label, out List<string> names, out string? error)
     {
-        ciphers = [];
+        names = [];
         error = null;
         foreach (var part in value.Split(',', StringSplitOptions.TrimEntries))
         {
             if (part.Length == 0)
             {
-                error = "empty cipher name in list";
+                error = $"empty {label} name in list";
                 return false;
             }
-            ciphers.Add(part);
+            names.Add(part);
         }
-        if (ciphers.Count == 0)
+        if (names.Count == 0)
         {
-            error = "empty cipher list";
+            error = $"empty {label} list";
             return false;
         }
         return true;
@@ -267,7 +282,8 @@ public static class CommandLineParser
     /// values overwrite earlier ones (deterministic precedence, spec note 3).
     /// </summary>
     private static bool ApplyOption(string pair, ref string? host, ref string? user, ref int? port,
-        ref List<string>? ciphers, ref string? identityAgent, ref bool identityAgentSet,
+        ref List<string>? ciphers, ref List<string>? kex, ref List<string>? macs, ref List<string>? hostKeys,
+        ref string? identityAgent, ref bool identityAgentSet,
         ref string? answerback, ref bool answerbackSet,
         ref string? proxyJump, ref bool proxyJumpSet,
         ref string? compression, ref bool compressionSet,
@@ -313,6 +329,18 @@ public static class CommandLineParser
             case "ciphers":
                 if (!TryParseCipherList(value, out var cs, out var ce)) { error = ce; return false; }
                 ciphers = cs;
+                return true;
+            case "kexalgorithms":
+                if (!TryParseAlgorithmList(value, "key exchange", out var kexList, out var kexErr)) { error = kexErr; return false; }
+                kex = kexList;
+                return true;
+            case "macs":
+                if (!TryParseAlgorithmList(value, "MAC", out var ma, out var me)) { error = me; return false; }
+                macs = ma;
+                return true;
+            case "hostkeyalgorithms":
+                if (!TryParseAlgorithmList(value, "host key", out var hka, out var hke)) { error = hke; return false; }
+                hostKeys = hka;
                 return true;
             case "identityagent":
                 // OpenSSH IdentityAgent semantics (0.1.4): none = disabled,
@@ -387,7 +415,8 @@ public static class CommandLineParser
           -p <port>        TCP port (default 22)
           -i <keyfile>     OpenSSH or PuTTY .ppk identity file
           -c <ciphers>     comma-separated cipher preference list
-          -o <Key=Value>   HostName, Port, User, Ciphers, Compression=none,
+          -o <Key=Value>   HostName, Port, User, Ciphers, KexAlgorithms, MACs,
+                           HostKeyAlgorithms, Compression=none,
                            StrictHostKeyChecking=ask|accept-new,
                            IdentityAgent=none|SSH_AUTH_SOCK|<pipe path>,
                            KeepAlive=<0-3600 s>, ConnectTimeout=<1-3600 s> (repeatable)
