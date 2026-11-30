@@ -80,7 +80,13 @@ if (-not (Test-Path -LiteralPath $buildParent)) { New-Item -ItemType Directory -
 dotnet build $project -c Release --nologo > $buildLog 2>&1
 if ($LASTEXITCODE -ne 0) { throw "driver build failed (exit $LASTEXITCODE; see $buildLog)" }
 
+# Linux builds emit an extensionless apphost; resolve the exact path before
+# SharpFuzz replay so this works on both hosts without a platform switch.
 $exe = Join-Path $toolsDir 'CsSshClient.Fuzz/bin/Release/net10.0/CsSshClient.Fuzz.exe'
+if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
+    $exe = Join-Path $toolsDir 'CsSshClient.Fuzz/bin/Release/net10.0/CsSshClient.Fuzz'
+}
+if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "driver apphost not found: $exe" }
 # SharpFuzz replay mode reads args[1] as the input path — file FIRST.
 & $exe (Resolve-Path -LiteralPath $resolved).Path "--target=$Target"
 $code = $LASTEXITCODE

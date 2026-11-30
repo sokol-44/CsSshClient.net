@@ -202,9 +202,17 @@ if (-not $NoInstrument) {
     }
 }
 
-# Use the published apphost exe as the child (avoids `dotnet <dll>` quoting
-# issues with paths containing spaces); it loads the instrumented dlls.
+# Use the published apphost as the child (avoids `dotnet <dll>` quoting issues
+# with paths containing spaces); it loads the instrumented dlls. Linux publish
+# emits no `.exe` suffix, so fall back to the extensionless apphost name —
+# libFuzzer's execlp needs the exact path.
 $exePath = Join-Path $publishDir 'CsSshClient.Fuzz.exe'
+if (-not (Test-Path -LiteralPath $exePath -PathType Leaf)) {
+    $exePath = Join-Path $publishDir 'CsSshClient.Fuzz'
+}
+if (-not (Test-Path -LiteralPath $exePath -PathType Leaf)) {
+    throw "published driver apphost not found in $publishDir"
+}
 
 # --- corpus bootstrap --------------------------------------------------------
 # Seeds are copied (not moved): the seeds dir stays pristine in git; the

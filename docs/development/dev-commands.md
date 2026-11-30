@@ -204,7 +204,9 @@ The campaign script detects the OS, downloads the selected asset and sets `+x` o
 Linux. If the native asset cannot be obtained, the Windows engine is launched
 through wine only when `wine --version` is detected dynamically; otherwise the
 run fails with an explicit unsupported-on-Linux notice (no Windows PE attempt).
-No `-Platform` switch exists; the resolved engine and launcher are logged.
+No `-Platform` switch exists; the resolved engine and launcher are logged. The
+published driver apphost is resolved as `CsSshClient.Fuzz.exe` first, with the
+extensionless Linux apphost as fallback; `fuzz-repro` uses the same resolution.
 
 **Fuzz time and completion.** `-Seconds N` is passed to libFuzzer as
 `-max_total_time=N` — a wall-clock budget for the fuzzing loop, not a guarantee

@@ -50,6 +50,10 @@ references the versioned spec / task log that produced it.
   runs through wine when detected, otherwise the wrapper emits an
   unsupported-on-Linux notice. Managed `dotnet tool install -g` binaries are
   cross-platform and unchanged.
+- Linux smoke exposed a second platform bug: the driver apphost was hardcoded as
+  `CsSshClient.Fuzz.exe`, but Linux publish emits `CsSshClient.Fuzz` (no suffix),
+  so libFuzzer's `execlp` failed. Campaign and replay now resolve `.exe` first
+  with the extensionless apphost as fallback.
 - `clean` hard exclusions now cover both Linux engine assets and wine artifacts.
 - Spec/tasks: `docs/project-prompts/0.1.31-linux-toolchain-and-fuzz-engine.md`,
   `docs/project-prompts/0.1.31/{plan,todo}.md`. No product/UI/test changes.

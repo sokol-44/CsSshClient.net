@@ -31,12 +31,16 @@ Fix `pwshdotnet@192.168.0.12` Linux `just fuzz` failure. Root cause: pinned Wind
 
 ### T5: Final verification and rig smoke
 - Acceptance: build 0 warnings; 644 tests green; lint/repro/agent-env unchanged; rig `just fuzz` completes with NO FINDINGS; commits pushed and rig pulled.
-- Verification: commands in §Verification below; record results in `todo.md`.
+- Verification: commands in §Verification below; record results in `todo.md`. Initial rig smoke found the apphost suffix bug fixed by T6.
+
+### T6: Resolve platform driver apphost (added from T5 smoke)
+- Acceptance: campaign and replay resolve `CsSshClient.Fuzz.exe` first, extensionless `CsSshClient.Fuzz` second; Linux `execlp` succeeds.
+- Verification: local `fuzz-repro -All` 5/5; rig `just fuzz` NO FINDINGS; lint PASS.
 
 ## Checkpoints
-- After T2: Linux engine selected; wine fallback path proven; lint clean.
+- After T2: Linux engine selected; wine detection proven; lint clean.
 - After T4: docs/help/version consistent; one commit per task present.
-- After T5: all acceptance criteria green; rig smoke passed.
+- After T5 + T6: all acceptance criteria green; rig smoke passed.
 
 ## Risks and mitigations
 | Risk | Impact | Mitigation |
@@ -44,6 +48,7 @@ Fix `pwshdotnet@192.168.0.12` Linux `just fuzz` failure. Root cause: pinned Wind
 | Debian asset incompatible with rig distro | Medium | keep Ubuntu sibling asset documented; wine fallback when available; otherwise explicit notice. |
 | Wine fallback changes argument passing | Medium | keep `$PSNativeCommandArgumentPassing = 'Windows'`; wrap launch in try/catch; replay a short campaign. |
 | Stale Windows engine in `tools/.fuzz/` masks selection | High | resolve asset name from config, not from whatever file exists; log resolved engine path. |
+| Linux apphost has no `.exe` suffix | High | resolve `.exe` first, extensionless fallback in campaign and replay (T6). |
 | `clean -Apply` removes pinned engine | High | extend hard-exclusion needles before any apply; dry-run first. |
 
 ## Open questions (recommended action applies)
