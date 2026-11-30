@@ -18,3 +18,11 @@
   explicit user directive may defer or batch the commit (e.g. the 0.1.27 wrap-up).
 - Non-task commits (docs-only prep, version tags, wrap-up) keep the same style,
   e.g. `docs(0.1.18): ...` or `Milestone 0.1.18 - T4 tag v0.1.18 final state`.
+- ALWAYS create the release tag at the end of a version's work: once the last
+  `Tx` is committed and final verification is green, tag that last task commit
+  with a lightweight `v<Version>` tag (e.g. `v0.1.35`). Tagging is part of
+  completing the version, not an optional wrap-up — never leave a finished
+  version untagged without an explicit user directive. Trailing docs-only or
+  instruction/meta commits belong after the tag; the tag marks the version's
+  final task state. Record the new tag (version + commit hash) in
+  `docs/changelog.md`.

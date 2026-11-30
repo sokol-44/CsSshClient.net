@@ -35,6 +35,18 @@ references the versioned spec / task log that produced it.
 - Release tags `v0.1.1`–`v0.1.29` moved to rewritten commits (second history
   rewrite this week); changelog/AGENTS/docs/memories hash references updated.
 
+## Release tags added (2026-11-30, no code change)
+
+- Missing release tags `v0.1.30`–`v0.1.35` added at each version's end-of-batch
+  commit (lightweight, existing `v<Version>` convention): `v0.1.30` → `4ac431b`,
+  `v0.1.31` → `c799c2b`, `v0.1.32` → `4f892de`, `v0.1.33` → `0ffcd7c`,
+  `v0.1.34` → `d7571b6`, `v0.1.35` → `36dd837`. `v0.1.29` already existed
+  (`d613964`); full tag set now covers `v0.1.1`–`v0.1.35`.
+- `.opencode/instructions/git-commits.md` now requires a release tag at the end
+  of every version's final `Tx` commit and a changelog record for it; AGENTS.md
+  rule index updated. Tagging is mandatory at version end, trailing meta commits
+  after the tag are allowed.
+
 ## 0.1.35 (in development)
 
 - Added a flat SFTP/SCP transfer panel (status-bar **SFTP** button): directory
