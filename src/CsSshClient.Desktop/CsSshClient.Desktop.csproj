@@ -29,5 +29,35 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <!-- 0.1.36: generate built-in metadata for the About dialog. $(Version) in
+       Directory.Build.props is the single source of truth; CI may override
+       BuildNumber. The file lands in obj/ (gitignored) and is regenerated each
+       build, so no checked-in generated source can drift. -->
+  <Target Name="GenerateBuildInfo" BeforeTargets="BeforeCompile">
+    <PropertyGroup>
+      <BuildInfoPath>$(IntermediateOutputPath)BuildInfo.g.cs</BuildInfoPath>
+      <BuildNumber Condition="'$(BuildNumber)' == ''">$([System.DateTime]::UtcNow.ToString('yyyyMMdd'))</BuildNumber>
+      <BuildDate>$([System.DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))</BuildDate>
+    </PropertyGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <!-- %3B is an escaped semicolon: MSBuild would otherwise split each C# line. -->
+    <ItemGroup>
+      <BuildInfoLine Include="// &lt;auto-generated/&gt;" />
+      <BuildInfoLine Include="namespace CsSshClient.Desktop%3B" />
+      <BuildInfoLine Include=" " />
+      <BuildInfoLine Include="internal static class BuildInfo" />
+      <BuildInfoLine Include="{" />
+      <BuildInfoLine Include="    public const string Version = &quot;$(Version)&quot;%3B" />
+      <BuildInfoLine Include="    public const string VersionTag = &quot;v$(Version)&quot;%3B" />
+      <BuildInfoLine Include="    public const string BuildNumber = &quot;$(BuildNumber)&quot;%3B" />
+      <BuildInfoLine Include="    public const string BuildDate = &quot;$(BuildDate)&quot;%3B" />
+      <BuildInfoLine Include="}" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(BuildInfoPath)" Lines="@(BuildInfoLine)" Overwrite="true" />
+    <ItemGroup>
+      <Compile Include="$(BuildInfoPath)" />
+    </ItemGroup>
+  </Target>
+
 </Project>
 

@@ -1,0 +1,27 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:vm="using:CsSshClient.Desktop.ViewModels"
+        d:DesignWidth="480" d:DesignHeight="360"
+        x:Class="CsSshClient.Desktop.Views.AboutWindow"
+        x:DataType="vm:AboutViewModel"
+        Width="480" Height="360" MinWidth="360" MinHeight="260"
+        Title="Information">
+
+    <DockPanel Margin="20">
+        <Button DockPanel.Dock="Bottom" Content="Close" HorizontalAlignment="Right"
+                Click="OnClose" Margin="0,12,0,0" />
+        <ItemsControl ItemsSource="{Binding Fields}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:AboutField}">
+                    <StackPanel Margin="0,0,0,10">
+                        <TextBlock Text="{Binding Label}" FontWeight="SemiBold" Opacity="0.75" />
+                        <TextBlock Text="{Binding Value}" TextWrapping="Wrap" IsVisible="{Binding !IsLink}" />
+                        <Button Content="{Binding Value}" Padding="0" Background="Transparent"
+                                IsVisible="{Binding IsLink}" Click="OnLink" />
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </DockPanel>
+</Window>

@@ -12,6 +12,7 @@ namespace CsSshClient.Desktop.Views;
 public partial class MainWindow : Window
 {
     private DiagnosticsWindow? _diagnostics;
+    private AboutWindow? _about;
     private Border? _tabStrip;
 
     /// <summary>Loads the XAML layout and wires the diagnostics-window request.</summary>
@@ -25,6 +26,7 @@ public partial class MainWindow : Window
             if (DataContext is MainWindowViewModel vm)
             {
                 vm.DiagnosticsRequested += ShowDiagnostics;
+                vm.AboutRequested += ShowAbout;
                 // 0.1.36: --no-tabs hides the strip. Applied here (not in XAML) so
                 // the mode switch needs no binding on the shared tab-strip markup.
                 vm.PropertyChanged += (_, args) =>
@@ -37,6 +39,20 @@ public partial class MainWindow : Window
                 ApplyTabStripVisibility(vm);
             }
         };
+    }
+
+    /// <summary>Shows (or re-focuses) the single Information/About window.</summary>
+    private void ShowAbout()
+    {
+        // Same singleton pattern as diagnostics: re-opening focuses the existing
+        // window instead of stacking duplicates.
+        if (_about is { IsVisible: true })
+        {
+            _about.Activate();
+            return;
+        }
+        _about = new AboutWindow(new AboutViewModel());
+        _about.Show(this);
     }
 
     /// <summary>Shows or hides the tab strip according to the CLI mode switch.</summary>

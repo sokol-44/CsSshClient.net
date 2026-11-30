@@ -320,6 +320,10 @@ KeeAgent/KeePass, 1Password (pipe mode), etc.
   mismatch raises a red **key mismatch (possible MITM)** warning; decisions stay
   manual.
 - **Secret prompt**: masked password / passphrase, per-connection, never persisted.
+- **Information / About** (**🛈** toolbar button): application name, short
+  description, author, version (`v<Version>` tag), build number/date and the
+  GitHub URL. Fields that cannot be read are omitted; the link opens in the
+  system browser.
 
 ## Diagnostics (debug/verbose logging)
 

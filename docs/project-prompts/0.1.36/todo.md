@@ -33,12 +33,12 @@ Plan: `docs/project-prompts/0.1.36/plan.md`
 - [x] Tests: `BundledFontsTests` (3 cases) — real embedded streams resolve + cache, unknown names fall back, profile round-trip, legacy values map to System default; no proprietary font bundled
 - Verification: build 0 warnings / 0 errors; Desktop 105/105 green; manual check combo changes terminal glyphs
 
-## T5 — Information/About dialog [ ]
-- [ ] `BeforeCompile` MSBuild target generates gitignored `BuildInfo.g.cs` (obj) with `Version`, `BuildNumber`, `BuildDate` (UTC ISO); no new NuGet deps; `$(Version)` single source of truth
-- [ ] New `AboutWindow` / `AboutViewModel` opened by `🛈`; fields exactly: app name `C#sshClient.net`, short description (README intro), author `Michał Sokołowski`, version from tag synced with `Directory.Build.props` (0.1.36), build number + date, GitHub URL `https://github.com/sokol-44/CsSshClient.net`; omit unreadable fields (no placeholders)
-- [ ] GitHub link opens externally via existing service
-- [ ] Tests: generated metadata present; About VM omits missing fields; link target correct
-- Verification: build 0 warnings; tests green; manual check all readable fields displayed
+## T5 — Information/About dialog [x]
+- [x] `BeforeTargets="BeforeCompile"` MSBuild target generates gitignored `obj/.../BuildInfo.g.cs` with `Version`, `VersionTag`, `BuildNumber` (CI-overridable), `BuildDate` (UTC ISO); no new NuGet deps; `$(Version)` single source of truth
+- [x] New `AboutWindow` / `AboutViewModel` / `AboutField` opened by `🛈` (`ShowAbout` singleton in MainWindow code-behind); fields exactly: app name, short description, author, version tag, build number + date, GitHub URL; unreadable fields omitted (no placeholders)
+- [x] GitHub link opens via Avalonia platform launcher (`TopLevel.Launcher.LaunchUriAsync`)
+- [x] Tests: `AboutViewModelTests` (3 cases) — generated metadata present, missing fields omitted, number-only build; `docs/usage.md` documents the dialog
+- Verification: build 0 warnings / 0 errors; Desktop 108/108 green; manual check all readable fields displayed
 
 ## T6 — Diagnostics second tab [ ]
 - [ ] `DiagnosticsWindow.axaml`: `TabControl` -> tab 1 "Log" (existing ListBox + toolbar), tab 2 "Connection" read-only key/value list; tab 2 hidden when no terminal tab selected
