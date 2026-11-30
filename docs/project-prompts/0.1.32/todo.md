@@ -9,7 +9,7 @@ Status: in progress (2026-11-30)
 * Acceptance: `Test-Path stash` = false; no edits in `src/`, `tests/`, `.slnx`.
 * Commit: `Milestone 0.1.32 - T1 remove stash adapter and bump version`.
 
-## T2 — Purge dev tooling references [ ]
+## T2 — Purge dev tooling references [x]
 * `tools/dev-lib/format-check.ps1`: remove L7 comment + L43 `./stash/` exclusion; keep vendor rationale + `XtermEngine/` exclusion.
 * Acceptance: `git grep -n stash tools/` → 0.
 * Commit: `Milestone 0.1.32 - T2 purge stash from dev tooling`.

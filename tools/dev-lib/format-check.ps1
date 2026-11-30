@@ -4,10 +4,9 @@
 # Usage: tools/dev-lib/format-check.ps1 [-Severity warn] [-Verbosity minimal]
 #
 # VENDOR-PRISTINE RULE (0.1.1/0.1.5 vendor policy): XtermEngine/ is upstream code and
-# must stay byte-for-byte pristine; stash/ holds an abandoned adapter. Both are
-# excluded below even though --include already omits them - belt and braces.
-# A repo-wide `dotnet format` sweep would corrupt both and break re-vendoring.
-# We therefore enumerate OUR code explicitly: Core, Ssh, Desktop, plus the four
+# must stay byte-for-byte pristine; it is excluded below even though --include already
+# omits it - belt and braces. A repo-wide `dotnet format` sweep would corrupt it and
+# break re-vendoring. We therefore enumerate OUR code explicitly: Core, Ssh, Desktop, plus the four
 # hand-written Terminal files (KeyMapper, TerminalBridge, SearchMatchInfo, TerminalControl).
 # --verify-no-changes sets ChangesAreErrors=true / SaveFormattedFiles=false:
 # exit 0 = clean, 2 = would change files, 1/3/4 = tool failure. No --include-generated.
@@ -39,8 +38,7 @@ $include = @(
     './src/CsSshClient.Terminal/Controls/TerminalControl.cs'
 )
 $exclude = @(
-    './src/CsSshClient.Terminal/XtermEngine/',
-    './stash/'
+    './src/CsSshClient.Terminal/XtermEngine/'
 )
 $formatArgs = @('format', $Workspace, '--verify-no-changes', '--severity', $Severity,
                 '--include') + $include + @('--exclude') + $exclude + @('--verbosity', $Verbosity)
