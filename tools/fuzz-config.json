@@ -5,7 +5,7 @@
     "sharpfuzz_version": "2.2.0",
     "platforms": {
       "windows": { "exe": "libfuzzer-dotnet-windows.exe" },
-      "linux": { "exe": "libfuzzer-dotnet-debian", "sibling": "libfuzzer-dotnet-ubuntu" }
+      "linux": { "exe": "libfuzzer-dotnet-debian", "sibling": "libfuzzer-dotnet-ubuntu", "fallback_exe": "libfuzzer-dotnet-windows.exe" }
     }
   },
   "defaults": {

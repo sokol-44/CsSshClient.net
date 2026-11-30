@@ -34,6 +34,9 @@ $ErrorActionPreference = 'Stop'
 # and the native parser then misses --target_path. Windows mode passes raw.
 $PSNativeCommandArgumentPassing = 'Windows'
 
+# 0.1.31: shared wine availability check for Windows-only fallback binaries.
+. (Join-Path $PSScriptRoot '_common.ps1')
+
 # Script lives in tools/dev-lib: data/config stay in tools/ (0.1.28 relocation).
 $toolsDir = Split-Path -Parent $PSScriptRoot
 $repoRoot = Split-Path -Parent $toolsDir
@@ -125,16 +128,42 @@ $engineEntry = $config.engine.platforms[$platformKey]
 if ($null -eq $engineEntry -or [string]::IsNullOrWhiteSpace($engineEntry.exe)) {
     throw "fuzz-config missing engine.platforms.$platformKey.exe: $configPath"
 }
+$engineUrlBase = 'https://github.com/Metalnem/libfuzzer-dotnet/releases/download'
 $engineAsset = [string]$engineEntry.exe
 $libFuzzer = Join-Path $fuzzDirAbs $engineAsset
+$usingWine = $false
+$winePath = $null
+
 if (-not (Test-Path -LiteralPath $libFuzzer -PathType Leaf)) {
+    $engineUrl = "$engineUrlBase/$($config.engine.pinned_release)/$engineAsset"
     Write-Output "downloading $engineAsset ($($config.engine.pinned_release)) into $($config.paths.fuzz_dir) platform=$platformKey"
-    $engineUrl = "https://github.com/Metalnem/libfuzzer-dotnet/releases/download/$($config.engine.pinned_release)/$engineAsset"
-    Invoke-WebRequest -Uri $engineUrl -OutFile $libFuzzer -TimeoutSec 120
-    if (-not (Test-Path -LiteralPath $libFuzzer -PathType Leaf)) { throw "engine download failed: $engineUrl" }
+    try {
+        Invoke-WebRequest -Uri $engineUrl -OutFile $libFuzzer -TimeoutSec 120
+        if (-not (Test-Path -LiteralPath $libFuzzer -PathType Leaf)) { throw 'file missing after download' }
+    }
+    catch {
+        # Fallback is the Windows binary via wine, and only when wine is detected.
+        $fallbackAsset = $null
+        if (-not $onWindows -and $engineEntry.ContainsKey('fallback_exe') -and $engineEntry.fallback_exe) {
+            $fallbackAsset = [string]$engineEntry.fallback_exe
+        }
+        if (-not $fallbackAsset -or -not (Test-WineAvailable)) {
+            throw "libFuzzer engine '$engineAsset' unavailable on this host; wine not detected or no fallback configured. No Windows PE was launched. Original error: $($_.Exception.Message)"
+        }
+        $engineAsset = $fallbackAsset
+        $libFuzzer = Join-Path $fuzzDirAbs $fallbackAsset
+        $winePath = (Get-Command wine).Source
+        $usingWine = $true
+        if (-not (Test-Path -LiteralPath $libFuzzer -PathType Leaf)) {
+            $fallbackUrl = "$engineUrlBase/$($config.engine.pinned_release)/$fallbackAsset"
+            Write-Output "downloading fallback engine $fallbackAsset for wine"
+            Invoke-WebRequest -Uri $fallbackUrl -OutFile $libFuzzer -TimeoutSec 120
+            if (-not (Test-Path -LiteralPath $libFuzzer -PathType Leaf)) { throw "fallback engine download failed: $fallbackUrl" }
+        }
+    }
 }
-# Release assets are not marked executable; chmod is required on Linux before launch.
-if (-not $onWindows) {
+# Release assets are not marked executable; chmod is required for native Linux launch.
+if (-not $onWindows -and -not $usingWine) {
     $chmod = Get-Command chmod -ErrorAction SilentlyContinue
     if ($chmod) {
         & $chmod.Source +x $libFuzzer
@@ -145,7 +174,8 @@ if (-not $onWindows) {
         Write-Output "notice: chmod not found; ensure $engineAsset is executable"
     }
 }
-Write-Output "engine platform=$platformKey asset=$engineAsset path=$libFuzzer"
+$launcher = if ($usingWine) { "wine $winePath" } else { 'native' }
+Write-Output "engine platform=$platformKey asset=$engineAsset path=$libFuzzer launcher=$launcher"
 
 $sharpfuzz = Get-Command sharpfuzz -ErrorAction SilentlyContinue
 if (-not $sharpfuzz) {
@@ -212,7 +242,13 @@ $logFile = if ($CampaignDir) { Join-Path $CampaignDir 'campaign.log' } else { Jo
 # libFuzzer can produce an exit code; report it instead of letting fuzz.ps1
 # mislabel the run as a zero-finding crash report.
 try {
-    & $libFuzzer @fuzzArgs 2>&1 | Tee-Object -FilePath $logFile
+    if ($usingWine) {
+        # wine is the launcher; the Windows engine is the first argument.
+        & $winePath $libFuzzer @fuzzArgs 2>&1 | Tee-Object -FilePath $logFile
+    }
+    else {
+        & $libFuzzer @fuzzArgs 2>&1 | Tee-Object -FilePath $logFile
+    }
 }
 catch {
     throw "libFuzzer engine launch failed for $engineAsset ($libFuzzer): $($_.Exception.Message)"

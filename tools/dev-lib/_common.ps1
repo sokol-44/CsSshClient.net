@@ -19,6 +19,28 @@ function Resolve-Tool([string]$Name) {
     throw "$Name not found"
 }
 
+# 0.1.31: wine is optional on Linux. Check it at runtime instead of assuming a
+# Windows-only binary can run; cache the result per process. No hardcoded path.
+$script:WineAvailable = $null
+function Test-WineAvailable {
+    if ($null -ne $script:WineAvailable) { return $script:WineAvailable }
+    $cmd = Get-Command wine -ErrorAction SilentlyContinue
+    if (-not $cmd) {
+        $script:WineAvailable = $false
+        return $false
+    }
+    try {
+        # wine --version prints e.g. "wine-10.0 (Debian 10.0~repack-6)".
+        $version = @(& $cmd.Source --version 2>&1) -join ' '
+        $script:WineAvailable = ($version -match 'wine-\d')
+    }
+    catch {
+        # Found but unusable: treat as absent, never guess a wine invocation.
+        $script:WineAvailable = $false
+    }
+    return $script:WineAvailable
+}
+
 function Write-Report([string]$Path, [string]$Content) {
     $Content | Set-Content -LiteralPath $Path -Encoding UTF8
     Write-Output "===== $Path ====="

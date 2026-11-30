@@ -31,6 +31,9 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+# 0.1.31: shared wine availability check for the Windows-only PerfView binary.
+. (Join-Path $PSScriptRoot '_common.ps1')
+
 # Script lives in tools/dev-lib: capture artifacts stay in tools/.profile.
 $toolsDir = Split-Path -Parent $PSScriptRoot
 # No repo-root path is needed: every output path is anchored under toolsDir.
@@ -69,19 +72,29 @@ $wantCounters = $Mode -in @('counters','all')
 $wantGcdump = $Mode -in @('gcdump','all')
 $wantDump = $Mode -in @('dump','all')
 
-# --- PerfView 4.0.2 (winget MSIX has no stable PATH entry; use release exe) ---
+# --- PerfView 4.0.2 (Windows-only; wine fallback when detected) -------------
 if ($wantTrace) {
-    $pvDir = Join-Path $profileRoot 'perfview'
-    $pv = $PerfViewExe
-    if (-not $pv -and $env:PERFVIEW_EXE) { $pv = $env:PERFVIEW_EXE }
-    if (-not $pv) { $pv = Join-Path $pvDir 'PerfView.exe' }
-    if (-not (Test-Path $pv) -and -not $SkipPerfViewDownload) {
-        New-Item -ItemType Directory -Force -Path $pvDir | Out-Null
-        $url = 'https://github.com/microsoft/perfview/releases/download/v4.0.2/PerfView.exe'
-        "downloading $url -> $pv" | Tee-Object -FilePath $log -Append
-        Invoke-WebRequest -Uri $url -OutFile $pv -TimeoutSec 180
+    $onWindows = [System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform(
+        [System.Runtime.InteropServices.OSPlatform]::Windows)
+    # PerfView has no native Linux build; check wine dynamically instead of
+    # assuming a Windows exe can be launched on this host.
+    if (-not $onWindows -and -not (Test-WineAvailable)) {
+        "perfview=unsupported-on-linux reason=wine-not-detected; use dotnet-trace + SpeedScope" | Tee-Object -FilePath $log -Append
     }
-    "perfview=$pv (exists=$(Test-Path $pv))" | Tee-Object -FilePath $log -Append
+    else {
+        $pvDir = Join-Path $profileRoot 'perfview'
+        $pv = $PerfViewExe
+        if (-not $pv -and $env:PERFVIEW_EXE) { $pv = $env:PERFVIEW_EXE }
+        if (-not $pv) { $pv = Join-Path $pvDir 'PerfView.exe' }
+        if (-not (Test-Path $pv) -and -not $SkipPerfViewDownload) {
+            New-Item -ItemType Directory -Force -Path $pvDir | Out-Null
+            $url = 'https://github.com/microsoft/perfview/releases/download/v4.0.2/PerfView.exe'
+            "downloading $url -> $pv" | Tee-Object -FilePath $log -Append
+            Invoke-WebRequest -Uri $url -OutFile $pv -TimeoutSec 180
+        }
+        $launcher = if ($onWindows) { 'native' } else { "wine $((Get-Command wine).Source)" }
+        "perfview=$pv (exists=$(Test-Path $pv)) launcher=$launcher" | Tee-Object -FilePath $log -Append
+    }
 }
 
 if ($wantTrace) {

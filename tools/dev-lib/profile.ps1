@@ -63,7 +63,17 @@ function Invoke-DevProfile {
                 if ($env:PERFVIEW_EXE) { $pv = $env:PERFVIEW_EXE }
                 if (-not $pv) { $pv = Join-Path $toolsDir '.profile/perfview/PerfView.exe' }
                 if ((Test-Path -LiteralPath $trace) -and (Test-Path -LiteralPath $pv)) {
-                    & $pv /NoGui UserCommand GCStats $trace 2>&1 | Tee-Object -FilePath (Join-Path $runDir 'perfview-gcstats.log') | Out-Null
+                    # PerfView is Windows-only; run through wine only when
+                    # dynamically detected, otherwise keep dotnet-trace evidence.
+                    if ([System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform([System.Runtime.InteropServices.OSPlatform]::Windows)) {
+                        & $pv /NoGui UserCommand GCStats $trace 2>&1 | Tee-Object -FilePath (Join-Path $runDir 'perfview-gcstats.log') | Out-Null
+                    }
+                    elseif (Test-WineAvailable) {
+                        & (Get-Command wine).Source $pv /NoGui UserCommand GCStats $trace 2>&1 | Tee-Object -FilePath (Join-Path $runDir 'perfview-gcstats.log') | Out-Null
+                    }
+                    else {
+                        $analysisLines += 'notice: PerfView unsupported on Linux (wine not detected); use dotnet-trace + SpeedScope'
+                    }
                 }
                 $gcHtml = Join-Path $runDir 'trace.gcStats.html'
                 if (Test-Path -LiteralPath $gcHtml) {
