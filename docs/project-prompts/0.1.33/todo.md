@@ -21,9 +21,10 @@ Plan: `docs/project-prompts/0.1.33/plan.md`
 - [x] Tests: accumulation order, precedence, `ToProfile` mapping, missing key fails fast before TCP
 - Verification: build 0 warnings, 0 errors; tests 670/670 green (Core 98, Ssh 116, Terminal 373, Desktop 83)
 
-## T3 — docs + final verification [ ]
-- [ ] Update `docs/usage.md`, `docs/changelog.md`, `AGENTS.md` Current State, `docs/todo/todo-command-line.md`
-- [ ] Gap register `docs/todo/todo-sshnet-only.md` with why/estimate/recommendation (SSH.NET-only features, no tasks)
-- [ ] Rig/conformance/fuzz unchanged (39/39, 76/76, 5/5); add new `-o` keys to fuzz dictionary if parser surface changed
-- [ ] Final build/test, `git diff --check`, one commit per task
-- Verification: spec §6 acceptance criteria all met
+## T3 — docs + final verification [x]
+- [x] Update `docs/usage.md` (v0.1.33), `docs/changelog.md`, `AGENTS.md` Current State, `docs/todo/todo-command-line.md`
+- [x] Gap register `docs/todo/todo-sshnet-only.md` with why/estimate/recommendation (SSH.NET-only features, no tasks)
+- [x] Fuzz dictionary + byte-exact CLI seed for new `-o` keys; JSON field tokens added
+- [x] Verification: conformance 76/76; fuzz 5/5 NO FINDINGS (10 s smoke each target: terminal, cli, json, agent, sshconfig; stale_binaries=false); rig not run (manual-only live LAN, per `dev.ps1` docs)
+- [x] Final build 0 warnings / 0 errors; tests 670/670 green; `git diff --check` clean; one commit per task
+- Verification: spec §6 acceptance criteria met (rig deferred by design: never a gate)

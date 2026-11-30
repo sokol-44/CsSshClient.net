@@ -35,6 +35,21 @@ references the versioned spec / task log that produced it.
 - Release tags `v0.1.1`–`v0.1.29` moved to rewritten commits (second history
   rewrite this week); changelog/AGENTS/docs/memories hash references updated.
 
+## 0.1.33 (in development)
+
+- Added ordered algorithm preference lists: `-o KexAlgorithms=`, `-o MACs=`,
+  `-o HostKeyAlgorithms=` alongside `-c`/`-o Ciphers=`. `SessionProfile` persists
+  `KexAlgorithms`/`MACs`/`HostKeyAlgorithms` as non-secret metadata; SSH.NET's
+  supported-algorithm dictionaries are validated first, then reordered in place.
+  Unknown names fail before TCP connect (CLI exit 2); defaults are unchanged when
+  the lists are empty. Negotiated KEX/host key/cipher/MAC are emitted at `-vv`.
+- Repeated `-i` (and `-o IdentityFile=`) now accumulates in offer order instead
+  of last-wins, mapping to the existing `SessionProfile.IdentityFiles`;
+  `-o IdentitiesOnly=yes|no` controls the agent sweep. Missing key paths fail
+  before TCP. Legacy single-key profiles still work.
+- Spec/tasks: `docs/project-prompts/0.1.33-add-sshnet-client-feature-parity.md`,
+  `docs/project-prompts/0.1.33/{plan,todo}.md`.
+
 ## 0.1.32 (in development, dev-tooling)
 
 - Removed obsolete `stash/ppk-adapter/` prototype (5 files) and the empty `stash/`

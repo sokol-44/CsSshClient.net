@@ -1,4 +1,4 @@
-# Using C#sshClient.net (v0.1.23)
+# Using C#sshClient.net (v0.1.33)
 
 C#sshClient.net is a lightweight, PuTTY-inspired SSH terminal client for Windows,
 Linux, and macOS. One window, flat session tabs, saved connection profiles.
@@ -18,16 +18,17 @@ The executable is `src/CsSshClient.Desktop/bin/Release/net10.0/CsSshClient.Deskt
 
 ### Command line
 
-OpenSSH-style switches for the implemented features (current version: 0.1.23):
+OpenSSH-style switches for the implemented features (current version: 0.1.33):
 
 ```
 CsSshClient [options] [user@]host
   -l <user>        login name
   -p <port>        TCP port (default 22)
-  -i <keyfile>     OpenSSH or PuTTY .ppk identity file
+  -i <keyfile>     OpenSSH or PuTTY .ppk identity file (repeatable, offered in order)
   -c <ciphers>     comma-separated cipher preference list (e.g. aes256-ctr,aes128-ctr)
-  -o <Key=Value>   HostName, Port, User, Ciphers, Compression=none,
-                   StrictHostKeyChecking=ask|accept-new,
+  -o <Key=Value>   HostName, Port, User, IdentityFile, IdentitiesOnly=yes|no,
+                   Ciphers, KexAlgorithms, MACs, HostKeyAlgorithms,
+                   Compression=none, StrictHostKeyChecking=ask|accept-new,
                    IdentityAgent=none|SSH_AUTH_SOCK|<pipe path>,
                    KeepAlive=<0-3600 s>, ConnectTimeout=<1-3600 s> (repeatable; later wins)
   -v / -vv / -vvv  debug verbosity (stderr + diagnostics window)
@@ -45,12 +46,14 @@ CsSshClient [options] [user@]host
 
 - `-l <user>` — login name.
 - `-p <port>` — TCP port (default 22).
-- `-i <keyfile>` — OpenSSH or PuTTY `.ppk` (v2/v3) identity file.
+- `-i <keyfile>` — OpenSSH or PuTTY `.ppk` (v2/v3) identity file; repeat to
+  offer several keys in the given order (0.1.33).
 - `-c <ciphers>` — comma-separated cipher preference list
   (e.g. `aes256-ctr,aes128-ctr`).
 - `-o <Key=Value>` — connection options, repeatable, later wins:
   - `HostName`, `Port`, `User`
-  - `Ciphers` (cipher preference list)
+  - `IdentityFile` (repeatable key path), `IdentitiesOnly` (`yes|no`)
+  - `Ciphers`, `KexAlgorithms`, `MACs`, `HostKeyAlgorithms` (ordered algorithm preferences)
   - `Compression` (`none|zlib@openssh.com|zlib`, default `none`; 0.1.17)
   - `StrictHostKeyChecking` (`ask|accept-new`, `no` rejected — TOFU security)
   - `IdentityAgent` (`none|SSH_AUTH_SOCK|<pipe path>`)
@@ -85,6 +88,21 @@ Click **Connect** (or press Enter) to open the session in a new tab. Click
 `-o Compression=<none|zlib@openssh.com|zlib>` selects the SSH transport
 compression algorithm (default `none`; `zlib@openssh.com` is preferred by OpenSSH
 servers). Applies per connection; persisted with the saved profile.
+
+### Algorithm preferences & multiple identities (0.1.33)
+
+`-o KexAlgorithms=`, `-o MACs=` and `-o HostKeyAlgorithms=` take comma-separated
+ordered lists (like `-c`/`-o Ciphers=`). Preferred names are moved to the front
+of SSH.NET's supported list; the remaining algorithms keep their library order.
+Unknown names are rejected **before** connecting (exit 2), never silently
+ignored. Empty/default lists keep the security-reviewed library order. The
+negotiated KEX, host key, cipher and MAC appear in the diagnostics window at
+`-vv` level.
+
+Repeat `-i` (or use `-o IdentityFile=`) to offer multiple private keys in the
+given order. Agent keys are still tried first unless `-o IdentitiesOnly=yes`.
+All identity lists are non-secret metadata; passphrases are prompted at connect
+time and never persisted.
 
 ### Answerback / ENQ (0.1.8)
 

@@ -46,7 +46,7 @@ defaults when option lists are empty.
 - [ ] T3: docs/gap register sync + final verification
 
 ### Checkpoint: Complete
-- [ ] Spec §6 acceptance criteria met; one commit per task; `git diff --check` clean
+- [x] Spec §6 acceptance criteria met (rig manual-only, not a gate); one commit per task; `git diff --check` clean
 
 ## Risks and Mitigations
 
