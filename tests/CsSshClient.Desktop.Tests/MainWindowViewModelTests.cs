@@ -1,5 +1,6 @@
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using CsSshClient.Core.CommandLine;
 using CsSshClient.Core.Models;
 using CsSshClient.Desktop.ViewModels;
 
@@ -61,6 +62,45 @@ public sealed class MainWindowViewModelTests
         Assert.Single(vm.Tabs);
         Assert.NotSame(first, vm.SelectedTab);
         Assert.IsType<QuickConnectViewModel>(vm.SelectedTab);
+    }
+
+    /// <summary>0.1.36: --no-tabs hides the strip, forbids extra tabs, and closing restores a form.</summary>
+    [AvaloniaFact]
+    public async Task NoTabs_StaysSingleAndCloseRestoresForm()
+    {
+        var (vm, _, _, _) = Create();
+        vm.ApplyStartupOptions(new CommandLineOptions { NoTabs = true });
+
+        Assert.True(vm.NoTabs);
+        Assert.False(vm.ShowTabs);
+        vm.NewConnectionTabCommand.Execute(null);
+        Assert.Single(vm.Tabs);
+
+        await vm.CloseTabCommand.ExecuteAsync(vm.SelectedTab);
+        Assert.Single(vm.Tabs);
+        Assert.IsType<QuickConnectViewModel>(vm.SelectedTab);
+    }
+
+    /// <summary>0.1.36: a manual disconnect in --no-tabs mode returns to the form (no implicit exit).</summary>
+    [AvaloniaFact]
+    public async Task NoTabs_ManualDisconnect_RestoresConnectForm()
+    {
+        var (vm, _, factory, _) = Create();
+        vm.ApplyStartupOptions(new CommandLineOptions { NoTabs = true });
+        var form = (QuickConnectViewModel)vm.SelectedTab!;
+        form.Host = "rig";
+        form.Username = "u";
+        await form.ConnectCommand.ExecuteAsync(null);
+        RunDispatcher();
+
+        var terminal = Assert.IsType<TerminalViewModel>(vm.SelectedTab);
+        await terminal.DisconnectCommand.ExecuteAsync(null);
+        RunDispatcher();
+
+        Assert.Single(vm.Tabs);
+        Assert.IsType<QuickConnectViewModel>(vm.SelectedTab);
+        Assert.True(factory.Sessions[0].Disposed);
+        await vm.ShutdownAsync();
     }
 
     /// <summary>Connect swaps the form tab in place for a terminal tab at the same index.</summary>

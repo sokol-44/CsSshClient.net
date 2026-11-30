@@ -124,6 +124,12 @@ public sealed record CommandLineOptions
     public bool ShowVersion { get; init; }
 
     /// <summary>
+    /// 0.1.36 long-only <c>--no-tabs</c>: hide the tab strip and keep exactly one
+    /// connection form / terminal in the window. No short alias by design.
+    /// </summary>
+    public bool NoTabs { get; init; }
+
+    /// <summary>
     /// True when enough target info exists to auto-connect (host AND user).
     /// Host-only invocations pre-fill the form and wait for the user.
     /// </summary>

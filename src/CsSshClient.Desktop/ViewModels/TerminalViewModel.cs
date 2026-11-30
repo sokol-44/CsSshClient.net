@@ -95,6 +95,12 @@ public sealed partial class TerminalViewModel : TabItemViewModel
     /// </summary>
     public event Action? BridgeChanged;
 
+    /// <summary>
+    /// 0.1.36: raised after a user-requested disconnect so <c>--no-tabs</c> mode
+    /// can restore the connect form. Tabbed mode ignores it and keeps the banner.
+    /// </summary>
+    public event Action<TerminalViewModel>? ReturnToFormRequested;
+
     /// <summary>Creates the tab and starts connecting immediately.</summary>
     /// <param name="profile">Validated connection metadata.</param>
     /// <param name="factory">Transport/terminal bundle factory.</param>
@@ -430,6 +436,9 @@ public sealed partial class TerminalViewModel : TabItemViewModel
             }
             IsConnected = false;
             DisconnectReason = "Disconnected by user.";
+            // Only a manual disconnect returns to the form; transport drops
+            // keep the banner and the opt-in auto-reconnect cycle intact.
+            ReturnToFormRequested?.Invoke(this);
         }
         finally
         {

@@ -119,6 +119,20 @@ public sealed class CommandLineParserTests
     public void ShowVersion_Flag()
         => Assert.True(Ok("-V").ShowVersion);
 
+    /// <summary>0.1.36: --no-tabs is long-only, idempotent, and does not consume the target.</summary>
+    [Fact]
+    public void NoTabs_LongOnly_Idempotent()
+    {
+        Assert.False(Ok().NoTabs);
+        var o = Ok("--no-tabs", "--no-tabs", "alice@example.com");
+        Assert.True(o.NoTabs);
+        Assert.Equal("example.com", o.Host);
+        Assert.Equal("alice", o.Username);
+        Assert.Contains("--no-tabs", CommandLineParser.Usage);
+        Assert.Contains("unknown switch '-S'", Bad("-S"));
+        Assert.Contains("unknown switch '--single'", Bad("--single"));
+    }
+
     /// <summary>Happy: -o supported keys, Key=Value and Key Value forms; later wins.</summary>
     [Fact]
     public void Option_SupportedKeys_LaterWins()

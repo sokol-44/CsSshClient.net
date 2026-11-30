@@ -9,6 +9,7 @@ namespace CsSshClient.Core.CommandLine;
 /// unsupported-but-recognized switches (-A -b -f -N -s -T -t) and unknown
 /// switches FAIL FAST with a message (exit 2 in Desktop) instead of being
 /// silently ignored — a typo'd flag must never look like it took effect.
+/// 0.1.36 adds long-only <c>--no-tabs</c> (single connection); no short alias.
 /// 0.1.34 adds the forwarding switches (-L/-R/-D/-g); their specs are validated
 /// here (syntax/ranges) and executed by the Ssh layer. Arguments after the host
 /// are rejected: this client has no
@@ -63,6 +64,7 @@ public static class CommandLineParser
         var port = 22;
         var verbosity = 0;
         var showVersion = false;
+        var noTabs = false;
         var ciphers = new List<string>();
         // Explicit-flag tracking implements the precedence rule (flags > -o).
         bool flagUser = false, flagPort = false, flagCipher = false;
@@ -161,6 +163,11 @@ public static class CommandLineParser
             {
                 case "-V":
                     showVersion = true;
+                    continue;
+
+                case "--no-tabs":
+                    // 0.1.36: boolean mode switch; repetition is idempotent.
+                    noTabs = true;
                     continue;
 
                 case "-v":
@@ -322,6 +329,7 @@ public static class CommandLineParser
             ProxyUser = optProxyUser,
             Verbosity = verbosity,
             ShowVersion = showVersion,
+            NoTabs = noTabs,
         };
         return true;
     }
@@ -593,6 +601,7 @@ public static class CommandLineParser
                            KeepAlive=<0-3600 s>, ConnectTimeout=<1-3600 s> (repeatable)
           -v / -vv / -vvv  debug verbosity (stderr + diagnostics window)
           -V               print version and exit
+          --no-tabs        single connection: hide tab strip, return to form on disconnect
         Unsupported switches fail with an error; see docs/todo/todo-command-line.md.
         """;
 }

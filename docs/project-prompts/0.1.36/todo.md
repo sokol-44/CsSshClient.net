@@ -3,14 +3,14 @@
 Spec: `docs/project-prompts/0.1.36-add-ui-interface-changes.md`
 Plan: `docs/project-prompts/0.1.36/plan.md`
 
-## T1 — version bump + `--no-tabs` single-connection mode [ ]
-- [ ] `Directory.Build.props`: `Version` 0.1.35 -> 0.1.36
-- [ ] `CommandLineOptions`: add `bool NoTabs`; `CommandLineParser.TryParse` accepts long-only `--no-tabs` (no short alias); `-S`/`--single` stay exit 2; `Usage` updated; `--` / positional `[user@]host` unchanged
-- [ ] Core tests: `--no-tabs` parsed, repeated flag idempotent, `-S`/`--single` rejected, no alias, usage string contains flag
-- [ ] `MainWindowViewModel`: `NoTabs=true` hides tab strip (`Border.IsVisible=false`), disables `NewConnectionTabCommand`, keeps one form; `CloseTabAsync` returns to form on disconnect instead of re-creating a tab; auto-connect only via `CanAutoConnect`; window close still exits
-- [ ] `MainWindow.axaml` / code-behind / `App.axaml.cs` wiring via existing `StartupOptions` path; `Startup_HasOneQuickConnectTab` semantics preserved
-- [ ] Desktop tests: no tabs on startup, auto-connect prefill, close/disconnect returns to form, tab mode unaffected
-- Verification: build 0 warnings / 0 errors; tests green (757 baseline + new)
+## T1 — version bump + `--no-tabs` single-connection mode [x]
+- [x] `Directory.Build.props`: `Version` 0.1.35 -> 0.1.36
+- [x] `CommandLineOptions`: add `bool NoTabs`; `CommandLineParser.TryParse` accepts long-only `--no-tabs` (no short alias); `-S`/`--single` stay exit 2; `Usage` updated; `--` / positional `[user@]host` unchanged
+- [x] Core tests: `--no-tabs` parsed, repeated flag idempotent, `-S`/`--single` rejected, no alias, usage string contains flag
+- [x] `MainWindowViewModel`: `NoTabs=true` keeps one form (`NewConnectionTabCommand` no-op), `CloseTabAsync` restores a form, manual disconnect raises `ReturnToFormRequested` → form; auto-connect only via `CanAutoConnect`; window close still exits
+- [x] `MainWindow.axaml.cs`: tab-strip `Border.IsVisible` follows `ShowTabs` (code-behind keeps shared XAML untouched for T2); existing `App.axaml.cs` `StartupOptions` path reused; `Startup_HasOneQuickConnectTab` semantics preserved
+- [x] Desktop tests: no extra tabs, close/disconnect return to form, tab mode unaffected
+- Verification: build 0 warnings / 0 errors; focused Core 55/55 + Desktop 9/9 green; full Core 148/148 + Desktop 95/95 + Ssh 144/144 green; Terminal 12 pre-existing failures from missing gitignored fuzz artifacts (recorded in `docs/todo/todo-ui.md`)
 
 ## T2 — layout fill + centered glyphs + Information button [ ]
 - [ ] `QuickConnectView.axaml`: root `Grid` `HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Margin="16"`; remove/raise `MaxWidth`; inner `StackPanel` stretches; text inputs fill width; port control 120 / font-size control 80 retained; "Font Size" label retained

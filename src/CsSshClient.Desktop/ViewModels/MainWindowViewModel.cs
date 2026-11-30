@@ -25,6 +25,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty] private TabItemViewModel? _selectedTab;
 
     /// <summary>
+    /// 0.1.36 <c>--no-tabs</c>: single-connection mode (tab strip hidden, one
+    /// form/terminal only). Set from CLI startup options before auto-connect.
+    /// </summary>
+    [ObservableProperty] private bool _noTabs;
+
+    /// <summary>Tab strip visibility: the inverse of <see cref="NoTabs"/> (compiled XAML binding).</summary>
+    public bool ShowTabs => !NoTabs;
+
+    /// <summary>Keeps <see cref="ShowTabs"/> in sync with the CLI mode switch.</summary>
+    partial void OnNoTabsChanged(bool value) => OnPropertyChanged(nameof(ShowTabs));
+
+    /// <summary>
     /// Raised when the user opens the diagnostics window (toolbar button /
     /// Ctrl+Shift+D). The View owns window creation — VMs never touch Avalonia
     /// window types (MVVM boundary, docs/prompt/0.1.0/04).
@@ -57,6 +69,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public void ApplyStartupOptions(CommandLineOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
+        // 0.1.36: mode is set before auto-connect so the new/close commands and
+        // the terminal's return-to-form hook see the final value.
+        NoTabs = options.NoTabs;
         if (SelectedTab is not QuickConnectViewModel form)
         {
             return; // defensive: only the startup form can be pre-filled
@@ -97,10 +112,29 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void NewConnectionTab()
     {
-        var vm = new QuickConnectViewModel(_storage);
-        vm.ConnectRequested += profile => SwapToTerminal(vm, profile);
+        // Single-connection mode never opens a second tab; the one form/terminal
+        // is swapped in place instead.
+        if (NoTabs && Tabs.Count > 0)
+        {
+            return;
+        }
+        AddConnectForm();
+    }
+
+    /// <summary>Creates a quick-connect tab and selects it.</summary>
+    private void AddConnectForm()
+    {
+        var vm = CreateConnectForm();
         Tabs.Add(vm);
         SelectedTab = vm;
+    }
+
+    /// <summary>Builds a form with its connect hook subscribed once.</summary>
+    private QuickConnectViewModel CreateConnectForm()
+    {
+        var vm = new QuickConnectViewModel(_storage);
+        vm.ConnectRequested += profile => SwapToTerminal(vm, profile);
+        return vm;
     }
 
     /// <summary>
@@ -116,8 +150,33 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
 
         var terminal = new TerminalViewModel(profile, _factory, _dialogs, _storage);
+        // In --no-tabs mode a manual disconnect restores the connect form;
+        // tabbed mode keeps the disconnected terminal + scrollback banner.
+        terminal.ReturnToFormRequested += OnReturnToForm;
         Tabs[index] = terminal;
         SelectedTab = terminal;
+    }
+
+    /// <summary>Replaces a disconnected terminal with a fresh connect form (no-tabs mode only).</summary>
+    private void OnReturnToForm(TerminalViewModel terminal)
+    {
+        if (!NoTabs)
+        {
+            return;
+        }
+        var index = Tabs.IndexOf(terminal);
+        if (index < 0)
+        {
+            return;
+        }
+        terminal.ReturnToFormRequested -= OnReturnToForm;
+        // A fresh form has exactly one ConnectRequested subscription; reusing the
+        // old form would double-subscribe and swap the same tab twice.
+        var form = CreateConnectForm();
+        Tabs[index] = form;
+        SelectedTab = form;
+        // DisconnectAsync already disposed the transport; this is idempotent cleanup.
+        _ = terminal.DisposeAsync();
     }
 
     /// <summary>Closes a tab, disposing its session; keeps at least one tab open (docs/prompt/0.1.0/04 §2).</summary>
