@@ -211,6 +211,39 @@ public sealed class GlyphRenderTests
     }
 
     /// <summary>
+    /// Per-glyph cell positioning (no cumulative advance drift): a wide glyph
+    /// occupies two cells and the following ASCII glyph lands in the next cell.
+    /// </summary>
+    [AvaloniaFact]
+    public void WideGlyph_FollowingAsciiLandsInNextCell()
+    {
+        using (var bridge = new TerminalBridge())
+        {
+            Feed(bridge, "A中B");
+            var line = bridge.Terminal.Buffer.Lines[0];
+            Assert.Equal(2, line[1].Width);
+            Assert.Equal(0, line[2].Width);
+            Assert.Equal('B', (char)line[3].Code);
+        }
+
+        var (frame, cw, _) = CaptureText("A中B");
+        using (frame)
+        {
+            var lit = 0;
+            for (var y = 0; y < 17; y++)
+            {
+                for (var x = 0; x < cw; x++)
+                {
+                    var px = frame.GetPixel(3 * cw + x, y);
+                    if (px.Red > 60 || px.Green > 60 || px.Blue > 60) lit++;
+                }
+            }
+
+            Assert.True(lit > 5, $"expected 'B' pixels in cell 3, got {lit}");
+        }
+    }
+
+    /// <summary>
     /// Underline stroke mode must not leak into later frames: a plain render
     /// after a decorated one must match the original plain render pixel-for-pixel.
     /// The trailing newline moves the cursor off row 0 so blink cannot skew it.
