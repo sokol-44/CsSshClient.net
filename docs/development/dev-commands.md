@@ -166,6 +166,12 @@ just build-release
 `Both` builds Debug and Release in one pass. The apphost is launched with `-V`
 as a post-publish smoke check; a missing apphost or non-zero launch aborts.
 
+If a `CsSshClient.Desktop.exe` instance is still running, the copy into
+`release/debug` fails with `MSB3021` (file in use). Close/signal that instance
+first, then rerun the command. A planned named IPC signal
+`CsSshClient_DumpAndExit` will let dev wrappers request a state dump + graceful
+exit before any force-kill; tracked in `docs/todo/todo-rig-render-capture.md`.
+
 ### fuzz
 
 fuzz — SharpFuzz/libFuzzer campaign; writes tools/.fuzz/runs/<stamp>-<target>/.
