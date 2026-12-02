@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Rendering.SceneGraph;
 using Avalonia.Skia;
 using Avalonia.Threading;
+using CsSshClient.Core.Services;
 using CsSshClient.Terminal.Fonts;
 using CsSshClient.Terminal.Bridge;
 using CsSshClient.Terminal.Input;
@@ -218,6 +219,8 @@ public sealed class TerminalControl : Control
     /// Loads the selected bundled typeface when available, then falls back to
     /// the system monospace chain (Cascadia Mono → Consolas → DejaVu → Liberation,
     /// docs/prompt/0.1.0/03 §4.2). Cell metrics are recomputed in logical pixels.
+    /// 0.1.37: emits the resolved family/source and metrics to diagnostics so a
+    /// host-specific font failure can be identified without a debugger.
     /// </summary>
     private void RebuildFont()
     {
@@ -229,18 +232,44 @@ public sealed class TerminalControl : Control
 
         var bundled = FontCatalog.Resolve(_fontFamily);
         _ownsTypeface = bundled is null;
-        _typeface = bundled
-            ?? SKTypeface.FromFamilyName("Cascadia Mono")
-            ?? SKTypeface.FromFamilyName("Consolas")
-            ?? SKTypeface.FromFamilyName("DejaVu Sans Mono")
-            ?? SKTypeface.FromFamilyName("Liberation Mono")
-            ?? SKTypeface.Default;
+
+        // Report which link of the chain won — the 0.1.37 glyph-rendering report
+        // showed identical symptoms with several faces, so the actual host font
+        // must be recorded rather than inferred from the selected combo entry.
+        (SKTypeface typeface, string source) resolved = bundled is not null
+            ? (bundled, $"bundled:{_fontFamily}")
+            : ResolveSystemFont();
+        _typeface = resolved.typeface;
         _font = new SKFont(_typeface, (float)_fontSize) { LinearMetrics = true };
 
         _font.GetFontMetrics(out var m);
         _cellWidth = MathF.Ceiling(_font.MeasureText("M"));
         _cellHeight = MathF.Ceiling(m.Descent - m.Ascent + m.Leading);
         _baselineOffset = MathF.Ceiling(-m.Ascent);
+
+        DebugLog.Emit(DiagnosticLevel.Detailed,
+            $"terminal font family={_typeface.FamilyName} source={resolved.source} size={_fontSize:0.##} cell={_cellWidth:0.##}x{_cellHeight:0.##} baseline={_baselineOffset:0.##}");
+    }
+
+    /// <summary>
+    /// Walks the system monospace fallback chain and reports the winning link.
+    /// <see cref="SKTypeface.Default"/> is the last resort when no named family resolves.
+    /// </summary>
+    private static (SKTypeface Typeface, string Source) ResolveSystemFont()
+    {
+        // Documented priority order (docs/prompt/0.1.0/03 §4.2); the diagnostic
+        // label is derived from the same literal so it cannot drift from behavior.
+        string[] chain = ["Cascadia Mono", "Consolas", "DejaVu Sans Mono", "Liberation Mono"];
+        foreach (var family in chain)
+        {
+            var candidate = SKTypeface.FromFamilyName(family);
+            if (candidate is not null)
+            {
+                return (candidate, $"system:{family}");
+            }
+        }
+
+        return (SKTypeface.Default, "system:default");
     }
 
     /// <summary>Grid geometry from pixel size (docs/prompt/0.1.0/03 §4.2 formulas).</summary>
