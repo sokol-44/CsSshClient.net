@@ -3,7 +3,7 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
-## 0.1.37 (complete, tagged `v0.1.37` → pending final commit)
+## 0.1.37 (complete, tagged `v0.1.37` on final verification commit)
 
 - Fixed the "every letter is 3 vertical rectangles" rendering defect. Root cause:
   NStack `Rune.ToString()` pads ASCII to 4 UTF-16 chars with 3 NULs; the renderer

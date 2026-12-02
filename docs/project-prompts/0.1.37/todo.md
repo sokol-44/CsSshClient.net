@@ -24,7 +24,7 @@ Spec: `docs/project-prompts/0.1.37-fix-terminal-glyph-rendering.md`
 - [x] `RebuildFont()` rejects empty/no-ASCII faces via `FamilyName`/`GlyphCount`/`ContainsGlyphs("AM")`; walks system chain with rejection logs
 - [x] `SessionProfile.FontFamily` and `QuickConnectViewModel` default to bundled Inconsolata; legacy values still map to System default
 - [x] Tests: new-profile default; round-trip; About version updated
-- Verification: build 0 warnings; full suite green (763/763 excluding 12 pre-existing fuzz-artifact failures)
+- Verification: build 0 warnings; full suite green (764/764 excluding 12 pre-existing fuzz-artifact failures)
 
 ## T4 — geometry regression [x]
 - [x] Wide char occupies two cells and the following ASCII glyph lands in cell 3 with lit pixels
@@ -34,9 +34,9 @@ Spec: `docs/project-prompts/0.1.37-fix-terminal-glyph-rendering.md`
 ## T5 — automated live PNG capture [~]
 - [x] `tools/RigProbe` gains Avalonia.Headless + Fluent and a `render-png-capture` scenario: agent-only `pwshdotnet@192.168.0.12`, `uname -a`, headless `TerminalControl`, PNG under `tools/.rig/render/`
 - [x] `tools/dev-lib/rig.ps1` catalog 49 -> 50; docs `dev-commands.md` / `references.md` synced
-- [ ] Live scenario PASS on LAN rig and PNG inspected
+- [ ] Live scenario PASS on LAN rig and PNG inspected — DEFERRED to `docs/todo/todo-rig-render-capture.md` (separate task; do not run/debug in 0.1.37)
 
 ## Final checkpoint
-- [ ] `dotnet build CsSshClient.slnx -c Debug` 0 warnings; full suite green excluding 12 pre-existing fuzz regressions
-- [ ] Docs synced (`docs/usage.md`, `docs/changelog.md`, `AGENTS.md`, `docs/references.md`, `docs/development/dev-commands.md`); tag `v0.1.37` on final task commit
-- [ ] User visual check: open `tools/.rig/render/live-uname.png` and confirm readable letters
+- [x] `dotnet build CsSshClient.slnx -c Debug` 0 warnings; `dotnet test CsSshClient.slnx --no-build --filter "FullyQualifiedName!~FuzzCrashRegressionTests"` 764/764 green (12 pre-existing fuzz-artifact failures excluded)
+- [x] Docs synced (`docs/usage.md`, `docs/changelog.md`, `AGENTS.md`, `docs/references.md`, `docs/development/dev-commands.md`); tag `v0.1.37` on final verification commit
+- [x] Headless PNG verified: `tools/.rig/render/baseline-sample.png` renders the real-host banner as readable letters; live PNG visual check deferred with the scenario
