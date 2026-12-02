@@ -3,6 +3,24 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.1.37 (complete, tagged `v0.1.37` → pending final commit)
+
+- Fixed the "every letter is 3 vertical rectangles" rendering defect. Root cause:
+  NStack `Rune.ToString()` pads ASCII to 4 UTF-16 chars with 3 NULs; the renderer
+  appended it, so Skia drew NUL tofu boxes after each glyph while copy/paste
+  stayed correct. Glyph runs now use `char.ConvertFromUtf32(CellData.Code)`.
+- Added headless glyph-capture regressions (real-host banner PNG, repeated-cell
+  pixel comparison, wide-glyph cell placement, stroke-state isolation) and font
+  source/metric diagnostics at level 2.
+- Hardened `SKPaint` state around `DrawText` and validated resolved typefaces;
+  new profiles and the Quick Connect form default to bundled Inconsolata.
+- Added RigProbe `render-png-capture` (OpenSSH agent login to the LAN host,
+  `uname -a` fed through the production terminal renderer, PNG under
+  `tools/.rig/render/`). SSH.NET agent signing was avoided due to host agent-pipe
+  contention with PuTTY/CsSshClient.net.
+- Spec/tasks: `docs/project-prompts/0.1.37-fix-terminal-glyph-rendering.md`,
+  `docs/project-prompts/0.1.37/todo.md`.
+
 ## Repository history rewrite (2026-11-29, no code change)
 
 - All commits were rewritten with `git rebase -r --root --exec "git commit --amend --no-edit --reset-author"`

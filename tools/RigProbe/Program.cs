@@ -2468,6 +2468,7 @@ internal static class Program
             start.ArgumentList.Add(arg);
         }
 
+        Console.WriteLine("  render-png: headless ready; starting ssh.exe");
         using var process = Process.Start(start);
         if (process is null)
         {
@@ -2490,11 +2491,13 @@ internal static class Program
             return false;
         }
 
+        Console.WriteLine("  render-png: banner fetched; feeding terminal");
         using var bridge = new TerminalBridge();
         var bytes = Encoding.UTF8.GetBytes(stdout);
         lock (bridge.AcquireLock()) bridge.Terminal.Feed(bytes, bytes.Length);
         bridge.MarkDirty();
 
+        Console.WriteLine("  render-png: creating headless window");
         var control = new TerminalControl(bridge);
         var window = new Window { Content = control, Width = 900, Height = 400 };
         window.Show();
