@@ -65,7 +65,7 @@ cases only; the full switch set, defaults and conflicts are in this document.
 | `lint` | PSScriptAnalyzer gate with justified suppressions | `-Path`, `-Severity`, `-Settings`, `-List`, `-SaveTo`/`-OutputPath` | `-List` with scan/report switches; findings = exit 2 |
 | `audit` | Dependency vulnerability audit + consolidated agent report | `-ReportDir`, `-SaveTo`/`-OutputPath`, `-List` | `-List` with audit switches; High/Critical = exit 2 |
 | `conformance` | xterm escape-sequence coverage report (ANSI stripped) | `-Config`, `-Filter`, `-Strict`, `-SaveTo`/`-OutputPath`, `-List` | `-List` with run switches; `-Strict` fails below 100% |
-| `rig` | Manual-only live LAN RigProbe (39 scenarios) | `-Scenario`, `-Config`, `-DebugLevel`, `-IdentityFile`, `-IdentityAgent`, `-IdentitiesOnly`, `-List` | `-List` read-only; `-IdentitiesOnly` requires `-IdentityFile`; never a gate |
+| `rig` | Manual-only live LAN RigProbe (50 scenarios) | `-Scenario`, `-Config`, `-DebugLevel`, `-IdentityFile`, `-IdentityAgent`, `-IdentitiesOnly`, `-List` | `-List` read-only; `-IdentitiesOnly` requires `-IdentityFile`; never a gate |
 | `agent-env` | Read-only cross-platform environment gatherer | `-Format`, `-SaveTo`/`-OutputPath`, `-List` | `-List` with output switches; never installs or builds |
 | `clean` | Dry-run/apply removal of dated run artifacts | `<target>`, `-OlderThanDays`, `-List`, `-Apply`, `-DeleteRun` | `-List`↔`-Apply`/`-DeleteRun`; `-DeleteRun`↔`-OlderThanDays`; `-Apply` needs a target |
 | `test` | Full suite, logical group, name filter or results display | `-All`, `-Group`, `-Test`, `-ListGroups`, `-SaveTo`/`-OutputPath`, `-NoRender` | `-ListGroups`↔run selectors; `-All`↔`-Group`/`-Test`; `-Group`↔`-Test` |
@@ -428,7 +428,7 @@ The runner is `tools/XtermEscapeSequenceRunner`; agent report is
 
 rig — manual-only wrapper over `tools/RigProbe` against the LAN sshd
 (`192.168.0.12:22`, user `testbash`). Not an automated gate: scenarios mutate
-remote state. Switches: `-Scenario <substring>` (default all 39), `-Config
+remote state. Switches: `-Scenario <substring>` (default all 50), `-Config
 Debug|Release` (default Debug), `-DebugLevel 0|1|2|3` (child-only `RIG_DEBUG`),
 `-IdentityFile <path[]>` (repeatable, maps `--key`), `-IdentityAgent
 none|system|<path>` (maps `--agent`), `-IdentitiesOnly` (requires
@@ -437,7 +437,7 @@ endpoint; no connection).
 Time: a few seconds for `-Scenario key|agent`; several minutes for all 39. End:
 per-scenario `PASS`/`FAIL` lines, `RIG exit=<n>` and `rig-for-agent.md` (scenario
 filter, exit, endpoint, key paths + agent mode only — no passphrases or raw
-`SSH_AUTH_SOCK`). Baseline 39/39; unreachable rig or missing explicit key ->
+`SSH_AUTH_SOCK`). Historical baseline 39/39; unreachable rig or missing explicit key ->
 friendly `ERROR`, exit 2, no retry.
 
 ```powershell

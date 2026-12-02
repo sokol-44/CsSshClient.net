@@ -11,6 +11,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- 0.1.37: headless Skia capture lives in this dev-only probe (never shipped). -->
+    <PackageReference Include="Avalonia.Headless" Version="12.1.6" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\CsSshClient.Core\CsSshClient.Core.csproj" />
     <ProjectReference Include="..\..\src\CsSshClient.Ssh\CsSshClient.Ssh.csproj" />
     <ProjectReference Include="..\..\src\CsSshClient.Terminal\CsSshClient.Terminal.csproj" />

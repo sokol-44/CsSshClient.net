@@ -384,7 +384,7 @@ Development/Testing, Reference (dictionaries, scripts).
 
 ## OpenSSH sshd (test server)
 
-- **Used in**: `tools/RigProbe` live-rig acceptance (39 scenarios). Requires LAN test server; see
+- **Used in**: `tools/RigProbe` live-rig acceptance (50 scenarios, incl. 0.1.37 `render-png-capture`). Requires LAN test server; see
   `docs/project-prompts/0.1.0/06-testing-and-verification.md` §3.
 - **License**: BSD.
 - **Users**: `testbash`/`testbash` (bash), `testssh`/`testssh` (vttest), `pwshdotnet` (agent-only,

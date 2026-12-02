@@ -3,6 +3,11 @@ using System.Net;
 using Renci.SshNet;
 using System.Net.Sockets;
 using System.Text;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Media.Imaging;
+using Avalonia.Themes.Fluent;
 using CsSshClient.Core.CommandLine;
 using CsSshClient.Core.Interfaces;
 using CsSshClient.Core.Models;
@@ -10,8 +15,19 @@ using CsSshClient.Core.Services;
 using CsSshClient.Ssh;
 using CsSshClient.Ssh.Agent;
 using CsSshClient.Terminal.Bridge;
+using CsSshClient.Terminal.Controls;
 
 namespace RigProbe;
+
+/// <summary>
+/// 0.1.37: minimal headless Avalonia app for the live PNG capture scenario.
+/// UseSkia + UseHeadlessDrawing=false are required for real Skia pixel output.
+/// </summary>
+public sealed class ProbeApp : Application
+{
+    /// <summary>Applies the Fluent theme so headless controls can measure/render.</summary>
+    public override void Initialize() => Styles.Add(new FluentTheme());
+}
 
 /// <summary>
 /// Headless acceptance driver for the LAN test rig (docs/prompt/0.1.0/06 §3, Milestone 5).
@@ -32,6 +48,7 @@ internal static class Program
     private static IReadOnlyList<string> s_keyPaths = [];
     private static string? s_agentMode;
     private static bool s_identitiesOnly;
+    private static bool s_headlessReady;
 
     /// <summary>Runs all scenarios; exit code = number of failures.</summary>
     private static async Task<int> Main(string[] args)
@@ -146,6 +163,8 @@ internal static class Program
             ("sftp-put-get", SftpPutGet),
             ("sftp-list-delete", SftpListDelete),
             ("scp-put-get", ScpPutGet),
+            // 0.1.37: real-host glyph capture (agent-only login, headless pixel PNG).
+            ("render-png-capture", RenderPngCapture),
         })
         {
             if (only is not null && !name.Contains(only, StringComparison.OrdinalIgnoreCase))
@@ -2397,6 +2416,135 @@ internal static class Program
             try { File.Delete(local); }
             catch (IOException) { /* Best-effort local cleanup. */ }
         }
+    }
+
+    // ---------------------------------------------------------------------
+    // 0.1.37: live glyph-render capture. This is the only RigProbe scenario
+    // that needs Avalonia: it renders the production TerminalControl headlessly
+    // and saves a real PNG so the reported "3 rectangles per letter" defect can
+    // be checked against a real Debian host (pwshdotnet, agent-only login).
+    // ---------------------------------------------------------------------
+
+    /// <summary>Bootstraps the headless Skia platform once per process.</summary>
+    private static void EnsureHeadless()
+    {
+        if (s_headlessReady) return;
+        AppBuilder.Configure<ProbeApp>()
+            .UseSkia()
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+            .SetupWithoutStarting();
+        s_headlessReady = true;
+    }
+
+    /// <summary>Runs uname -a via agent-only OpenSSH and captures its rendering.</summary>
+    private static async Task<bool> RenderPngCapture()
+    {
+        Console.WriteLine("  render-png: bootstrapping headless Skia");
+        EnsureHeadless();
+
+        // SSH.NET's agent signing can block on this host's KeeAgent GUI (0.1.4
+        // finding); the documented pwshdotnet agent login works with OpenSSH's
+        // own client, so fetch the real banner there and feed it to the exact
+        // production TerminalBridge -> TerminalControl rendering path.
+        var ssh = OperatingSystem.IsWindows()
+            ? @"C:\Windows\System32\OpenSSH\ssh.exe"
+            : "ssh";
+        var start = new ProcessStartInfo(ssh)
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        foreach (var arg in new[]
+        {
+            "-o", "BatchMode=yes",
+            "-o", "PasswordAuthentication=no",
+            "-o", "KbdInteractiveAuthentication=no",
+            "-o", "ConnectTimeout=10",
+            "pwshdotnet@192.168.0.12", "uname -a",
+        })
+        {
+            start.ArgumentList.Add(arg);
+        }
+
+        using var process = Process.Start(start);
+        if (process is null)
+        {
+            Console.WriteLine("  ssh.exe could not be started");
+            return false;
+        }
+
+        var stdout = await process.StandardOutput.ReadToEndAsync();
+        var stderr = await process.StandardError.ReadToEndAsync();
+        if (!process.WaitForExit(30000))
+        {
+            process.Kill();
+            Console.WriteLine("  ssh.exe timed out");
+            return false;
+        }
+
+        if (process.ExitCode != 0 || !stdout.Contains("Linux debian2 6.12.111+deb13-amd64", StringComparison.Ordinal))
+        {
+            Console.WriteLine($"  ssh.exe exit={process.ExitCode} stderr={stderr.Trim()}");
+            return false;
+        }
+
+        using var bridge = new TerminalBridge();
+        var bytes = Encoding.UTF8.GetBytes(stdout);
+        lock (bridge.AcquireLock()) bridge.Terminal.Feed(bytes, bytes.Length);
+        bridge.MarkDirty();
+
+        var control = new TerminalControl(bridge);
+        var window = new Window { Content = control, Width = 900, Height = 400 };
+        window.Show();
+        control.Measure(new Size(900, 400));
+        control.Arrange(new Rect(0, 0, 900, 400));
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        window.InvalidateVisual();
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        Console.WriteLine("  render-png: rendering frame");
+        var frame = window.CaptureRenderedFrame() ?? window.GetLastRenderedFrame();
+        if (frame is null)
+        {
+            Console.WriteLine("  no rendered frame available");
+            return false;
+        }
+
+        // Keep captures beside the headless baselines under the gitignored
+        // tools/.rig/render dir, so the final visual check has one location.
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "CsSshClient.slnx")))
+        {
+            root = root.Parent;
+        }
+
+        var dir = Path.Combine(root?.FullName ?? Directory.GetCurrentDirectory(), "tools", ".rig", "render");
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, "live-uname.png");
+        using (var stream = File.Create(path))
+        {
+            frame.Save(stream, new PngBitmapEncoderOptions());
+        }
+
+        window.Close();
+
+        string buffer;
+        lock (bridge.AcquireLock())
+        {
+            buffer = RenderBuffer(bridge);
+        }
+
+        if (!buffer.Contains("Linux debian2 6.12.111+deb13-amd64", StringComparison.Ordinal))
+        {
+            Console.WriteLine("  captured buffer missing uname -a kernel banner");
+            return false;
+        }
+
+        var png = File.ReadAllBytes(path);
+        Console.WriteLine($"  PNG={path} bytes={png.Length}");
+        return png.Length > 1000;
     }
 
     /// <summary>Scripted-dialog counters for auth assertions.</summary>

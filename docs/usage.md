@@ -90,8 +90,9 @@ The start screen is the Quick Connect form:
 4. **Private key file** (optional) — path to an OpenSSH private key or PuTTY
    `.ppk` (v2 and v3, including Argon2-encrypted v3). Use **Browse…** or type the
    path. If the key is passphrase-protected, you are prompted at connect time.
-5. **Font face** — System default, Inconsolata, JetBrains Mono or Source Code
-   Pro (the last three are bundled, SIL OFL 1.1; no system font install needed).
+5. **Font face** — Inconsolata (default since 0.1.37), JetBrains Mono, Source
+   Code Pro or System default. The first three are bundled (SIL OFL 1.1; no
+   system font install needed); "System default" keeps the host fallback chain.
 6. **Font size** (10-28) for the terminal.
 
 Click **Connect** (or press Enter) to open the session in a new tab. Click
