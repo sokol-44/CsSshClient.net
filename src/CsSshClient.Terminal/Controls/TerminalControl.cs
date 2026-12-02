@@ -736,7 +736,10 @@ public sealed class TerminalControl : Control
                         if (col < cols && !isSpacer)
                         {
                             // CharData.Code==0 means blank cell; render as space to keep run alignment.
-                            sb.Append(cell.Code == 0 ? ' ' : cell.Rune.ToString());
+                            // 0.1.37: NStack's Rune.ToString() pads ASCII to 4 UTF-16 chars
+                            // ("L\0\0\0"), so appending it made Skia draw 3 NUL tofu boxes
+                            // after every letter. Code is the authoritative code point.
+                            sb.Append(cell.Code == 0 ? ' ' : char.ConvertFromUtf32(cell.Code));
 
                             if (isWide)
                             {

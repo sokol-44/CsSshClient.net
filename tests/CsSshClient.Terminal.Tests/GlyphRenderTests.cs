@@ -130,4 +130,60 @@ public sealed class GlyphRenderTests
             && l.Contains("source=", StringComparison.Ordinal)
             && l.Contains("cell=", StringComparison.Ordinal));
     }
+
+    /// <summary>
+    /// NStack's Rune.ToString() pads ASCII to 4 UTF-16 chars with NULs — the
+    /// 0.1.37 tofu-box root cause. Converting Code yields exactly one char.
+    /// </summary>
+    [AvaloniaFact]
+    public void CellCode_ConvertFromUtf32_YieldsSingleCharWithoutNuls()
+    {
+        using var bridge = new TerminalBridge();
+        Feed(bridge, "L");
+        var cell = bridge.Terminal.Buffer.Lines[0][0];
+        var padded = cell.Rune.ToString();
+        Assert.Contains('\0', padded); // pins the upstream quirk the renderer must avoid
+        var converted = char.ConvertFromUtf32(cell.Code);
+        Assert.Equal("L", converted);
+        Assert.DoesNotContain('\0', converted);
+    }
+
+    /// <summary>
+    /// Adjacent identical glyphs must have identical pixels. Before the 0.1.37
+    /// fix every letter was followed by 3 NUL tofu boxes, so this comparison fails.
+    /// </summary>
+    [AvaloniaFact]
+    public void RepeatedGlyphs_OnePerCell_NoTofuBoxes()
+    {
+        using var bridge = new TerminalBridge();
+        Feed(bridge, "LLLLLLLLLL");
+        var control = new TerminalControl(bridge);
+        var window = new Window { Content = control, Width = 640, Height = 240 };
+        window.Show();
+        control.Measure(new Size(640, 240));
+        control.Arrange(new Rect(0, 0, 640, 240));
+        bridge.MarkDirty();
+        using var frame = Capture(window);
+
+        var cols = Math.Max(1, bridge.Terminal.Cols);
+        var rows = Math.Max(1, bridge.Terminal.Rows);
+        var cw = (int)Math.Round(frame.Width / (double)cols);
+        var ch = (int)Math.Round(frame.Height / (double)rows);
+
+        for (var cell = 1; cell < 4; cell++)
+        {
+            for (var y = 0; y < ch; y++)
+            {
+                for (var x = 0; x < cw; x++)
+                {
+                    var first = frame.GetPixel(x, y);
+                    var next = frame.GetPixel(cell * cw + x, y);
+                    Assert.True(first == next,
+                        $"cell 0 and cell {cell} differ at ({x},{y}): {first} vs {next}");
+                }
+            }
+        }
+
+        window.Close();
+    }
 }
