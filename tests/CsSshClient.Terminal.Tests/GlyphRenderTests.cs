@@ -59,6 +59,33 @@ public sealed class GlyphRenderTests
         return SkiaSharp.SKBitmap.Decode(stream);
     }
 
+    /// <summary>Captures one frame of arbitrary text plus its cell geometry.</summary>
+    private static (SkiaSharp.SKBitmap Frame, int CellWidth, int CellHeight) CaptureText(string text)
+    {
+        using var bridge = new TerminalBridge();
+        var control = new TerminalControl(bridge);
+        var window = new Window { Content = control, Width = 640, Height = 240 };
+        window.Show();
+        control.Measure(new Size(640, 240));
+        // Read metrics before Arrange resizes the engine grid.
+        var cw = (int)MathF.Ceiling((float)(control.DesiredSize.Width / bridge.Terminal.Cols));
+        var ch = (int)MathF.Ceiling((float)(control.DesiredSize.Height / bridge.Terminal.Rows));
+        control.Arrange(new Rect(0, 0, 640, 240));
+        Feed(bridge, text);
+        bridge.MarkDirty();
+        var frame = Capture(window);
+        window.Close();
+        return (frame, cw, ch);
+    }
+
+    /// <summary>Writes a captured frame to the gitignored capture directory.</summary>
+    private static void SavePng(SkiaSharp.SKBitmap frame, string name)
+    {
+        using var image = SkiaSharp.SKImage.FromBitmap(frame);
+        using var data = image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+        File.WriteAllBytes(Path.Combine(CaptureDirectory, name), data.ToArray());
+    }
+
     /// <summary>Captures the sample banner as PNG and asserts glyph pixels exist.</summary>
     [AvaloniaFact]
     public void SampleText_CapturesPngWithGlyphPixels()
@@ -77,11 +104,7 @@ public sealed class GlyphRenderTests
         using var frame = Capture(window);
 
         var path = Path.Combine(CaptureDirectory, "baseline-sample.png");
-        // SkiaSharp encodes via SKImage/SKData (verified in /mono/skiasharp docs);
-        // SKBitmap has no Stream.Save overload in this version.
-        using var image = SkiaSharp.SKImage.FromBitmap(frame);
-        using var data = image.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
-        File.WriteAllBytes(path, data.ToArray());
+        SavePng(frame, "baseline-sample.png");
 
         // Count lit pixels in the first screen rows: background is #1E1E1E,
         // foreground #D4D4D4. A tofu/stroke-only frame still lights some pixels,
@@ -185,5 +208,36 @@ public sealed class GlyphRenderTests
         }
 
         window.Close();
+    }
+
+    /// <summary>
+    /// Underline stroke mode must not leak into later frames: a plain render
+    /// after a decorated one must match the original plain render pixel-for-pixel.
+    /// The trailing newline moves the cursor off row 0 so blink cannot skew it.
+    /// </summary>
+    [AvaloniaFact]
+    public void UnderlinedRun_DoesNotLeakStrokeIntoNextFrame()
+    {
+        var (before, _, ch) = CaptureText("L\n");
+        using (before)
+        {
+            var (middle, _, _) = CaptureText("\x1b[4mL\x1b[0m\n");
+            using (middle)
+            {
+                var (after, _, _) = CaptureText("L\n");
+                using (after)
+                {
+                    for (var y = 0; y < ch; y++)
+                    {
+                        for (var x = 0; x < before.Width; x++)
+                        {
+                            var a = before.GetPixel(x, y);
+                            var b = after.GetPixel(x, y);
+                            Assert.True(a == b, $"stroke leaked at ({x},{y}): {a} vs {b}");
+                        }
+                    }
+                }
+            }
+        }
     }
 }

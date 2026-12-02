@@ -801,6 +801,12 @@ public sealed class TerminalControl : Control
                 // Blank cells are alignment padding — no glyph, no decorations.
                 if (glyph != " ")
                 {
+                    // Underline/strikethrough decorate a run AFTER its glyphs and
+                    // leave SKPaint in stroke mode. Reset immediately before every
+                    // DrawText so a later run can never rasterize outlined tofu.
+                    o._textPaint.IsStroke = false;
+                    o._textPaint.StrokeWidth = 0;
+                    o._textPaint.PathEffect = null;
                     canvas.DrawText(glyph, x, baselineY, o._font, o._textPaint);
                 }
 
@@ -822,6 +828,12 @@ public sealed class TerminalControl : Control
                 o._textPaint.StrokeWidth = 1;
                 canvas.DrawLine(runX, y + o._cellHeight / 2, runX + runWidth, y + o._cellHeight / 2, o._textPaint);
             }
+
+            // Leave the shared paint in fill mode for the next frame's decorations
+            // and cursor; glyph drawing resets it again regardless.
+            o._textPaint.IsStroke = false;
+            o._textPaint.StrokeWidth = 0;
+            o._textPaint.PathEffect = null;
         }
 
         /// <summary>Paints the cursor if visible, in-viewport, and blink-on.</summary>
