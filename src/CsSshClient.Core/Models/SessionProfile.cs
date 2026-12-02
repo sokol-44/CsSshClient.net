@@ -91,7 +91,8 @@ public sealed record SessionProfile
     public string? IdentityAgent { get; init; }
 
     /// <summary>Comma-separated monospace font fallback chain for the terminal renderer.</summary>
-    public string FontFamily { get; init; } = "Cascadia Mono, Consolas, Monospace";
+    /// <summary>0.1.37: bundled OFL face is the default so rendering does not depend on host fonts.</summary>
+    public string FontFamily { get; init; } = "Inconsolata";
 
     /// <summary>Terminal font size in device-independent pixels.</summary>
     public double FontSize { get; init; } = 14.0;

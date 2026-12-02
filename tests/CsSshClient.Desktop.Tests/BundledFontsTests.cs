@@ -29,7 +29,7 @@ public sealed class BundledFontsTests
         Assert.Null(FontCatalog.Resolve(null));
     }
 
-    /// <summary>Font-family choice persists to the profile and reselects on load; default maps to legacy chain.</summary>
+    /// <summary>Font-family choice persists and reselects on load; "System default" still persists the legacy chain.</summary>
     [Fact]
     public async Task FontFamily_RoundTripsThroughStorage()
     {
@@ -53,6 +53,19 @@ public sealed class BundledFontsTests
         await reopened.SaveProfileCommand.ExecuteAsync(null);
         var systemDefault = storage.Profiles.Single(p => p.Name == "u@rig");
         Assert.Equal("Cascadia Mono, Consolas, Monospace", systemDefault.FontFamily);
+    }
+
+    /// <summary>0.1.37: new profiles and forms default to the bundled Inconsolata face.</summary>
+    [Fact]
+    public async Task NewProfile_DefaultsToBundledInconsolata()
+    {
+        Assert.Equal("Inconsolata", new SessionProfile().FontFamily);
+
+        var storage = new FakeStorage();
+        var form = new QuickConnectViewModel(storage) { Host = "rig", Username = "u" };
+        Assert.Equal("Inconsolata", form.FontFamily);
+        await form.SaveProfileCommand.ExecuteAsync(null);
+        Assert.Equal("Inconsolata", Assert.Single(storage.Profiles).FontFamily);
     }
 
     /// <summary>Legacy/unknown persisted families collapse to "System default".</summary>

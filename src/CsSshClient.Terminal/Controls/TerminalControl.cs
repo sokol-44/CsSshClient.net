@@ -231,6 +231,14 @@ public sealed class TerminalControl : Control
         _font?.Dispose();
 
         var bundled = FontCatalog.Resolve(_fontFamily);
+        // A registered face can still be empty/corrupt; validate before using it
+        // so a broken asset falls through to the system chain instead of tofu.
+        if (bundled is not null && !UsableTypeface(bundled))
+        {
+            DebugLog.Emit(DiagnosticLevel.Detailed, $"terminal font rejected bundled={_fontFamily}");
+            bundled = null;
+        }
+
         _ownsTypeface = bundled is null;
 
         // Report which link of the chain won — the 0.1.37 glyph-rendering report
@@ -263,14 +271,28 @@ public sealed class TerminalControl : Control
         foreach (var family in chain)
         {
             var candidate = SKTypeface.FromFamilyName(family);
-            if (candidate is not null)
+            if (UsableTypeface(candidate))
             {
-                return (candidate, $"system:{family}");
+                return (candidate!, $"system:{family}");
             }
+
+            // Skia 3.x may return a fallback face for a missing family; reject it
+            // explicitly instead of rendering an unrelated face under its name.
+            DebugLog.Emit(DiagnosticLevel.Detailed, $"terminal font rejected family={family}");
         }
 
         return (SKTypeface.Default, "system:default");
     }
+
+    /// <summary>
+    /// 0.1.37: rejects empty/broken faces and faces without ASCII coverage before
+    /// they reach the renderer (the bundled-asset fallback path must be trusted).
+    /// </summary>
+    private static bool UsableTypeface(SKTypeface? typeface)
+        => typeface is not null
+           && !string.IsNullOrWhiteSpace(typeface.FamilyName)
+           && typeface.GlyphCount > 0
+           && typeface.ContainsGlyphs("AM");
 
     /// <summary>Grid geometry from pixel size (docs/prompt/0.1.0/03 §4.2 formulas).</summary>
     protected override Size ArrangeOverride(Size finalSize)

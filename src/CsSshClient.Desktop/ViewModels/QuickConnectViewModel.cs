@@ -43,8 +43,8 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     /// <summary>Form: terminal font size.</summary>
     [ObservableProperty] private double _fontSize = 14.0;
 
-    /// <summary>Form: terminal font face (0.1.36). "System default" keeps the legacy fallback chain.</summary>
-    [ObservableProperty] private string _fontFamily = "System default";
+    /// <summary>Form: terminal font face (0.1.37: bundled Inconsolata default). "System default" keeps the legacy fallback chain.</summary>
+    [ObservableProperty] private string _fontFamily = "Inconsolata";
 
     /// <summary>Font faces offered in the form (system default + bundled OFL fonts).</summary>
     public IReadOnlyList<string> FontFamilies { get; } = FontCatalog.BundledFamilies;
