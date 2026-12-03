@@ -11,7 +11,7 @@ Predecessor: 0.1.37 tagged `v0.1.37` -> `d124cc5` (no re-tag).
 - [x] MSB3021 cause (`Microsoft.NET.Publish.targets`, locked `release/debug` DLL)
 - [ ] Avalonia `SetupWithLifetime` vs `SetupWithoutStarting` — only if T1 pins hang in `EnsureHeadless()` (T3 gate)
 
-## T1 — version bump + pinpoint hang with stage timestamps [ ]
+## T1 — version bump + pinpoint hang with stage timestamps [x]
 - [ ] `Directory.Build.props`: 0.1.37 -> 0.1.38
 - [ ] `RenderPngCapture`: timestamped stage markers (`headless ready`, `ssh.exe start`, `stdout drain`, `stderr drain`, `WaitForExit`, `render`, `save`) to stdout + Core `DebugLog`; whole scenario bounded by `CancellationToken` + overall deadline (30 s default); fail fast
 - [ ] No secrets / agent socket paths in diagnostics

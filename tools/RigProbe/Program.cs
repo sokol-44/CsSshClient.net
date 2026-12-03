@@ -2436,118 +2436,202 @@ internal static class Program
         s_headlessReady = true;
     }
 
-    /// <summary>Runs uname -a via agent-only OpenSSH and captures its rendering.</summary>
+    // 0.1.38 T1: the last stage is read by the deadline watchdog, which is the
+    // only way to fail fast when a synchronous stage (Avalonia bootstrap or
+    // Process.Start) never returns. No secrets or agent paths are recorded.
+    private static string s_renderStage = "begin";
+    private static Process? s_renderChild;
+
+    /// <summary>Kills a timed-out child process tree; safe when it already exited.</summary>
+    private static void KillRenderChild(Process process)
+    {
+        try
+        {
+            if (!process.HasExited) process.Kill(entireProcessTree: true);
+        }
+        catch (InvalidOperationException) { /* Already exited between check and kill. */ }
+        catch (System.ComponentModel.Win32Exception) { /* Already gone; nothing to kill. */ }
+    }
+
+    /// <summary>
+    /// Runs uname -a via OpenSSH and captures its rendering. Every stage is
+    /// timestamped and the whole scenario is bounded by a 30 s deadline.
+    /// </summary>
     private static async Task<bool> RenderPngCapture()
     {
-        Console.WriteLine("  render-png: bootstrapping headless Skia");
-        EnsureHeadless();
-
-        // SSH.NET's agent signing can block on this host's KeeAgent GUI (0.1.4
-        // finding); the documented pwshdotnet agent login works with OpenSSH's
-        // own client, so fetch the real banner there and feed it to the exact
-        // production TerminalBridge -> TerminalControl rendering path.
-        var ssh = OperatingSystem.IsWindows()
-            ? @"C:\Windows\System32\OpenSSH\ssh.exe"
-            : "ssh";
-        var start = new ProcessStartInfo(ssh)
+        var sw = Stopwatch.StartNew();
+        void Stage(string label)
         {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        foreach (var arg in new[]
-        {
-            "-o", "BatchMode=yes",
-            "-o", "PasswordAuthentication=no",
-            "-o", "KbdInteractiveAuthentication=no",
-            "-o", "ConnectTimeout=10",
-            "pwshdotnet@192.168.0.12", "uname -a",
-        })
-        {
-            start.ArgumentList.Add(arg);
+            s_renderStage = label;
+            Console.WriteLine($"  render-png: +{sw.ElapsedMilliseconds} ms {label}");
+            DebugLog.Emit(DiagnosticLevel.Basic, $"render-png stage={label} elapsed_ms={sw.ElapsedMilliseconds}");
         }
 
-        Console.WriteLine("  render-png: headless ready; starting ssh.exe");
-        using var process = Process.Start(start);
-        if (process is null)
+        var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        // A hung synchronous call cannot observe a CancellationToken; the
+        // watchdog reports the exact stage and forcibly ends this dev harness.
+        _ = Task.Run(async () =>
         {
-            Console.WriteLine("  ssh.exe could not be started");
-            return false;
-        }
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(30), deadline.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return; // scenario finished inside the deadline
+            }
 
-        var stdout = await process.StandardOutput.ReadToEndAsync();
-        var stderr = await process.StandardError.ReadToEndAsync();
-        if (!process.WaitForExit(30000))
+            Console.WriteLine($"  render-png: TIMEOUT at stage={s_renderStage}");
+            DebugLog.Emit(DiagnosticLevel.Basic, $"render-png timeout stage={s_renderStage}");
+            if (s_renderChild is { } child) KillRenderChild(child);
+            Environment.Exit(1);
+        });
+
+        try
         {
-            process.Kill();
-            Console.WriteLine("  ssh.exe timed out");
-            return false;
-        }
+            Stage("start");
+            Console.WriteLine("  render-png: bootstrapping headless Skia");
+            EnsureHeadless();
+            Stage("headless ready");
 
-        if (process.ExitCode != 0 || !stdout.Contains("Linux debian2 6.12.111+deb13-amd64", StringComparison.Ordinal))
+            // SSH.NET's agent signing can block on this host's KeeAgent GUI
+            // (0.1.4 finding); OpenSSH's own client was verified against the
+            // rig, so fetch the real banner there and feed the production
+            // TerminalBridge -> TerminalControl path.
+            var ssh = OperatingSystem.IsWindows()
+                ? @"C:\Windows\System32\OpenSSH\ssh.exe"
+                : "ssh";
+            var start = new ProcessStartInfo(ssh)
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+            foreach (var arg in new[]
+            {
+                "-o", "BatchMode=yes",
+                "-o", "PasswordAuthentication=no",
+                "-o", "KbdInteractiveAuthentication=no",
+                "-o", "ConnectTimeout=10",
+                "pwshdotnet@192.168.0.12", "uname -a",
+            })
+            {
+                start.ArgumentList.Add(arg);
+            }
+
+            Stage("ssh.exe start");
+            using var process = Process.Start(start);
+            if (process is null)
+            {
+                Console.WriteLine("  ssh.exe could not be started");
+                return false;
+            }
+
+            s_renderChild = process;
+            Stage("ssh.exe started; draining stdout/stderr");
+            var stdoutTask = process.StandardOutput.ReadToEndAsync(deadline.Token);
+            var stderrTask = process.StandardError.ReadToEndAsync(deadline.Token);
+            string stdout, stderr;
+            try
+            {
+                await Task.WhenAll(stdoutTask, stderrTask).WaitAsync(deadline.Token);
+                stdout = stdoutTask.Result;
+                stderr = stderrTask.Result;
+            }
+            catch (OperationCanceledException)
+            {
+                KillRenderChild(process);
+                Console.WriteLine($"  render-png: TIMEOUT at stage={s_renderStage} (output drain)");
+                return false;
+            }
+
+            Stage("stdout/stderr drained");
+            try
+            {
+                await process.WaitForExitAsync(deadline.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                KillRenderChild(process);
+                Console.WriteLine($"  render-png: TIMEOUT at stage={s_renderStage} (WaitForExit)");
+                return false;
+            }
+
+            Stage("ssh.exe exited");
+            if (process.ExitCode != 0 || !stdout.Contains("Linux debian2 6.12.111+deb13-amd64", StringComparison.Ordinal))
+            {
+                Console.WriteLine($"  ssh.exe exit={process.ExitCode} stderr={stderr.Trim()}");
+                return false;
+            }
+
+            Stage("banner fetched; feeding terminal");
+            using var bridge = new TerminalBridge();
+            var bytes = Encoding.UTF8.GetBytes(stdout);
+            lock (bridge.AcquireLock()) bridge.Terminal.Feed(bytes, bytes.Length);
+            bridge.MarkDirty();
+
+            Stage("creating headless window");
+            var control = new TerminalControl(bridge);
+            var window = new Window { Content = control, Width = 900, Height = 400 };
+            window.Show();
+            control.Measure(new Size(900, 400));
+            control.Arrange(new Rect(0, 0, 900, 400));
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            window.InvalidateVisual();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+            Stage("rendering frame");
+            var frame = window.CaptureRenderedFrame() ?? window.GetLastRenderedFrame();
+            if (frame is null)
+            {
+                Console.WriteLine("  no rendered frame available");
+                window.Close();
+                return false;
+            }
+
+            // Keep captures beside the headless baselines under the gitignored
+            // tools/.rig/render dir, so the final visual check has one location.
+            var root = new DirectoryInfo(AppContext.BaseDirectory);
+            while (root is not null && !File.Exists(Path.Combine(root.FullName, "CsSshClient.slnx")))
+            {
+                root = root.Parent;
+            }
+
+            var dir = Path.Combine(root?.FullName ?? Directory.GetCurrentDirectory(), "tools", ".rig", "render");
+            Directory.CreateDirectory(dir);
+            var path = Path.Combine(dir, "live-uname.png");
+            using (var stream = File.Create(path))
+            {
+                frame.Save(stream, new PngBitmapEncoderOptions());
+            }
+
+            Stage("PNG saved");
+            window.Close();
+
+            string buffer;
+            lock (bridge.AcquireLock())
+            {
+                buffer = RenderBuffer(bridge);
+            }
+
+            if (!buffer.Contains("Linux debian2 6.12.111+deb13-amd64", StringComparison.Ordinal))
+            {
+                Console.WriteLine("  captured buffer missing uname -a kernel banner");
+                return false;
+            }
+
+            var png = File.ReadAllBytes(path);
+            Console.WriteLine($"  PNG={path} bytes={png.Length}");
+            return png.Length > 1000;
+        }
+        finally
         {
-            Console.WriteLine($"  ssh.exe exit={process.ExitCode} stderr={stderr.Trim()}");
-            return false;
+            // Cancel the watchdog so a normal/early return does not exit 1 s later.
+            deadline.Cancel();
+            deadline.Dispose();
+            s_renderChild = null;
         }
-
-        Console.WriteLine("  render-png: banner fetched; feeding terminal");
-        using var bridge = new TerminalBridge();
-        var bytes = Encoding.UTF8.GetBytes(stdout);
-        lock (bridge.AcquireLock()) bridge.Terminal.Feed(bytes, bytes.Length);
-        bridge.MarkDirty();
-
-        Console.WriteLine("  render-png: creating headless window");
-        var control = new TerminalControl(bridge);
-        var window = new Window { Content = control, Width = 900, Height = 400 };
-        window.Show();
-        control.Measure(new Size(900, 400));
-        control.Arrange(new Rect(0, 0, 900, 400));
-        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-        window.InvalidateVisual();
-        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-
-        Console.WriteLine("  render-png: rendering frame");
-        var frame = window.CaptureRenderedFrame() ?? window.GetLastRenderedFrame();
-        if (frame is null)
-        {
-            Console.WriteLine("  no rendered frame available");
-            return false;
-        }
-
-        // Keep captures beside the headless baselines under the gitignored
-        // tools/.rig/render dir, so the final visual check has one location.
-        var root = new DirectoryInfo(AppContext.BaseDirectory);
-        while (root is not null && !File.Exists(Path.Combine(root.FullName, "CsSshClient.slnx")))
-        {
-            root = root.Parent;
-        }
-
-        var dir = Path.Combine(root?.FullName ?? Directory.GetCurrentDirectory(), "tools", ".rig", "render");
-        Directory.CreateDirectory(dir);
-        var path = Path.Combine(dir, "live-uname.png");
-        using (var stream = File.Create(path))
-        {
-            frame.Save(stream, new PngBitmapEncoderOptions());
-        }
-
-        window.Close();
-
-        string buffer;
-        lock (bridge.AcquireLock())
-        {
-            buffer = RenderBuffer(bridge);
-        }
-
-        if (!buffer.Contains("Linux debian2 6.12.111+deb13-amd64", StringComparison.Ordinal))
-        {
-            Console.WriteLine("  captured buffer missing uname -a kernel banner");
-            return false;
-        }
-
-        var png = File.ReadAllBytes(path);
-        Console.WriteLine($"  PNG={path} bytes={png.Length}");
-        return png.Length > 1000;
     }
 
     /// <summary>Scripted-dialog counters for auth assertions.</summary>
