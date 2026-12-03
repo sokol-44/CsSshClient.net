@@ -166,11 +166,14 @@ just build-release
 `Both` builds Debug and Release in one pass. The apphost is launched with `-V`
 as a post-publish smoke check; a missing apphost or non-zero launch aborts.
 
-If a `CsSshClient.Desktop.exe` instance is still running, the copy into
-`release/debug` fails with `MSB3021` (file in use). Close/signal that instance
-first, then rerun the command. A planned named IPC signal
-`CsSshClient_DumpAndExit` will let dev wrappers request a state dump + graceful
-exit before any force-kill; tracked in `docs/todo/todo-rig-render-capture.md`.
+Before publishing, a running client whose executable lives under the target
+output (`release/debug` or `release/prod`) is detected by path. The wrapper
+signals it (`Global\CsSshClient_DumpAndExit` on Windows, SIGUSR1 on Unix), waits
+bounded, verifies exit, and only then force-kills as a recorded fallback — so
+`MSB3021` (file in use) is no longer the first symptom. If the client still
+holds the DLLs, `build` emits an actionable `ERROR` with the PID and the
+platform signal command; re-run after it exits. Manual kill + rerun remains an
+immediate workaround.
 
 ### fuzz
 
@@ -445,6 +448,17 @@ per-scenario `PASS`/`FAIL` lines, `RIG exit=<n>` and `rig-for-agent.md` (scenari
 filter, exit, endpoint, key paths + agent mode only — no passphrases or raw
 `SSH_AUTH_SOCK`). Historical baseline 39/39; unreachable rig or missing explicit key ->
 friendly `ERROR`, exit 2, no retry.
+
+A running client under `release/debug` is detected before the capture and
+signalled the same way as `build`; the report gains
+`SIGNAL pid=... signaled=... exited=... forced=...` (or `SIGNAL none`), so an
+ignored signal is recorded before any force-kill. `render-png-capture` uses the
+explicit-key, agent-free path `plink -batch -ssh -noagent -i <ppk>` (default
+`C:\cygwin64\home\msokolowski\.ssh\id_ed25519_alab.ppk`, overridable with
+`-IdentityFile`) and is the only scenario needing headless Skia. `RigProbe` is
+not in `CsSshClient.slnx`: build it explicitly with
+`dotnet build tools/RigProbe/RigProbe.csproj -c Debug` before
+`dotnet run --no-build --project tools/RigProbe/RigProbe.csproj -c Debug -- render-png-capture`.
 
 ```powershell
 # Enumeration only: all 39 names, endpoint, auth knobs; no connection.

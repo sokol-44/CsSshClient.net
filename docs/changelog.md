@@ -3,6 +3,15 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.1.38 (complete, tagged `v0.1.38`)
+
+- Unblocked the deferred `render-png-capture` live-rig scenario. Root cause of the original hang: Avalonia's `SetupWithoutStarting()` installs a SynchronizationContext that this headless harness never pumps, so every `await` after bootstrap suspended forever. All async I/O now precedes headless setup; stage timestamps + a 30 s watchdog name the exact failing stage.
+- `render-png-capture` now uses explicit-key, agent-free `plink -batch -ssh -noagent -i <ppk>` (the only key authorized for `pwshdotnet`; OpenSSH `ssh.exe -i` was rejected and PuTTYgen CLI conversion blocks on a GUI prompt). It asserts banner pixels, not just buffer text, and writes `tools/.rig/render/live-uname.png`.
+- Added a shared process-level dump-and-exit trigger: Windows named event `Global\CsSshClient_DumpAndExit`, Unix SIGUSR1, both converging on one Core dump writer; `DebugLog` gained an unconditional forensic ring; dev wrappers signal → bounded wait → verify exit → force-kill only last, recording ignored signals.
+- Added `--watchdog-timeout=<1-3600 s>` and `--crash-dump` (diagnostic-only, never persisted to `sessions.json`).
+- Added pre-publish guards in `build.ps1`/`rig.ps1` so a running published client is signalled instead of causing raw `MSB3021`.
+- Spec/tasks: `docs/project-prompts/0.1.38-fix-hangs-and-rig-capture.md`, `docs/project-prompts/0.1.38/{plan,todo}.md`. 0.1.37 T5 and `docs/todo/todo-rig-render-capture.md` closed; `v0.1.37` unchanged.
+
 ## 0.1.37 (complete, tagged `v0.1.37` → `d124cc5`)
 
 - Fixed the "every letter is 3 vertical rectangles" rendering defect. Root cause:

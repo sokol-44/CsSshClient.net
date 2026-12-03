@@ -41,6 +41,8 @@ CsSshClient [options] [user@]host
   -v / -vv / -vvv  debug verbosity (stderr + diagnostics window)
   -V               print version and exit
   --no-tabs        single connection: hide tab strip; disconnect returns to the form
+  --crash-dump     write a state dump on unhandled crash (diagnostics only)
+  --watchdog-timeout=<1-3600 s>  dump + exit if the process overruns the deadline
 ```
 
 - With both host and user present, the app opens an auto-connecting tab;
@@ -74,6 +76,29 @@ CsSshClient [options] [user@]host
 - `-v / -vv / -vvv` — debug verbosity (stderr + diagnostics window).
 - `-V` — print version and exit.
 - `--no-tabs` — single-connection mode (long-only; 0.1.36).
+- `--watchdog-timeout=<1-3600 s>` — dump current state and exit when the
+  process overruns the deadline (0.1.38); invalid values exit 2. Diagnostic
+  only — never stored in `sessions.json`.
+- `--crash-dump` — write the same state dump on an unhandled exception before
+  the process terminates (0.1.38).
+
+#### Hang / crash diagnostics (0.1.38)
+
+A running instance can be asked to dump its state and exit **before** any
+force-kill:
+
+- Windows: dev wrappers set the named event
+  `Global\CsSshClient_DumpAndExit` (e.g. in PowerShell:
+  `[System.Threading.EventWaitHandle]::OpenExisting('Global\CsSshClient_DumpAndExit').Set()`).
+- Unix: `kill -USR1 <pid>`; the handler only flags the request, the dump is
+  written off the signal handler and the process then shuts down.
+
+Dumps go to gitignored `tools/.dumps/dump-<timestamp>-<pid>.txt`; one
+`dump: <path>` line is printed to stdout. They contain stage, version/RID,
+thread count and the last 100 `DebugLog` lines; passwords, passphrases and
+agent pipe paths are redacted. SIGKILL/SIGSTOP cannot be caught; the same
+bounded signal → wait → verify-exit → force-kill order is used by `dev.ps1
+build` and `dev.ps1 rig`.
 
 #### Exit codes
 

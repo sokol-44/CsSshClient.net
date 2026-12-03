@@ -1,6 +1,6 @@
 # Gap register: live rig render-png capture hangs 
 
-Status: BLOCKED / deferred to a separate task. All running capture jobs were stopped on user instruction; no parallel client/agent debugging in 0.1.37.
+Status: CLOSED in 0.1.38 (`docs/project-prompts/0.1.38/todo.md` T1–T6). Live `render-png-capture` PASS in 4.1 s; hang root cause was an unpumped Avalonia SynchronizationContext after `SetupWithoutStarting()`, not the headless bootstrap itself. Only the final human visual check of `tools/.rig/render/live-uname.png` remains. Historical facts below are kept for provenance; do not re-run the old flows.
 
 ## Scope
 - Feature: `RigProbe` scenario `render-png-capture` (0.1.37 T5) — agent-only login to `pwshdotnet@192.168.0.12`, `uname -a`, headless `TerminalControl` render, PNG under `tools/.rig/render/live-uname.png`.

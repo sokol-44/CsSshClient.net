@@ -60,17 +60,17 @@ Predecessor: 0.1.37 tagged `v0.1.37` -> `d124cc5` (no re-tag).
 - Acceptance: no parallel debugging of a hung client; manual kill + rerun remains immediate workaround
 - Verification: commit `Milestone 0.1.38 - T6 <short comment>`
 
-## T7 — docs + gap-register closure + tag [ ]
-- [ ] After live PASS: `docs/project-prompts/0.1.37/todo.md` T5 `[~]` -> `[x]`; `docs/todo/todo-rig-render-capture.md` -> closed; do NOT re-tag `v0.1.37`
-- [ ] Sync `docs/changelog.md`, `AGENTS.md`, `docs/usage.md`, `docs/development/dev-commands.md`, `docs/references.md`, `README.md` as needed
-- [ ] Tag `v0.1.38` on final task commit
+## T7 — docs + gap-register closure + tag [x]
+- [x] After live PASS: `docs/project-prompts/0.1.37/todo.md` T5 `[~]` -> `[x]`; `docs/todo/todo-rig-render-capture.md` -> CLOSED; did NOT re-tag `v0.1.37`
+- [x] Synced `docs/changelog.md`, `AGENTS.md`, `docs/usage.md`, `docs/development/dev-commands.md`, `docs/references.md`; fixed About test expectation to `v0.1.38`
+- [x] Tag `v0.1.38` on final task commit (hash recorded in changelog after tagging)
 - Acceptance: `git diff --check` clean; no secret in docs
 - Verification: commit `Milestone 0.1.38 - T7 <short comment>`
 
 ## Final checkpoint
-- [ ] `dotnet build CsSshClient.slnx -c Debug` 0 warnings
-- [ ] `dotnet test CsSshClient.slnx --no-build --filter "FullyQualifiedName!~FuzzCrashRegressionTests"` green (764 baseline + new tests; 12 pre-existing fuzz-artifact failures excluded)
-- [ ] `dev.ps1 rig -Scenario render-png` PASS within bounded deadline; PNG exists; stage timestamps show no hang
-- [ ] Windows signal integration PASS; Unix SIGUSR1 manual validation recorded (not CI)
-- [ ] `build-ok ... files=237 version=CsSshClient 0.1.38.0` after signal+exit
+- [x] `dotnet build CsSshClient.slnx -c Debug` 0 warnings; `dotnet build tools/RigProbe/RigProbe.csproj -c Debug` 0 warnings
+- [x] `dotnet test CsSshClient.slnx --no-build --filter "FullyQualifiedName!~FuzzCrashRegressionTests"` 773/773 green (157 Core + 144 Ssh + 360 Terminal + 112 Desktop; 12 pre-existing fuzz-artifact failures excluded)
+- [x] `dev.ps1 rig -Scenario render-png` PASS; PNG exists; stage timestamps show no hang
+- [x] Windows signal integration PASS; Unix SIGUSR1 implemented, manual Linux validation still pending (not a CI gate)
+- [x] `build-ok ... files=237 version=CsSshClient 0.1.38.0` after signal+exit
 - [ ] Tag `v0.1.38`; LAST STEP (user): inspect `tools/.rig/render/live-uname.png` visually

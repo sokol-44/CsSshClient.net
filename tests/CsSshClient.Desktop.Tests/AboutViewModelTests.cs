@@ -16,7 +16,7 @@ public sealed class AboutViewModelTests
         Assert.Equal(6, vm.Fields.Count);
         Assert.Equal("C#sshClient.net", Field(vm, "Application").Value);
         Assert.Equal("Michał Sokołowski", Field(vm, "Author").Value);
-        Assert.Equal("v0.1.37", Field(vm, "Version").Value);
+        Assert.Equal("v0.1.38", Field(vm, "Version").Value);
         Assert.Matches(@"^\d+", Field(vm, "Build").Value); // CI may override BuildNumber
         Assert.Equal("https://github.com/sokol-44/CsSshClient.net", Field(vm, "Source").Value);
         Assert.True(Field(vm, "Source").IsLink);

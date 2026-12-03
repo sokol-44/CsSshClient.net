@@ -34,7 +34,7 @@ Spec: `docs/project-prompts/0.1.37-fix-terminal-glyph-rendering.md`
 ## T5 — automated live PNG capture [~]
 - [x] `tools/RigProbe` gains Avalonia.Headless + Fluent and a `render-png-capture` scenario: agent-only `pwshdotnet@192.168.0.12`, `uname -a`, headless `TerminalControl`, PNG under `tools/.rig/render/`
 - [x] `tools/dev-lib/rig.ps1` catalog 49 -> 50; docs `dev-commands.md` / `references.md` synced
-- [ ] Live scenario PASS on LAN rig and PNG inspected — DEFERRED to `docs/todo/todo-rig-render-capture.md` (separate task; do not run/debug in 0.1.37)
+- [x] Live scenario PASS on LAN rig and PNG path asserted — completed in 0.1.38 (`docs/project-prompts/0.1.38/todo.md` T2); final human visual check remains the last 0.1.38 step
 
 ## Final checkpoint
 - [x] `dotnet build CsSshClient.slnx -c Debug` 0 warnings; `dotnet test CsSshClient.slnx --no-build --filter "FullyQualifiedName!~FuzzCrashRegressionTests"` 764/764 green (12 pre-existing fuzz-artifact failures excluded)

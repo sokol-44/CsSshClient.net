@@ -384,7 +384,7 @@ Development/Testing, Reference (dictionaries, scripts).
 
 ## OpenSSH sshd (test server)
 
-- **Used in**: `tools/RigProbe` live-rig acceptance (50 scenarios, incl. 0.1.37 `render-png-capture`). Requires LAN test server; see
+- **Used in**: `tools/RigProbe` live-rig acceptance (50 scenarios, incl. 0.1.37 `render-png-capture`, unblocked in 0.1.38). Requires LAN test server; see
   `docs/project-prompts/0.1.0/06-testing-and-verification.md` §3.
 - **License**: BSD.
 - **Users**: `testbash`/`testbash` (bash), `testssh`/`testssh` (vttest), `pwshdotnet` (agent-only,
@@ -405,6 +405,21 @@ Development/Testing, Reference (dictionaries, scripts).
   `msokolowski@WAW-MS SHA256:+SNpkNtLVduQkXOZ2x4gIcsH6Wdrj1tp510Zqxydpu4`; no `-i` and no
   password prompt needed. `ssh-add -l` (read-only) is safe; adding a key via `ssh-add <file>` may
   hang on KeeAgent GUI confirmation. Host key already trusted (`ssh-keygen -F 192.168.0.12`).
+- **Explicit-key CLI (verified 2026-12-03)**: `plink.exe -batch -ssh -noagent -i
+  C:\cygwin64\home\msokolowski\.ssh\id_ed25519_alab.ppk pwshdotnet@192.168.0.12 'uname -a'`
+  exits 0 with the kernel banner. OpenSSH `ssh.exe -i` with the on-disk
+  `id_ed25519`/`id_rsa` is rejected (`Permission denied`); the authorized key is
+  the PPK loaded in the agent, and Windows PuTTYgen CLI conversion to OpenSSH
+  format blocks on a GUI confirmation. 0.1.38 `render-png-capture` therefore
+  uses plink with `-i` (explicit, agent-free) instead of `ssh.exe`.
+- **Headless capture gotcha (0.1.38)**: `AppBuilder.SetupWithoutStarting()`
+  installs a SynchronizationContext that the headless harness never pumps, so
+  any `await` after it suspends forever. RigProbe now performs all async child
+  I/O before Avalonia bootstrap and keeps rendering synchronous. RigProbe is a
+  dev-only project NOT in `CsSshClient.slnx`; build it explicitly before `dotnet run --no-build`.
+- **State dumps (0.1.38)**: gitignored `tools/.dumps/`; triggered by Windows named event
+  `Global\CsSshClient_DumpAndExit` or Unix SIGUSR1, or by `--watchdog-timeout` /
+  `--crash-dump`. See `docs/usage.md` "Hang / crash diagnostics".
 - **Remote shell**: commands execute in PowerShell Core 7.7.0 (`$PSHOME=/opt/microsoft/powershell/7`,
   `$PSEdition=Core`), so remote command strings use PowerShell syntax, not bash.
 - **linux-parity inventory (verified 2026-11-27, agent-only SSH)**: NOT all `dev.ps1 linux-parity`
