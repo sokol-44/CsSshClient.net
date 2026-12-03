@@ -70,6 +70,20 @@ internal sealed class Program
                 }
             });
 
+        // 0.1.38 T5: both flags converge on the one dump handler above.
+        if (options.WatchdogTimeout is { } watchdogSeconds)
+        {
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(TimeSpan.FromSeconds(watchdogSeconds));
+                dumper.Trigger("watchdog");
+            });
+        }
+        if (options.CrashDump)
+        {
+            AppDomain.CurrentDomain.UnhandledException += (_, _) => dumper.Trigger("crash");
+        }
+
         // Hand the parsed target to the composition root (auto-connect tab).
         App.StartupOptions = options;
         // Avalonia's classic lifetime re-parses args and would choke on SSH

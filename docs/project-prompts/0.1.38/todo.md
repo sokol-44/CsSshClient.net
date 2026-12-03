@@ -45,10 +45,11 @@ Predecessor: 0.1.37 tagged `v0.1.37` -> `d124cc5` (no re-tag).
 ### Checkpoint: after T1-T4
 - [x] Build 0 warnings; focused tests green; hang pinpointed (unpumped SynchronizationContext); signal path proven on Windows; live PNG PASS
 
-## T5 — `--watchdog-timeout` + `--crash-dump` [ ]
-- [ ] Desktop + RigProbe: `--watchdog-timeout=<seconds>` -> shared dump-and-exit on deadline; `--crash-dump` -> same handler on unhandled crash
-- [ ] No duplicate dump logic; parse via Core `CommandLineParser` whitelist (BCL-only); invalid -> exit 2; never persisted to `sessions.json`
-- Acceptance: flag-parse unit tests; bounded run produces dump; invalid flags exit 2; no secrets in dump
+## T5 — `--watchdog-timeout` + `--crash-dump` [x]
+- [x] Desktop + RigProbe: strict `--watchdog-timeout=<1-3600 s>` -> shared `dumper.Trigger("watchdog")`; `--crash-dump` -> same handler from `AppDomain.UnhandledException`
+- [x] No duplicate dump logic; Core `CommandLineParser` whitelist (BCL-only); invalid -> exit 2; options are diagnostic-only and absent from `ToProfile()`/JSON
+- [x] Live watch: Desktop `--watchdog-timeout=3` exited code 0 and wrote `reason=watchdog` dump (PID 23272)
+- Acceptance: 157 Core tests green incl. flag parse/invalid + no-persistence assertion; crash path wired, unit-tested flag only (no forced live crash)
 - Verification: commit `Milestone 0.1.38 - T5 <short comment>`
 
 ## T6 — pre-publish guard + signal-aware wrappers [ ]

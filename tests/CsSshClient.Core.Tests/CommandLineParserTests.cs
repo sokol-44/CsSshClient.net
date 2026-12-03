@@ -133,6 +133,29 @@ public sealed class CommandLineParserTests
         Assert.Contains("unknown switch '--single'", Bad("--single"));
     }
 
+    /// <summary>0.1.38 T5: diagnostics flags parse but never reach SessionProfile/JSON.</summary>
+    [Fact]
+    public void DiagnosticsFlags_ParseWithoutProfileImpact()
+    {
+        var o = Ok("--watchdog-timeout=45", "--crash-dump", "alice@example.com");
+        Assert.Equal(45, o.WatchdogTimeout);
+        Assert.True(o.CrashDump);
+        var json = System.Text.Json.JsonSerializer.Serialize(o.ToProfile());
+        Assert.DoesNotContain("Watchdog", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("CrashDump", json, StringComparison.Ordinal);
+        Assert.Contains("--watchdog-timeout", CommandLineParser.Usage);
+        Assert.Contains("--crash-dump", CommandLineParser.Usage);
+    }
+
+    /// <summary>0.1.38 T5: watchdog timeout is strict seconds, 1-3600.</summary>
+    [Theory]
+    [InlineData("--watchdog-timeout=0")]
+    [InlineData("--watchdog-timeout=3601")]
+    [InlineData("--watchdog-timeout=abc")]
+    [InlineData("--watchdog-timeout=")]
+    public void Watchdog_InvalidValuesFail(string flag)
+        => Assert.Contains("invalid --watchdog-timeout", Bad(flag));
+
     /// <summary>Happy: -o supported keys, Key=Value and Key Value forms; later wins.</summary>
     [Fact]
     public void Option_SupportedKeys_LaterWins()

@@ -59,10 +59,16 @@ internal static class Program
         string? only = null;
         var printProfile = false;
         var keys = new List<string>();
+        int? watchdogTimeout = null;
+        var crashDump = false;
+        string? argError = null;
         for (var i = 0; i < args.Length; i++)
         {
             switch (args[i])
             {
+                case "--crash-dump":
+                    crashDump = true;
+                    break;
                 case "--key" when i + 1 < args.Length:
                     keys.Add(args[++i]);
                     break;
@@ -76,12 +82,31 @@ internal static class Program
                     printProfile = true;
                     break;
                 default:
-                    if (!args[i].StartsWith("--", StringComparison.Ordinal) && only is null)
+                    if (args[i].StartsWith("--watchdog-timeout=", StringComparison.Ordinal))
+                    {
+                        var value = args[i]["--watchdog-timeout=".Length..];
+                        if (!int.TryParse(value, System.Globalization.NumberStyles.None,
+                                System.Globalization.CultureInfo.InvariantCulture, out var watchdog)
+                            || watchdog is < 1 or > 3600)
+                        {
+                            argError = $"invalid --watchdog-timeout '{value}' (seconds, 1-3600)";
+                        }
+                        else
+                        {
+                            watchdogTimeout = watchdog;
+                        }
+                    }
+                    else if (!args[i].StartsWith("--", StringComparison.Ordinal) && only is null)
                     {
                         only = args[i];
                     }
                     break;
             }
+        }
+        if (argError is not null)
+        {
+            Console.Error.WriteLine(argError);
+            return 2;
         }
         s_keyPaths = keys;
 
@@ -90,6 +115,18 @@ internal static class Program
         using var dumper = new DumpAndExitService(
             () => s_renderStage,
             () => Environment.Exit(0));
+        if (watchdogTimeout is { } watchdogSeconds)
+        {
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(TimeSpan.FromSeconds(watchdogSeconds));
+                dumper.Trigger("watchdog");
+            });
+        }
+        if (crashDump)
+        {
+            AppDomain.CurrentDomain.UnhandledException += (_, _) => dumper.Trigger("crash");
+        }
 
         // Offline assertion: prove named options reach SessionProfile without
         // touching the rig. No passphrase or SSH_AUTH_SOCK value is printed.

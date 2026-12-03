@@ -99,6 +99,10 @@ public static class CommandLineParser
         string? optProxy = null, optProxyHost = null, optProxyUser = null;
         int? optProxyPort = null;
         var endOfSwitches = false;
+        // 0.1.38 T5: bounded self-dump and crash-dump are process diagnostics,
+        // never part of SessionProfile (so never persisted to sessions.json).
+        int? watchdogTimeout = null;
+        var crashDump = false;
 
         for (var i = 0; i < args.Length; i++)
         {
@@ -168,6 +172,11 @@ public static class CommandLineParser
                 case "--no-tabs":
                     // 0.1.36: boolean mode switch; repetition is idempotent.
                     noTabs = true;
+                    continue;
+
+                case "--crash-dump":
+                    // 0.1.38 T5: dump state on an unhandled crash.
+                    crashDump = true;
                     continue;
 
                 case "-v":
@@ -261,6 +270,19 @@ public static class CommandLineParser
                     continue;
 
                 default:
+                    if (arg.StartsWith("--watchdog-timeout=", StringComparison.Ordinal))
+                    {
+                        var watchdogText = arg["--watchdog-timeout=".Length..];
+                        if (!int.TryParse(watchdogText, System.Globalization.NumberStyles.None,
+                                System.Globalization.CultureInfo.InvariantCulture, out var watchdog)
+                            || watchdog is < 1 or > 3600)
+                        {
+                            error = $"invalid --watchdog-timeout '{watchdogText}' (seconds, 1-3600)";
+                            return false;
+                        }
+                        watchdogTimeout = watchdog;
+                        continue;
+                    }
                     error = $"unknown switch '{arg}' (see docs/todo/todo-command-line.md for supported switches)";
                     return false;
             }
@@ -330,6 +352,8 @@ public static class CommandLineParser
             Verbosity = verbosity,
             ShowVersion = showVersion,
             NoTabs = noTabs,
+            WatchdogTimeout = watchdogTimeout,
+            CrashDump = crashDump,
         };
         return true;
     }
@@ -602,6 +626,8 @@ public static class CommandLineParser
           -v / -vv / -vvv  debug verbosity (stderr + diagnostics window)
           -V               print version and exit
           --no-tabs        single connection: hide tab strip, return to form on disconnect
+          --crash-dump     write a state dump on unhandled crash (diagnostics only)
+          --watchdog-timeout=<1-3600 s>  dump + exit if the process overruns the deadline
         Unsupported switches fail with an error; see docs/todo/todo-command-line.md.
         """;
 }

@@ -130,6 +130,18 @@ public sealed record CommandLineOptions
     public bool NoTabs { get; init; }
 
     /// <summary>
+    /// 0.1.38 T5: seconds after startup at which the shared dump-and-exit
+    /// handler fires; null = no watchdog. Diagnostic-only, never persisted.
+    /// </summary>
+    public int? WatchdogTimeout { get; init; }
+
+    /// <summary>
+    /// 0.1.38 T5: write a state dump on an unhandled exception before the
+    /// process terminates. Diagnostic-only, never persisted.
+    /// </summary>
+    public bool CrashDump { get; init; }
+
+    /// <summary>
     /// True when enough target info exists to auto-connect (host AND user).
     /// Host-only invocations pre-fill the form and wait for the user.
     /// </summary>
