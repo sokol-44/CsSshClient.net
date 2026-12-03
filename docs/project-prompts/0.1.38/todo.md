@@ -27,10 +27,12 @@ Predecessor: 0.1.37 tagged `v0.1.37` -> `d124cc5` (no re-tag).
 - Acceptance: `PASS render-png-capture` in 4.1 s; PNG=5911 bytes lit=627; build 0 warnings; RigProbe built explicitly (not in slnx)
 - Verification: `dotnet build tools/RigProbe/RigProbe.csproj -c Debug` + `dotnet run --no-build --project tools/RigProbe/RigProbe.csproj -c Debug -- render-png-capture`; commit `Milestone 0.1.38 - T2 <short comment>`
 
-## T3 — headless bootstrap verification (conditional) [~]
-- [x] Skipped: T1/T2 pinned the hang in awaits AFTER a successful `EnsureHeadless()` (`+290 ms headless ready` then suspended), not in bootstrap. No speculative rewrite.
-- Acceptance: no speculative Avalonia bootstrap rewrite
-- Verification: focused capture green; no commit for skipped task
+## T3 — Linux verification on the rig (user-directed, 2026-12-03) [x]
+- [x] No headless bootstrap rewrite: T1/T2 pinned the hang in awaits AFTER a successful `EnsureHeadless()`, not in bootstrap.
+- [x] User-directed rig run: SSH agent auth to `pwshdotnet@192.168.0.12` (`ssh.exe -v` log: `Server accepts key ... agent`, `Authenticated ... using "publickey"`); remote shell `pwsh` 7.7.0, `dotnet` 10.0.404; repo `/home/pwshdotnet/CsSshClient.net` at `3656135957c8dd978a4c006f999ac0498fb2c49f`.
+- [x] `dotnet build CsSshClient.slnx -c Debug` on Linux: 0 warnings; `dotnet test --no-build --filter "FullyQualifiedName!~FuzzCrashRegressionTests"`: 762 pass, 2 fail, 9 skip (Core 157/157, Desktop 112/112, Terminal 359/360, Ssh 134/144).
+- [x] Both failures proven PRE-EXISTING by running the same two tests in a clean `d124cc5` (v0.1.37) worktree on the same host: `GlyphRenderTests.SampleText_CapturesPngWithGlyphPixels` (buffer drops `_` at pos 48) and `AgentProtocolTests.Open_PipeBusy_TimesOutCleanly` (Windows named-pipe semantics). Register: `docs/todo/todo-linux-test-parity.md`.
+- Acceptance: no speculative Avalonia bootstrap rewrite; Linux gaps documented without changing product code in a tagged version
 
 ## T4 — dump-and-exit signal: Windows named event + Unix SIGUSR1 [x]
 - [x] Windows: named event `Global\CsSshClient_DumpAndExit`, listened from startup in `CsSshClient.Desktop.exe` and `RigProbe` (Core `DumpAndExitService`)
@@ -71,6 +73,7 @@ Predecessor: 0.1.37 tagged `v0.1.37` -> `d124cc5` (no re-tag).
 - [x] `dotnet build CsSshClient.slnx -c Debug` 0 warnings; `dotnet build tools/RigProbe/RigProbe.csproj -c Debug` 0 warnings
 - [x] `dotnet test CsSshClient.slnx --no-build --filter "FullyQualifiedName!~FuzzCrashRegressionTests"` 773/773 green (157 Core + 144 Ssh + 360 Terminal + 112 Desktop; 12 pre-existing fuzz-artifact failures excluded)
 - [x] `dev.ps1 rig -Scenario render-png` PASS; PNG exists; stage timestamps show no hang
-- [x] Windows signal integration PASS; Unix SIGUSR1 implemented, manual Linux validation still pending (not a CI gate)
+- [x] Windows signal integration PASS; Unix SIGUSR1 implemented, manual Linux signal validation still pending (not a CI gate); Linux build + full test run done on rig via agent SSH (T3)
+- [x] User visually inspected `tools/.rig/render/live-uname.png` — readable letters, OK (2026-12-03)
 - [x] `build-ok ... files=237 version=CsSshClient 0.1.38.0` after signal+exit
 - [ ] Tag `v0.1.38`; LAST STEP (user): inspect `tools/.rig/render/live-uname.png` visually
