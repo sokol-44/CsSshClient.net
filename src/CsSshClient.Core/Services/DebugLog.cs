@@ -17,6 +17,13 @@ public static class DebugLog
     private static Action<int, string> _sinks = DefaultStderrSink;
     private static volatile int _level; // volatile: read on every Emit from any thread
 
+    // 0.1.38 T4: bounded forensic tail for hang/crash dumps. Unlike sinks it
+    // records every emitted line regardless of Level; callers already promise
+    // non-secret text (see class contract), so dumps need no extra filtering.
+    private const int RingCapacity = 1000;
+    private static readonly Queue<string> _ring = new(RingCapacity);
+    private static readonly Lock _ringLock = new();
+
     /// <summary>
     /// Current verbosity threshold; messages below it are dropped.
     /// Default <see cref="DiagnosticLevel.Off"/> (diagnostics are opt-in).
@@ -36,6 +43,14 @@ public static class DebugLog
     /// <param name="message">Pre-formatted, non-secret message text.</param>
     public static void Emit(DiagnosticLevel level, string message)
     {
+        // Record before applying the sink threshold: a hung process usually
+        // has diagnostics OFF, and its last lines are the most useful evidence.
+        lock (_ringLock)
+        {
+            if (_ring.Count == RingCapacity) _ring.Dequeue();
+            _ring.Enqueue($"debug{(int)level}: {message}");
+        }
+
         var threshold = _level;
         var n = (int)level;
         // Off disables everything; otherwise the message must be at or below the threshold.
@@ -103,7 +118,26 @@ public static class DebugLog
         {
             _sinks = DefaultStderrSink;
         }
+        lock (_ringLock)
+        {
+            _ring.Clear();
+        }
         _level = 0;
+    }
+
+    /// <summary>
+    /// 0.1.38 T4: returns the last <paramref name="count"/> emitted lines for
+    /// a state dump, oldest first. Independent of <see cref="Level"/> so a
+    /// dump taken with diagnostics off still has forensic context.
+    /// </summary>
+    /// <param name="count">Maximum number of lines to return; non-positive = empty.</param>
+    public static IReadOnlyList<string> Tail(int count = 100)
+    {
+        if (count <= 0) return [];
+        lock (_ringLock)
+        {
+            return _ring.TakeLast(Math.Min(count, _ring.Count)).ToArray();
+        }
     }
 
     /// <summary>

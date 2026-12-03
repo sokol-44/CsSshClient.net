@@ -496,6 +496,8 @@ tools/.bench/
 
 # 0.1.37 glyph-render: local headless/live PNG captures
 tools/.rig/
+# 0.1.38 hang/crash forensics: state dumps (may contain paths, never secrets)
+tools/.dumps/
 
 # 0.1.21 static analysis: raw Roslynator/dotnet-format check logs
 tools/.analysis/

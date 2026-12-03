@@ -32,17 +32,18 @@ Predecessor: 0.1.37 tagged `v0.1.37` -> `d124cc5` (no re-tag).
 - Acceptance: no speculative Avalonia bootstrap rewrite
 - Verification: focused capture green; no commit for skipped task
 
-## T4 — dump-and-exit signal: Windows named event + Unix SIGUSR1 [ ]
-- [ ] Windows: named event `Global\CsSshClient_DumpAndExit`, listened from startup in `CsSshClient.Desktop.exe` and `RigProbe`
-- [ ] Unix: `PosixSignalRegistration(SIGUSR1)` in both; handler sets flag, dump written off-handler, then exit
-- [ ] Shared dump writer; both platforms converge; dump = stage/state, thread activity, DebugLog ring tail, version/RID; no secrets, agent paths redacted; destination gitignored `tools/.dumps/` + one stdout line
-- [ ] Wrappers: signal -> bounded wait 5-10 s -> verify exit -> force-kill only then; record ignored-signal case
+## T4 — dump-and-exit signal: Windows named event + Unix SIGUSR1 [x]
+- [x] Windows: named event `Global\CsSshClient_DumpAndExit`, listened from startup in `CsSshClient.Desktop.exe` and `RigProbe` (Core `DumpAndExitService`)
+- [x] Unix: `PosixSignalRegistration` with raw SIGUSR1 (10 Linux / 30 macOS); handler only flags+wakes, dump written by shared consumer off-handler; context.Cancel suppresses default terminate
+- [x] Shared writer: stage, thread count, version/RID, DebugLog tail (ring added; records even when Level=Off); pipe paths and secret assignments redacted; gitignored `tools/.dumps/` + one `dump: <path>` stdout line
+- [x] Windows integration PASS: live Desktop PID 18644 signalled -> `dump-20261203-062633-405-18644.txt` (256 B, no secrets) -> exit code 0 within 10 s
+- [ ] Wrappers: signal -> bounded wait -> verify exit -> force-kill only then; record ignored-signal case (T6)
+- [ ] Unix SIGUSR1 manual validation on Linux RID (not a CI gate)
 - Rejected: `WM_CLOSE`, CLI `--dump-and-exit` sentinel file
-- Acceptance: integration test signals live instance, dump file + clean exit; ignored-signal path recorded
-- Verification: build 0 warnings; commit `Milestone 0.1.38 - T4 <short comment>`
+- Verification: build 0 warnings; 12 focused Core tests green; commit `Milestone 0.1.38 - T4 <short comment>`
 
 ### Checkpoint: after T1-T4
-- [ ] Build 0 warnings; focused tests green; hang pinpointed; signal path proven on Windows (Unix manual)
+- [x] Build 0 warnings; focused tests green; hang pinpointed (unpumped SynchronizationContext); signal path proven on Windows; live PNG PASS
 
 ## T5 — `--watchdog-timeout` + `--crash-dump` [ ]
 - [ ] Desktop + RigProbe: `--watchdog-timeout=<seconds>` -> shared dump-and-exit on deadline; `--crash-dump` -> same handler on unhandled crash

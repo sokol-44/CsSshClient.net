@@ -140,6 +140,29 @@ public sealed class DebugLogTests : IDisposable
         Assert.True(count > 0);
     }
 
+    /// <summary>The 0.1.38 dump tail records lines even when sinks are filtered off.</summary>
+    [Fact]
+    public void Tail_RecordsLinesRegardlessOfLevel()
+    {
+        DebugLog.Level = DiagnosticLevel.Off;
+        DebugLog.Emit(DiagnosticLevel.Basic, "forensic-one");
+        DebugLog.Emit(DiagnosticLevel.Trace, "forensic-two");
+        var tail = DebugLog.Tail(10);
+        Assert.Contains("debug1: forensic-one", tail);
+        Assert.Contains("debug3: forensic-two", tail);
+    }
+
+    /// <summary>The ring is bounded and returns the newest lines first-to-last.</summary>
+    [Fact]
+    public void Tail_BoundedToNewestEntries()
+    {
+        for (var i = 0; i < 1200; i++) DebugLog.Emit(DiagnosticLevel.Basic, $"line-{i}");
+        var tail = DebugLog.Tail(3);
+        Assert.Equal(new[] { "debug1: line-1197", "debug1: line-1198", "debug1: line-1199" }, tail);
+        Assert.Equal(1000, DebugLog.Tail(2000).Count);
+        Assert.Empty(DebugLog.Tail(0));
+    }
+
     /// <summary>Null sink arguments are rejected (argument validation).</summary>
     [Fact]
     public void NullSink_Throws()

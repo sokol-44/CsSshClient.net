@@ -85,6 +85,12 @@ internal static class Program
         }
         s_keyPaths = keys;
 
+        // 0.1.38 T4: RigProbe listens on the same trigger as Desktop from
+        // startup; the exit callback ends this dev harness after the dump.
+        using var dumper = new DumpAndExitService(
+            () => s_renderStage,
+            () => Environment.Exit(0));
+
         // Offline assertion: prove named options reach SessionProfile without
         // touching the rig. No passphrase or SSH_AUTH_SOCK value is printed.
         if (printProfile)

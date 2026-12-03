@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using CsSshClient.Core.CommandLine;
 using CsSshClient.Core.Services;
 using CsSshClient.Desktop.Services;
@@ -45,6 +46,29 @@ internal sealed class Program
         {
             SshDiagnostics.Enable((DiagnosticLevel)options.Verbosity);
         }
+
+        // 0.1.38 T4: listen from startup, before any window exists. The callback
+        // shuts Avalonia down gracefully only after the dump has been flushed.
+        using var dumper = new DumpAndExitService(
+            () => DebugLog.Tail(1).FirstOrDefault() ?? "desktop runtime",
+            () =>
+            {
+                if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime lifetime)
+                {
+                    // Shutdown must run on Avalonia's UI thread; the dump is
+                    // already flushed, so a bounded fallback is safe here.
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => lifetime.Shutdown());
+                    _ = Task.Run(async () =>
+                    {
+                        await Task.Delay(2000);
+                        Environment.Exit(0);
+                    });
+                }
+                else
+                {
+                    Environment.Exit(0);
+                }
+            });
 
         // Hand the parsed target to the composition root (auto-connect tab).
         App.StartupOptions = options;
