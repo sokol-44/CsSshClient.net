@@ -23,6 +23,22 @@ function Invoke-DevBuild {
                 $outRel = if ($cfg -eq 'Debug') { 'release/debug' } else { 'release/prod' }
                 $outAbs = Join-Path $repoRoot $outRel
                 New-Item -ItemType Directory -Force -Path $outAbs | Out-Null
+
+                # 0.1.38 T6: a running published client locks release/debug DLLs
+                # (MSB3021). Signal it first so its state dump is saved.
+                $holders = @(Get-DevLockedProcess -OutputDirectory $outRel)
+                if ($holders.Count -gt 0) {
+                    Write-Output "build: client holds $outRel (pid $($holders.Id -join ',')); signalling"
+                    foreach ($result in @(Invoke-DevDumpAndExit -ProcessId @($holders.Id) -WaitSeconds 8)) {
+                        Write-Output "SIGNAL pid=$($result.Pid) signaled=$($result.Signaled) exited=$($result.Exited) forced=$($result.Forced)"
+                    }
+                    $still = @(Get-DevLockedProcess -OutputDirectory $outRel)
+                    if ($still.Count -gt 0) {
+                        Write-DevError -Message "client still holds $outRel (pid $($still.Id -join ',')). Windows: [System.Threading.EventWaitHandle]::OpenExisting('Global\CsSshClient_DumpAndExit').Set(); Unix: kill -USR1 <pid>. Re-run build after it exits." -Command 'build'
+                        exit 2
+                    }
+                }
+
                 Write-Output "=== publish $cfg ($Rid) -> $outRel ==="
                 & dotnet publish (Join-Path $repoRoot 'src/CsSshClient.Desktop/CsSshClient.Desktop.csproj') -c $cfg -r $Rid --self-contained -o $outAbs
                 if ($LASTEXITCODE -ne 0) { throw "publish failed for $cfg (exit $LASTEXITCODE)" }

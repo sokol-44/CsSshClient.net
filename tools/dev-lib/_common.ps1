@@ -48,6 +48,86 @@ function Write-Report([string]$Path, [string]$Content) {
     Write-Output "===== END $Path ====="
 }
 
+# 0.1.38 T4/T6: signal a hung client, wait a bounded interval, verify exit,
+# and force-kill ONLY after the signal path failed. Shared by build/rig.
+function Invoke-DevDumpAndExit {
+    param(
+        [Parameter(Mandatory = $true)] [int[]] $ProcessId,
+        [int] $WaitSeconds = 10
+    )
+    $results = @()
+    foreach ($procId in $ProcessId) {
+        $signaled = $false
+        $proc = Get-Process -Id $procId -ErrorAction SilentlyContinue
+        if (-not $proc) {
+            $results += [PSCustomObject]@{ Pid = $procId; Signaled = $false; Exited = $true; Forced = $false }
+            continue
+        }
+
+        if ($IsWindows -or $env:OS -eq 'Windows_NT') {
+            try {
+                $dumpEvent = [System.Threading.EventWaitHandle]::OpenExisting('Global\CsSshClient_DumpAndExit')
+                try { [void]$dumpEvent.Set() } finally { $dumpEvent.Dispose() }
+                $signaled = $true
+            }
+            catch [System.Threading.WaitHandleCannotBeOpenedException] {
+                # No listener (older build or already exiting): fall through.
+                $signaled = $false
+            }
+        }
+        else {
+            try {
+                & /bin/kill -USR1 $procId 2>$null
+                $signaled = ($LASTEXITCODE -eq 0)
+            }
+            catch {
+                $signaled = $false
+            }
+        }
+
+        $exited = $false
+        try { $exited = $proc.WaitForExit($WaitSeconds * 1000) } catch { $exited = $false }
+        if (-not $exited) {
+            $proc = Get-Process -Id $procId -ErrorAction SilentlyContinue
+            $exited = ($null -eq $proc)
+        }
+        $forced = $false
+        if (-not $exited) {
+            # Recorded as an ignored-signal case before the last resort.
+            Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
+            $forced = $true
+        }
+        $results += [PSCustomObject]@{ Pid = $procId; Signaled = $signaled; Exited = $exited; Forced = $forced }
+    }
+    return $results
+}
+
+# 0.1.38 T6: processes running from a published output directory hold its DLLs
+# and make MSBuild emit MSB3021. Detect by executable path, not by name alone.
+function Get-DevLockedProcess {
+    param([Parameter(Mandatory = $true)] [string] $OutputDirectory)
+    $full = if ([System.IO.Path]::IsPathRooted($OutputDirectory)) {
+        $OutputDirectory
+    } else {
+        Join-Path $repoRoot $OutputDirectory
+    }
+    $found = @()
+    foreach ($name in @('CsSshClient.Desktop', 'CsSshClient')) {
+        foreach ($proc in @(Get-Process -Name $name -ErrorAction SilentlyContinue)) {
+            try {
+                if ($proc.Path -and $proc.Path.StartsWith($full, [System.StringComparison]::OrdinalIgnoreCase)) {
+                    $found += $proc
+                }
+            }
+            catch {
+                # A protected process path is not evidence of a DLL lock.
+                continue
+            }
+        }
+    }
+    return $found
+}
+
 function Invoke-PwshFile {
     param([string]$File, [string[]]$Arguments, [switch]$Capture)
     if ($Capture) {

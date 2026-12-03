@@ -40,6 +40,19 @@ function Invoke-DevRig {
         }
     }
 
+    # 0.1.38 T6: never debug a hung client in parallel with a capture. Signal
+    # it first (state dump + graceful exit); force-kill is a recorded fallback.
+    $signalLines = @()
+    $holders = @(Get-DevLockedProcess -OutputDirectory 'release/debug')
+    if ($holders.Count -gt 0) {
+        Write-Output "rig: client holds release/debug (pid $($holders.Id -join ',')); signalling"
+        foreach ($result in @(Invoke-DevDumpAndExit -ProcessId @($holders.Id) -WaitSeconds 8)) {
+            $line = "SIGNAL pid=$($result.Pid) signaled=$($result.Signaled) exited=$($result.Exited) forced=$($result.Forced)"
+            $signalLines += $line
+            Write-Output $line
+        }
+    }
+
     $project = Join-Path $repoRoot 'tools/RigProbe/RigProbe.csproj'
     $childArgs = @('run', '--project', $project, '-c', $Config, '--')
     if ($Scenario) { $childArgs += $Scenario }
@@ -91,6 +104,7 @@ function Invoke-DevRig {
     $report.Add("identity_agent: $agentMode")
     $report.Add("identities_only: $(if ($IdentitiesOnly) { 'true' } else { 'false' })")
     $report.Add("exit_code: $code")
+    if ($signalLines.Count -gt 0) { $report.AddRange([string[]]$signalLines) } else { $report.Add('SIGNAL none') }
     $report.Add('')
     $report.Add('## Status')
     if ($statusLines.Count -eq 0) { $report.Add('no PASS/FAIL lines') }

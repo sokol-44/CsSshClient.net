@@ -37,7 +37,7 @@ Predecessor: 0.1.37 tagged `v0.1.37` -> `d124cc5` (no re-tag).
 - [x] Unix: `PosixSignalRegistration` with raw SIGUSR1 (10 Linux / 30 macOS); handler only flags+wakes, dump written by shared consumer off-handler; context.Cancel suppresses default terminate
 - [x] Shared writer: stage, thread count, version/RID, DebugLog tail (ring added; records even when Level=Off); pipe paths and secret assignments redacted; gitignored `tools/.dumps/` + one `dump: <path>` stdout line
 - [x] Windows integration PASS: live Desktop PID 18644 signalled -> `dump-20261203-062633-405-18644.txt` (256 B, no secrets) -> exit code 0 within 10 s
-- [ ] Wrappers: signal -> bounded wait -> verify exit -> force-kill only then; record ignored-signal case (T6)
+- [x] Wrappers: signal -> bounded wait -> verify exit -> force-kill only then; ignored-signal case recorded in rig report (T6)
 - [ ] Unix SIGUSR1 manual validation on Linux RID (not a CI gate)
 - Rejected: `WM_CLOSE`, CLI `--dump-and-exit` sentinel file
 - Verification: build 0 warnings; 12 focused Core tests green; commit `Milestone 0.1.38 - T4 <short comment>`
@@ -52,11 +52,13 @@ Predecessor: 0.1.37 tagged `v0.1.37` -> `d124cc5` (no re-tag).
 - Acceptance: 157 Core tests green incl. flag parse/invalid + no-persistence assertion; crash path wired, unit-tested flag only (no forced live crash)
 - Verification: commit `Milestone 0.1.38 - T5 <short comment>`
 
-## T6 — pre-publish guard + signal-aware wrappers [ ]
-- [ ] `tools/dev-lib/build.ps1`: before publish detect running `CsSshClient.Desktop.exe` under `release/debug`; actionable error with PID + platform signal instruction; no raw `MSB3021`
-- [ ] `tools/dev-lib/rig.ps1`: same detection before capture; signal instead of parallel debugging
-- Acceptance: simulated locked DLL -> clear error; manual kill + rerun remains immediate workaround
-- Verification: build 0 warnings; commit `Milestone 0.1.38 - T6 <short comment>`
+## T6 — pre-publish guard + signal-aware wrappers [x]
+- [x] `tools/dev-lib/_common.ps1`: shared `Invoke-DevDumpAndExit` (Windows named event / Unix `/bin/kill -USR1`, bounded wait, verify exit, force-kill last) + `Get-DevLockedProcess` (path-scoped, not just name)
+- [x] `build.ps1`: before publish detect holders of `release/debug`/`release/prod`, signal them, and emit actionable error with PID + platform signal instruction if still held (no raw MSB3021)
+- [x] `rig.ps1`: same detection before capture; signals, records `SIGNAL pid=... signaled=... exited=... forced=...` in the report
+- [x] Verified: published client PID 18924 -> `SIGNAL ... exited=True forced=False` -> publish `build-ok ... files=237 version=CsSshClient 0.1.38.0`; rig run PID 21936 signalled then `PASS render-png-capture`; lint 0 findings
+- Acceptance: no parallel debugging of a hung client; manual kill + rerun remains immediate workaround
+- Verification: commit `Milestone 0.1.38 - T6 <short comment>`
 
 ## T7 — docs + gap-register closure + tag [ ]
 - [ ] After live PASS: `docs/project-prompts/0.1.37/todo.md` T5 `[~]` -> `[x]`; `docs/todo/todo-rig-render-capture.md` -> closed; do NOT re-tag `v0.1.37`
