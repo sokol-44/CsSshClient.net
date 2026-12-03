@@ -3,7 +3,7 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
-## 0.1.38 (complete, tagged `v0.1.38`)
+## 0.1.38 (complete, tagged `v0.1.38` → `aefc70d`)
 
 - Unblocked the deferred `render-png-capture` live-rig scenario. Root cause of the original hang: Avalonia's `SetupWithoutStarting()` installs a SynchronizationContext that this headless harness never pumps, so every `await` after bootstrap suspended forever. All async I/O now precedes headless setup; stage timestamps + a 30 s watchdog name the exact failing stage.
 - `render-png-capture` now uses explicit-key, agent-free `plink -batch -ssh -noagent -i <ppk>` (the only key authorized for `pwshdotnet`; OpenSSH `ssh.exe -i` was rejected and PuTTYgen CLI conversion blocks on a GUI prompt). It asserts banner pixels, not just buffer text, and writes `tools/.rig/render/live-uname.png`.
