@@ -9,7 +9,7 @@ Predecessor: 0.1.37 tagged `v0.1.37` -> `d124cc5` (no re-tag).
 - [x] `PosixSignalRegistration` SIGUSR1 handler constraints: set flag, I/O off-handler — Microsoft Learn
 - [x] `Process.WaitForExit`/`Kill(entireProcessTree)`, `ReadToEndAsync(CancellationToken)` — Microsoft Learn
 - [x] MSB3021 cause (`Microsoft.NET.Publish.targets`, locked `release/debug` DLL)
-- [ ] Avalonia `SetupWithLifetime` vs `SetupWithoutStarting` — only if T1 pins hang in `EnsureHeadless()` (T3 gate)
+- [x] Avalonia headless finding: `SetupWithoutStarting()` installs a SynchronizationContext that is never pumped here, so any `await` after it suspends forever; do all async I/O before bootstrap. `SetupWithLifetime` rewrite not needed (T3 skipped).
 
 ## T1 — version bump + pinpoint hang with stage timestamps [x]
 - [ ] `Directory.Build.props`: 0.1.37 -> 0.1.38
@@ -18,19 +18,19 @@ Predecessor: 0.1.37 tagged `v0.1.37` -> `d124cc5` (no re-tag).
 - Acceptance: failing scenario names the exact stage; no unbounded wait; build 0 warnings
 - Verification: `dotnet build CsSshClient.slnx -c Debug`; commit `Milestone 0.1.38 - T1 <short comment>`
 
-## T2 — fail-fast capture + OpenSSH auth (T2) [ ]
-- [ ] `ssh.exe -o BatchMode=yes -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no -o ConnectTimeout=10 -o IdentitiesOnly=yes -i <rig key> pwshdotnet@192.168.0.12 'uname -a'`; no SSH.NET agent signing
-- [ ] Bounded stdout/stderr drain + `WaitForExit(30000)` + kill child on timeout; feed stdout bytes into `TerminalBridge` -> `TerminalControl`; headless frame -> `tools/.rig/render/live-uname.png`
-- [ ] Assertions: buffer starts `Linux debian2 6.12.111+deb13-amd64 #1 SMP PREEMPT_D`; non-background pixels in expected cell rectangles; no tofu / stroke-only signature; prints PASS/FAIL + PNG path
-- Rejected: in-proc agent server (`agent-custom-pipe`), requiring all GUI clients closed
-- Acceptance: scenario PASS on LAN rig; build 0 warnings
-- Verification: `dev.ps1 rig -Scenario render-png`; commit `Milestone 0.1.38 - T2 <short comment>`
+## T2 — fail-fast capture + explicit-key auth [x]
+- [x] Auth (user decision 2026-12-03): `plink -batch -ssh -noagent -i C:\cygwin64\home\msokolowski\.ssh\id_ed25519_alab.ppk pwshdotnet@192.168.0.12 'uname -a'`; `--key` overrides. `ssh.exe -i id_ed25519` rejected by server; PuTTYgen Windows CLI conversion hangs on GUI confirmation; plink is the explicit-key agent-free CLI equivalent (deviation from spec's `ssh.exe`, recorded here)
+- [x] Bounded stdout/stderr drain + `WaitForExitAsync(deadline)` + child kill on timeout; feed stdout into `TerminalBridge` -> `TerminalControl`; headless frame -> `tools/.rig/render/live-uname.png`
+- [x] Assertions: buffer starts `Linux debian2 6.12.111+deb13-amd64 #1 SMP PREEMPT_D`; glyph pixels present in cells 0-2, >100 lit pixels in first 20 cells, cells 0/2 differ (no tofu/stroke-only signature); prints PASS/FAIL + PNG path + lit count
+- [x] Root cause of the original hang: `EnsureHeadless()`/`SetupWithoutStarting()` installs an unpumped SynchronizationContext; ALL `await`s after it suspend forever. All async I/O now precedes bootstrap.
+- Rejected: in-proc agent server (`agent-custom-pipe`), requiring GUI clients closed, `ssh.exe` with unauthorized OpenSSH key
+- Acceptance: `PASS render-png-capture` in 4.1 s; PNG=5911 bytes lit=627; build 0 warnings; RigProbe built explicitly (not in slnx)
+- Verification: `dotnet build tools/RigProbe/RigProbe.csproj -c Debug` + `dotnet run --no-build --project tools/RigProbe/RigProbe.csproj -c Debug -- render-png-capture`; commit `Milestone 0.1.38 - T2 <short comment>`
 
 ## T3 — headless bootstrap verification (conditional) [~]
-- [ ] Run only if T1 proves hang in `EnsureHeadless()`; plain console comparison `SetupWithLifetime` vs `SetupWithoutStarting` + dispatcher loop; keep reliable variant
-- [ ] If hang proven elsewhere: skip, record reason in this task log; no speculative rewrite
+- [x] Skipped: T1/T2 pinned the hang in awaits AFTER a successful `EnsureHeadless()` (`+290 ms headless ready` then suspended), not in bootstrap. No speculative rewrite.
 - Acceptance: no speculative Avalonia bootstrap rewrite
-- Verification: focused capture green if run; commit `Milestone 0.1.38 - T3 <short comment>` only if work performed
+- Verification: focused capture green; no commit for skipped task
 
 ## T4 — dump-and-exit signal: Windows named event + Unix SIGUSR1 [ ]
 - [ ] Windows: named event `Global\CsSshClient_DumpAndExit`, listened from startup in `CsSshClient.Desktop.exe` and `RigProbe`

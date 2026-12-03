@@ -7,7 +7,8 @@ One PATCH increment: eliminate the "forever running" hang class (blocked PuTTY, 
 
 ## Architecture Decisions
 - Bounded-by-default: every stage of `RenderPngCapture` gets a timestamp and a 30 s cancellation deadline; failure names the exact stage. No unbounded `ReadToEndAsync`/`WaitForExit`.
-- Auth: OpenSSH CLI with explicit `-i` + `BatchMode=yes`; no SSH.NET agent signing while third-party clients hold the pipe (0.1.4 KeeAgent finding).
+- Auth: explicit-key, agent-free CLI. Spec's OpenSSH `ssh.exe -i` path is unusable here: the only authorized key is a PPK and Windows PuTTYgen CLI conversion blocks on a GUI confirmation. Use `plink -batch -ssh -noagent -i <ppk>` (user decision 2026-12-03); no SSH.NET agent signing (0.1.4 KeeAgent finding).
+- Avalonia headless: `SetupWithoutStarting()` installs a SynchronizationContext that is never pumped; perform all async I/O before bootstrap and keep rendering entirely synchronous. No `SetupWithLifetime` rewrite (T3 skipped).
 - IPC convergence: Windows named `EventWaitHandle` (`Global\CsSshClient_DumpAndExit`) and Unix `PosixSignalRegistration(SIGUSR1)` both feed ONE shared dump writer; signal handlers only set a flag, file I/O runs off-handler.
 - Wrappers: signal -> bounded wait -> verify exit -> force-kill last; ignored-signal case recorded.
 - Shared dump writer belongs in Core (BCL-only); no Avalonia/SSH.NET dependency. Probe and Desktop pass their own shutdown callback.
@@ -42,8 +43,9 @@ One PATCH increment: eliminate the "forever running" hang class (blocked PuTTY, 
 | Dump leaks secret/agent path | Security regression | Allowlist content; redact; unit test no-secret assertion |
 | Named event scope/security on Windows | Signal cannot attach | Research gate first; use `Global\` + OpenExisting semantics; single-user session documented |
 
-## Open Questions
-- Location of the rig private key for explicit `-i`: no key found under `%TEMP%\rig-keys` or `~/.ssh` on first inventory; background search running. If none exists, T2 must fail fast with an actionable message and fall back to the already-verified OpenSSH default-agent command only after user confirmation (global rule: stop on contradiction).
+## Resolved Questions
+- Rig key: `ssh.exe -i C:\cygwin64\home\msokolowski\.ssh\id_ed25519` is NOT authorized (`Permission denied`); the authorized key is `...\.ssh\id_ed25519_alab.ppk` (plink exit 0). User approved plink fallback; `RigKeyPath` pins it and `--key` overrides.
+- Headless hang: not in `EnsureHeadless()` but in awaits after it; T3 skipped.
 
 ## Notes
 - `tools/RigProbe/Program.cs` (~2600 lines) stays intact; edits are localized to `RenderPngCapture`, `Main` option parsing, and startup hooks. No speculative split.

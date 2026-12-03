@@ -3,6 +3,7 @@ using System.Net;
 using Renci.SshNet;
 using System.Net.Sockets;
 using System.Text;
+using SkiaSharp;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -2436,6 +2437,12 @@ internal static class Program
         s_headlessReady = true;
     }
 
+    // 0.1.38 T2: the only key authorized for pwshdotnet on this host is a PPK;
+    // OpenSSH's ssh.exe cannot read it and PuTTYgen's Windows CLI conversion
+    // blocks on a GUI confirmation. plink -batch -noagent -i <ppk> is the
+    // explicit-key, agent-free CLI equivalent (user decision 2026-12-03).
+    private const string RigKeyPath = @"C:\cygwin64\home\msokolowski\.ssh\id_ed25519_alab.ppk";
+
     // 0.1.38 T1: the last stage is read by the deadline watchdog, which is the
     // only way to fail fast when a synchronous stage (Avalonia bootstrap or
     // Process.Start) never returns. No secrets or agent paths are recorded.
@@ -2468,13 +2475,16 @@ internal static class Program
         }
 
         var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        // Separate guard token: the deadline token is cancelled at 30 s by the
+        // CTS itself, which would cancel Task.Delay before it can report.
+        using var guard = new CancellationTokenSource();
         // A hung synchronous call cannot observe a CancellationToken; the
         // watchdog reports the exact stage and forcibly ends this dev harness.
         _ = Task.Run(async () =>
         {
             try
             {
-                await Task.Delay(TimeSpan.FromSeconds(30), deadline.Token);
+                await Task.Delay(TimeSpan.FromSeconds(30), guard.Token);
             }
             catch (OperationCanceledException)
             {
@@ -2490,46 +2500,53 @@ internal static class Program
         try
         {
             Stage("start");
-            Console.WriteLine("  render-png: bootstrapping headless Skia");
-            EnsureHeadless();
-            Stage("headless ready");
+            // Avalonia's SetupWithoutStarting installs a SynchronizationContext
+            // that is never pumped here; any await after it would suspend
+            // forever. Do ALL async I/O first, then bootstrap/render sync.
+            // Agent-free explicit-key CLI: -batch disables all prompts,
+            // -noagent keeps Pageant/KeeAgent out of the auth path, -i pins
+            // the one key authorized for pwshdotnet (no SSH.NET signing).
+            var keyPath = s_keyPaths.Count > 0 ? s_keyPaths[0] : RigKeyPath;
+            if (!File.Exists(keyPath))
+            {
+                Console.WriteLine($"  rig key missing: {keyPath} (pass --key <path>)");
+                return false;
+            }
 
-            // SSH.NET's agent signing can block on this host's KeeAgent GUI
-            // (0.1.4 finding); OpenSSH's own client was verified against the
-            // rig, so fetch the real banner there and feed the production
-            // TerminalBridge -> TerminalControl path.
             var ssh = OperatingSystem.IsWindows()
-                ? @"C:\Windows\System32\OpenSSH\ssh.exe"
-                : "ssh";
+                ? @"C:\Program Files\Internet\PuTTY\plink.exe"
+                : "plink";
             var start = new ProcessStartInfo(ssh)
             {
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
+                // plink waits for stdin EOF when its input handle is inherited
+                // from a headless parent; own the pipe and close it immediately.
+                RedirectStandardInput = true,
                 UseShellExecute = false,
                 CreateNoWindow = true,
             };
             foreach (var arg in new[]
             {
-                "-o", "BatchMode=yes",
-                "-o", "PasswordAuthentication=no",
-                "-o", "KbdInteractiveAuthentication=no",
-                "-o", "ConnectTimeout=10",
+                "-batch", "-ssh", "-noagent",
+                "-i", keyPath,
                 "pwshdotnet@192.168.0.12", "uname -a",
             })
             {
                 start.ArgumentList.Add(arg);
             }
 
-            Stage("ssh.exe start");
+            Stage("ssh client start");
             using var process = Process.Start(start);
             if (process is null)
             {
-                Console.WriteLine("  ssh.exe could not be started");
+                Console.WriteLine("  ssh client could not be started");
                 return false;
             }
 
             s_renderChild = process;
-            Stage("ssh.exe started; draining stdout/stderr");
+            process.StandardInput.Close();
+            Stage("ssh client started; draining stdout/stderr");
             var stdoutTask = process.StandardOutput.ReadToEndAsync(deadline.Token);
             var stderrTask = process.StandardError.ReadToEndAsync(deadline.Token);
             string stdout, stderr;
@@ -2558,12 +2575,18 @@ internal static class Program
                 return false;
             }
 
-            Stage("ssh.exe exited");
+            Stage("ssh client exited");
             if (process.ExitCode != 0 || !stdout.Contains("Linux debian2 6.12.111+deb13-amd64", StringComparison.Ordinal))
             {
-                Console.WriteLine($"  ssh.exe exit={process.ExitCode} stderr={stderr.Trim()}");
+                Console.WriteLine($"  ssh client exit={process.ExitCode} stderr={stderr.Trim()}");
                 return false;
             }
+
+            // No awaits beyond this point: see the SynchronizationContext note
+            // at the top of this scenario.
+            Console.WriteLine("  render-png: bootstrapping headless Skia");
+            EnsureHeadless();
+            Stage("headless ready");
 
             Stage("banner fetched; feeding terminal");
             using var bridge = new TerminalBridge();
@@ -2615,19 +2638,86 @@ internal static class Program
                 buffer = RenderBuffer(bridge);
             }
 
-            if (!buffer.Contains("Linux debian2 6.12.111+deb13-amd64", StringComparison.Ordinal))
+            const string Expected = "Linux debian2 6.12.111+deb13-amd64 #1 SMP PREEMPT_D";
+            if (!buffer.StartsWith(Expected, StringComparison.Ordinal))
             {
-                Console.WriteLine("  captured buffer missing uname -a kernel banner");
+                Console.WriteLine("  captured buffer does not start with the uname -a kernel banner");
                 return false;
             }
 
             var png = File.ReadAllBytes(path);
-            Console.WriteLine($"  PNG={path} bytes={png.Length}");
-            return png.Length > 1000;
+            // Buffer text alone is not enough: 0.1.37's defect painted tofu
+            // rectangles while the buffer stayed correct. Assert Skia pixels.
+            using var bitmap = SKBitmap.Decode(png);
+            if (bitmap is null)
+            {
+                Console.WriteLine("  PNG decode failed");
+                return false;
+            }
+
+            var cols = Math.Max(1, bridge.Terminal.Cols);
+            var rows = Math.Max(1, bridge.Terminal.Rows);
+            var cw = Math.Max(1, (int)Math.Round(bitmap.Width / (double)cols));
+            var ch = Math.Max(1, (int)Math.Round(bitmap.Height / (double)rows));
+
+            int LitInCell(int cell)
+            {
+                var lit = 0;
+                for (var y = 0; y < ch; y++)
+                {
+                    for (var x = 0; x < cw; x++)
+                    {
+                        var p = bitmap.GetPixel(cell * cw + x, y);
+                        if (p.Red > 60 || p.Green > 60 || p.Blue > 60) lit++;
+                    }
+                }
+                return lit;
+            }
+
+            for (var c = 0; c < 3; c++)
+            {
+                if (LitInCell(c) <= 3)
+                {
+                    Console.WriteLine($"  cell {c} has no glyph pixels (tofu/blank render)");
+                    return false;
+                }
+            }
+
+            var totalLit = 0;
+            for (var c = 0; c < Math.Min(20, cols); c++) totalLit += LitInCell(c);
+            if (totalLit <= 100)
+            {
+                Console.WriteLine($"  expected glyph pixels in banner cells, got {totalLit}");
+                return false;
+            }
+
+            // 'L' and 'n' must paint differently; identical cells indicate the
+            // repeated tofu/stroke-only signature fixed in 0.1.37.
+            var differs = false;
+            for (var y = 0; y < ch && !differs; y++)
+            {
+                for (var x = 0; x < cw; x++)
+                {
+                    if (bitmap.GetPixel(x, y) != bitmap.GetPixel(2 * cw + x, y))
+                    {
+                        differs = true;
+                        break;
+                    }
+                }
+            }
+            if (!differs)
+            {
+                Console.WriteLine("  cells 0/2 identical (tofu/stroke-only signature)");
+                return false;
+            }
+
+            Console.WriteLine($"  PNG={path} bytes={png.Length} lit={totalLit}");
+            return true;
         }
         finally
         {
-            // Cancel the watchdog so a normal/early return does not exit 1 s later.
+            // Cancel the watchdog so a normal/early return does not exit later.
+            guard.Cancel();
             deadline.Cancel();
             deadline.Dispose();
             s_renderChild = null;
