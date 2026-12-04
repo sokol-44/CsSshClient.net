@@ -100,7 +100,8 @@ public sealed class QuickConnectFormTests
     [AvaloniaFact]
     public async Task ClearedNumerics_StayNull_UntilConnect()
     {
-        var vm = new QuickConnectViewModel(new FakeStorage());
+        var storage = new FakeStorage();
+        var vm = new QuickConnectViewModel(storage);
         var (window, view) = Show(vm);
         var numerics = Numerics(view);
 
@@ -123,6 +124,16 @@ public sealed class QuickConnectFormTests
 
         Assert.NotNull(vm.ErrorMessage);
         Assert.Contains("Port", vm.ErrorMessage);
+
+        // Font size is validated independently (still null here).
+        vm.Port = 22;
+        await vm.ConnectCommand.ExecuteAsync(null);
+        Assert.Contains("Font size", vm.ErrorMessage);
+
+        // Save reuses the same validation and never persists a null-derived value.
+        await vm.SaveProfileCommand.ExecuteAsync(null);
+        Assert.Contains("Font size", vm.ErrorMessage);
+        Assert.Empty(storage.Profiles);
 
         window.Close();
     }

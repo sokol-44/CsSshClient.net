@@ -45,10 +45,10 @@ Plan: `docs/project-prompts/0.1.39/plan.md`
 - [x] Commit `Milestone 0.1.39 - T5 ...`
 
 ## T6 — Nullable numerics + deferred validation
-- [ ] `Port` -> `int?`, `FontSize` -> `double?`
-- [ ] Connect/Save messages for null and out-of-range values
-- [ ] `MainWindowViewModel.ApplyStartupOptions`, `CliStartupTests`, existing VM tests updated
-- [ ] Commit `Milestone 0.1.39 - T6 ...`
+- [x] `Port` -> `int?`, `FontSize` -> `double?`
+- [x] Connect/Save messages for null and out-of-range values
+- [x] `MainWindowViewModel.ApplyStartupOptions`, `CliStartupTests`, existing VM tests updated
+- [x] Commit `Milestone 0.1.39 - T6 ...`
 
 ## T7 — ComboBox fills its column
 - [ ] Remove `Width="250"` + `PlaceholderText`; `HorizontalAlignment="Stretch"`

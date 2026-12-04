@@ -34,8 +34,12 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     /// <summary>Form: remote host or IP.</summary>
     [ObservableProperty] private string _host = string.Empty;
 
-    /// <summary>Form: TCP port.</summary>
-    [ObservableProperty] private int _port = DefaultPort;
+    /// <summary>
+    /// Form: TCP port. Nullable so clearing the <see cref="NumericUpDown"/> text
+    /// (which sets <c>Value</c> to null) round-trips without a cast failure;
+    /// validated only on Connect/Save (0.1.39).
+    /// </summary>
+    [ObservableProperty] private int? _port = DefaultPort;
 
     /// <summary>Form: login user.</summary>
     [ObservableProperty] private string _username = string.Empty;
@@ -52,8 +56,11 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     /// <summary>OpenSSH <c>IdentitiesOnly</c> (0.1.33): true = no agent key sweep.</summary>
     public bool IdentitiesOnly { get; set; }
 
-    /// <summary>Form: terminal font size.</summary>
-    [ObservableProperty] private double _fontSize = DefaultFontSize;
+    /// <summary>
+    /// Form: terminal font size. Nullable for the same reason as
+    /// <see cref="Port"/>; validated only on Connect/Save (0.1.39).
+    /// </summary>
+    [ObservableProperty] private double? _fontSize = DefaultFontSize;
 
     /// <summary>Default bundled terminal face; every non-bundled legacy value normalizes to it.</summary>
     private const string DefaultFontFamily = "Inconsolata";
@@ -214,9 +221,10 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     [RelayCommand]
     private async Task SaveProfileAsync()
     {
-        if (string.IsNullOrWhiteSpace(Host) || string.IsNullOrWhiteSpace(Username))
+        // Save is an explicit user action, so it reports the same argument errors as Connect.
+        if (ValidateForm() is { } error)
         {
-            ErrorMessage = "Host and Username are required.";
+            ErrorMessage = error;
             return;
         }
 
@@ -246,15 +254,11 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     [RelayCommand]
     private async Task ConnectAsync()
     {
-        if (string.IsNullOrWhiteSpace(Host) || string.IsNullOrWhiteSpace(Username))
+        // Deferred validation (0.1.39): nothing is validated until the user asks
+        // to connect, so an empty numeric field never raises a binding error.
+        if (ValidateForm() is { } error)
         {
-            ErrorMessage = "Host and Username are required.";
-            return;
-        }
-
-        if (Port is < 1 or > 65535)
-        {
-            ErrorMessage = "Port must be 1–65535.";
+            ErrorMessage = error;
             return;
         }
 
@@ -293,6 +297,41 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     }
 
     /// <summary>
+    /// Validates the user-editable arguments. Returns the message to show, or
+    /// null when the form may be used. Called only from the explicit Connect and
+    /// Save commands (0.1.39) — never from property changes.
+    /// </summary>
+    private string? ValidateForm()
+    {
+        if (string.IsNullOrWhiteSpace(Host) || string.IsNullOrWhiteSpace(Username))
+        {
+            return "Host and Username are required.";
+        }
+
+        if (Port is null)
+        {
+            return "Port is required (1–65535).";
+        }
+
+        if (Port is < 1 or > 65535)
+        {
+            return "Port must be 1–65535.";
+        }
+
+        if (FontSize is null)
+        {
+            return "Font size is required (10–28).";
+        }
+
+        if (FontSize is < 10 or > 28)
+        {
+            return "Font size must be 10–28.";
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Maps a persisted family to a combo entry. 0.1.39: anything that is not one
     /// of the bundled faces (legacy system chains, empty, unknown) collapses to
     /// the default bundled Inconsolata so the combo never shows an unselectable
@@ -304,11 +343,11 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
             : DefaultFontFamily;
 
     /// <summary>Stored port inside the valid range, otherwise the default.</summary>
-    private static int NormalizePort(int port) => port is >= 1 and <= 65535 ? port : DefaultPort;
+    private static int? NormalizePort(int? port) => port is >= 1 and <= 65535 ? port : DefaultPort;
 
     /// <summary>Stored font size inside the valid range, otherwise the default.</summary>
-    private static double NormalizeFontSize(double size)
-        => double.IsNaN(size) || size is < 10 or > 28 ? DefaultFontSize : size;
+    private static double? NormalizeFontSize(double? size)
+        => size is not { } value || double.IsNaN(value) || value is < 10 or > 28 ? DefaultFontSize : size;
 
     /// <summary>Stored keepalive interval; negative values fall back to the default (0 = off stays valid).</summary>
     private static int NormalizeKeepAlive(int seconds) => seconds < 0 ? DefaultKeepAlive : seconds;
@@ -322,12 +361,14 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     {
         Name = SessionName,
         Host = Host.Trim(),
-        Port = Port,
+        // ValidateForm guarantees non-null numerics; the fallbacks keep the
+        // persisted record well-formed if a future caller bypasses validation.
+        Port = Port ?? DefaultPort,
         Username = Username.Trim(),
         PrivateKeyPath = string.IsNullOrWhiteSpace(PrivateKeyPath) ? null : PrivateKeyPath.Trim(),
         IdentityFiles = IdentityFiles,
         IdentitiesOnly = IdentitiesOnly,
-        FontSize = FontSize,
+        FontSize = FontSize ?? DefaultFontSize,
         // 0.1.39: persist only a bundled face name; legacy system chains were
         // normalized when the profile was loaded into the form.
         FontFamily = NormalizeFontFamily(FontFamily),
