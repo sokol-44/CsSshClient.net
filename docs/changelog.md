@@ -3,7 +3,7 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
-## 0.1.39 (complete, tagged `v0.1.39`)
+## 0.1.39 (complete, tagged `v0.1.39` → `a221d3e`)
 
 - Bundled **Fixedsys Excelsior 3.01** as a fourth terminal face (`Fonts/FSEX301.ttf`,
   embedded). Licensing verified before shipping: public domain with a CC0 dedication
