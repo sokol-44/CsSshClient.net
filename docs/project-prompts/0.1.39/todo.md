@@ -56,9 +56,15 @@ Plan: `docs/project-prompts/0.1.39/plan.md`
 - [x] Commit `Milestone 0.1.39 - T7 ...`
 
 ## T8 — Tab-strip "+" placement
-- [ ] Keep `Viewbox`+`TextBlock` approach; fix indentation/close tag
-- [ ] Manual check 100%/150% DPI recorded
-- [ ] Commit `Milestone 0.1.39 - T8 ...`
+- [x] Keep `Viewbox`+`TextBlock` approach; fix indentation/close tag
+- [x] Finding (pixel test): the "+" was not just off-centre, it was nearly invisible - the
+      tab-strip buttons inherited the light theme's near-black `Foreground` on the dark
+      `#252526` strip. Fixed with explicit `Foreground="#D4D4D4"` on the three strip buttons
+      (same value the tab headers use). Layout/commands unchanged.
+- [x] Headless pixel measurement at 1.0 and 1.5 render scaling (`TabStripGlyphTests`):
+      ink inside the 34x34 button, centre within 3 DIP, artifacts in `tools/.rig/render/tabstrip-*.png`
+- [ ] Human visual check of the running app at 100%/150% DPI (user step; headless Skia frame is the gate)
+- [x] Commit `Milestone 0.1.39 - T8 ...`
 
 ## T9 — Docs + release tag
 - [ ] `docs/usage.md`, `docs/todo/todo-ui.md`, `README.md`, `docs/references.md`, `docs/changelog.md`, `AGENTS.md`

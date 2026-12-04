@@ -28,20 +28,30 @@
     </Window.KeyBindings>
 
     <DockPanel>
-        <!-- Flat tab strip (docs/prompt/0.1.0/04 §3): header + close per tab, + button at the end. -->
-        <Border DockPanel.Dock="Top" Height="34" Background="#252526">
+        <!-- Flat tab strip (docs/prompt/0.1.0/04 §3): header + close per tab, + button at the end.
+             0.1.39: explicit light foreground - the strip background is dark, but the Fluent
+             light theme's default button foreground is near-black, which made the "+" (and the
+             strip icons) almost invisible. -->
+        <Border DockPanel.Dock="Top" Height="34" Background="#252526" TextElement.Foreground="#D4D4D4">
             <DockPanel>
+                <!-- 0.1.39: the "+" glyph is wrapped in a Viewbox so it stays optically
+                     centred in the 34x34 tab-strip button at any DPI; the small bottom
+                     margin compensates the glyph's visual centre. -->
                 <Button DockPanel.Dock="Right" Width="34" Height="34" Padding="0"
                         HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                        CornerRadius="0" Background="Transparent" FontSize="38"
-                        Command="{Binding NewConnectionTabCommand}" ToolTip.Tip="New connection (Ctrl+Shift+T)">+</Button>
+                        CornerRadius="0" Background="Transparent" Foreground="#D4D4D4"
+                        Command="{Binding NewConnectionTabCommand}" ToolTip.Tip="New connection (Ctrl+Shift+T)">
+                    <Viewbox Stretch="Uniform">
+                        <TextBlock Text="+" FontSize="38" Padding="0" Margin="0,0,0,5" />
+                    </Viewbox>
+                </Button>
                 <Button DockPanel.Dock="Right" Width="34" Height="34" Padding="0"
                         HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                        CornerRadius="0" Background="Transparent" FontSize="24"
+                        CornerRadius="0" Background="Transparent" Foreground="#D4D4D4" FontSize="24"
                         Command="{Binding OpenDiagnosticsCommand}" ToolTip.Tip="Diagnostics (Ctrl+Shift+D)">⚕</Button>
                 <Button DockPanel.Dock="Right" Width="34" Height="34" Padding="0"
                         HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                        CornerRadius="0" Background="Transparent" FontSize="20"
+                        CornerRadius="0" Background="Transparent" Foreground="#D4D4D4" FontSize="20"
                         Command="{Binding OpenAboutCommand}" ToolTip.Tip="Information / About">🛈</Button>
                 <ListBox ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}"
                          Background="Transparent" BorderThickness="0"
