@@ -39,9 +39,6 @@ public sealed class QuickConnectFormTests
     private static NumericUpDown[] Numerics(QuickConnectView view)
         => [.. view.GetVisualDescendants().OfType<NumericUpDown>()];
 
-    /// <summary>Boxes a form value so null assertions work for both nullable and plain types.</summary>
-    private static object? Box(object? value) => value;
-
     /// <summary>The font combo box (the only ComboBox on the form).</summary>
     private static ComboBox FontCombo(QuickConnectView view)
         => view.GetVisualDescendants().OfType<ComboBox>().Single();
@@ -112,9 +109,8 @@ public sealed class QuickConnectFormTests
         numerics[1].Value = null;
         RunDispatcher();
 
-        // Boxed so the assertion also compiles while the properties are still non-nullable.
-        Assert.Null(Box(vm.Port));
-        Assert.Null(Box(vm.FontSize));
+        Assert.Null(vm.Port);
+        Assert.Null(vm.FontSize);
         Assert.False(DataValidationErrors.GetHasErrors(numerics[0]));
         Assert.False(DataValidationErrors.GetHasErrors(numerics[1]));
         Assert.Null(vm.ErrorMessage);
