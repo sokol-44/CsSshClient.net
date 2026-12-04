@@ -51,9 +51,9 @@ Plan: `docs/project-prompts/0.1.39/plan.md`
 - [x] Commit `Milestone 0.1.39 - T6 ...`
 
 ## T7 — ComboBox fills its column
-- [ ] Remove `Width="250"` + `PlaceholderText`; `HorizontalAlignment="Stretch"`
-- [ ] Headless width assertion green
-- [ ] Commit `Milestone 0.1.39 - T7 ...`
+- [x] Remove `Width="250"` + `PlaceholderText`; `HorizontalAlignment="Stretch"`
+- [x] Headless width assertion green (255/263 px = column minus 8 px margin)
+- [x] Commit `Milestone 0.1.39 - T7 ...`
 
 ## T8 — Tab-strip "+" placement
 - [ ] Keep `Viewbox`+`TextBlock` approach; fix indentation/close tag

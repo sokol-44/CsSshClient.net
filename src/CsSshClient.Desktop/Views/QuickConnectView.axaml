@@ -47,17 +47,21 @@
 
             <TextBlock Text="Authentication" FontWeight="SemiBold" Margin="0,6,0,0" />
             <TextBox PlaceholderText="Username" Text="{Binding Username}" />
+
             <Grid ColumnDefinitions="*,Auto">
                 <TextBox Grid.Column="0" PlaceholderText="Private key file (.ppk / OpenSSH, optional)"
                          Text="{Binding PrivateKeyPath}" Margin="0,0,8,0" />
                 <Button Grid.Column="1" Click="OnBrowseKey">Browse…</Button>
             </Grid>
 
-            <Button Content="Advanced options…" HorizontalAlignment="Left" Click="OnAdvancedOptions" />
+            <TextBlock Text="Font" FontWeight="SemiBold" Margin="0,6,0,0" />
+            <Grid ColumnDefinitions="*,120">
+                <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding FontFamilies}"
+                          SelectedItem="{Binding FontFamily}" Margin="0,0,8,0" />
+                <NumericUpDown Grid.Column="1" Minimum="10" Maximum="28" Value="{Binding FontSize}" FormatString="0" HorizontalAlignment="Stretch" />
+            </Grid>
 
-            <TextBlock Text="Font Size" FontWeight="SemiBold" Margin="0,6,0,0" />
-            <ComboBox Width="200" HorizontalAlignment="Left" ItemsSource="{Binding FontFamilies}" SelectedItem="{Binding FontFamily}" />
-            <NumericUpDown Minimum="10" Maximum="28" Value="{Binding FontSize}" FormatString="0" Width="80" HorizontalAlignment="Left" />
+            <Button Content="Advanced options…" HorizontalAlignment="Left" Click="OnAdvancedOptions" />
 
             <TextBlock Text="{Binding ErrorMessage}" Foreground="#F48771" TextWrapping="Wrap"
                        IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

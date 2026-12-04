@@ -89,9 +89,10 @@ public sealed class QuickConnectFormTests
         Assert.True(double.IsNaN(combo.Width), "combo must not pin a fixed Width");
         Assert.True(string.IsNullOrEmpty(combo.PlaceholderText), "placeholder must not stand in for a value");
         Assert.True(columnWidth > 100, $"star column measured {columnWidth}");
+        var expected = columnWidth - combo.Margin.Left - combo.Margin.Right;
         Assert.True(
-            combo.Bounds.Width >= columnWidth - 1,
-            $"combo width {combo.Bounds.Width} does not fill column {columnWidth}");
+            combo.Bounds.Width >= expected - 1,
+            $"combo width {combo.Bounds.Width} does not fill column {columnWidth} (minus margins {expected})");
 
         window.Close();
     }
