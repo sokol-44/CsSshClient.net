@@ -14,6 +14,7 @@ public static class BundledFonts
         ("Inconsolata", "Fonts.Inconsolata.ttf"),
         ("JetBrains Mono", "Fonts.JetBrainsMono-Regular.ttf"),
         ("Source Code Pro", "Fonts.SourceCodePro-Regular.ttf"),
+        ("Fixedsys Excelsior", "Fonts.FSEX301.ttf"),
     ];
 
     /// <summary>Registers every bundled family exactly once at startup.</summary>

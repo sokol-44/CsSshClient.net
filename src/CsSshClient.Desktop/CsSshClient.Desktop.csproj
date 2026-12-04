@@ -20,6 +20,8 @@
     <EmbeddedResource Include="Fonts/Inconsolata.ttf" LogicalName="Fonts.Inconsolata.ttf" />
     <EmbeddedResource Include="Fonts/JetBrainsMono-Regular.ttf" LogicalName="Fonts.JetBrainsMono-Regular.ttf" />
     <EmbeddedResource Include="Fonts/SourceCodePro-Regular.ttf" LogicalName="Fonts.SourceCodePro-Regular.ttf" />
+    <!-- 0.1.39: Fixedsys Excelsior 3.01 (public domain / CC0), see licenses/. -->
+    <EmbeddedResource Include="Fonts/FSEX301.ttf" LogicalName="Fonts.FSEX301.ttf" />
   </ItemGroup>
 
   <PropertyGroup>

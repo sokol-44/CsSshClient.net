@@ -18,12 +18,12 @@ Plan: `docs/project-prompts/0.1.39/plan.md`
 - [x] Commit `Milestone 0.1.39 - T1 ...`
 
 ## T2 — Fixedsys Excelsior asset + license
-- [ ] `Fonts/licenses/FixedsysExcelsior-PD-CC0.txt`
-- [ ] `EmbeddedResource` entry `Fonts/FSEX301.ttf` -> `Fonts.FSEX301.ttf`
-- [ ] `BundledFonts.Entries` += `("Fixedsys Excelsior", "Fonts.FSEX301.ttf")`
-- [ ] `BundledFontsTests` resolves the new family (cached instance)
-- [ ] `README.md` + `docs/references.md` font rows
-- [ ] Commit `Milestone 0.1.39 - T2 ...`
+- [x] `Fonts/licenses/FixedsysExcelsior-PD-CC0.txt`
+- [x] `EmbeddedResource` entry `Fonts/FSEX301.ttf` -> `Fonts.FSEX301.ttf`
+- [x] `BundledFonts.Entries` += `("Fixedsys Excelsior", "Fonts.FSEX301.ttf")`
+- [x] `BundledFontsTests` resolves the new family (cached instance) + `FamilyName` sanity
+- [x] `README.md` + `docs/references.md` font rows
+- [x] Commit `Milestone 0.1.39 - T2 ...`
 
 ## T3 — Catalog + combo: drop "System default"
 - [ ] `FontCatalog.BundledFamilies` = 4 bundled faces

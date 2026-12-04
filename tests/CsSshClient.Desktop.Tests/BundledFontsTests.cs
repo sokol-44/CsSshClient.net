@@ -79,7 +79,19 @@ public sealed class BundledFontsTests
         Assert.Equal("System default", form.FontFamily);
     }
 
+    /// <summary>0.1.39: the public-domain Fixedsys Excelsior face really parses (no tofu fallback).</summary>
+    [Fact]
+    public void FixedsysExcelsior_ParsesAsTypeface()
+    {
+        BundledFonts.Register();
+
+        var typeface = FontCatalog.Resolve("Fixedsys Excelsior");
+
+        Assert.NotNull(typeface);
+        Assert.Contains("Fixedsys", typeface!.FamilyName, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>Bundled family names (kept in sync with FontCatalog.BundledFamilies).</summary>
     private static string[] BundledFontsFamilies()
-        => ["Inconsolata", "JetBrains Mono", "Source Code Pro"];
+        => ["Inconsolata", "JetBrains Mono", "Source Code Pro", "Fixedsys Excelsior"];
 }

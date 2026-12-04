@@ -1,0 +1,38 @@
+Fixedsys Excelsior 3.01
+=======================
+
+File:     FSEX301.ttf (embedded as Fonts.FSEX301.ttf)
+Author:   Darien Valentine (DarienValentine)
+Version:  Version 3.010, 2007
+SHA256:   6EE0F3573BC5E33E93B616EF6282F49BC0E227A31AA753AC76ED2E3F3D02056D
+Upstream: https://github.com/kika/fixedsys (current home; the original site
+          fixedsysexcelsior.com is defunct)
+
+License
+-------
+
+Public domain. For jurisdictions where a public-domain dedication is not
+permitted, the work is released under the terms of the Creative Commons Zero
+(CC0) dedication.
+
+Upstream statement (github.com/kika/fixedsys, README.md, "Distribution terms"):
+
+    The font was originally authored by Darien Valentine [@bathos] and provided
+    via a now-defunct site at fixedsysexcelsior.com. This derivative's source
+    code repository and issue tracker can be found at
+    github.com/kika/fixedsys.
+
+    The creator(s) of this content have released it to the public domain. For
+    jurisdictions where this is not permitted, it is released under the terms
+    of the Creative Commons Zero Dedication.
+
+The author's original FAQ (fixedsysexcelsior.com/information/faq.htm, archived
+2019-01-27) states: "Fixedsys Excelsior is free."
+
+Notes
+-----
+
+Fixedsys Excelsior is a simulated 8x16 bitmap face built from square outlines.
+It is designed for a 16 px cell (12 pt at 96 dpi); other sizes are scaled by
+the renderer and are not pixel-exact. No modification of the shipped binary is
+made by this project.

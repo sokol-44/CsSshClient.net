@@ -22,7 +22,7 @@ connection profiles — no docking layouts, SFTP browsers, or credential vaults.
 | MVVM | CommunityToolkit.Mvvm | 8.4.2 |
 | Dependency injection | Microsoft.Extensions.DependencyInjection | 11.0.0 |
 | Terminal engine | XtermSharp (vendored in `src/CsSshClient.Terminal/XtermEngine/`, upstream `1bed529`) + NStack.Core | 0.12.0 |
-| Bundled terminal fonts | Inconsolata, JetBrains Mono, Source Code Pro (SIL OFL 1.1, embedded in Desktop) | upstream snapshots 2026-11-30 |
+| Bundled terminal fonts | Inconsolata, JetBrains Mono, Source Code Pro (SIL OFL 1.1), Fixedsys Excelsior (public domain / CC0), embedded in Desktop | upstream snapshots 2026-11-30, FSE 3.01 (2007) |
 | Unit tests | xUnit v3 (`xunit.v3.mtp-off`) | 3.2.2 |
 | UI tests | Avalonia.Headless.XUnit | 12.1.6 |
 | Test platform | Microsoft.NET.Test.Sdk / xunit.runner.visualstudio | 18.12.0 / 4.0.1 |
