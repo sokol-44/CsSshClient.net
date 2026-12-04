@@ -43,8 +43,11 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     /// <summary>Form: terminal font size.</summary>
     [ObservableProperty] private double _fontSize = 14.0;
 
-    /// <summary>Form: terminal font face (0.1.37: bundled Inconsolata default). "System default" keeps the legacy fallback chain.</summary>
-    [ObservableProperty] private string _fontFamily = "Inconsolata";
+    /// <summary>Default bundled terminal face; every non-bundled legacy value normalizes to it.</summary>
+    private const string DefaultFontFamily = "Inconsolata";
+
+    /// <summary>Form: terminal font face (0.1.37/0.1.39: bundled Inconsolata default, no system entry).</summary>
+    [ObservableProperty] private string _fontFamily = DefaultFontFamily;
 
     /// <summary>Font faces offered in the form (system default + bundled OFL fonts).</summary>
     public IReadOnlyList<string> FontFamilies { get; } = FontCatalog.BundledFamilies;
@@ -278,14 +281,15 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     }
 
     /// <summary>
-    /// Maps a persisted family to a combo entry. Anything that is not one of the
-    /// bundled faces becomes "System default", which keeps the legacy fallback
-    /// chain (and avoids showing a value the renderer cannot resolve).
+    /// Maps a persisted family to a combo entry. 0.1.39: anything that is not one
+    /// of the bundled faces (legacy system chains, empty, unknown) collapses to
+    /// the default bundled Inconsolata so the combo never shows an unselectable
+    /// value.
     /// </summary>
     private static string NormalizeFontFamily(string? family)
         => FontCatalog.BundledFamilies.Contains(family, StringComparer.OrdinalIgnoreCase)
             ? family!
-            : "System default";
+            : DefaultFontFamily;
 
     /// <summary>Snapshots the form into an immutable profile.</summary>
     private SessionProfile BuildProfile() => new()
@@ -298,9 +302,9 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         IdentityFiles = IdentityFiles,
         IdentitiesOnly = IdentitiesOnly,
         FontSize = FontSize,
-        FontFamily = string.Equals(FontFamily, "System default", StringComparison.OrdinalIgnoreCase)
-            ? "Cascadia Mono, Consolas, Monospace"
-            : FontFamily,
+        // 0.1.39: persist only a bundled face name; legacy system chains were
+        // normalized when the profile was loaded into the form.
+        FontFamily = NormalizeFontFamily(FontFamily),
         Compression = Compression,
         KeepAliveInterval = KeepAliveInterval,
         Ciphers = Ciphers,

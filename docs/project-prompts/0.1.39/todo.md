@@ -26,10 +26,10 @@ Plan: `docs/project-prompts/0.1.39/plan.md`
 - [x] Commit `Milestone 0.1.39 - T2 ...`
 
 ## T3 — Catalog + combo: drop "System default"
-- [ ] `FontCatalog.BundledFamilies` = 4 bundled faces
-- [ ] `NormalizeFontFamily` unknown/empty -> `Inconsolata`; `BuildProfile` drops the legacy mapping
-- [ ] `BundledFontsTests` updated; headless glyph regression for the new face
-- [ ] Commit `Milestone 0.1.39 - T3 ...`
+- [x] `FontCatalog.BundledFamilies` = 4 bundled faces
+- [x] `NormalizeFontFamily` unknown/empty -> `Inconsolata`; `BuildProfile` drops the legacy mapping
+- [x] `BundledFontsTests` updated; headless glyph regression for the new face
+- [x] Commit `Milestone 0.1.39 - T3 ...`
 
 ## T4 — Defaults visible at startup
 - [ ] Root-cause fix for selection/binding order

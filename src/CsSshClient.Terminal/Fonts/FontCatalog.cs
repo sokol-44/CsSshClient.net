@@ -8,16 +8,19 @@ namespace CsSshClient.Terminal.Fonts;
 /// 0.1.36: registry of bundled typefaces. The composition root registers a
 /// stream factory per family; <see cref="Terminal.Controls.TerminalControl"/>
 /// resolves the selected family through this catalog and keeps its own system
-/// fallback chain when the name is unknown (e.g. "System default").
+/// fallback chain when a registered stream cannot be parsed.
 /// </summary>
 public static class FontCatalog
 {
     private static readonly ConcurrentDictionary<string, Func<Stream>> Factories = new(StringComparer.OrdinalIgnoreCase);
     private static readonly ConcurrentDictionary<string, Lazy<SKTypeface?>> Typefaces = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Families offered in the UI (order matches the combo box).</summary>
+    /// <summary>
+    /// Families offered in the UI (order matches the combo box). 0.1.39: the
+    /// "System default" entry is gone; every selectable face is bundled.
+    /// </summary>
     public static IReadOnlyList<string> BundledFamilies { get; } =
-        ["System default", "Inconsolata", "JetBrains Mono", "Source Code Pro"];
+        ["Inconsolata", "JetBrains Mono", "Source Code Pro", "Fixedsys Excelsior"];
 
     /// <summary>
     /// Registers a font family backed by a fresh stream on each resolve attempt.

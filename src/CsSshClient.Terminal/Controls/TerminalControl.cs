@@ -163,9 +163,10 @@ public sealed class TerminalControl : Control
     }
 
     /// <summary>
-    /// 0.1.36: selected font family. "System default" (or an unregistered name)
-    /// uses the existing fallback chain; bundled families resolve through
-    /// <see cref="FontCatalog"/>.
+    /// 0.1.36: selected font family. A name registered in
+    /// <see cref="FontCatalog"/> resolves to that bundled face; an unregistered
+    /// name or a stream that fails to parse falls back to the system monospace
+    /// chain (last resort only — 0.1.39 removed the selectable system entry).
     /// </summary>
     public string FontFamily
     {
