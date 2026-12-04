@@ -42,28 +42,29 @@ report missing/invalid arguments only when the user presses Connect/Save.
 ## Task list
 
 ### Phase 1: Reproduction + assets
-- [ ] T1 Version bump `0.1.39`, failing headless `QuickConnectFormTests`
-- [ ] T2 Fixedsys Excelsior asset + license + docs row
-- [ ] T3 Font catalog: drop `System default`, add Fixedsys Excelsior
+- [x] T1 Version bump `0.1.39`, failing headless `QuickConnectFormTests`
+- [x] T2 Fixedsys Excelsior asset + license + docs row
+- [x] T3 Font catalog: drop `System default`, add Fixedsys Excelsior
 
 ### Checkpoint: assets
-- [ ] Build 0 warnings; new family resolves; tests red for the documented reasons only
+- [x] Build 0 warnings; new family resolves; tests red for the documented reasons only
 
 ### Phase 2: Form behavior
-- [ ] T4 Defaults visible at startup (root-cause binding fix)
-- [ ] T5 Saved-profile selection backfills defaults
-- [ ] T6 Nullable numeric fields + deferred validation
-- [ ] T7 ComboBox fills its column without `PlaceholderText`
+- [x] T4 Defaults visible at startup (root cause was the combo placeholder/width, not the bindings)
+- [x] T5 Saved-profile selection backfills defaults
+- [x] T6 Nullable numeric fields + deferred validation
+- [x] T7 ComboBox fills its column without `PlaceholderText`
 
 ### Checkpoint: form
-- [ ] Startup shows 22/14/Inconsolata; cleared numerics show an error only on Connect
+- [x] Startup shows 22/14/Inconsolata; cleared numerics show an error only on Connect
 
 ### Phase 3: Polish
-- [ ] T8 Tab-strip "+" placement cleanup
-- [ ] T9 Docs, changelog, tag `v0.1.39`
+- [x] T8 Tab-strip "+" placement cleanup (+ explicit light foreground; glyph was invisible)
+- [x] T9 Docs, changelog, tag `v0.1.39`
 
 ### Checkpoint: complete
-- [ ] Full suite green (excluding 12 pre-existing fuzz-artifact cases), tag pushed
+- [x] Full suite green (excluding 12 pre-existing fuzz-artifact cases), tag created
+- [ ] Human visual check of the running app (user)
 
 ## Risks and mitigations
 
