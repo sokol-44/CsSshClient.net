@@ -16,6 +16,18 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
 {
     private readonly ISessionStorage _storage;
 
+    /// <summary>Default TCP port used by new forms and by unusable stored values.</summary>
+    private const int DefaultPort = 22;
+
+    /// <summary>Default terminal font size in DIPs.</summary>
+    private const double DefaultFontSize = 14.0;
+
+    /// <summary>Default keepalive interval in seconds (0 = off).</summary>
+    private const int DefaultKeepAlive = 15;
+
+    /// <summary>Default compression preference for new forms (compression on).</summary>
+    private const string DefaultCompression = "zlib@openssh.com";
+
     /// <summary>Form: saved-session display name.</summary>
     [ObservableProperty] private string _sessionName = string.Empty;
 
@@ -23,7 +35,7 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     [ObservableProperty] private string _host = string.Empty;
 
     /// <summary>Form: TCP port.</summary>
-    [ObservableProperty] private int _port = 22;
+    [ObservableProperty] private int _port = DefaultPort;
 
     /// <summary>Form: login user.</summary>
     [ObservableProperty] private string _username = string.Empty;
@@ -41,7 +53,7 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     public bool IdentitiesOnly { get; set; }
 
     /// <summary>Form: terminal font size.</summary>
-    [ObservableProperty] private double _fontSize = 14.0;
+    [ObservableProperty] private double _fontSize = DefaultFontSize;
 
     /// <summary>Default bundled terminal face; every non-bundled legacy value normalizes to it.</summary>
     private const string DefaultFontFamily = "Inconsolata";
@@ -57,12 +69,12 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     /// forms default to <c>zlib@openssh.com</c> (compression on); saved profiles
     /// keep their stored value through <see cref="OnSelectedProfileChanged"/>.
     /// </summary>
-    public string Compression { get; set; } = "zlib@openssh.com";
+    public string Compression { get; set; } = DefaultCompression;
 
     /// <summary>
     /// 0.1.36: keepalive interval in seconds (0 = off) from Advanced options.
     /// </summary>
-    public int KeepAliveInterval { get; set; } = 15;
+    public int KeepAliveInterval { get; set; } = DefaultKeepAlive;
 
     /// <summary>
     /// Cipher preference order (0.1.3 CLI -c / -o Ciphers=); empty = library
@@ -153,15 +165,15 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
 
         SessionName = value.Name;
         Host = value.Host;
-        Port = value.Port;
+        Port = NormalizePort(value.Port);
         Username = value.Username;
         PrivateKeyPath = value.PrivateKeyPath;
         IdentityFiles = value.IdentityFiles;
         IdentitiesOnly = value.IdentitiesOnly;
-        FontSize = value.FontSize;
+        FontSize = NormalizeFontSize(value.FontSize);
         FontFamily = NormalizeFontFamily(value.FontFamily);
-        Compression = value.Compression;
-        KeepAliveInterval = value.KeepAliveInterval;
+        Compression = NormalizeCompression(value.Compression);
+        KeepAliveInterval = NormalizeKeepAlive(value.KeepAliveInterval);
         Ciphers = value.Ciphers;
         KexAlgorithms = value.KexAlgorithms;
         MACs = value.MACs;
@@ -290,6 +302,20 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         => FontCatalog.BundledFamilies.Contains(family, StringComparer.OrdinalIgnoreCase)
             ? family!
             : DefaultFontFamily;
+
+    /// <summary>Stored port inside the valid range, otherwise the default.</summary>
+    private static int NormalizePort(int port) => port is >= 1 and <= 65535 ? port : DefaultPort;
+
+    /// <summary>Stored font size inside the valid range, otherwise the default.</summary>
+    private static double NormalizeFontSize(double size)
+        => double.IsNaN(size) || size is < 10 or > 28 ? DefaultFontSize : size;
+
+    /// <summary>Stored keepalive interval; negative values fall back to the default (0 = off stays valid).</summary>
+    private static int NormalizeKeepAlive(int seconds) => seconds < 0 ? DefaultKeepAlive : seconds;
+
+    /// <summary>Stored compression preference, or the default when empty.</summary>
+    private static string NormalizeCompression(string? compression)
+        => string.IsNullOrWhiteSpace(compression) ? DefaultCompression : compression;
 
     /// <summary>Snapshots the form into an immutable profile.</summary>
     private SessionProfile BuildProfile() => new()

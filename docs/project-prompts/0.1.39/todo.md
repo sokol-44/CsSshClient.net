@@ -39,10 +39,10 @@ Plan: `docs/project-prompts/0.1.39/plan.md`
 - [x] Commit `Milestone 0.1.39 - T4 ...`
 
 ## T5 — Saved-profile selection backfills defaults
-- [ ] `ApplyFormDefaults` helper (Port 1-65535, FontSize 10-28, family, compression, keepalive)
-- [ ] Storage never mutated while loading
-- [ ] Tests: sparse profile -> defaults; full profile unchanged
-- [ ] Commit `Milestone 0.1.39 - T5 ...`
+- [x] `ApplyFormDefaults` helper (Port 1-65535, FontSize 10-28, family, compression, keepalive)
+- [x] Storage never mutated while loading
+- [x] Tests: sparse profile -> defaults; full profile unchanged
+- [x] Commit `Milestone 0.1.39 - T5 ...`
 
 ## T6 — Nullable numerics + deferred validation
 - [ ] `Port` -> `int?`, `FontSize` -> `double?`
