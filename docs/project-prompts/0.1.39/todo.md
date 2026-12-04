@@ -1,0 +1,65 @@
+# 0.1.39 todo
+
+Spec: `docs/project-prompts/0.1.39-add-fixedsys-font-and-quickconnect-fixes.md`
+Plan: `docs/project-prompts/0.1.39/plan.md`
+
+## Research gate (done)
+- [x] DeepWiki `AvaloniaUI/Avalonia`: Fluent ComboBox is `HorizontalAlignment=Left`; placeholder widens measured content
+- [x] Context7 api-docs: `NumericUpDown.Value` is `decimal?`
+- [x] FSE 3.01 license: public domain / CC0, author Darien Valentine, upstream `github.com/kika/fixedsys`
+- [x] Local `FSEX301.ttf` name table verified (`Fixedsys Excelsior 3.01`, v3.010 2007)
+
+## T1 — Version bump + failing repro tests
+- [x] `Directory.Build.props` `0.1.38` -> `0.1.39`
+- [x] `tests/CsSshClient.Desktop.Tests/QuickConnectFormTests.cs` (headless): defaults visible, combo stretch, cleared numerics, no eager error, profile backfill
+- [x] Repro tests fail for the documented reason; build 0 warnings
+  - Startup defaults already render headlessly (22/14/Inconsolata) -> the user-visible symptom was the combo placeholder/width hiding the selection
+  - Failing: `FontCombo_FillsStarColumn` (theme alignment = Left, placeholder set), `ClearedNumerics_StayNull_UntilConnect` (VM keeps 22), `SelectedProfile_BackfillsMissingValues` (Port 0 copied verbatim)
+- [x] Commit `Milestone 0.1.39 - T1 ...`
+
+## T2 — Fixedsys Excelsior asset + license
+- [ ] `Fonts/licenses/FixedsysExcelsior-PD-CC0.txt`
+- [ ] `EmbeddedResource` entry `Fonts/FSEX301.ttf` -> `Fonts.FSEX301.ttf`
+- [ ] `BundledFonts.Entries` += `("Fixedsys Excelsior", "Fonts.FSEX301.ttf")`
+- [ ] `BundledFontsTests` resolves the new family (cached instance)
+- [ ] `README.md` + `docs/references.md` font rows
+- [ ] Commit `Milestone 0.1.39 - T2 ...`
+
+## T3 — Catalog + combo: drop "System default"
+- [ ] `FontCatalog.BundledFamilies` = 4 bundled faces
+- [ ] `NormalizeFontFamily` unknown/empty -> `Inconsolata`; `BuildProfile` drops the legacy mapping
+- [ ] `BundledFontsTests` updated; headless glyph regression for the new face
+- [ ] Commit `Milestone 0.1.39 - T3 ...`
+
+## T4 — Defaults visible at startup
+- [ ] Root-cause fix for selection/binding order
+- [ ] Startup asserts Port 22 / FontSize 14 / Inconsolata, `ErrorMessage` null
+- [ ] No validation on construction/field change/profile selection
+- [ ] Commit `Milestone 0.1.39 - T4 ...`
+
+## T5 — Saved-profile selection backfills defaults
+- [ ] `ApplyFormDefaults` helper (Port 1-65535, FontSize 10-28, family, compression, keepalive)
+- [ ] Storage never mutated while loading
+- [ ] Tests: sparse profile -> defaults; full profile unchanged
+- [ ] Commit `Milestone 0.1.39 - T5 ...`
+
+## T6 — Nullable numerics + deferred validation
+- [ ] `Port` -> `int?`, `FontSize` -> `double?`
+- [ ] Connect/Save messages for null and out-of-range values
+- [ ] `MainWindowViewModel.ApplyStartupOptions`, `CliStartupTests`, existing VM tests updated
+- [ ] Commit `Milestone 0.1.39 - T6 ...`
+
+## T7 — ComboBox fills its column
+- [ ] Remove `Width="250"` + `PlaceholderText`; `HorizontalAlignment="Stretch"`
+- [ ] Headless width assertion green
+- [ ] Commit `Milestone 0.1.39 - T7 ...`
+
+## T8 — Tab-strip "+" placement
+- [ ] Keep `Viewbox`+`TextBlock` approach; fix indentation/close tag
+- [ ] Manual check 100%/150% DPI recorded
+- [ ] Commit `Milestone 0.1.39 - T8 ...`
+
+## T9 — Docs + release tag
+- [ ] `docs/usage.md`, `docs/todo/todo-ui.md`, `README.md`, `docs/references.md`, `docs/changelog.md`, `AGENTS.md`
+- [ ] Tag `v0.1.39` on the final task commit
+- [ ] Commit `Milestone 0.1.39 - T9 ...`
