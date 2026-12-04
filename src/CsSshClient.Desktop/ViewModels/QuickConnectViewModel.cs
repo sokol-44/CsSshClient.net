@@ -68,7 +68,7 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     /// <summary>Form: terminal font face (0.1.37/0.1.39: bundled Inconsolata default, no system entry).</summary>
     [ObservableProperty] private string _fontFamily = DefaultFontFamily;
 
-    /// <summary>Font faces offered in the form (system default + bundled OFL fonts).</summary>
+    /// <summary>Font faces offered in the form (the bundled catalog; 0.1.39 has no system entry).</summary>
     public IReadOnlyList<string> FontFamilies { get; } = FontCatalog.BundledFamilies;
 
     /// <summary>
