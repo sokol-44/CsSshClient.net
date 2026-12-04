@@ -57,7 +57,18 @@ public sealed class QuickConnectFormTests
         Assert.Equal(2, numerics.Length);
         Assert.Equal(22m, numerics[0].Value);
         Assert.Equal(14m, numerics[1].Value);
-        Assert.Equal("Inconsolata", FontCombo(view).SelectedItem);
+        // What the user actually sees: the text box must render the value, not blank.
+        Assert.Equal("22", numerics[0].Text);
+        Assert.Equal("14", numerics[1].Text);
+        var combo = FontCombo(view);
+        Assert.Equal("Inconsolata", combo.SelectedItem);
+        Assert.Equal("Inconsolata", combo.SelectionBoxItem);
+        Assert.Null(vm.ErrorMessage);
+
+        // No eager validation: editing fields (even invalid ones) never surfaces an error.
+        vm.Host = string.Empty;
+        vm.Port = 0;
+        RunDispatcher();
         Assert.Null(vm.ErrorMessage);
 
         window.Close();

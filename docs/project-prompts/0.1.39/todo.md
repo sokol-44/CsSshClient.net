@@ -32,10 +32,11 @@ Plan: `docs/project-prompts/0.1.39/plan.md`
 - [x] Commit `Milestone 0.1.39 - T3 ...`
 
 ## T4 — Defaults visible at startup
-- [ ] Root-cause fix for selection/binding order
-- [ ] Startup asserts Port 22 / FontSize 14 / Inconsolata, `ErrorMessage` null
-- [ ] No validation on construction/field change/profile selection
-- [ ] Commit `Milestone 0.1.39 - T4 ...`
+- [x] Root-cause fix for selection/binding order
+  - Finding: startup defaults already render (`Value` 22/14, `Text` "22"/"14", `SelectionBoxItem` "Inconsolata"); the user-visible "empty" form came from the combo `PlaceholderText`/fixed width and legacy family normalization, fixed in T3/T7. No product change needed here.
+- [x] Startup asserts Port 22 / FontSize 14 / Inconsolata, `ErrorMessage` null
+- [x] No validation on construction/field change/profile selection
+- [x] Commit `Milestone 0.1.39 - T4 ...`
 
 ## T5 — Saved-profile selection backfills defaults
 - [ ] `ApplyFormDefaults` helper (Port 1-65535, FontSize 10-28, family, compression, keepalive)
