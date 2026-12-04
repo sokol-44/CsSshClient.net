@@ -3,6 +3,28 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.1.39 (complete, tagged `v0.1.39`)
+
+- Bundled **Fixedsys Excelsior 3.01** as a fourth terminal face (`Fonts/FSEX301.ttf`,
+  embedded). Licensing verified before shipping: public domain with a CC0 dedication
+  fallback, author Darien Valentine, current upstream `github.com/kika/fixedsys`;
+  attribution in `Fonts/licenses/FixedsysExcelsior-PD-CC0.txt`.
+- Removed the selectable **"System default"** font entry. The combo now lists exactly the
+  four bundled faces (Inconsolata default, JetBrains Mono, Source Code Pro, Fixedsys
+  Excelsior); legacy/system font chains in saved profiles normalize to Inconsolata and are
+  never persisted again.
+- Quick Connect form fixes: the font combo fills its `*,120` grid column without a
+  `PlaceholderText`/fixed-width workaround; startup shows real defaults (Port 22, Font size
+  14, Inconsolata); selecting a saved profile backfills missing/out-of-range values without
+  rewriting storage; cleared Port/Font size no longer raise `System.InvalidCastException`
+  (nullable form fields) and validation messages appear only on Connect/Save.
+- Tab strip: the "+" glyph stays centred in its 34x34 button via a `Viewbox`, and the strip
+  buttons now use an explicit light foreground so the glyph is visible on the dark strip.
+- Tests: new headless `QuickConnectFormTests` and `TabStripGlyphTests` (pixel measurement at
+  1.0/1.5 render scaling); Desktop suite 120/120. Spec/tasks:
+  `docs/project-prompts/0.1.39-add-fixedsys-font-and-quickconnect-fixes.md`,
+  `docs/project-prompts/0.1.39/{plan,todo}.md`.
+
 ## 0.1.38 (complete, tagged `v0.1.38` → `aefc70d`)
 
 - Unblocked the deferred `render-png-capture` live-rig scenario. Root cause of the original hang: Avalonia's `SetupWithoutStarting()` installs a SynchronizationContext that this headless harness never pumps, so every `await` after bootstrap suspended forever. All async I/O now precedes headless setup; stage timestamps + a 30 s watchdog name the exact failing stage.

@@ -67,6 +67,11 @@ Plan: `docs/project-prompts/0.1.39/plan.md`
 - [x] Commit `Milestone 0.1.39 - T8 ...`
 
 ## T9 — Docs + release tag
-- [ ] `docs/usage.md`, `docs/todo/todo-ui.md`, `README.md`, `docs/references.md`, `docs/changelog.md`, `AGENTS.md`
-- [ ] Tag `v0.1.39` on the final task commit
-- [ ] Commit `Milestone 0.1.39 - T9 ...`
+- [x] `docs/usage.md`, `docs/todo/todo-ui.md`, `README.md`, `docs/references.md`, `docs/changelog.md`, `AGENTS.md`
+- [x] Tag `v0.1.39` on the final task commit
+- [x] Commit `Milestone 0.1.39 - T9 ...`
+
+## Open item (user)
+- [ ] Human visual check of the running app: tab-strip "+" at 100%/150% DPI, Fixedsys Excelsior
+      selected in the font combo, cleared Port/Font size error text. Headless artifacts:
+      `tools/.rig/render/tabstrip-1.0.png`, `tabstrip-1.5.png`.

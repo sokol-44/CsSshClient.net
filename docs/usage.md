@@ -115,10 +115,18 @@ The start screen is the Quick Connect form:
 4. **Private key file** (optional) — path to an OpenSSH private key or PuTTY
    `.ppk` (v2 and v3, including Argon2-encrypted v3). Use **Browse…** or type the
    path. If the key is passphrase-protected, you are prompted at connect time.
-5. **Font face** — Inconsolata (default since 0.1.37), JetBrains Mono, Source
-   Code Pro or System default. The first three are bundled (SIL OFL 1.1; no
-   system font install needed); "System default" keeps the host fallback chain.
+5. **Font face** - Inconsolata (default since 0.1.37), JetBrains Mono, Source
+   Code Pro or Fixedsys Excelsior (0.1.39). All four are bundled (three SIL OFL
+   1.1 faces plus the public-domain/CC0 Fixedsys Excelsior; no system font
+   install needed). Profiles saved with an older/system font chain are shown as
+   Inconsolata; there is no "System default" combo entry any more.
 6. **Font size** (10-28) for the terminal.
+
+Every field starts with a usable value (Port `22`, Font size `14`, font face
+`Inconsolata`). Selecting a saved session fills the form and backfills missing or
+out-of-range values with those defaults without rewriting the stored profile.
+Clearing **Port** or **Font size** is allowed while editing; the inline error
+appears only when you press **Connect** or **Save Session**, never while typing.
 
 Click **Connect** (or press Enter) to open the session in a new tab. Click
 **Save Session** to store the profile without connecting.
