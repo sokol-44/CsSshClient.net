@@ -81,6 +81,15 @@ CsSshClient [options] [user@]host
   only — never stored in `sessions.json`.
 - `--crash-dump` — write the same state dump on an unhandled exception before
   the process terminates (0.1.38).
+- `--foreground` — attach to the launching console and keep it open for
+  diagnostics; implies `-v` (level 1). Console output is Windows-only; see
+  the diagnostics section below (0.1.40).
+- `--log-file[=<path>]` — append a persistent session log (0.1.40); bare
+  `--log-file` writes `tools/.dumps/session-<timestamp>-<pid>.log` in a repo
+  checkout (installed builds: `%LOCALAPPDATA%\CsSshClient\dumps`).
+- `--test-crash=<ui|bg|task>` — **dev/diagnostic only**: force a synthetic
+  crash to verify the dump path (0.1.40); implies `--crash-dump` and
+  `--log-file`, never persisted.
 
 #### Hang / crash diagnostics (0.1.38)
 
@@ -99,6 +108,59 @@ thread count and the last 100 `DebugLog` lines; passwords, passphrases and
 agent pipe paths are redacted. SIGKILL/SIGSTOP cannot be caught; the same
 bounded signal → wait → verify-exit → force-kill order is used by `dev.ps1
 build` and `dev.ps1 rig`.
+
+#### Crash diagnostics: dumps, log, `--test-crash` (0.1.40)
+
+The GUI is a Windows-subsystem (`WinExe`) binary, so a shell does not wait for
+it and its `stdout`/`stderr` are invisible by default. Run it through
+`Start-Process -Wait` (or `cmd /c start /wait`) when you need the output and
+the exit code:
+
+```powershell
+$exe = "src/CsSshClient.Desktop/bin/Debug/net10.0/CsSshClient.Desktop.exe"
+Start-Process -FilePath $exe -ArgumentList "--foreground","--test-crash=bg" -Wait -PassThru
+```
+
+- `--foreground` attaches the process to the console it was launched from
+  (Windows only; no-op on Unix where the console is inherited anyway) and
+  raises diagnostics to level 1. Close the window yourself when testing
+  `--test-crash=ui`.
+- `--log-file` (implied by `--foreground` and `--test-crash`) writes every
+  diagnostic event to a file, even with diagnostics off:
+  `<utc:O> debug<level>: <message>`, one flushed line per event. The same file
+  receives Avalonia `Trace` output.
+- Dump location: `tools/.dumps` in a repo checkout,
+  `%LOCALAPPDATA%\CsSshClient\dumps` for installed builds,
+  `$XDG_STATE_HOME/CsSshClient/dumps` (or `~/.local/state/...`) on Unix.
+  Every dump is also copied byte-for-byte to `dump-latest.txt`.
+- Dump contents: reason, `stage=` (last UI action such as `tabs.select:...`,
+  `connect.start:user@host:port`, `terminal.attach`), exception type/message
+  and stack, inner exceptions, pid, version, RID/OS/architecture, uptime,
+  memory and GC counters, thread-pool state, command line, then the last
+  `DebugLog` ring lines. URL userinfo and password/passphrase/agent values are
+  redacted.
+- Hooked sources: AppDomain unhandled exceptions (`crash`), unobserved tasks
+  (`task`, at most one dump per 10 s; the rest are counted), Avalonia
+  dispatcher exceptions (`ui`, marked handled so the session survives) and
+  process exit (a log marker). Native faults (access violations in Skia,
+  graphics drivers) never reach managed handlers — see the native capture
+  recipes below.
+
+Verify each hook end-to-end (dev only; every run writes one dump + one log):
+
+```powershell
+$exe = "src/CsSshClient.Desktop/bin/Debug/net10.0/CsSshClient.Desktop.exe"
+# UI thread: dump is written, the app keeps running — close the window.
+Start-Process -FilePath $exe -ArgumentList "--foreground","--test-crash=ui"
+# Background thread: dump is written, then the process terminates.
+Start-Process -FilePath $exe -ArgumentList "--foreground","--test-crash=bg" -Wait -PassThru
+# Unobserved task: dump is written, the app keeps running.
+Start-Process -FilePath $exe -ArgumentList "--foreground","--test-crash=task"
+```
+
+Native crashes need an external collector: use
+`dev.ps1 dump-capture` (procdump) or Windows Error Reporting `LocalDumps`;
+both recipes are printed by that command when no procdump is configured.
 
 #### Exit codes
 

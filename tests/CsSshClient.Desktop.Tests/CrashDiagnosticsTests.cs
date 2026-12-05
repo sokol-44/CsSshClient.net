@@ -102,6 +102,33 @@ public sealed class CrashDiagnosticsTests
         Assert.Equal("startup", RuntimeStage.Current);
     }
 
+    /// <summary>0.1.40 T6: the finalizer loop honours its bound and never blocks.</summary>
+    [Fact]
+    public void ForceTaskFinalizers_IsBounded()
+    {
+        Assert.Equal(0, CrashDiagnostics.ForceTaskFinalizers(0));
+        Assert.Equal(0, CrashDiagnostics.ForceTaskFinalizers(-5));
+
+        var started = Environment.TickCount64;
+        var passes = CrashDiagnostics.ForceTaskFinalizers(2);
+        var elapsed = Environment.TickCount64 - started;
+
+        Assert.InRange(passes, 1, 2);
+        // Two passes plus the 100 ms settle sleep stay far below the 1 s budget.
+        Assert.True(elapsed < 5_000, $"finalizer loop took {elapsed} ms");
+    }
+
+    /// <summary>0.1.40 T6: scheduling a test crash publishes its own stage.</summary>
+    [Fact]
+    public void ScheduleTestCrash_SetsStage()
+    {
+        RuntimeStage.Reset();
+        // Task kind is the only one that cannot kill the test process; the
+        // delay is long enough that nothing fires before the assertion.
+        CrashDiagnostics.ScheduleTestCrash(TestCrashKind.Task, TimeSpan.FromMinutes(5));
+        Assert.Equal("test-crash.task", RuntimeStage.Current);
+    }
+
     /// <summary>Unique temp directory for dump tests.</summary>
     private static string NewTempDirectory()
         => Path.Combine(Path.GetTempPath(), "lsc-crash-test-" + Guid.NewGuid().ToString("N"));

@@ -21,6 +21,7 @@ public static class CrashDiagnostics
     private static bool _installed;
     private static long _lastTaskDumpTicks;
     private static int _suppressedTaskDumps;
+    private static int _observedTaskCrashes;
 
     /// <summary>
     /// Registers AppDomain, unobserved-task, Avalonia-dispatcher and process-exit
@@ -51,6 +52,7 @@ public static class CrashDiagnostics
             // Observe first: an unobserved exception must never escalate to a
             // process kill because of our diagnostics.
             e.SetObserved();
+            Interlocked.Increment(ref _observedTaskCrashes);
 
             if (TryReserveTaskDump())
             {
@@ -124,6 +126,107 @@ public static class CrashDiagnostics
             DebugLog.Emit(DiagnosticLevel.Basic, $"crash: report failed ({ex.GetType().Name})");
             return null;
         }
+    }
+
+    /// <summary>
+    /// 0.1.40 T6: schedules a synthetic crash of the requested kind so an
+    /// operator can verify that every hook really writes a dump. Dev/diagnostic
+    /// only (<c>--test-crash</c>); never called by normal startup.
+    /// </summary>
+    /// <param name="kind">Which hook to exercise: UI thread, plain background thread or unobserved task.</param>
+    /// <param name="delay">Delay before the fault, so the window exists and the log is open.</param>
+    public static void ScheduleTestCrash(TestCrashKind kind, TimeSpan delay = default)
+    {
+        if (delay <= TimeSpan.Zero) delay = TimeSpan.FromMilliseconds(250);
+        // Stage first: the dump's stage= must name the source even for the
+        // terminate-on-unhandled path, where nothing else runs afterwards.
+        RuntimeStage.Set($"test-crash.{kind.ToString().ToLowerInvariant()}");
+        DebugLog.Emit(DiagnosticLevel.Basic, $"test-crash scheduled kind={kind} delay={delay.TotalMilliseconds} ms");
+
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(delay);
+            switch (kind)
+            {
+                case TestCrashKind.Ui:
+                    // Posted to the dispatcher: the hook marks it handled, so the
+                    // app keeps running and the operator closes it manually.
+                    Dispatcher.UIThread.Post(
+                        () => throw new InvalidOperationException("--test-crash=ui"));
+                    break;
+
+                case TestCrashKind.Background:
+                    // Non-background so the process cannot exit before the
+                    // AppDomain hook has written its dump.
+                    new Thread(() => throw new InvalidOperationException("--test-crash=bg"))
+                    {
+                        IsBackground = false,
+                        Name = "test-crash-bg",
+                    }.Start();
+                    break;
+
+                case TestCrashKind.Task:
+                    // Fault and drop the task, then collect from a separate
+                    // thread: the creating frame must be gone before the task
+                    // becomes unreachable, otherwise the holder is never
+                    // finalized and the unobserved hook never fires.
+                    FaultAndDropTask();
+                    break;
+            }
+        });
+    }
+
+    /// <summary>
+    /// 0.1.40 T6: faults a task, drops every reference to it, then collects from
+    /// a dedicated thread so the exception holder's finalizer can run and raise
+    /// <see cref="TaskScheduler.UnobservedTaskException"/>. The loop is bounded;
+    /// an unobserved dump that never fires is logged as an explicit failure.
+    /// </summary>
+    private static void FaultAndDropTask()
+    {
+        _ = Task.Run(() => throw new InvalidOperationException("--test-crash=task"));
+        new Thread(() =>
+        {
+            // Let the faulted task complete and its frame die before collecting.
+            Thread.Sleep(200);
+            var passes = ForceTaskFinalizers(10);
+            DebugLog.Emit(DiagnosticLevel.Basic,
+                $"test-crash=task finalizer passes={passes} observed={Volatile.Read(ref _observedTaskCrashes)}");
+            if (Volatile.Read(ref _observedTaskCrashes) == 0)
+            {
+                // Explicit failure rather than a silent no-op: a task dump that
+                // never fires is a real diagnostic gap worth reporting.
+                DebugLog.Emit(DiagnosticLevel.Basic, "test-crash=task not observed after finalizer loop");
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "test-crash-gc",
+        }.Start();
+    }
+
+    /// <summary>
+    /// 0.1.40 T6: bounded <c>GC.Collect</c> +
+    /// <c>GC.WaitForPendingFinalizers</c> loop that lets
+    /// <see cref="TaskScheduler.UnobservedTaskException"/> fire without hanging.
+    /// </summary>
+    /// <param name="maxPasses">Upper bound on collection passes (must be positive).</param>
+    /// <returns>Number of passes actually used (0 when nothing was pending).</returns>
+    public static int ForceTaskFinalizers(int maxPasses)
+    {
+        if (maxPasses <= 0) return 0;
+        var passes = 0;
+        for (var i = 0; i < maxPasses; i++)
+        {
+            passes++;
+            GC.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
+            GC.WaitForPendingFinalizers();
+            if (Volatile.Read(ref _observedTaskCrashes) > 0) break;
+            // Give the finalizer queue a chance to run the task holder's
+            // finalizer before the next pass (bounded: no unbounded sleep).
+            Thread.Sleep(100);
+        }
+        return passes;
     }
 
     /// <summary>

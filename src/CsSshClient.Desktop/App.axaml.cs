@@ -65,6 +65,13 @@ public partial class App : Application
             }
             desktop.MainWindow = new MainWindow { DataContext = rootVm };
 
+            // 0.1.40 T6: --test-crash runs only after the window exists, the
+            // crash handlers are installed and the session log is open.
+            if (StartupOptions?.TestCrash is { } testKind)
+            {
+                CrashDiagnostics.ScheduleTestCrash(testKind);
+            }
+
             // Dispose all SSH sessions on app exit (read-loop teardown order is
             // handled inside SshNetSession.DisposeAsync).
             desktop.Exit += (_, _) => rootVm.ShutdownAsync().GetAwaiter().GetResult();
