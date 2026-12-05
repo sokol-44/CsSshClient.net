@@ -265,6 +265,9 @@ public sealed partial class TerminalViewModel : TabItemViewModel
     {
         IsBusy = true;
         DisconnectReason = null;
+        // 0.1.40 T4: stage names the target (host/user/port are non-secret
+        // profile metadata already persisted in sessions.json).
+        RuntimeStage.Set($"connect.start:{_profile.Username}@{_profile.Host}:{_profile.Port}");
         try
         {
             var session = _bundle.Session;
@@ -286,12 +289,15 @@ public sealed partial class TerminalViewModel : TabItemViewModel
             }
 
             IsConnected = true;
+            RuntimeStage.Set("connect.ok");
+            RuntimeStage.Set("terminal.attach");
         }
         catch (Exception ex)
         {
             // Connect failures (auth rejected, host unreachable, cancelled prompts)
             // are user-facing state, not crashes: show the banner with Reconnect.
             // A disposed VM ignores late failures for the same race reason.
+            RuntimeStage.Set($"connect.fail:{ex.GetType().Name}");
             if (Volatile.Read(ref _disposed) == 0)
             {
                 DisconnectReason = ex.Message;
@@ -440,6 +446,7 @@ public sealed partial class TerminalViewModel : TabItemViewModel
             }
             IsConnected = false;
             DisconnectReason = "Disconnected by user.";
+            RuntimeStage.Set("terminal.detach");
             // Only a manual disconnect returns to the form; transport drops
             // keep the banner and the opt-in auto-reconnect cycle intact.
             ReturnToFormRequested?.Invoke(this);

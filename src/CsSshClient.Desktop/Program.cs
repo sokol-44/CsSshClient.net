@@ -52,17 +52,25 @@ internal sealed class Program
         }
 
         // 0.1.2 env bootstrap; CLI -v/-vv/-vvv overrides it when present.
+        // 0.1.40 T4: --foreground implies level 1 (EffectiveVerbosity).
         DiagnosticsBootstrap.ApplyFromEnvironment(
             Environment.GetEnvironmentVariable(DiagnosticsBootstrap.EnvironmentVariable));
-        if (options.Verbosity > 0)
+        if (options.EffectiveVerbosity > 0)
         {
-            SshDiagnostics.Enable((DiagnosticLevel)options.Verbosity);
+            SshDiagnostics.Enable((DiagnosticLevel)options.EffectiveVerbosity);
+        }
+
+        // 0.1.40 T4: every managed crash source writes a synchronous dump
+        // (AppDomain, unobserved Task, Avalonia dispatcher). Installed once.
+        if (options.EffectiveCrashDump)
+        {
+            CrashDiagnostics.Install(options);
         }
 
         // 0.1.38 T4: listen from startup, before any window exists. The callback
         // shuts Avalonia down gracefully only after the dump has been flushed.
         using var dumper = new DumpAndExitService(
-            () => DebugLog.Tail(1).FirstOrDefault() ?? "desktop runtime",
+            () => RuntimeStage.Current,
             () =>
             {
                 if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime lifetime)
@@ -90,10 +98,6 @@ internal sealed class Program
                 await Task.Delay(TimeSpan.FromSeconds(watchdogSeconds));
                 dumper.Trigger("watchdog");
             });
-        }
-        if (options.CrashDump)
-        {
-            AppDomain.CurrentDomain.UnhandledException += (_, _) => dumper.Trigger("crash");
         }
 
         // Hand the parsed target to the composition root (auto-connect tab).

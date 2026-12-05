@@ -36,6 +36,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Keeps <see cref="ShowTabs"/> in sync with the CLI mode switch.</summary>
     partial void OnNoTabsChanged(bool value) => OnPropertyChanged(nameof(ShowTabs));
 
+    /// <summary>0.1.40 T4: records the selected tab for crash-dump <c>stage=</c>.</summary>
+    partial void OnSelectedTabChanged(TabItemViewModel? value)
+        => RuntimeStage.Set($"tabs.select:{value?.Title ?? "none"}");
+
     /// <summary>
     /// Raised when the user opens the diagnostics window (toolbar button /
     /// Ctrl+Shift+D). The View owns window creation — VMs never touch Avalonia
@@ -141,6 +145,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         var vm = CreateConnectForm();
         Tabs.Add(vm);
+        // 0.1.40 T4: stage before selection so tabs.select is the final value.
+        RuntimeStage.Set("tabs.new");
         SelectedTab = vm;
     }
 
@@ -206,7 +212,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
 
         var wasSelected = ReferenceEquals(SelectedTab, tab);
+        var closingTitle = tab.Title;
         await tab.DisposeAsync();
+        RuntimeStage.Set($"tabs.close:{closingTitle}");
 
         // Never show an empty window: reopen the connect form when the last tab closes.
         if (Tabs.Count == 0)
