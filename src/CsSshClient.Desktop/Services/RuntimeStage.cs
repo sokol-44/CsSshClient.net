@@ -1,3 +1,5 @@
+using CsSshClient.Core.Services;
+
 namespace CsSshClient.Desktop.Services;
 
 /// <summary>
@@ -33,6 +35,9 @@ public static class RuntimeStage
         {
             _current = stage;
         }
+        // 0.1.40 T5: every stage transition is also a lifecycle log marker, so
+        // the session log names the last action even when the dump is missing.
+        DebugLog.Emit(DiagnosticLevel.Basic, $"stage={stage}");
     }
 
     /// <summary>Restores the startup value (test helper).</summary>

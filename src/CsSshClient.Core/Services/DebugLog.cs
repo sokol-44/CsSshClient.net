@@ -15,6 +15,9 @@ public static class DebugLog
 {
     private static readonly Lock SinkLock = new();
     private static Action<int, string> _sinks = DefaultStderrSink;
+    // 0.1.40 T5: forensic sinks (the session log file) must see every line even
+    // when diagnostics are Off, so they live in a separate unfiltered list.
+    private static Action<int, string> _unfilteredSinks = NoopSink;
     private static volatile int _level; // volatile: read on every Emit from any thread
 
     // 0.1.38 T4: bounded forensic tail for hang/crash dumps. Unlike sinks it
@@ -53,6 +56,11 @@ public static class DebugLog
 
         var threshold = _level;
         var n = (int)level;
+
+        // Unfiltered (forensic) sinks run before the level gate: a crash dump
+        // must be able to show the last actions even with diagnostics off.
+        InvokeSinks(Volatile.Read(ref _unfilteredSinks), n, message);
+
         // Off disables everything; otherwise the message must be at or below the threshold.
         if (threshold == 0 || n == 0 || n > threshold)
         {
@@ -65,14 +73,21 @@ public static class DebugLog
             sinks = _sinks;
         }
 
-        // Invoke each sink independently: a throwing sink (closed window,
-        // broken stderr) must neither propagate into SSH/terminal code paths
-        // nor starve the remaining sinks in the multicast list.
+        InvokeSinks(sinks, n, message);
+    }
+
+    /// <summary>
+    /// Invokes each handler independently: a throwing sink (closed window,
+    /// broken file) must neither propagate into SSH/terminal code paths nor
+    /// starve the remaining sinks in the multicast list.
+    /// </summary>
+    private static void InvokeSinks(Action<int, string> sinks, int level, string message)
+    {
         foreach (var handler in sinks.GetInvocationList())
         {
             try
             {
-                ((Action<int, string>)handler)(n, message);
+                ((Action<int, string>)handler)(level, message);
             }
             catch
             {
@@ -109,6 +124,33 @@ public static class DebugLog
     }
 
     /// <summary>
+    /// 0.1.40 T5: adds a sink that receives EVERY emitted line regardless of
+    /// <see cref="Level"/> (the session log file). Unlike <see cref="AddSink"/>,
+    /// these run before the verbosity gate so a crash dump/log taken with
+    /// diagnostics off still contains the last actions.
+    /// </summary>
+    /// <param name="sink">Callback invoked synchronously on the emitting thread.</param>
+    public static void AddUnfilteredSink(Action<int, string> sink)
+    {
+        ArgumentNullException.ThrowIfNull(sink);
+        lock (SinkLock)
+        {
+            _unfilteredSinks += sink;
+        }
+    }
+
+    /// <summary>Removes a previously added unfiltered sink (no-op when absent).</summary>
+    /// <param name="sink">The exact delegate instance passed to <see cref="AddUnfilteredSink"/>.</param>
+    public static void RemoveUnfilteredSink(Action<int, string> sink)
+    {
+        ArgumentNullException.ThrowIfNull(sink);
+        lock (SinkLock)
+        {
+            _unfilteredSinks = (_unfilteredSinks - sink) ?? NoopSink;
+        }
+    }
+
+    /// <summary>
     /// Restores the hub to defaults (Off, stderr-only). Test/DI helper;
     /// production code uses <c>SshDiagnostics.Enable/Disable</c>.
     /// </summary>
@@ -117,6 +159,7 @@ public static class DebugLog
         lock (SinkLock)
         {
             _sinks = DefaultStderrSink;
+            _unfilteredSinks = NoopSink;
         }
         lock (_ringLock)
         {
@@ -146,4 +189,10 @@ public static class DebugLog
     /// </summary>
     private static void DefaultStderrSink(int level, string message)
         => Console.Error.WriteLine($"debug{level}: {message}");
+
+    /// <summary>Empty unfiltered-sink placeholder so the delegate list is never null.</summary>
+    private static void NoopSink(int level, string message)
+    {
+        // No sink registered.
+    }
 }

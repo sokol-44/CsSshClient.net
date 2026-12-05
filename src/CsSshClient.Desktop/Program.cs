@@ -60,6 +60,29 @@ internal sealed class Program
             SshDiagnostics.Enable((DiagnosticLevel)options.EffectiveVerbosity);
         }
 
+        // 0.1.40 T5: persistent session log BEFORE crash handlers and the
+        // dump service so the first crash already has a file to append to.
+        LogFileSink? logSink = null;
+        TraceLogBridge? traceBridge = null;
+        if (options.EffectiveLogFile)
+        {
+            var logPath = ResolveLogPath(options);
+            try
+            {
+                logSink = new LogFileSink(logPath);
+                traceBridge = new TraceLogBridge(logSink.Writer);
+                Console.WriteLine($"log: {logPath}");
+                DebugLog.Emit(DiagnosticLevel.Basic,
+                    $"startup pid={Environment.ProcessId} version={typeof(Program).Assembly.GetName().Version} verbosity={options.EffectiveVerbosity}");
+            }
+            catch (Exception ex)
+            {
+                // Diagnostics are best-effort: an unwritable path must not stop
+                // the GUI (bad volume, permissions, invalid characters).
+                Console.Error.WriteLine($"log: unavailable ({ex.Message})");
+            }
+        }
+
         // 0.1.40 T4: every managed crash source writes a synchronous dump
         // (AppDomain, unobserved Task, Avalonia dispatcher). Installed once.
         if (options.EffectiveCrashDump)
@@ -102,9 +125,34 @@ internal sealed class Program
 
         // Hand the parsed target to the composition root (auto-connect tab).
         App.StartupOptions = options;
-        // Avalonia's classic lifetime re-parses args and would choke on SSH
-        // switches — the CLI is fully handled above, so bootstrap with none.
-        BuildAvaloniaApp().StartWithClassicDesktopLifetime([]);
+        try
+        {
+            // Avalonia's classic lifetime re-parses args and would choke on SSH
+            // switches — the CLI is fully handled above, so bootstrap with none.
+            BuildAvaloniaApp().StartWithClassicDesktopLifetime([]);
+        }
+        finally
+        {
+            // Trace first: it writes through the log sink's writer.
+            traceBridge?.Dispose();
+            logSink?.Dispose();
+        }
+    }
+
+    /// <summary>
+    /// Resolves the session log path once at startup: explicit
+    /// <c>--log-file=&lt;path&gt;</c>, or a timestamped file under the dump
+    /// directory for the bare switch / implied logging.
+    /// </summary>
+    private static string ResolveLogPath(CommandLineOptions options)
+    {
+        if (options.LogFile is { } configured && configured != CommandLineOptions.DefaultLogFileMarker)
+        {
+            return Path.GetFullPath(configured);
+        }
+
+        return Path.Combine(DumpAndExitService.DefaultDumpDirectory(),
+            $"session-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Environment.ProcessId}.log");
     }
 
     /// <summary>
