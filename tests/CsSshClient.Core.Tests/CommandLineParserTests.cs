@@ -359,4 +359,104 @@ public sealed class CommandLineParserTests
     [InlineData("IdentityFile=", "expected Key=Value")]
     public void IdentityOptions_Unhappy(string pair, string expected)
         => Assert.Contains(expected, Bad("-o", pair));
+
+    /// <summary>0.1.40 T1: new diagnostic switches default to off and imply nothing.</summary>
+    [Fact]
+    public void Diagnostics40_Defaults()
+    {
+        var o = Ok();
+        Assert.False(o.Foreground);
+        Assert.Null(o.LogFile);
+        Assert.Null(o.TestCrash);
+        Assert.False(o.ShowHelp);
+        Assert.False(o.EffectiveCrashDump);
+        Assert.False(o.EffectiveLogFile);
+        Assert.Equal(0, o.EffectiveVerbosity);
+    }
+
+    /// <summary>0.1.40 T1: --foreground implies dump + log + verbosity level 1, and never lowers -vv.</summary>
+    [Fact]
+    public void Foreground_ImpliesDiagnostics()
+    {
+        var o = Ok("--foreground", "u@h");
+        Assert.True(o.Foreground);
+        Assert.True(o.EffectiveCrashDump);
+        Assert.True(o.EffectiveLogFile);
+        Assert.Equal(1, o.EffectiveVerbosity);
+
+        Assert.Equal(2, Ok("--foreground", "-vv").EffectiveVerbosity);
+        // Repetition is idempotent.
+        Assert.True(Ok("--foreground", "--foreground").Foreground);
+    }
+
+    /// <summary>0.1.40 T1: --log-file bare stores the startup-resolved marker; explicit paths win over it.</summary>
+    [Fact]
+    public void LogFile_BareAndExplicit()
+    {
+        var bare = Ok("--log-file");
+        Assert.Equal(CommandLineOptions.DefaultLogFileMarker, bare.LogFile);
+        Assert.True(bare.EffectiveLogFile);
+
+        var explicitPath = Ok("--log-file=/x/y.log", "--foreground");
+        Assert.Equal("/x/y.log", explicitPath.LogFile);
+        Assert.Equal(1, explicitPath.EffectiveVerbosity);
+        Assert.True(explicitPath.EffectiveCrashDump);
+    }
+
+    /// <summary>0.1.40 T1: empty --log-file and bad --test-crash values fail fast.</summary>
+    [Theory]
+    [InlineData("--log-file=", "--log-file requires a non-empty path")]
+    [InlineData("--test-crash", "invalid --test-crash")]
+    [InlineData("--test-crash=", "invalid --test-crash")]
+    [InlineData("--test-crash=zzz", "invalid --test-crash 'zzz' (ui|bg|task)")]
+    public void Diagnostics40_InvalidValuesFail(string flag, string expected)
+        => Assert.Contains(expected, Bad(flag));
+
+    /// <summary>0.1.40 T1: --test-crash kinds parse case-insensitively and imply dump + log.</summary>
+    [Fact]
+    public void TestCrash_Kinds()
+    {
+        var ui = Ok("--test-crash=ui");
+        Assert.Equal(TestCrashKind.Ui, ui.TestCrash);
+        Assert.True(ui.EffectiveCrashDump);
+        Assert.True(ui.EffectiveLogFile);
+        Assert.Equal(TestCrashKind.Background, Ok("--test-crash=BG").TestCrash);
+        Assert.Equal(TestCrashKind.Task, Ok("--test-crash=Task").TestCrash);
+    }
+
+    /// <summary>0.1.40 T1: -h/--help wins over an invalid switch and exits successfully.</summary>
+    [Fact]
+    public void Help_ShortCircuitsEverything()
+    {
+        Assert.True(Ok("--help").ShowHelp);
+        Assert.True(Ok("-h").ShowHelp);
+        var mixed = Ok("--help", "-Z", "--test-crash=bogus");
+        Assert.True(mixed.ShowHelp);
+        // `--` still ends switch scanning, so a literal "--help" host is addressable.
+        Assert.Equal("--help", Ok("--", "--help").Host);
+    }
+
+    /// <summary>0.1.40 T1: diagnostics switches never reach SessionProfile/JSON.</summary>
+    [Fact]
+    public void Diagnostics40_DoNotReachProfile()
+    {
+        var o = Ok("--foreground", "--log-file=/tmp/x.log", "--test-crash=task", "u@h");
+        var json = System.Text.Json.JsonSerializer.Serialize(o.ToProfile());
+        Assert.DoesNotContain("Foreground", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("LogFile", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("TestCrash", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("EffectiveCrashDump", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("EffectiveLogFile", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("EffectiveVerbosity", json, StringComparison.Ordinal);
+    }
+
+    /// <summary>0.1.40 T1: usage text documents the new switches.</summary>
+    [Fact]
+    public void Usage_CoversDiagnostics40Switches()
+    {
+        foreach (var sw in new[] { "-h", "--help", "--foreground", "--log-file", "--test-crash" })
+        {
+            Assert.Contains(sw, CommandLineParser.Usage);
+        }
+    }
 }

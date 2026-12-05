@@ -55,6 +55,22 @@ public static class CommandLineParser
     public static bool TryParse(string[] args, out CommandLineOptions options, out string? error)
     {
         ArgumentNullException.ThrowIfNull(args);
+
+        // 0.1.40 T1: -h/--help short-circuits EVERYTHING (even a bad switch or a
+        // bad value after it) so `CsSshClient --help -Z` still prints usage and
+        // exits 0. `--` ends switch scanning, so a literal host named "--help"
+        // stays addressable after it.
+        foreach (var candidate in args)
+        {
+            if (candidate == "--") break;
+            if (candidate is "-h" or "--help")
+            {
+                options = new CommandLineOptions { ShowHelp = true };
+                error = null;
+                return true;
+            }
+        }
+
         options = new CommandLineOptions();
         error = null;
 
@@ -103,6 +119,11 @@ public static class CommandLineParser
         // never part of SessionProfile (so never persisted to sessions.json).
         int? watchdogTimeout = null;
         var crashDump = false;
+        // 0.1.40 T1: foreground console mode, persistent log, and the dev-only
+        // synthetic crash selector. Same rule: process diagnostics only.
+        var foreground = false;
+        string? logFile = null;
+        TestCrashKind? testCrash = null;
 
         for (var i = 0; i < args.Length; i++)
         {
@@ -177,6 +198,16 @@ public static class CommandLineParser
                 case "--crash-dump":
                     // 0.1.38 T5: dump state on an unhandled crash.
                     crashDump = true;
+                    continue;
+
+                case "--foreground":
+                    // 0.1.40 T1: attach console + imply dump/log/verbosity.
+                    foreground = true;
+                    continue;
+
+                case "--log-file":
+                    // Bare form: resolve the timestamped default at startup.
+                    logFile = CommandLineOptions.DefaultLogFileMarker;
                     continue;
 
                 case "-v":
@@ -270,6 +301,47 @@ public static class CommandLineParser
                     continue;
 
                 default:
+                    if (arg.StartsWith("--log-file=", StringComparison.Ordinal))
+                    {
+                        // 0.1.40 T1: explicit path. Empty is an error, not "off".
+                        var logText = arg["--log-file=".Length..];
+                        if (logText.Length == 0)
+                        {
+                            error = "--log-file requires a non-empty path";
+                            return false;
+                        }
+                        logFile = logText;
+                        continue;
+                    }
+                    if (arg.StartsWith("--test-crash=", StringComparison.Ordinal))
+                    {
+                        // 0.1.40 T1: dev-only synthetic crash source.
+                        var crashText = arg["--test-crash=".Length..];
+                        if (crashText.Equals("ui", StringComparison.OrdinalIgnoreCase))
+                        {
+                            testCrash = TestCrashKind.Ui;
+                        }
+                        else if (crashText.Equals("bg", StringComparison.OrdinalIgnoreCase))
+                        {
+                            testCrash = TestCrashKind.Background;
+                        }
+                        else if (crashText.Equals("task", StringComparison.OrdinalIgnoreCase))
+                        {
+                            testCrash = TestCrashKind.Task;
+                        }
+                        else
+                        {
+                            error = $"invalid --test-crash '{crashText}' (ui|bg|task)";
+                            return false;
+                        }
+                        continue;
+                    }
+                    if (arg == "--test-crash")
+                    {
+                        // Missing '=' is the same class of error as a bad value.
+                        error = "invalid --test-crash '' (ui|bg|task)";
+                        return false;
+                    }
                     if (arg.StartsWith("--watchdog-timeout=", StringComparison.Ordinal))
                     {
                         var watchdogText = arg["--watchdog-timeout=".Length..];
@@ -354,6 +426,9 @@ public static class CommandLineParser
             NoTabs = noTabs,
             WatchdogTimeout = watchdogTimeout,
             CrashDump = crashDump,
+            Foreground = foreground,
+            LogFile = logFile,
+            TestCrash = testCrash,
         };
         return true;
     }
@@ -625,9 +700,16 @@ public static class CommandLineParser
                            KeepAlive=<0-3600 s>, ConnectTimeout=<1-3600 s> (repeatable)
           -v / -vv / -vvv  debug verbosity (stderr + diagnostics window)
           -V               print version and exit
+          -h, --help       print this usage and exit
           --no-tabs        single connection: hide tab strip, return to form on disconnect
           --crash-dump     write a state dump on unhandled crash (diagnostics only)
+          --foreground     attach to the invoking console; implies -v level 1,
+                           crash dump, and a session log
+          --log-file[=<path>]  write a session log (default: <dump-dir>/session-<utc>-<pid>.log)
+          --test-crash=ui|bg|task  dev-only: raise a synthetic crash from the UI
+                           thread, a background thread, or a dropped Task
           --watchdog-timeout=<1-3600 s>  dump + exit if the process overruns the deadline
+        --foreground and --test-crash imply crash dump + session log + -v level 1.
         Unsupported switches fail with an error; see docs/todo/todo-command-line.md.
         """;
 }

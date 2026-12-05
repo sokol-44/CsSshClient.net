@@ -142,6 +142,59 @@ public sealed record CommandLineOptions
     public bool CrashDump { get; init; }
 
     /// <summary>
+    /// 0.1.40 T1: <c>--foreground</c> attaches to the invoking console and turns
+    /// on crash dumps + the persistent log at verbosity level 1. Diagnostic-only,
+    /// never persisted.
+    /// </summary>
+    public bool Foreground { get; init; }
+
+    /// <summary>
+    /// 0.1.40 T1: <c>--log-file[=&lt;path&gt;]</c>. Null = no log file. A bare
+    /// switch stores <see cref="DefaultLogFileMarker"/> (resolved to a
+    /// timestamped name under the dump directory at startup, never by the
+    /// parser); an explicit value is used verbatim. Empty is rejected by the
+    /// parser, so the empty string never appears here.
+    /// </summary>
+    public string? LogFile { get; init; }
+
+    /// <summary>
+    /// 0.1.40 T1: dev-only <c>--test-crash=ui|bg|task</c>; null = off. Never
+    /// persisted.
+    /// </summary>
+    public TestCrashKind? TestCrash { get; init; }
+
+    /// <summary>
+    /// 0.1.40 T1: <c>-h</c>/<c>--help</c> prints the usage text and exits 0
+    /// before any validation or Avalonia bootstrap.
+    /// </summary>
+    public bool ShowHelp { get; init; }
+
+    /// <summary>
+    /// 0.1.40 T1: marker stored in <see cref="LogFile"/> for a bare
+    /// <c>--log-file</c>. Uses a NUL prefix so it can never collide with a real
+    /// path on any supported platform.
+    /// </summary>
+    public const string DefaultLogFileMarker = "\0default";
+
+    /// <summary>
+    /// True when crash handlers must be installed: explicit <c>--crash-dump</c>,
+    /// or implied by <c>--foreground</c> / <c>--test-crash</c>.
+    /// </summary>
+    public bool EffectiveCrashDump => CrashDump || Foreground || TestCrash is not null;
+
+    /// <summary>
+    /// True when a session log must be written: explicit <c>--log-file</c>, or
+    /// implied by <c>--foreground</c> / <c>--test-crash</c>.
+    /// </summary>
+    public bool EffectiveLogFile => LogFile is not null || Foreground || TestCrash is not null;
+
+    /// <summary>
+    /// Diagnostics threshold actually applied: <c>-v</c>/<c>-vv</c>/<c>-vvv</c>,
+    /// but never below level 1 while <c>--foreground</c> is active.
+    /// </summary>
+    public int EffectiveVerbosity => Math.Max(Verbosity, Foreground ? 1 : 0);
+
+    /// <summary>
     /// True when enough target info exists to auto-connect (host AND user).
     /// Host-only invocations pre-fill the form and wait for the user.
     /// </summary>
