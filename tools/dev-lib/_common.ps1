@@ -19,6 +19,173 @@ function Resolve-Tool([string]$Name) {
     throw "$Name not found"
 }
 
+# 0.1.40 T7: external tools (procdump and friends) live at machine-specific
+# paths, so no path is hard-coded here. tools-config.json carries the committed
+# schema; tools-config.local.json (gitignored) holds per-machine entries. Both
+# are read once per process; the local file wins per tool.
+$script:ToolsConfigCache = $null
+
+function Clear-ToolsConfigCache {
+    # Test/diagnostic seam: forces the next Get-ToolsConfig to re-read the files.
+    $script:ToolsConfigCache = $null
+}
+
+function Get-ToolsConfig {
+    if ($null -ne $script:ToolsConfigCache) { return $script:ToolsConfigCache }
+
+    # dev-lib lives in tools/, so the repo root is one level up.
+    $toolsDir = Split-Path -Parent $devLibDir
+    $repoRoot = Split-Path -Parent $toolsDir
+    $files = @(
+        @{ Path = Join-Path $toolsDir 'tools-config.json'; Source = 'base' },
+        @{ Path = Join-Path $toolsDir 'tools-config.local.json'; Source = 'local' }
+    )
+
+    $config = @{ Version = 1; Tools = @{} }
+    foreach ($entry in $files) {
+        $file = $entry.Path
+        # Missing files are normal (fresh checkout, no local overrides).
+        if (-not (Test-Path -LiteralPath $file)) { continue }
+
+        try {
+            $doc = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
+        }
+        catch {
+            throw "tools config '$file' is not valid JSON: $($_.Exception.Message)"
+        }
+        if ($null -eq $doc) { throw "tools config '$file' is empty" }
+
+        $versionProperty = $doc.PSObject.Properties['version']
+        if ($null -eq $versionProperty) { throw "tools config '$file' is missing 'version'" }
+        if ([int]$versionProperty.Value -ne 1) {
+            throw "tools config '$file' has unsupported version '$($versionProperty.Value)' (expected 1)"
+        }
+
+        $toolsProperty = $doc.PSObject.Properties['tools']
+        if ($null -eq $toolsProperty -or $null -eq $toolsProperty.Value) { continue }
+
+        # Unknown tool names are kept (the caller decides what it needs);
+        # unknown top-level keys are ignored on purpose.
+        foreach ($tool in $toolsProperty.Value.PSObject.Properties) {
+            $spec = $tool.Value
+            $path = $null
+            $toolArgs = @()
+            $toolEnv = @{}
+            if ($null -ne $spec) {
+                $pathProperty = $spec.PSObject.Properties['path']
+                if ($null -ne $pathProperty -and -not [string]::IsNullOrWhiteSpace([string]$pathProperty.Value)) {
+                    $path = [string]$pathProperty.Value
+                    # Repo-relative paths resolve against the repo root so the
+                    # config stays portable between checkouts.
+                    if (-not [System.IO.Path]::IsPathRooted($path)) {
+                        $path = Join-Path $repoRoot $path
+                    }
+                }
+                $argsProperty = $spec.PSObject.Properties['args']
+                if ($null -ne $argsProperty -and $null -ne $argsProperty.Value) {
+                    $toolArgs = @($argsProperty.Value)
+                }
+                $envProperty = $spec.PSObject.Properties['env']
+                if ($null -ne $envProperty -and $null -ne $envProperty.Value) {
+                    foreach ($variable in $envProperty.Value.PSObject.Properties) {
+                        $toolEnv[$variable.Name] = [string]$variable.Value
+                    }
+                }
+            }
+            # Local wins per tool: whole entry replaces the base entry.
+            $config.Tools[$tool.Name] = @{
+                Path   = $path
+                Args   = $toolArgs
+                Env    = $toolEnv
+                Source = $entry.Source
+                File   = $file
+            }
+        }
+    }
+
+    $script:ToolsConfigCache = $config
+    return $config
+}
+
+# 0.1.40 T7: resolves an external tool without hard-coded search paths.
+# Precedence (first existing hit wins): -ExplicitPath > environment variable >
+# tools-config.local.json > tools-config.json > PATH. Returns $null (and prints
+# the full five-source trace plus guidance) when nothing is found. -DryRun
+# always prints the trace without launching anything.
+function Resolve-ExternalTool {
+    param(
+        [Parameter(Mandatory = $true)] [string] $Name,
+        [string] $ExplicitPath,
+        [string] $EnvVar,
+        [switch] $DryRun
+    )
+
+    $config = Get-ToolsConfig
+    $candidates = @()
+
+    if (-not [string]::IsNullOrWhiteSpace($ExplicitPath)) {
+        $candidates += [PSCustomObject]@{ Source = 'explicit'; Value = $ExplicitPath }
+    }
+    if (-not [string]::IsNullOrWhiteSpace($EnvVar)) {
+        $value = [Environment]::GetEnvironmentVariable($EnvVar)
+        if (-not [string]::IsNullOrWhiteSpace($value)) {
+            $candidates += [PSCustomObject]@{ Source = "env:$EnvVar"; Value = $value }
+        }
+    }
+    foreach ($sourceName in @('local', 'base')) {
+        if ($config.Tools.ContainsKey($Name)) {
+            $tool = $config.Tools[$Name]
+            if ($tool.Source -eq $sourceName -and -not [string]::IsNullOrWhiteSpace($tool.Path)) {
+                $candidates += [PSCustomObject]@{ Source = "config:$sourceName"; Value = $tool.Path }
+            }
+        }
+    }
+    $onPath = Get-Command $Name -ErrorAction SilentlyContinue
+    if ($onPath) {
+        $candidates += [PSCustomObject]@{ Source = 'path'; Value = $onPath.Source }
+    }
+
+    # Lazy validation: only the use site touches the filesystem, so a dead
+    # entry cannot break unrelated commands.
+    $trace = foreach ($candidate in $candidates) {
+        [PSCustomObject]@{
+            Source = $candidate.Source
+            Value  = $candidate.Value
+            Exists = Test-Path -LiteralPath $candidate.Value
+        }
+    }
+
+    if ($DryRun) {
+        Write-Output "tool '$Name' resolution:"
+        if ($null -eq $trace -or @($trace).Count -eq 0) {
+            Write-Output '  (no candidate configured)'
+        }
+        foreach ($row in @($trace)) {
+            $state = if ($row.Exists) { 'exists' } else { 'missing' }
+            Write-Output "  $($row.Source): $($row.Value) [$state]"
+        }
+    }
+
+    $chosen = @($trace) | Where-Object { $_.Exists } | Select-Object -First 1
+    if ($chosen) {
+        Write-Output "tool '$Name' -> $($chosen.Value) (source=$($chosen.Source))"
+        return [PSCustomObject]@{
+            Path       = $chosen.Value
+            Source     = $chosen.Source
+            Candidates = @($trace)
+        }
+    }
+
+    Write-Output "tool '$Name' not found. Checked, in order:"
+    Write-Output '  1. -ExplicitPath parameter (absolute path to the executable)'
+    Write-Output "  2. environment variable $(if ($EnvVar) { $EnvVar } else { '<none supplied>' })"
+    Write-Output "  3. tools/tools-config.local.json -> tools.$Name.path (gitignored, per machine)"
+    Write-Output "  4. tools/tools-config.json -> tools.$Name.path (committed, shared)"
+    Write-Output "  5. PATH (Get-Command $Name)"
+    Write-Output "  Set one of them; the local file is the recommended place for a machine path."
+    return $null
+}
+
 # 0.1.31: wine is optional on Linux. Check it at runtime instead of assuming a
 # Windows-only binary can run; cache the result per process. No hardcoded path.
 $script:WineAvailable = $null

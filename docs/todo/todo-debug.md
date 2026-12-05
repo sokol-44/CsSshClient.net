@@ -38,7 +38,17 @@ NOT covered, with reasons. Live evidence: RigProbe `debug-events` scenario.
 - Verbosity selection in 0.1.2: env `LIGHTSSH_DEBUG=1|2|3` + diagnostics-window
   level selector; `-v/-vv/-vvv` CLI flags land in 0.1.3.
 - GUI surface: read-only diagnostics window (PuTTY Event Log equivalent) in
-  addition to stderr — the Desktop app is WinExe, stderr is invisible in
+  addition to stderr - the Desktop app is WinExe, stderr is invisible in
   normal GUI use.
 - Warning/Error/Critical from SSH.NET map to level 1 so failures surface at
   any enabled verbosity.
+
+## 0.1.40 crash-diagnostics gaps (still open)
+
+| Item | Reason / next step |
+| --- | --- |
+| In-process native minidump (`MiniDumpWriteDump`) | A native AV never runs managed code; writing a dump from a corrupt process is unreliable without a helper process. Use procdump/WER (`dev.ps1 dump-capture`). |
+| App-side tools config (`%APPDATA%\CsSshClient\config.json` loader, in-app capture action) | 0.1.40 has no app-side external-tool consumer; an untested speculative loader is deferred until a feature needs it. |
+| Log rotation/pruning and dump retention | No policy in the repo; WER `DumpCount` bounds its own folder, `tools/.dumps` is gitignored, manual cleanup via existing dev commands. |
+| macOS/Linux native dump recipe | Native tooling is Windows-only in scope; `lldb`/`dotnet-dump` recipes not written. |
+| Avalonia swallowed render exceptions | Captured only if `LogToTrace()` output reaches `Trace` in Release; if it proves empty, add a todo entry here rather than Avalonia log plumbing. |

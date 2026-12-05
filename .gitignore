@@ -498,6 +498,8 @@ tools/.bench/
 tools/.rig/
 # 0.1.38 hang/crash forensics: state dumps (may contain paths, never secrets)
 tools/.dumps/
+# 0.1.40 external-tool paths are machine-specific: local override, never commit
+tools/tools-config.local.json
 
 # 0.1.21 static analysis: raw Roslynator/dotnet-format check logs
 tools/.analysis/

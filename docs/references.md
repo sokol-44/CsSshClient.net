@@ -77,6 +77,9 @@ For library *API syntax* prefer `context7`; for repository *architecture* prefer
 | BenchmarkDotNet | micro-benchmarks | 0.15.8 (pinned 0.1.20) | MIT | dev-only, standalone `tools/Benchmarks/` (out of slnx) | dotnet/BenchmarkDotNet |
 | just | command runner | 1.59.0 via winget (planned 0.1.22) | MIT | dev-only, justfile wrapper | casey/just |
 | Pandoc | format conversion | 3.14 via winget (`JohnMacFarlane.Pandoc`) | GPL-2.0 | dev-only, HTML -> Markdown (e.g. PerfView GCStats report) | jgm/pandoc |
+| procdump | native crash dump capture | 12.02 (local install, not on PATH) | Sysinternals EULA (free) | dev-only, `dev.ps1 dump-capture` | microsoft/sysinternals |
+| tools-config.json | external-tool path config (committed schema) | 1 | — | tools/ (dev only) | — |
+| tools-config.local.json | per-machine external-tool paths (gitignored) | 1 | — | tools/ (dev only) | — |
 
 ## DeepWiki MCP repo index (dev tooling)
 
@@ -511,6 +514,39 @@ Development/Testing, Reference (dictionaries, scripts).
 - Build: `dotnet build CsSshClient.slnx -c Debug`.
 - Tests: `dotnet test CsSshClient.slnx --no-build`.
 - No CI/linter/formatter/codegen config; build + tests are the only gates.
+
+## External-tool config (0.1.40, dev tooling only)
+
+Machine-specific tool paths (procdump and future helpers) are never hard-coded
+and never committed:
+
+- `tools/tools-config.json` - committed schema `{ "version": 1, "tools": {} }`.
+  Add entries only when a path is valid for every checkout (usually none).
+- `tools/tools-config.local.json` - gitignored per-machine override, same
+  schema, wins per tool over the committed file.
+
+Entry schema: `tools.<name>.path` (string, absolute or repo-relative),
+optional `tools.<name>.args` (string array prepended to the invocation),
+optional `tools.<name>.env` (object of extra environment variables). Unknown
+tool names and unknown top-level keys are ignored; a `version` other than `1`
+fails fast with the offending file path. Missing files mean "empty config".
+
+Resolution (`tools/dev-lib/_common.ps1` `Resolve-ExternalTool`), first existing
+hit wins and is reported as `Source`:
+
+1. `-ExplicitPath <p>` parameter
+2. environment variable (`-EnvVar <name>`, e.g. `CSSH_PROCDUMP_PATH`)
+3. `tools-config.local.json`
+4. `tools-config.json`
+5. `Get-Command <name>` on `PATH`
+
+`Resolve-ExternalTool -DryRun` prints every candidate with `exists`/`missing`
+and the chosen path, so a config can be diagnosed without launching anything.
+`Get-ToolsConfig` caches the merged result per process (`Clear-ToolsConfigCache`
+forces a re-read). Validation is lazy (`Test-Path` at use time), so a dead
+entry cannot break unrelated commands. The application itself does not read
+these files in 0.1.40 (no external-tool consumer); see
+`docs/todo/todo-debug.md`.
 
 ## Onboarding checklist for future references
 
