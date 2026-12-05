@@ -3,7 +3,7 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
-## 0.1.40 (complete, tagged `v0.1.40`)
+## 0.1.40 (complete, tagged `v0.1.40` → `7b99f8b`)
 
 - `--foreground` attaches the `WinExe` to its launching console (Windows; no-op
   elsewhere) and implies level-1 diagnostics, so `-V`, parse errors and log
