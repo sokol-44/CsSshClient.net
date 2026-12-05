@@ -3,6 +3,43 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.1.40 (complete, tagged `v0.1.40`)
+
+- `--foreground` attaches the `WinExe` to its launching console (Windows; no-op
+  elsewhere) and implies level-1 diagnostics, so `-V`, parse errors and log
+  markers are visible from a shell. `--help`/`-h` prints usage and exits 0
+  before Avalonia starts; without a console it falls back to a message box plus
+  `usage.txt` in the dump directory.
+- `--log-file[=<path>]` appends a persistent session log (bare switch resolves
+  `session-<timestamp>-<pid>.log` under the dump directory). The sink is
+  unfiltered: it records every event even with diagnostics Off, and Avalonia
+  `Trace` output (`LogToTrace`) goes to the same file through a shared writer.
+- Synchronous, informative crash dumps: new `CrashReport` snapshot (type,
+  message, stack, inner exceptions, thread-pool), `RuntimeStage` (`stage=` names
+  the last UI action), uptime, memory/GC counters, architecture, command line
+  (URL userinfo redacted), 1000-line log tail, byte-identical
+  `dump-latest.txt` copy, and a same-millisecond filename suffix.
+- All managed crash sources are hooked: AppDomain unhandled (terminating),
+  unobserved tasks (observed, at most one dump per 10 s with counted
+  suppression), Avalonia dispatcher exceptions (`Handled=true`, session
+  survives), and a process-exit log marker.
+- `--test-crash=<ui|bg|task>` (dev/diagnostic only, always compiled) forces each
+  source end-to-end; `ui`/`task` keep the app running, `bg` terminates it.
+- Native capture helper: `dev.ps1 dump-capture` resolves procdump through the
+  new `tools/tools-config.json` schema plus gitignored
+  `tools/tools-config.local.json` (precedence explicit > env > local > base >
+  `PATH`), runs `-ma -e -n <count> -x <dir>`, and otherwise prints the procdump
+  download URL and the elevated WER `LocalDumps` commands (`-ApplyWer` /
+  `-RemoveWer`). No auto-install. Recorded manual run: 265.3 MB `.dmp` for
+  `--test-crash=bg` (`docs/project-prompts/0.1.40/t8-native-capture-report.md`).
+- Dump location: repo checkout `tools/.dumps`, installed Windows
+  `%LOCALAPPDATA%\CsSshClient\dumps`, Unix `$XDG_STATE_HOME` (or
+  `~/.local/state`) `CsSshClient/dumps`; all gitignored.
+- Tests: 819 green excluding the 12 pre-existing missing-fuzz-artifact
+  regressions (Core 178, Ssh 144, Terminal 367/379, Desktop 130). Spec/tasks:
+  `docs/project-prompts/0.1.40-improve-crash-diagnostics.md`,
+  `docs/project-prompts/0.1.40/`.
+
 ## 0.1.39 (complete, tagged `v0.1.39` → `a221d3e`)
 
 - Bundled **Fixedsys Excelsior 3.01** as a fourth terminal face (`Fonts/FSEX301.ttf`,

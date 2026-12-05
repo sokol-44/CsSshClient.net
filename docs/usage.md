@@ -1,4 +1,4 @@
-# Using C#sshClient.net (v0.1.35)
+# Using C#sshClient.net (v0.1.40)
 
 C#sshClient.net is a lightweight, PuTTY-inspired SSH terminal client for Windows,
 Linux, and macOS. One window, flat session tabs, saved connection profiles.
@@ -18,7 +18,7 @@ The executable is `src/CsSshClient.Desktop/bin/Release/net10.0/CsSshClient.Deskt
 
 ### Command line
 
-OpenSSH-style switches for the implemented features (current version: 0.1.36):
+OpenSSH-style switches for the implemented features (current version: 0.1.40):
 
 ```
 CsSshClient [options] [user@]host
@@ -40,9 +40,13 @@ CsSshClient [options] [user@]host
                    (repeatable; later wins)
   -v / -vv / -vvv  debug verbosity (stderr + diagnostics window)
   -V               print version and exit
+  -h, --help       print this usage and exit 0 (wins over other switches)
   --no-tabs        single connection: hide tab strip; disconnect returns to the form
+  --foreground     attach to the launching console; implies -v (0.1.40)
+  --log-file[=<path>]  append a persistent session log (0.1.40)
   --crash-dump     write a state dump on unhandled crash (diagnostics only)
   --watchdog-timeout=<1-3600 s>  dump + exit if the process overruns the deadline
+  --test-crash=<ui|bg|task>  dev only: force a crash to verify the dump path
 ```
 
 - With both host and user present, the app opens an auto-connecting tab;
@@ -103,9 +107,8 @@ force-kill:
   written off the signal handler and the process then shuts down.
 
 Dumps go to gitignored `tools/.dumps/dump-<timestamp>-<pid>.txt`; one
-`dump: <path>` line is printed to stdout. They contain stage, version/RID,
-thread count and the last 100 `DebugLog` lines; passwords, passphrases and
-agent pipe paths are redacted. SIGKILL/SIGSTOP cannot be caught; the same
+`dump: <path>` line is printed to stdout. See the next section for the full
+field list and locations. SIGKILL/SIGSTOP cannot be caught; the same
 bounded signal → wait → verify-exit → force-kill order is used by `dev.ps1
 build` and `dev.ps1 rig`.
 
@@ -158,14 +161,36 @@ Start-Process -FilePath $exe -ArgumentList "--foreground","--test-crash=bg" -Wai
 Start-Process -FilePath $exe -ArgumentList "--foreground","--test-crash=task"
 ```
 
-Native crashes need an external collector: use
-`dev.ps1 dump-capture` (procdump) or Windows Error Reporting `LocalDumps`;
-both recipes are printed by that command when no procdump is configured.
+Native faults (access violations in Skia or graphics drivers) never reach
+managed handlers, so the last `session-*.log` line is the only in-app evidence.
+Capture a native dump with an external collector:
+
+```powershell
+# procdump: dev wrapper resolves the path from tools/tools-config.local.json.
+pwsh -NoProfile -File tools/dev.ps1 dump-capture
+# Or directly (full memory, unhandled exceptions only):
+procdump64.exe -ma -e -n 1 -x tools\.dumps CsSshClient.Desktop.exe --foreground --test-crash=bg
+```
+
+Windows Error Reporting `LocalDumps` works too (per-image key so other apps
+keep their defaults; `DumpFolder`/`DumpType`/`DumpCount` are **HKLM-only** and
+require an elevated shell, HKCU is not supported):
+
+```powershell
+reg add "HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\CsSshClient.Desktop.exe" /v DumpFolder /t REG_EXPAND_SZ /d "C:\path\to\dumps" /f
+reg add "HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\CsSshClient.Desktop.exe" /v DumpType /t REG_DWORD /d 2 /f
+reg add "HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\CsSshClient.Desktop.exe" /v DumpCount /t REG_DWORD /d 10 /f
+```
+
+`dev.ps1 dump-capture -ApplyWer` / `-RemoveWer` apply or delete that key after
+printing the commands. Full-memory dumps are large (hundreds of MB) and stay in
+the gitignored dump directory; nothing is uploaded.
 
 #### Exit codes
 
-- `0` — success / `-V`.
-- `2` — usage error (unsupported switch or trailing arguments).
+- `0` - success, `-V`, or `-h`/`--help` (usage printed, no GUI started).
+- `2` - usage error (unsupported switch, trailing arguments, invalid
+  `--test-crash`/`--log-file`/`--watchdog-timeout` value).
 
 ## Connecting
 
@@ -440,10 +465,16 @@ steps, PTY/resize requests, and disconnect reasons.
 - **Startup enable**: `-v`/`-vv`/`-vvv` on the command line, or the environment
   variable `LIGHTSSH_DEBUG=1|2|3` (CLI wins). Lines also go to stderr with the
   same prefixes. Invalid env values are ignored (logging stays off).
+- **Persistent log (0.1.40)**: `--log-file[=<path>]` appends the same events to
+  a file even when diagnostics are Off (implied by `--foreground` and
+  `--test-crash`), one flushed `<utc:O> debug<level>: <message>` line per event,
+  plus Avalonia `Trace` output. Bare `--log-file` writes
+  `session-<timestamp>-<pid>.log` under the dump directory (see below).
 - **Secrets are never logged** at any level: no passwords, passphrases,
   key material, or keyboard-interactive answers.
-- Closing the window stops the display but not the stderr logging; set the
-  level to Off to disable entirely.
+- Closing the window stops the display but not the stderr/file logging; set the
+  level to Off to disable the window/stderr stream (the log file keeps the
+  forensic lines by design).
 
 Not covered (SSH.NET library limits / scope): packet-level `SSH_MSG_*` trace,
 channel IDs/exit-status, port forwarding, agent enumeration — see
