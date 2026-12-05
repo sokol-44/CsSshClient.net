@@ -106,8 +106,8 @@ public sealed class GlyphRenderTests
         var path = Path.Combine(CaptureDirectory, "baseline-sample.png");
         SavePng(frame, "baseline-sample.png");
 
-        // Count lit pixels in the first screen rows: background is #1E1E1E,
-        // foreground #D4D4D4. A tofu/stroke-only frame still lights some pixels,
+        // Count lit pixels in the first screen rows: background is black,
+        // foreground #BBBBBB. A tofu/stroke-only frame still lights some pixels,
         // but a completely blank/glyphless frame cannot pass this baseline.
         var lit = 0;
         for (var y = 0; y < Math.Min(80, frame.Height); y++)

@@ -43,9 +43,10 @@ public sealed class TerminalControl : Control
     private int _lastReportedCols, _lastReportedRows;
     private KeyModifiers _lastKeyModifiers; // TextInput carries no modifiers in Avalonia 12
 
-    // Default terminal palette (docs/prompt/0.1.0/03 §4.3: #1E1E1E background).
-    private static readonly SKColor DefaultBackground = new(0x1E, 0x1E, 0x1E);
-    private static readonly SKColor DefaultForeground = new(0xD4, 0xD4, 0xD4);
+    // Default terminal palette (docs/prompt/0.1.0/03 §4.3: black background,
+    // #BBBBBB display text; short 0.1.40 UI change).
+    private static readonly SKColor DefaultBackground = new(0x00, 0x00, 0x00);
+    private static readonly SKColor DefaultForeground = new(0xBB, 0xBB, 0xBB);
     private static readonly SKColor SelectionColor = new(0x26, 0x4F, 0x78);
     private static readonly SKColor CursorColor = new(0xAE, 0xAF, 0xAD);
     private static readonly SKColor SearchMatchColor = new(0x51, 0x5C, 0x2B);       // dim olive: all matches

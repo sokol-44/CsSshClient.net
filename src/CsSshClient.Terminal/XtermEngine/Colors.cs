@@ -6,7 +6,7 @@ namespace XtermSharp {
 	public class Color {
 		public byte Red, Green, Blue;
 		public static List<Color> DefaultAnsiColors;
-		public static Color DefaultForeground = new Color (0xff, 0xff, 0xff);
+		public static Color DefaultForeground = new Color (0xbb, 0xbb, 0xbb);
 		public static Color DefaultBackground = new Color (0, 0, 0);
 
 		static Color ()

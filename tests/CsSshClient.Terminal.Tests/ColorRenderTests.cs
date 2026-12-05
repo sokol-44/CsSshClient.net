@@ -90,7 +90,7 @@ public sealed class ColorRenderTests
                 $"expected red override background, got {px}");
         }
 
-        // Reset: theme background (#1E1E1E) must return.
+        // Reset: theme background (black) must return.
         Feed(bridge, "\x1b]111\x07");
         bridge.MarkDirty();
         using (var restored = CaptureUntil(window, px => px.Red < 60 && px.Green < 60 && px.Blue < 60))
