@@ -176,10 +176,17 @@ public sealed class AgentProtocolTests : IDisposable
     /// Unhappy: all pipe instances busy → connect retries until the budget
     /// expires (ERROR_PIPE_BUSY path), then actionable error. Single-instance
     /// server held by a first client.
+    /// Windows named pipes signal a busy single instance via ERROR_PIPE_BUSY
+    /// (retried by NamedPipeClientStream until the connect budget expires); Unix
+    /// named pipes are AF_UNIX sockets, where the second client is absorbed by
+    /// the listen backlog instead of failing — the busy scenario is therefore
+    /// Windows-specific and skipped on Unix (per-OS expectation divergence).
     /// </summary>
     [Fact]
     public void Open_PipeBusy_TimesOutCleanly()
     {
+        Assert.SkipWhen(!OperatingSystem.IsWindows(), "Windows named pipes signal a busy single instance via ERROR_PIPE_BUSY; Unix AF_UNIX backlog absorbs the client.");
+
         var name = "lsc-busy-" + Guid.NewGuid().ToString("N");
         using var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1);
         using var holder = new NamedPipeClientStream(".", name, PipeDirection.InOut);
