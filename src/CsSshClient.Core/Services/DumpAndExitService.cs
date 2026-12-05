@@ -106,30 +106,148 @@ public sealed class DumpAndExitService : IDisposable
     /// <param name="reason">Cause label.</param>
     /// <param name="directory">Destination directory (created when absent).</param>
     /// <param name="stage">Current stage label.</param>
+    /// <param name="report">Optional exception snapshot (0.1.40); null omits the crash block.</param>
     /// <returns>Absolute path of the written dump file.</returns>
-    public static string WriteDump(string reason, string directory, string stage)
+    public static string WriteDump(string reason, string directory, string stage, CrashReport? report = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         Directory.CreateDirectory(directory);
-        var path = Path.Combine(directory,
-            $"dump-{DateTimeOffset.UtcNow:yyyyMMdd-HHmmss-fff}-{Environment.ProcessId}.txt");
-        var text = BuildDump(reason, stage);
+        var path = NextDumpPath(directory);
+        var text = BuildDump(reason, stage, report);
         File.WriteAllText(path, text, Encoding.UTF8);
         return path;
     }
 
-    /// <summary>Default dump directory: repo-local <c>tools/.dumps</c>, else temp.</summary>
+    /// <summary>
+    /// Timestamped dump path; adds a numeric suffix if two dumps land in the
+    /// same millisecond (repeated UI-thread crashes must not overwrite evidence).
+    /// </summary>
+    private static string NextDumpPath(string directory)
+    {
+        var stamp = DateTimeOffset.UtcNow.ToString("yyyyMMdd-HHmmss-fff", System.Globalization.CultureInfo.InvariantCulture);
+        var basePath = Path.Combine(directory, $"dump-{stamp}-{Environment.ProcessId}");
+        var path = basePath + ".txt";
+        for (var suffix = 1; File.Exists(path); suffix++)
+        {
+            path = $"{basePath}-{suffix}.txt";
+        }
+        return path;
+    }
+
+    /// <summary>
+    /// 0.1.40 T3: synchronous crash writer used by every managed crash handler
+    /// and by <c>--test-crash</c>. Writes the dump inline on the calling thread
+    /// (an exiting process cannot wait for a background consumer), refreshes
+    /// <c>dump-latest.txt</c>, echoes the paths, and never throws.
+    /// </summary>
+    /// <param name="reason">Cause label: ui | bg | task | crash | signal | watchdog | test-crash.</param>
+    /// <param name="stage">Current stage label (no secrets).</param>
+    /// <param name="report">Optional exception snapshot.</param>
+    /// <param name="directory">Destination directory; null = <see cref="DefaultDumpDirectory"/>.</param>
+    /// <param name="console">Echo target; null = <see cref="Console.Out"/>.</param>
+    /// <returns>The dump path, or an empty string when the write failed.</returns>
+    public static string TriggerAndWriteNow(string reason, string stage, CrashReport? report = null,
+        string? directory = null, TextWriter? console = null)
+    {
+        try
+        {
+            var target = directory ?? DefaultDumpDirectory();
+            var path = WriteDump(reason, target, stage, report);
+
+            // Copy the same bytes to dump-latest.txt atomically: readers must
+            // never observe a half-written pointer file, and the content must
+            // match the dump it points at.
+            var latest = Path.Combine(target, "dump-latest.txt");
+            var temp = latest + ".tmp";
+            File.Copy(path, temp, overwrite: true);
+            File.Move(temp, latest, overwrite: true);
+
+            try
+            {
+                var writer = console ?? Console.Out;
+                writer.WriteLine($"dump: {path}");
+                writer.WriteLine($"dump-latest: {latest}");
+            }
+            catch (IOException)
+            {
+                // A dead console must not defeat forensics; files are already written.
+            }
+
+            return path;
+        }
+        catch (Exception ex)
+        {
+            // Crash handlers must not throw: report the failure once and let the
+            // caller continue (or let the runtime terminate).
+            DebugLog.Emit(DiagnosticLevel.Basic,
+                $"dump: write failed ({ex.GetType().Name}: {ex.Message})");
+            return string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// Default dump directory (0.1.40 T3): repo checkout = <c>&lt;repo&gt;/tools/.dumps</c>
+    /// (walk up to <c>CsSshClient.slnx</c>); installed builds use
+    /// <c>%LOCALAPPDATA%\CsSshClient\dumps</c> on Windows and
+    /// <c>$XDG_STATE_HOME/CsSshClient/dumps</c> on Unix. Temp is the last resort.
+    /// Never throws.
+    /// </summary>
     /// <returns>An absolute directory path.</returns>
     public static string DefaultDumpDirectory()
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "CsSshClient.slnx")))
+        try
         {
-            dir = dir.Parent;
+            var dir = new DirectoryInfo(AppContext.BaseDirectory);
+            while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "CsSshClient.slnx")))
+            {
+                dir = dir.Parent;
+            }
+
+            if (dir is not null)
+            {
+                var repo = Path.Combine(dir.FullName, "tools", ".dumps");
+                Directory.CreateDirectory(repo);
+                return repo;
+            }
+
+            var preferred = PreferredUserDumpDirectory();
+            if (preferred is not null)
+            {
+                Directory.CreateDirectory(preferred);
+                return preferred;
+            }
         }
-        return dir is null
-            ? Path.Combine(Path.GetTempPath(), "cssshclient-dumps")
-            : Path.Combine(dir.FullName, "tools", ".dumps");
+        catch (Exception ex)
+        {
+            // Resolver is called from crash paths; record and fall through to temp.
+            DebugLog.Emit(DiagnosticLevel.Basic,
+                $"dump: default directory unavailable ({ex.GetType().Name})");
+        }
+
+        return Path.Combine(Path.GetTempPath(), "cssshclient-dumps");
+    }
+
+    /// <summary>Per-user state directory for installed builds, or null when unknown.</summary>
+    private static string? PreferredUserDumpDirectory()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            return string.IsNullOrEmpty(localAppData)
+                ? null
+                : Path.Combine(localAppData, "CsSshClient", "dumps");
+        }
+
+        var stateHome = Environment.GetEnvironmentVariable("XDG_STATE_HOME");
+        if (!string.IsNullOrWhiteSpace(stateHome))
+        {
+            return Path.Combine(stateHome, "CsSshClient", "dumps");
+        }
+
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return string.IsNullOrEmpty(home)
+            ? null
+            : Path.Combine(home, ".local", "state", "CsSshClient", "dumps");
     }
 
     /// <inheritdoc />
@@ -190,8 +308,9 @@ public sealed class DumpAndExitService : IDisposable
             return; // normal shutdown
         }
 
-        var path = WriteDump(_reason, DefaultDumpDirectory(), SafeStage());
-        Console.WriteLine($"dump: {path}");
+        TriggerAndWriteNow(_reason, SafeStage());
+        // An empty path means the write failed and was already logged; the host
+        // still exits either way (the trigger already fired).
         _onExit?.Invoke();
     }
 
@@ -210,37 +329,101 @@ public sealed class DumpAndExitService : IDisposable
     }
 
     /// <summary>Builds the dump text from allowlisted metadata + the DebugLog tail.</summary>
-    private static string BuildDump(string reason, string stage)
+    private static string BuildDump(string reason, string stage, CrashReport? report)
     {
         var process = Process.GetCurrentProcess();
         var sb = new StringBuilder();
         sb.AppendLine("CsSshClient state dump")
             .AppendLine($"timestamp_utc={DateTimeOffset.UtcNow:O}")
             .AppendLine($"reason={Redact(reason)}")
-            .AppendLine($"stage={stage}")
+            .AppendLine($"stage={Redact(stage)}")
             .AppendLine($"pid={Environment.ProcessId}")
             .AppendLine($"version={typeof(DumpAndExitService).Assembly.GetName().Version}")
             .AppendLine($"rid={RuntimeInformation.RuntimeIdentifier}")
             .AppendLine($"os={RuntimeInformation.OSDescription}")
-            .AppendLine($"threads_os={process.Threads.Count} processor_count={Environment.ProcessorCount}")
-            .AppendLine("--- DebugLog tail (last 100) ---");
-        foreach (var line in DebugLog.Tail(100))
+            .AppendLine($"architecture={RuntimeInformation.ProcessArchitecture}")
+            .AppendLine($"command_line={Redact(Environment.CommandLine)}")
+            .AppendLine($"uptime_s={UptimeSeconds(process):0.###}")
+            .AppendLine($"working_set_mb={Megabytes(process.WorkingSet64):0.##}")
+            .AppendLine($"private_mb={Megabytes(process.PrivateMemorySize64):0.##}")
+            .AppendLine($"gc_total_mb={Megabytes(GC.GetTotalMemory(false)):0.##}")
+            .AppendLine($"threads_os={process.Threads.Count} processor_count={Environment.ProcessorCount}");
+
+        if (report is not null)
         {
-            sb.AppendLine(Redact(line));
+            sb.AppendLine("crash_type=" + report.ExceptionType)
+                .AppendLine("crash_message=" + Redact(report.Message))
+                .AppendLine($"crash_terminating={report.IsTerminating}")
+                .AppendLine($"crash_thread_id={report.ThreadId}")
+                .AppendLine($"crash_thread_name={report.ThreadName}")
+                .AppendLine($"crash_apartment={report.Apartment}")
+                .AppendLine($"crash_threadpool={report.IsThreadPoolThread}")
+                .AppendLine("--- exception ---")
+                .AppendLine(Truncate(Redact(report.FullText), MaxExceptionChars, "exception"));
+
+            if (!string.IsNullOrEmpty(report.CapturedStackTrace))
+            {
+                sb.AppendLine("--- captured stack ---")
+                    .AppendLine(Truncate(Redact(report.CapturedStackTrace), MaxStackChars, "captured stack"));
+            }
         }
+
+        sb.AppendLine("--- DebugLog tail (last 1000) ---");
+        var tail = new StringBuilder();
+        foreach (var line in DebugLog.Tail(1000))
+        {
+            tail.AppendLine(Redact(line));
+        }
+        sb.Append(Truncate(tail.ToString(), MaxLogTailChars, "DebugLog tail"));
         return sb.ToString();
+    }
+
+    /// <summary>Maximum exception text kept in one dump (0.1.40 bounded-file rule).</summary>
+    private const int MaxExceptionChars = 64 * 1024;
+
+    /// <summary>Maximum captured stack kept in one dump.</summary>
+    private const int MaxStackChars = 32 * 1024;
+
+    /// <summary>Maximum DebugLog tail kept in one dump.</summary>
+    private const int MaxLogTailChars = 128 * 1024;
+
+    /// <summary>Caps a section and appends an explicit truncation marker.</summary>
+    private static string Truncate(string text, int maxChars, string label)
+        => text.Length <= maxChars
+            ? text
+            : text[..maxChars] + Environment.NewLine + $"... truncated {label} at {maxChars} chars ...";
+
+    /// <summary>Bytes to megabytes for dump metrics.</summary>
+    private static double Megabytes(long bytes) => bytes / (1024.0 * 1024.0);
+
+    /// <summary>Process uptime in seconds; -1 when the start time is unreadable.</summary>
+    private static double UptimeSeconds(Process process)
+    {
+        try
+        {
+            return Math.Max(0, (DateTime.Now - process.StartTime).TotalSeconds);
+        }
+        catch (Exception)
+        {
+            // Access-denied/ exited process: an absent metric beats a failed dump.
+            return -1;
+        }
     }
 
     private static readonly Regex PipePathPattern = new(@"\\\\\.\\pipe\\[^\s,;]+",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly Regex SecretAssignmentPattern = new(@"(SSH_AUTH_SOCK|passphrase|password)\s*=\s*[^\s;]+",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    // 0.1.40: redact URL userinfo (user:password@) while keeping the host/port.
+    private static readonly Regex UrlUserInfoPattern = new(@"([a-z][a-z0-9+.-]*://)[^/@\s]+@",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
-    /// <summary>Strips pipe paths and secret-like assignments from dump text.</summary>
+    /// <summary>Strips pipe paths, secret-like assignments and URL userinfo from dump text.</summary>
     private static string Redact(string value)
     {
         if (string.IsNullOrEmpty(value)) return value;
         var text = PipePathPattern.Replace(value, @"\\.\pipe\<redacted>");
-        return SecretAssignmentPattern.Replace(text, "$1=<redacted>");
+        text = SecretAssignmentPattern.Replace(text, "$1=<redacted>");
+        return UrlUserInfoPattern.Replace(text, "$1<redacted>@");
     }
 }
