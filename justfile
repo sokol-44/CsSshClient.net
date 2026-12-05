@@ -146,6 +146,10 @@ install-hooks *args:
 linux-parity *args:
     pwsh -NoProfile -File {{dev}} linux-parity {{ if args == "help" { "help" } else { "" } }}
 
+# Native crash dump helper: dev.ps1 dump-capture [-DumpDir p] [-DryRun] [-ApplyWer|-RemoveWer]. Append 'help'.
+dump-capture *args:
+    pwsh -NoProfile -File {{dev}} dump-capture {{ if args == "help" { "help" } else { args } }}
+
 alias b := build
 alias t := test
 alias f := fuzz

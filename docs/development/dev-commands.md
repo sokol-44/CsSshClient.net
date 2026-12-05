@@ -12,7 +12,7 @@ terminal (plain text when redirected or with `-NoRender`). Linux setup:
 
 ## Command line
 
-Commands: `build fuzz profile bench analyze format clean test install-hooks linux-parity`.
+Commands: `build fuzz profile bench analyze format clean test install-hooks linux-parity dump-capture`.
 Help for one command: `pwsh -NoProfile -File tools/dev.ps1 <command> help`.
 Full documentation: `docs/development/dev-commands.md`.
 Read-only catalogs: `pwsh -NoProfile -File tools/dev.ps1 -List`.
@@ -71,6 +71,7 @@ cases only; the full switch set, defaults and conflicts are in this document.
 | `test` | Full suite, logical group, name filter or results display | `-All`, `-Group`, `-Test`, `-ListGroups`, `-SaveTo`/`-OutputPath`, `-NoRender` | `-ListGroups`↔run selectors; `-All`↔`-Group`/`-Test`; `-Group`↔`-Test` |
 | `install-hooks` | Point `core.hooksPath` at `tools/hooks` | none | none |
 | `linux-parity` | Windows host state + Debian/Fedora dev-env checklist | `-OutputPath` | none |
+| `dump-capture` | Native crash dump helper (procdump / WER LocalDumps) | `-DumpDir`, `-DumpCount`, `-Seconds`, `-AppPath`, `-AppArgs`, `-DryRun`, `-ApplyWer`, `-RemoveWer` | `-ApplyWer`↔`-RemoveWer`; `-DryRun`↔`-ApplyWer`/`-RemoveWer`; Windows-only |
 
 ## Switches
 
@@ -610,6 +611,39 @@ stdout; through `dev.ps1` the report is written to a dated, gitignored
 `tools/.parity/runs/` file and its path is printed. `SSH_AUTH_SOCK` is never
 copied verbatim (Linux uses a Unix socket path, not a Windows pipe); proxy
 values are redacted.
+
+### dump-capture
+
+dump-capture — capture a native crash dump (`.dmp`) for faults that never reach
+managed code (access violations in Skia/graphics drivers). Managed crashes are
+already covered by the in-app handlers (`--crash-dump`, `--test-crash`).
+Switches: `-DumpDir <path>` (default `tools/.dumps`), `-DumpCount <n>`
+(default 1), `-Seconds <n>` (attachment bound, default 60), `-AppPath <exe>`
+(default the Debug Desktop exe), `-AppArgs <string[]>` (default
+`--foreground --test-crash=bg`), `-DryRun`, `-ApplyWer`, `-RemoveWer`.
+Example: pwsh -NoProfile -File tools/dev.ps1 dump-capture -DryRun
+Time: dry run < 1 s; a real capture ~2-10 s plus dump write time.
+
+```powershell
+# Show the resolved procdump path and exact command without launching anything.
+pwsh -NoProfile -File tools/dev.ps1 dump-capture -DryRun
+# Capture one full-memory dump of a forced background-thread crash.
+pwsh -NoProfile -File tools/dev.ps1 dump-capture
+# Print both recipes when procdump is not configured.
+pwsh -NoProfile -File tools/dev.ps1 dump-capture
+# Apply / remove the per-image WER LocalDumps key (elevated, prints commands first).
+pwsh -NoProfile -File tools/dev.ps1 dump-capture -ApplyWer
+pwsh -NoProfile -File tools/dev.ps1 dump-capture -RemoveWer
+just dump-capture
+```
+
+procdump is resolved by `Resolve-ExternalTool` (see `docs/references.md`):
+`-ExplicitPath` > `CSSH_PROCDUMP_PATH` > `tools/tools-config.local.json` >
+`tools/tools-config.json` > `PATH`. Nothing is installed automatically; when no
+tool is found the command prints the Sysinternals download URL and the WER
+`LocalDumps` snippet (HKLM-only, administrator required, per-image key so other
+apps keep their defaults). Dumps are full-memory and large; `tools/.dumps` is
+gitignored. This is a manual diagnostic, never a test gate.
 
 ## Agent-facing outputs
 

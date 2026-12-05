@@ -156,19 +156,19 @@ function Resolve-ExternalTool {
     }
 
     if ($DryRun) {
-        Write-Output "tool '$Name' resolution:"
+        Write-Information -InformationAction Continue "tool '$Name' resolution:"
         if ($null -eq $trace -or @($trace).Count -eq 0) {
-            Write-Output '  (no candidate configured)'
+            Write-Information -InformationAction Continue '  (no candidate configured)'
         }
         foreach ($row in @($trace)) {
             $state = if ($row.Exists) { 'exists' } else { 'missing' }
-            Write-Output "  $($row.Source): $($row.Value) [$state]"
+            Write-Information -InformationAction Continue "  $($row.Source): $($row.Value) [$state]"
         }
     }
 
     $chosen = @($trace) | Where-Object { $_.Exists } | Select-Object -First 1
     if ($chosen) {
-        Write-Output "tool '$Name' -> $($chosen.Value) (source=$($chosen.Source))"
+        Write-Information -InformationAction Continue "tool '$Name' -> $($chosen.Value) (source=$($chosen.Source))"
         return [PSCustomObject]@{
             Path       = $chosen.Value
             Source     = $chosen.Source
@@ -176,13 +176,13 @@ function Resolve-ExternalTool {
         }
     }
 
-    Write-Output "tool '$Name' not found. Checked, in order:"
-    Write-Output '  1. -ExplicitPath parameter (absolute path to the executable)'
-    Write-Output "  2. environment variable $(if ($EnvVar) { $EnvVar } else { '<none supplied>' })"
-    Write-Output "  3. tools/tools-config.local.json -> tools.$Name.path (gitignored, per machine)"
-    Write-Output "  4. tools/tools-config.json -> tools.$Name.path (committed, shared)"
-    Write-Output "  5. PATH (Get-Command $Name)"
-    Write-Output "  Set one of them; the local file is the recommended place for a machine path."
+    Write-Information -InformationAction Continue "tool '$Name' not found. Checked, in order:"
+    Write-Information -InformationAction Continue '  1. -ExplicitPath parameter (absolute path to the executable)'
+    Write-Information -InformationAction Continue "  2. environment variable $(if ($EnvVar) { $EnvVar } else { '<none supplied>' })"
+    Write-Information -InformationAction Continue "  3. tools/tools-config.local.json -> tools.$Name.path (gitignored, per machine)"
+    Write-Information -InformationAction Continue "  4. tools/tools-config.json -> tools.$Name.path (committed, shared)"
+    Write-Information -InformationAction Continue "  5. PATH (Get-Command $Name)"
+    Write-Information -InformationAction Continue "  Set one of them; the local file is the recommended place for a machine path."
     return $null
 }
 
@@ -399,6 +399,7 @@ $script:DevAllowedSwitches = @{
     test          = @('All', 'Group', 'Test', 'ListGroups', 'List', 'SaveTo', 'OutputPath', 'NoRender')
     'install-hooks' = @('NoRender')
     'linux-parity'  = @('OutputPath', 'NoRender')
+    'dump-capture'  = @('DumpDir', 'DumpCount', 'Seconds', 'AppPath', 'AppArgs', 'DryRun', 'ApplyWer', 'RemoveWer', 'NoRender')
 }
 
 $script:DevConflicts = @(
@@ -448,6 +449,9 @@ $script:DevConflicts = @(
     @{ Command = 'agent-env'; A = 'List';   B = 'Format';        Reason = '-List is read-only; remove output switches.' }
     @{ Command = 'agent-env'; A = 'List';   B = 'SaveTo';        Reason = '-List is read-only; remove the report path.' }
     @{ Command = 'agent-env'; A = 'List';   B = 'OutputPath';    Reason = '-List is read-only; remove the report path.' }
+    @{ Command = 'dump-capture'; A = 'ApplyWer'; B = 'RemoveWer'; Reason = '-ApplyWer writes the WER key; -RemoveWer deletes it. Pick one.' }
+    @{ Command = 'dump-capture'; A = 'DryRun';   B = 'ApplyWer';  Reason = '-DryRun only prints; remove -ApplyWer to preview, or drop -DryRun to apply.' }
+    @{ Command = 'dump-capture'; A = 'DryRun';   B = 'RemoveWer'; Reason = '-DryRun only prints; remove -RemoveWer to preview, or drop -DryRun to apply.' }
 )
 
 # Returns null when arguments are usable, otherwise a ready-to-print reason.
