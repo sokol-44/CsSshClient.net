@@ -23,6 +23,11 @@ internal sealed class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // 0.1.40 T2: a WinExe starts with no console. Attach first so -V,
+        // --help, parse errors and diagnostics are visible when launched from
+        // a terminal (best effort; never throws).
+        ConsoleAttachment.TryAttach();
+
         // 0.1.3: parse CLI BEFORE any window/DI work. -V and parse errors exit
         // without bootstrapping Avalonia (OpenSSH parity; exit 2 on bad usage).
         if (!CommandLineParser.TryParse(args, out var options, out var error))
@@ -30,6 +35,13 @@ internal sealed class Program
             Console.Error.WriteLine(error);
             Console.Error.WriteLine(CommandLineParser.Usage);
             Environment.Exit(2);
+            return;
+        }
+
+        // 0.1.40 T1: help wins over every other switch and exits 0.
+        if (options.ShowHelp)
+        {
+            ConsoleAttachment.ShowUsage();
             return;
         }
 
