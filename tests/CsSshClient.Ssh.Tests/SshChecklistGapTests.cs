@@ -118,7 +118,13 @@ public sealed class SshChecklistGapTests : IDisposable
             PromptSecretCallback = (_, _) => Task.FromResult<string?>("pw"),
             VerifyHostKeyCallback = _ => Task.FromResult(HostKeyDecision.AcceptOnce)
         };
-        var profile = new SessionProfile { Host = "127.0.0.1", Port = port, Username = "u" };
+        // SSH.NET (2026.0.1) does not observe the caller token while blocked in
+        // the KEX wait (sync WaitOnHandle on _keyExchangeCompletedWaitHandle,
+        // not token-bounded; DeepWiki). Prompt abort mid-stall is therefore
+        // realized through ConnectionInfo.Timeout, mapped from ConnectTimeout.
+        // Pin a short budget so the cancel → bounded abort lands well inside
+        // the 10 s assertion window (default 10 s made this borderline-flaky).
+        var profile = new SessionProfile { Host = "127.0.0.1", Port = port, Username = "u", ConnectTimeout = 5 };
 
         var connect = session.ConnectAsync(profile, 80, 24, cts.Token);
         await Task.Delay(300, CT); // let TCP + ident exchange happen
