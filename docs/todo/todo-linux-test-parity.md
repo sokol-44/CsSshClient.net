@@ -1,6 +1,6 @@
 # Gap register: Linux-only test failures (observed 2026-12-03)
 
-Status: RESOLVED for 0.1.41 (tagged `v0.1.41` → `2081040`); glyph deferred as
+Status: RESOLVED for 0.1.41 (tagged `v0.1.41` → `951e54d`); glyph deferred as
 non-goal for this version (see 2026-12-06 update). Reproduced at v0.1.37 baseline.
 
 ## Scope
@@ -70,7 +70,7 @@ non-goal for this version (see 2026-12-06 update). Reproduced at v0.1.37 baselin
 
 ## 2026-12-06 closure (0.1.41): FINAL RIG RUN GREEN — resolved
 
-- Final full filtered suite on rig at `2081040` (commit `Milestone 0.1.41 - T3
+- Final full filtered suite on rig at `951e54d` (commit `Milestone 0.1.41 - T3
   defer glyph skip and bound cancel abort via connect timeout`): **GREEN, 0
   failed, build 0 warnings** (Core 178 / Terminal 359+1 skip / Desktop 130 /
   Ssh 134+10 skip).

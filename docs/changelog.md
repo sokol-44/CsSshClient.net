@@ -3,7 +3,7 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
-## 0.1.41 (complete, tagged `v0.1.41` → `2081040`)
+## 0.1.41 (complete, tagged `v0.1.41` → `951e54d`)
 
 - Linux test-parity fixes (pwshdotnet@192.168.0.12 rig, `docs/todo/todo-linux-test-parity.md`):
   - Agent pipe busy `AgentProtocolTests.Open_PipeBusy_TimesOutCleanly` made
