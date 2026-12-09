@@ -512,3 +512,13 @@ tools/.parity/
 
 # 0.2.0: standalone XtermSharp.Net library repo lives beside the parent tree (separate git repo)
 src/XtermSharp.Net/
+
+# Bun/OpenCode tooling (machine-specific lockfile + config): never commit
+bun.lock
+package.json
+opencode.json
+
+# Scratch / one-off docs: ignore for now
+docs/oh-my-pi-migration.txt
+docs/project-knowledge.md
+docs/project-prompts/lorem_ipsum_test.sh
