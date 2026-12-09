@@ -509,3 +509,6 @@ tools/.parity/
 # 0.1.30: local-only agent memory store (.serena) purged from git history, kept local
 .serena/
 
+
+# 0.2.0: standalone XtermSharp.Net library repo lives beside the parent tree (separate git repo)
+src/XtermSharp.Net/
