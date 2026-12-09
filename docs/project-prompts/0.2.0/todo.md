@@ -1,0 +1,360 @@
+## Phase 1: Research Gate & Verifiable Git History Splice
+
+### Task 1: Execute R1 vendor provenance forensics and record R1–R7 decisions in `research.md`
+**Description:** Run `Find-XtermSharpOrigin.ps1` (from `research-vendor-provenance.md`) against `migueldeicaza/XtermSharp` and `14f33d3:src/LightSshClient.Terminal/XtermEngine/**` to classify the 7 divergent blobs, audit `NStack.Core 0.12.0` usage across `net8.0;net10.0` (R6), inventory upstream `Tests/` cases for porting (R7), and record all R1–R7 findings in `docs/project-prompts/0.2.0/research.md`.
+
+**Acceptance criteria:**
+- [ ] `docs\project-prompts\0.2.0\research.md` contains the 38-file SHA match/mismatch table, classified Forensic Outcome (A/B/C/D), and pinned upstream SHA.
+- [ ] R2–R7 resolutions (`git-filter-repo` flags, NuGet Trusted Publishing parameters, DeepWiki flow, Avalonia `12.1.6` `net8.0` support, `NStack.Core 0.12.0` decision, upstream test disposition) are documented in `research.md`.
+
+**Verification:**
+- [ ] Script output check: `pwsh -NoProfile -File Find-XtermSharpOrigin.ps1` completes with exit code `0` and emits deterministic classification.
+- [ ] Manual check: Confirm `research.md` leaves zero unresolved research gate items.
+
+**Dependencies:** None
+
+**Files likely touched:**
+- `docs/project-prompts/0.2.0/research.md`
+
+**Estimated scope:** Small (1–2 files)
+
+---
+
+### Task 2: Run `git-filter-repo` history splice and verify lineage & `git fsck`
+**Description:** Execute the idempotent splice script (`Build-XtermSharpRepo.ps1` or `build-xtermsharp-repo.sh` from `research-git-filter-repo-splice.md`) using the R1-verified upstream SHA and local historical engine paths (`src/LightSshClient.Terminal/XtermEngine/` and `src/CsSshClient.Terminal/XtermEngine/`), normalizing any CRLF drift and baking the `git replace --graft` permanently.
+
+**Acceptance criteria:**
+- [ ] Target repository contains linear commit history combining upstream `migueldeicaza/XtermSharp` (up to verified SHA) and all local engine commits under `src/XtermSharp.Net/`.
+- [ ] `git fsck --full` passes with zero errors, `git show-ref` contains zero `refs/replace/*`, and `git log --all --format="%an <%ae> | %cn <%ce>"` shows zero leaked pre-purge emails.
+- [ ] `git log --follow -- src/XtermSharp.Net/Terminal.cs` and `git blame src/XtermSharp.Net/Terminal.cs` trace seamlessly across the splice boundary into upstream commits.
+
+**Verification:**
+- [ ] Repo integrity check: `git -C <new-repo> fsck --full && git -C <new-repo> for-each-ref refs/replace/`
+- [ ] Lineage check: `git -C <new-repo> log --follow --oneline -- src/XtermSharp.Net/Terminal.cs | tail -n 10`
+
+**Dependencies:** Task 1
+
+**Files likely touched:**
+- `src/XtermSharp.Net/**` (spliced Git history in new repo workspace)
+- `LICENSE`, `README.md` (upstream root files imported in pass 1)
+
+**Estimated scope:** Medium (scripted repository generation)
+
+---
+
+### Checkpoint: Phase 1 (Research & History Import)
+- [ ] `research.md` is complete and signed off.
+- [ ] Spliced repository passes `git fsck --full`, identity audit, and `git log --follow` provenance verification.
+
+---
+
+## Phase 2: Repository Skeleton, Build Infrastructure & Root Governance
+
+### Task 3: Create solution skeleton, CPM, analyzers, and build configuration
+**Description:** Initialize the modern .NET library build infrastructure in `XtermSharp.Net`: `global.json` (`10.0.404`, `rollForward: latestFeature`), `XtermSharp.Net.slnx`, `Directory.Build.props` (`net8.0;net10.0`, `Nullable=enable`, `TreatWarningsAsErrors=true`, `GenerateDocumentationFile=true`, `CS1591` as error, MinVer `0.1`, SourceLink, `EnablePackageValidation=true`), `Directory.Packages.props` (Central Package Management), `NuGet.config`, `.editorconfig`, `.gitattributes` (`* text=auto eol=lf`), `.gitignore`, and `assets/icon.png`.
+
+**Acceptance criteria:**
+- [ ] `XtermSharp.Net.slnx` includes `/src` (`XtermSharp.Net`, `XtermSharp.Net.Avalonia`) and `/tests` (`XtermSharp.Net.Tests`, `XtermSharp.Net.Avalonia.Tests`) folders.
+- [ ] `Directory.Build.props` and `Directory.Packages.props` match templates in `research-nuget-trusted-publishing.md`, `research-versioning-and-package-metadata.md`, and `research-conformance-and-testing.md` (`xunit.v3` `3.2.2`, `Avalonia` `12.1.6`).
+- [ ] `.gitattributes` enforces LF line endings (`* text=auto eol=lf`) with binary/fixture exclusions.
+
+**Verification:**
+- [ ] Build check: `dotnet restore XtermSharp.Net.slnx` succeeds with 0 errors/warnings.
+- [ ] Manual check: Verify `PackageValidationBaselineVersion` is unset for initial `0.1.0` build.
+
+**Dependencies:** Task 2
+
+**Files likely touched:**
+- `global.json`, `XtermSharp.Net.slnx`, `Directory.Build.props`, `Directory.Packages.props`, `NuGet.config`
+- `.editorconfig`, `.gitattributes`, `.gitignore`, `assets/icon.png`
+
+**Estimated scope:** Medium (3–5+ config files)
+
+---
+
+### Task 4: Add root OSS governance, attribution, README, and `.devin/wiki.json`
+**Description:** Author root governance and discovery files tailored to `github.com/sokol-44/XtermSharp.Net`: `LICENSE` (MIT), `NOTICE` (upstream `migueldeicaza/XtermSharp` + `xterm.js` attribution, imported SHA, local modifications), `CHANGELOG.md` (Keep a Changelog seeded at `0.1.0`), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`, `README.md` (structured per `research-deepwiki-and-wiki-json.md` with DeepWiki badge), and `.devin/wiki.json` (9-page manifest).
+
+**Acceptance criteria:**
+- [ ] `NOTICE` accurately cites `migueldeicaza/XtermSharp` MIT copyright, exact R1 imported commit SHA, and summary of local modifications.
+- [ ] `README.md` includes the `[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/sokol-44/XtermSharp.Net)` badge and covers Overview, Features, Architecture, Usage, Compatibility, Development, and History/Attribution.
+- [ ] `.devin/wiki.json` is valid JSON matching the schema in `research-deepwiki-and-wiki-json.md`.
+
+**Verification:**
+- [ ] Schema check: `pwsh -NoProfile -Command "Get-Content .devin/wiki.json | ConvertFrom-Json | Out-Null"` exits `0`.
+- [ ] Manual check: Verify `LICENSE` and `NOTICE` match MIT requirements.
+
+**Dependencies:** Task 3
+
+**Files likely touched:**
+- `README.md`, `LICENSE`, `NOTICE`, `CHANGELOG.md`
+- `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`, `.devin/wiki.json`
+
+**Estimated scope:** Medium (root docs)
+
+---
+
+### Checkpoint: Phase 2 (Skeleton & Governance)
+- [ ] Repository layout, MSBuild props/targets, CPM pins, and OSS/DeepWiki metadata files are committed cleanly.
+
+---
+
+## Phase 3: Vertical Slice 1 — Headless `XtermSharp.Net` Engine & Conformance Suite
+
+### Task 5: Restructure engine into `src/XtermSharp.Net/` and enforce public/internal API surface
+**Description:** Organize extracted engine sources in `src/XtermSharp.Net/` (`XtermSharp.Net.csproj` with `IsTrimmable=true`, `IsAotCompatible=true`, zero UI dependencies), rename namespaces to `XtermSharp.Net`, tighten visibility per `research-public-api-and-semver.md` (`public` `Terminal`, `TerminalOptions`, `ITerminalDelegate`/`TerminalDelegate`, `ITerminalBuffer`/`IBufferLine`/`BufferCell`, `SearchService`, `SelectionService`, plus library contracts `ITerminalTransport`/`ITerminalOutputSink`; `internal` `EscapeSequenceParser`, `InputHandler`, `BufferSet`, `CircularList<T>`), add XML docs on all public members, apply `#nullable disable` only to unmodified vendored bodies, and initialize `PublicAPI.Unshipped.txt` + `InternalAPI.Unshipped.txt`.
+
+**Acceptance criteria:**
+- [ ] `src/XtermSharp.Net/XtermSharp.Net.csproj` has zero references to Avalonia or SkiaSharp.
+- [ ] Snapshot-diff against parent `CsSshClient.Terminal/XtermEngine` confirms only namespaces, `using`s, accessibility modifiers, and doc comments differ.
+- [ ] `PublicAPI.Unshipped.txt` and `InternalAPI.Unshipped.txt` track all public and `InternalsVisibleTo` symbols with zero `RS0016`/`CS1591` warnings.
+
+**Verification:**
+- [ ] Build succeeds: `dotnet build src/XtermSharp.Net/XtermSharp.Net.csproj -c Release` exits `0` with 0 warnings across `net8.0;net10.0`.
+- [ ] Trim/AOT check: Verify zero trim/AOT analyzer warnings on `XtermSharp.Net`.
+
+**Dependencies:** Task 4
+
+**Files likely touched:**
+- `src/XtermSharp.Net/XtermSharp.Net.csproj`, `src/XtermSharp.Net/README.md`
+- `src/XtermSharp.Net/**/*.cs`
+- `src/XtermSharp.Net/PublicAPI.Shipped.txt`, `src/XtermSharp.Net/PublicAPI.Unshipped.txt`, `src/XtermSharp.Net/InternalAPI.Unshipped.txt`
+
+**Estimated scope:** Medium (structured folder refactor + API surface)
+
+---
+
+### Task 6: Port xterm.js (76 fixtures), vttest, DoS/bounds, and fuzz-corpus regression tests
+**Description:** Create `tests/XtermSharp.Net.Tests/` (`xunit.v3` `3.2.2`, `net8.0;net10.0`) and migrate all engine unit tests, the 76 xterm.js escape-sequence fixtures (`Fixtures/XtermEscapeSequences/`), vttest-style scenarios (charset, cursor/margins, screen, DSR/DA reports, editing, ncurses/PuTTY regressions, wide chars), security/DoS bounds tests (SU/SD/IL/DL/REP/ICH/DCH/ECH clamping, CSI param cap, OSC/DCS payload cap, 1x1 resize), and minimized fuzz crash seeds (`Fixtures/FuzzCorpus/`).
+
+**Acceptance criteria:**
+- [ ] All 76 xterm.js fixtures, vttest scenarios, DoS/bounds tests, and fuzz-corpus replay tests execute via `dotnet test` with zero external runtime dependencies.
+- [ ] Both `net8.0` and `net10.0` target frameworks execute and pass 100% of tests.
+
+**Verification:**
+- [ ] Tests pass: `dotnet test tests/XtermSharp.Net.Tests/XtermSharp.Net.Tests.csproj -c Release` passes 100% on both `net8.0` and `net10.0`.
+- [ ] Build succeeds: `dotnet build tests/XtermSharp.Net.Tests/XtermSharp.Net.Tests.csproj -c Release` exits `0` with 0 warnings.
+
+**Dependencies:** Task 5
+
+**Files likely touched:**
+- `tests/XtermSharp.Net.Tests/XtermSharp.Net.Tests.csproj`
+- `tests/XtermSharp.Net.Tests/Conformance/**`, `tests/XtermSharp.Net.Tests/Security/**`, `tests/XtermSharp.Net.Tests/Fuzz/**`
+- `tests/XtermSharp.Net.Tests/Fixtures/**`
+
+**Estimated scope:** Medium (test suite migration)
+
+---
+
+### Task 7: Port SharpFuzz terminal fuzz target and verify `XtermSharp.Net` Release pack
+**Description:** Create `tools/XtermSharp.Net.Fuzz/` (`IsPackable=false`, `SharpFuzz 2.2.0`) housing the standalone terminal engine libFuzzer harness + VT token dictionary, and run `dotnet pack` on `src/XtermSharp.Net/XtermSharp.Net.csproj` to validate `.nupkg` and `.snupkg` generation.
+
+**Acceptance criteria:**
+- [ ] `tools/XtermSharp.Net.Fuzz` builds cleanly in Release configuration and replays all committed crash seeds with exit code `0`.
+- [ ] `dotnet pack src/XtermSharp.Net/XtermSharp.Net.csproj -c Release` produces `XtermSharp.Net.<ver>.nupkg` and `.snupkg` containing `lib/net8.0/`, `lib/net10.0/`, XML docs, `README.md`, and `icon.png`.
+
+**Verification:**
+- [ ] Pack check: `dotnet pack src/XtermSharp.Net/XtermSharp.Net.csproj -c Release -o artifacts/packages` succeeds with 0 warnings.
+- [ ] Smoke check: Standalone `net8.0` console harness feeds VT sequences into packed `XtermSharp.Net` and asserts expected grid cells.
+
+**Dependencies:** Task 6
+
+**Files likely touched:**
+- `tools/XtermSharp.Net.Fuzz/XtermSharp.Net.Fuzz.csproj`, `tools/XtermSharp.Net.Fuzz/Program.cs`, `tools/XtermSharp.Net.Fuzz/fuzz.dict`
+
+**Estimated scope:** Small (2–3 files)
+
+---
+
+### Checkpoint: Phase 3 (Headless Engine Vertical Slice)
+- [ ] `XtermSharp.Net` builds with 0 warnings on `net8.0;net10.0`, all conformance/fuzz tests pass, and `XtermSharp.Net` `.nupkg`/`.snupkg` pack cleanly.
+
+---
+
+## Phase 4: Vertical Slice 2 — `XtermSharp.Net.Avalonia` UI Control, Headless Render Tests & Demo
+
+### Task 8: Extract and decouple `XtermSharp.Net.Avalonia` control, bridge, keymapper, and fonts
+**Description:** Author `src/XtermSharp.Net.Avalonia/` (`XtermSharp.Net.Avalonia.csproj` referencing `XtermSharp.Net`, `Avalonia 12.1.6`, and `Avalonia.Skia 12.1.6`—no `Avalonia.Desktop` or theme packages), migrating `TerminalControl`, `TerminalDrawOperation`, `TerminalBridge` (wired to `ITerminalTransport`/`ITerminalOutputSink`), `KeyMapper`, `XmlnsDefinition`/`XmlnsPrefix("xterm")`, embedded monospace fonts under `<AvaloniaResource Include="Assets\**" />`, XML docs, and `PublicAPI.Unshipped.txt`.
+
+**Acceptance criteria:**
+- [ ] `XtermSharp.Net.Avalonia` compiles for `net8.0;net10.0` with 0 warnings (`TreatWarningsAsErrors=true`, `CS1591` enforced).
+- [ ] Zero references to `CsSshClient.*`, `Avalonia.Desktop`, or `Avalonia.Themes.Fluent`.
+- [ ] `TerminalBridge` communicates solely through `ITerminalTransport` / `ITerminalOutputSink` and `Terminal` public APIs.
+
+**Verification:**
+- [ ] Build succeeds: `dotnet build src/XtermSharp.Net.Avalonia/XtermSharp.Net.Avalonia.csproj -c Release` exits `0` with 0 warnings.
+
+**Dependencies:** Task 5
+
+**Files likely touched:**
+- `src/XtermSharp.Net.Avalonia/XtermSharp.Net.Avalonia.csproj`, `src/XtermSharp.Net.Avalonia/README.md`
+- `src/XtermSharp.Net.Avalonia/Controls/**`, `src/XtermSharp.Net.Avalonia/Rendering/**`, `src/XtermSharp.Net.Avalonia/Input/**`, `src/XtermSharp.Net.Avalonia/Assets/**`
+- `src/XtermSharp.Net.Avalonia/PublicAPI.Shipped.txt`, `src/XtermSharp.Net.Avalonia/PublicAPI.Unshipped.txt`
+
+**Estimated scope:** Medium (control + bridge migration)
+
+---
+
+### Task 9: Port Avalonia Skia headless render tests and create minimal demo sample
+**Description:** Create `tests/XtermSharp.Net.Avalonia.Tests/` (`xunit.v3` `3.2.2` + `Avalonia.Headless.XUnit` `12.1.6` with `.UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })`) porting glyph, SGR color, wide-char, selection, and keymapper tests, plus a minimal `samples/XtermSharp.Net.Avalonia.Demo/` (`IsPackable=false`, `Avalonia.Desktop`) smoke app.
+
+**Acceptance criteria:**
+- [ ] `[AvaloniaFact]` Skia pixel tests (`CaptureRenderedFrame()`) pass on both `net8.0` and `net10.0`.
+- [ ] `samples/XtermSharp.Net.Avalonia.Demo` builds cleanly and is excluded from `dotnet pack` (`IsPackable=false`).
+
+**Verification:**
+- [ ] Tests pass: `dotnet test tests/XtermSharp.Net.Avalonia.Tests/XtermSharp.Net.Avalonia.Tests.csproj -c Release` passes 100% on `net8.0;net10.0`.
+- [ ] Pack check: `dotnet pack XtermSharp.Net.slnx -c Release -o artifacts/packages` emits exactly 2 `.nupkg` and 2 `.snupkg` files, and `dotnet nuget verify` passes.
+
+**Dependencies:** Task 8
+
+**Files likely touched:**
+- `tests/XtermSharp.Net.Avalonia.Tests/XtermSharp.Net.Avalonia.Tests.csproj`, `tests/XtermSharp.Net.Avalonia.Tests/**/*.cs`
+- `samples/XtermSharp.Net.Avalonia.Demo/XtermSharp.Net.Avalonia.Demo.csproj`, `samples/XtermSharp.Net.Avalonia.Demo/**/*.cs`
+
+**Estimated scope:** Medium (3–5 files)
+
+---
+
+### Checkpoint: Phase 4 (Avalonia Package Vertical Slice)
+- [ ] Both NuGet packages build with 0 warnings across `net8.0;net10.0`, all engine + Avalonia headless tests pass, and `dotnet pack` produces 4 valid artifacts.
+
+---
+
+## Phase 5: Documentation, GitHub Actions CI/CD, NuGet Trusted Publishing & DeepWiki
+
+### Task 10: Migrate and author library documentation (`docs/`)
+**Description:** Write `docs/terminal-compatibility.md` (DA1/DA2/XTVERSION/DECRQM responses, sequence tables, `TerminalOptions` security policy matrix, and version compatibility matrix per `research-conformance-and-testing.md`), `docs/architecture.md`, `docs/history-import.md` (per `Upstream-Lineage.md` in `research-git-filter-repo-splice.md` with `git log --follow` and `git blame` evidence), and `docs/vttest.md`.
+
+**Acceptance criteria:**
+- [ ] `docs/terminal-compatibility.md` documents all sequence groups, `TerminalOptions` defaults, and `net8.0;net10.0` / Avalonia `12.1.6` compatibility.
+- [ ] `docs/history-import.md` records the exact R1 SHA, `git-filter-repo` commands, and `git log --follow` / `git blame` verification snippets.
+
+**Verification:**
+- [ ] Manual check: Verify all relative links in `README.md` and `docs/*.md` resolve to existing files.
+
+**Dependencies:** Task 9
+
+**Files likely touched:**
+- `docs/terminal-compatibility.md`, `docs/architecture.md`, `docs/history-import.md`, `docs/vttest.md`
+
+**Estimated scope:** Medium (4 docs)
+
+---
+
+### Task 11: Configure GitHub Actions CI/CD, Dependabot, Trusted Publishing, and publish `v0.1.0`
+**Description:** Add SHA-pinned `.github/workflows/ci.yml` (1D OS matrix `ubuntu-latest`/`windows-latest`/`macos-latest`, SDK `10.0.404` + `8.0.x`, Linux `dotnet format --verify-no-changes`), `.github/workflows/release.yml` (Trusted Publishing OIDC via `NuGet/login@v1` + `gh release create --verify-tag`), `.github/workflows/fuzz-nightly.yml`, `.github/release.yml`, and `.github/dependabot.yml` (from `research-github-actions-ci-cd.md` and `research-nuget-trusted-publishing.md`). Configure GitHub repository rulesets (`Protect main`, `Protect release tags` on `refs/tags/v*`) and NuGet.org Trusted Publishing (`release.yml`, environment `nuget-release`, glob `XtermSharp.Net*`), validate with `v0.1.0-alpha.1`, then tag `v0.1.0`, promote `PublicAPI.Unshipped.txt` -> `PublicAPI.Shipped.txt`, and set `<PackageValidationBaselineVersion>0.1.0</PackageValidationBaselineVersion>`.
+
+**Acceptance criteria:**
+- [ ] `ci.yml` passes all 3 OS matrix jobs (`ubuntu-latest`, `windows-latest`, `macos-latest`) on `main`.
+- [ ] `release.yml` publishes `XtermSharp.Net` `0.1.0` and `XtermSharp.Net.Avalonia` `0.1.0` (plus `.snupkg` symbols) to NuGet.org and creates GitHub Release `v0.1.0` with 4 attached assets.
+- [ ] Post-release commit updates `PublicAPI.Shipped.txt` and sets `<PackageValidationBaselineVersion>0.1.0</PackageValidationBaselineVersion>`.
+
+**Verification:**
+- [ ] CI check: `gh run list --repo sokol-44/XtermSharp.Net` shows green runs for `CI` and `Release NuGet Packages`.
+- [ ] Package check: `dotnet package search XtermSharp.Net --exact-match` resolves `0.1.0` on NuGet.org.
+
+**Dependencies:** Task 10
+
+**Files likely touched:**
+- `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `.github/workflows/fuzz-nightly.yml`
+- `.github/release.yml`, `.github/dependabot.yml`
+- `Directory.Build.props`, `src/*/PublicAPI.Shipped.txt`, `src/*/PublicAPI.Unshipped.txt`
+
+**Estimated scope:** Medium (workflows + release config)
+
+---
+
+### Task 12: Trigger and verify DeepWiki indexing for `github.com/sokol-44/XtermSharp.Net`
+**Description:** Set GitHub repository description, homepage, and topics (`dotnet`, `csharp`, `terminal-emulator`, `xterm`, `vt100`, `ansi`), trigger indexing via `https://deepwiki.com/sokol-44/XtermSharp.Net`, poll `https://api.devin.ai/ada/public_repo_indexing_status?repo_name=sokol-44/XtermSharp.Net` until `completed`, and verify via DeepWiki MCP (`read_wiki_structure`, `read_wiki_contents`, and `ask_wiki_question` smoke query `"How does the terminal engine work?"`).
+
+**Acceptance criteria:**
+- [ ] `public_repo_indexing_status` returns `{"status": "completed"}` and `read_wiki_structure` shows the 9 planned pages from `.devin/wiki.json`.
+- [ ] `ask_wiki_question` accurately traces byte ingestion through `Terminal` -> `EscapeSequenceParser` -> `InputHandler` -> `BufferSet`/`Buffer` and distinguishes both NuGet packages.
+
+**Verification:**
+- [ ] MCP check: Invoke `read_wiki_structure` and `ask_wiki_question` against `sokol-44/XtermSharp.Net` and verify accurate citations.
+
+**Dependencies:** Task 11
+
+**Files likely touched:**
+- GitHub repo settings (`description`, `homepage`, `topics`); `README.md` (if minor wikification tweak needed)
+
+**Estimated scope:** Small (external verification)
+
+---
+
+### Checkpoint: Phase 5 (Published Library & Documentation)
+- [ ] CI is green across all 3 operating systems, `0.1.0` packages are published on NuGet.org, and DeepWiki is indexed and verified.
+
+---
+
+## Phase 6: Parent Repo (`CsSshClient.net`) Migration to NuGet `0.1.0` & Release `v0.2.0`
+
+### Task 13: Wire `XtermSharp.Net.Avalonia` `[0.1.0]` and transport adapters into `CsSshClient.net`
+**Description:** In `CsSshClient.net`, add exact bracket-pinned `<PackageVersion Include="XtermSharp.Net" Version="[0.1.0]" />` and `<PackageVersion Include="XtermSharp.Net.Avalonia" Version="[0.1.0]" />` in `Directory.Packages.props` (plus a guarded MSBuild property/local-feed override for simultaneous local development), replace `ProjectReference` to `CsSshClient.Terminal` with `PackageReference` to `XtermSharp.Net.Avalonia`, update namespaces/usings (`XtermSharp.Net` / `XtermSharp.Net.Avalonia`), and implement thin adapters bridging `ISshSession` / `ITerminalBridge` to `ITerminalTransport` / `ITerminalOutputSink`.
+
+**Acceptance criteria:**
+- [ ] `CsSshClient.Desktop` and `CsSshClient.Desktop.Tests` compile against NuGet `XtermSharp.Net.Avalonia` `0.1.0` with 0 warnings.
+- [ ] Guarded local-feed override works when local `.nupkg` artifacts are supplied without altering default CI restore behavior.
+
+**Verification:**
+- [ ] Build succeeds: `dotnet build CsSshClient.slnx -c Debug` exits `0` with 0 warnings.
+
+**Dependencies:** Task 11
+
+**Files likely touched:**
+- `Directory.Packages.props`, `NuGet.config` (if local feed source configured)
+- `src/CsSshClient.Desktop/CsSshClient.Desktop.csproj`, `src/CsSshClient.Desktop/**/*.cs`
+- `tests/CsSshClient.Desktop.Tests/CsSshClient.Desktop.Tests.csproj`, `tests/CsSshClient.Desktop.Tests/**/*.cs`
+
+**Estimated scope:** Medium (3–5 files)
+
+---
+
+### Task 14: Remove `CsSshClient.Terminal` projects and update solution & fuzz/test scripts
+**Description:** Delete `src/CsSshClient.Terminal/` and `tests/CsSshClient.Terminal.Tests/` from `CsSshClient.net`, remove both projects from `CsSshClient.slnx`, keep only SSH-to-Terminal session/bridge integration tests in `tests/CsSshClient.Desktop.Tests/`, remove the `terminal` target from `tools/CsSshClient.Fuzz/` and `tools/fuzz-targets.json` (retaining `cli`, `json`, `agent`, `sshconfig`), and update `tools/test-groups.json` and `tools/dev-lib/*` scripts accordingly.
+
+**Acceptance criteria:**
+- [ ] Zero references to `CsSshClient.Terminal` remain in `CsSshClient.slnx`, `.csproj` files, `.editorconfig`, `.gitattributes`, or `tools/*.json`.
+- [ ] Remaining fuzz targets (`cli`, `json`, `agent`, `sshconfig`) build and pass `fuzz-repro.ps1 -All`.
+
+**Verification:**
+- [ ] Build & test: `dotnet build CsSshClient.slnx -c Debug && dotnet test CsSshClient.slnx --no-build` passes with 0 warnings.
+- [ ] Fuzz check: `pwsh -NoProfile -File tools/dev-lib/fuzz-repro.ps1 -All` exits `0`.
+
+**Dependencies:** Task 13
+
+**Files likely touched:**
+- `CsSshClient.slnx`, `.editorconfig`, `.gitattributes`
+- `src/CsSshClient.Terminal/**` (deleted), `tests/CsSshClient.Terminal.Tests/**` (deleted)
+- `tools/CsSshClient.Fuzz/**`, `tools/fuzz-targets.json`, `tools/test-groups.json`, `tools/dev-lib/**`
+
+**Estimated scope:** Medium (project removal + tool configs)
+
+---
+
+### Task 15: Update parent documentation, run full verification, and tag `v0.2.0`
+**Description:** Update `AGENTS.md`, `README.md`, `docs/README.md`, `docs/usage.md`, `docs/references.md` (including link to `github.com/sokol-44/XtermSharp.Net` and its DeepWiki URL), `.opencode/instructions/*`, and `docs/changelog.md` (recording `0.2.0` and the user-approved minor version bump), bump `<Version>0.2.0</Version>` in `Directory.Build.props`, run full build/test + `GlyphRenderTests` / `render-png-capture` verification, and tag `v0.2.0`.
+
+**Acceptance criteria:**
+- [ ] All parent documentation reflects external `XtermSharp.Net` / `XtermSharp.Net.Avalonia` `0.1.0` NuGet dependencies and links to DeepWiki.
+- [ ] Parent build has 0 warnings, test suite is green (excluding the 12 documented pre-existing regressions), `GlyphRenderTests` passes, and tag `v0.2.0` points to the final `0.2.0` commit.
+
+**Verification:**
+- [ ] Full suite: `dotnet build CsSshClient.slnx -c Release && dotnet test CsSshClient.slnx -c Release --no-build`
+- [ ] Tag check: `git tag -l v0.2.0` and `docs/changelog.md` entry verified.
+
+**Dependencies:** Task 12, Task 14
+
+**Files likely touched:**
+- `Directory.Build.props`, `AGENTS.md`, `README.md`
+- `docs/changelog.md`, `docs/references.md`, `docs/usage.md`, `docs/README.md`, `.opencode/instructions/*.md`
+
+**Estimated scope:** Medium (docs + version tag)
+
+---
+
+### Checkpoint: Phase 6 (Complete)
+- [ ] All acceptance criteria met across `github.com/sokol-44/XtermSharp.Net` (`v0.1.0`) and `CsSshClient.net` (`v0.2.0`).
+- [ ] Ready for final review.

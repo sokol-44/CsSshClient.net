@@ -1,0 +1,451 @@
+
+==> Step 0: Validating environment and source repositories
+    Git version:             git version 2.56.1.windows.1
+    git-filter-repo build:   a40bce548d2c (expected 2.47.0)
+    Verified vendor commit 14f33d3 is an ancestor of HEAD.
+
+==> Step 1: Filtering upstream XtermSharp history
+Cloning into 'D:\Users\msokolowski\AppData\Local\Temp\xs-work\upstream-filtered'...
+Switched to a new branch 'main'
+
+Parsed 1 commits
+Parsed 127 commits
+Parsed 222 commitsHEAD is now at 8a0b851 Backport of SwiftTerm fix 4fc8ecbb853ec74a178c615387abf75456c0ebd0
+
+New history written in 0.77 seconds...
+Completely finished after 1.26 seconds.
+    Filtered upstream tip:   8a0b851f069d9b5c758a420a32be21c8626e2dfc (123 commits)
+
+==> Step 2: Filtering local vendored engine history
+Cloning into 'D:\Users\msokolowski\AppData\Local\Temp\xs-work\local-filtered'...
+Switched to a new branch 'local-fixes'
+
+Parsed 1 commits
+Parsed 252 commitsHEAD is now at 6f8dab4 feat(0.1.40): black terminal background and #bbbbbb display font
+
+New history written in 0.96 seconds...
+Completely finished after 1.57 seconds.
+    Filtered local root:     10e0579d02b37e71536f123754216ba44daf011c
+    Filtered local tip:      6f8dab4e8deebca81be10bedb3e6d1d77d2786c2 (29 commits)
+
+==> Step 2b: Checking for CRLF vs LF line-ending drift at splice boundary
+    Changed files at splice boundary (raw):            11
+    Changed files at splice boundary (ignore-cr-at-eol): 7
+[33;1mOSTRZEŻENIE: Detected CRLF line-ending drift in 4 file(s). Normalizing CRLF -> LF in filtered local blobs...[0m
+
+Parsed 1 commits
+Parsed 29 commitsHEAD is now at 03ccea1 feat(0.1.40): black terminal background and #bbbbbb display font
+
+New history written in 0.67 seconds...
+Completely finished after 1.36 seconds.
+    Changed files after CRLF normalization:            11
+
+==> Step 3: Splicing histories and baking graft via --replace-refs delete-no-add
+HEAD is now at 03ccea1 feat(0.1.40): black terminal background and #bbbbbb display font
+
+Parsed 1 commits
+Parsed 152 commitsHEAD is now at a665edb feat(0.1.40): black terminal background and #bbbbbb display font
+
+New history written in 0.69 seconds...
+Completely finished after 1.39 seconds.
+
+==> Step 4: Running post-bake integrity, lineage, and blame verification
+    [PASS] Zero refs/replace/* references remain.
+    [PASS] HEAD (a665edba42529dee9837bbfb9bd9f84cd9a373af) is permanently baked into commit objects.
+    [PASS] Lineage verified: 123 upstream + 29 local commits = 152 total (merges: 14).
+    Unique Author / Committer identities in final repository:
+      Micha┼é Soko┼éowski <sokol_44@wp.pl> | Micha┼é Soko┼éowski <sokol_44@wp.pl>
+      Micha┼é Soko┼éowski <sokol_44@wp.pl> | Micha┼é Soko┼éowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Michal Sokolowski <sokol_44@wp.pl> | Michal Sokolowski <sokol_44@wp.pl>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <gregm@microsoft.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <gregm@microsoft.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <gregm@microsoft.com>
+      Matt Ward <matt.ward@microsoft.com> | Matt Ward <matt.ward@microsoft.com>
+      Matt Ward <matt.ward@microsoft.com> | Matt Ward <matt.ward@microsoft.com>
+      Matt Ward <matt.ward@microsoft.com> | Matt Ward <matt.ward@microsoft.com>
+      Matt Ward <matt.ward@microsoft.com> | Matt Ward <matt.ward@microsoft.com>
+      Matt Ward <matt.ward@microsoft.com> | Matt Ward <matt.ward@microsoft.com>
+      Matt Ward <matt.ward@microsoft.com> | Matt Ward <matt.ward@microsoft.com>
+      Matt Ward <matt.ward@microsoft.com> | Matt Ward <matt.ward@microsoft.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <gregm@microsoft.com>
+      Marius Ungureanu <teromario@yahoo.com> | GitHub <noreply@github.com>
+      Marius Ungureanu <teromario@yahoo.com> | GitHub <noreply@github.com>
+      Marius Ungureanu <teromario@yahoo.com> | GitHub <noreply@github.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <gregm@microsoft.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <gregm@microsoft.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Greg Munn <greg@sgmunn.com> | Greg Munn <greg@sgmunn.com>
+      Miguel de Icaza <miguel.de.icaza@gmail.com> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel.de.icaza@gmail.com> | GitHub <noreply@github.com>
+      Cody Russell <cody@jhu.edu> | Cody Russell <cody@jhu.edu>
+      Cody Russell <cody@jhu.edu> | Cody Russell <cody@jhu.edu>
+      Miguel de Icaza <miguel.de.icaza@gmail.com> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel.de.icaza@gmail.com> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel.de.icaza@gmail.com> | GitHub <noreply@github.com>
+      Cody Russell <cody@jhu.edu> | Cody Russell <cody@jhu.edu>
+      nosami <jasonimison@gmail.com> | nosami <jasonimison@gmail.com>
+      Jason Imison <nosami@users.noreply.github.com> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel.de.icaza@gmail.com> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel.de.icaza@gmail.com> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      Miguel de Icaza <miguel@gnome.org> | GitHub <noreply@github.com>
+      nosami <jasonimison@gmail.com> | nosami <jasonimison@gmail.com>
+      nosami <jasonimison@gmail.com> | nosami <jasonimison@gmail.com>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel.de.icaza@gmail.com> | GitHub <noreply@github.com>
+      Christoph Bergmeister [MVP] <c.bergmeister@gmail.com> | GitHub <noreply@github.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      Miguel de Icaza <miguel.de.icaza@gmail.com> | GitHub <noreply@github.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      miguel <miguel.de.icaza@gmail.com> | miguel <miguel.de.icaza@gmail.com>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+      Miguel de Icaza <miguel@gnome.org> | Miguel de Icaza <miguel@gnome.org>
+    [PASS] git log --follow on src/XtermSharp.Net/Terminal.cs: 61 total commits (46 from upstream).
+    [PASS] git blame succeeded on src/XtermSharp.Net/Terminal.cs (sample below):
+      8edc5c0 (Micha┼é Soko┼éowski 2026-11-29 16:58:21 +0100  1) using System;
+      8a9ca54 (Miguel de Icaza   2019-02-20 20:53:55 -0500  2) using System.Collections.Generic;
+      394e578 (miguel            2019-03-08 22:35:47 -0500  3) using System.Text;
+      8a9ca54 (Miguel de Icaza   2019-02-20 20:53:55 -0500  4) 
+      064065e (Miguel de Icaza   2019-02-20 13:56:19 -0500  5) namespace XtermSharp {
+      064065e (Miguel de Icaza   2019-02-20 13:56:19 -0500  6) 
+      064065e (Miguel de Icaza   2019-02-20 13:56:19 -0500  7) 	public class Terminal {
+      50e3296 (Greg Munn         2020-04-10 12:33:35 -0400  8) 		const int MINIMUM_COLS = 2;
+      50e3296 (Greg Munn         2020-04-10 12:33:35 -0400  9) 		const int MINIMUM_ROWS = 1;
+      50e3296 (Greg Munn         2020-04-10 12:33:35 -0400 10) 
+      50e3296 (Greg Munn         2020-04-10 12:33:35 -0400 11) 		//static Dictionary<int, int> matchColorCache = new Dictionary<int, int> ();
+      90676bf (Greg Munn         2020-04-03 15:08:16 -0400 12) 		readonly ITerminalDelegate terminalDelegate;
+      90676bf (Greg Munn         2020-04-03 15:08:16 -0400 13) 		readonly ControlCodes controlCodes;
+      90676bf (Greg Munn         2020-04-03 15:08:16 -0400 14) 		readonly List<string> titleStack;
+      90676bf (Greg Munn         2020-04-03 15:08:16 -0400 15) 		readonly List<string> iconTitleStack;
+
+==> Step 5: Promoting verified repository to D:\Users\msokolowski\AppData\Local\Temp\xs-built
+    Done. Rebuilt repository is ready at: D:\Users\msokolowski\AppData\Local\Temp\xs-built
+    Next step: git -C "D:\Users\msokolowski\AppData\Local\Temp\xs-built" remote add origin git@github.com:sokol-44/XtermSharp.Net.git; git -C "D:\Users\msokolowski\AppData\Local\Temp\xs-built" push -u origin main
