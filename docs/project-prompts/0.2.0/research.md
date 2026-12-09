@@ -164,3 +164,23 @@ second test stack into the repo. **Decision:** drop them; the new suite reproduc
 that coverage via the parent's 76 xterm.js fixtures, vttest-style scenarios, DoS/bounds tests and
 fuzz-crash replays (Task 6). Recorded in `docs/history-import.md` together with the exact
 upstream test inventory so it stays auditable.
+
+## R8 - Internal API tracking in PublicApiAnalyzers (resolved: not available)
+
+Task 5 requires PublicAPI.Unshipped.txt **and** InternalAPI.Unshipped.txt to track the
+surface exposed through `InternalsVisibleTo`. Investigation of
+Microsoft.CodeAnalysis.PublicApiAnalyzers (4.14.0, the version NuGet resolves; 3.11.0 does not
+exist) shows the package enforces only the public surface:
+
+- the analyzer assembly contains no `InternalsVisibleTo` string, so it cannot discover which
+  internals leak out of the assembly;
+- `InternalAPI.Shipped.txt` / `InternalAPI.Unshipped.txt` are recognised file names, but a
+  bogus symbol in `InternalAPI.Unshipped.txt` produces no `RS0017`, and a real internal symbol
+  produces no `RS0016` — the files are never validated;
+- `dotnet_code_quality.api_surface = all` (set in the repository `.editorconfig`) changes
+  nothing for internals.
+
+**Decision:** keep both `InternalAPI.*.txt` files wired as `AdditionalFiles` (header only) so
+they become live the moment the analyzer supports internal tracking, and pin the internal surface
+with `InternalsVisibleTo` + the conformance suite instead. Evidence and reproduction steps:
+`src/XtermSharp.Net/docs/verification/task5-api-surface.md`.
