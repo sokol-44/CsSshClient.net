@@ -506,14 +506,17 @@ tools/.analysis/
 # 0.1.28 generated Debian 13 parity checklists
 tools/.parity/
 
-# 0.1.30: local-only agent memory store (.serena) purged from git history, kept local
+# Local tool state (kept local, not committed)
 .serena/
+.codegraph/
+.agents/
+.vscode/mcp.json
 
 
 # 0.2.0: standalone XtermSharp.Net library repo lives beside the parent tree (separate git repo)
 src/XtermSharp.Net/
 
-# Bun/OpenCode tooling (machine-specific lockfile + config): never commit
+# Local JS/tooling manifests (machine-specific): never commit
 bun.lock
 package.json
 opencode.json
@@ -522,3 +525,4 @@ opencode.json
 docs/oh-my-pi-migration.txt
 docs/project-knowledge.md
 docs/project-prompts/lorem_ipsum_test.sh
+

@@ -1,41 +1,26 @@
 # External References & Dependencies
 
 Analysis of every external library, vendored project, runtime, and tooling
-reference used by C#sshClient.net, captured for future AI-agent and contributor
-use. Each entry records **identity, version, license, where it is used, the APIs
-we depend on, and the quirks we have hit**. DeepWiki-backed entries cite the
-upstream repository so an agent can re-query with `tools.deepwiki.*`.
+reference used by C#sshClient.net. Each entry records **identity, version,
+license, where it is used, the APIs we depend on, and the quirks we have hit**.
+DeepWiki links are included as plain upstream references.
 
-Companion auto-loaded instruction: `.opencode/instructions/references.md`.
 Index of all docs: [README.md](README.md).
 
 ## How to analyze a new reference (workflow)
-
-**User directive (2026-11-24):** query DeepWiki MCP for tool instructions BEFORE
-running an unfamiliar tool or changing its flags — do not blindly poke with
-different parameter combinations; this saves tokens and avoids GUI/hang traps.
-Examples: PerfView CLI syntax was resolved from `microsoft/perfview`
-(`/NoGui UserCommand GCStats <file>`, qualifiers first, no dash on command token).
 
 When a new dependency / vendored project / tool is added, do all of these in the
 same work session:
 
 1. Add it to the inventory table below and to the per-reference section.
-2. If it is a GitHub project with a DeepWiki index, query it:
-   - `tools.deepwiki.read_wiki_structure({ repoName: "owner/repo" })` to see topics.
-   - `tools.deepwiki.read_wiki_contents({ repoName: "owner/repo" })` for the overview.
-   - `tools.deepwiki.ask_wiki_question({ repoName, question })` for targeted API/
-     threading / parsing questions.
+2. If it is a GitHub project with a DeepWiki index, consult it:
+   - `https://deepwiki.com/<owner>/<repo>` (overview/structure/questions).
 3. Record version + license + the exact commit/tag we vendored or pinned.
 4. Record the *project-specific* usage (which files, which symbols) and any
    gotchas discovered (add to the relevant `docs/todo/todo-*.md` gap register too).
-5. Update `README.md` technology table and `AGENTS.md` current-state if the
-   reference changes a version or adds a capability.
-6. Persist findings to Serena memory (`core` / `tech_stack`) when available.
-
-DeepWiki is configured in `opencode.json` (remote `https://mcp.deepwiki.com/mcp`).
-For library *API syntax* prefer `context7`; for repository *architecture* prefer
-`deepwiki`. Microsoft APIs use `microsoft-learn`.
+5. Update `README.md` technology table and relevant dev docs if the reference
+   changes a version or adds a capability.
+6. Persist findings to project docs.
 
 ## Inventory (runtime + build + tooling)
 
@@ -67,7 +52,7 @@ For library *API syntax* prefer `context7`; for repository *architecture* prefer
 | SharpFuzz (core) | fuzz runtime | 2.x | MIT | Fuzz target harness | Metalnem/sharpfuzz |
 | fuzz-config.json | fuzz campaign config (engine/defaults/instrumentation/paths) | 1 | — | tools/ (dev only) | — |
 | fuzz-targets.json | fuzz target registry (enabled/seeds/corpus/overrides) | 1 | — | tools/ (dev only) | — |
-| PuTTY (external) | reference client / keygen | installed at `C:\Program Files\Internet\PuTTY` | MIT | manual testing, .ppk v2/v3 | (PuTTY) |
+| PuTTY (external) | reference client / keygen | local install | MIT | manual testing, .ppk v2/v3 | (PuTTY) |
 | OpenSSH sshd | test server | LAN rig | BSD | tools/RigProbe | openssh |
 | PerfView | profiling viewer | 4.0.2 (winget) | MIT | dev-only, local profiling | microsoft/perfview |
 | dotnet-dump / dotnet-gcdump | heap/lock diagnostics | 10.0.750501 (global tools) | MIT | dev-only, local profiling | dotnet/diagnostics |
@@ -81,13 +66,9 @@ For library *API syntax* prefer `context7`; for repository *architecture* prefer
 | tools-config.json | external-tool path config (committed schema) | 1 | — | tools/ (dev only) | — |
 | tools-config.local.json | per-machine external-tool paths (gitignored) | 1 | — | tools/ (dev only) | — |
 
-## DeepWiki MCP repo index (dev tooling)
+## DeepWiki repo index (dev tooling)
 
-DeepWiki is configured in `opencode.json` (remote `https://mcp.deepwiki.com/mcp`).
-Use `tools.deepwiki.read_wiki_structure({ repoName })` to list topics,
-`read_wiki_contents` for the overview, `ask_wiki_question({ repoName, question })`
-for targeted questions. All repos below were verified indexed 2026-11-24.
-Prefer `context7` for library API syntax, `deepwiki` for repository architecture.
+DeepWiki links below are plain upstream references (verified indexed 2026-11-24).
 
 | Tool / repo | Status | DeepWiki repo | Notes |
 | --- | --- | --- | --- |
@@ -394,58 +375,9 @@ Development/Testing, Reference (dictionaries, scripts).
 
 ## OpenSSH sshd (test server)
 
-- **Used in**: `tools/RigProbe` live-rig acceptance (50 scenarios, incl. 0.1.37 `render-png-capture`, unblocked in 0.1.38). Requires LAN test server; see
-  `docs/project-prompts/0.1.0/06-testing-and-verification.md` §3.
-- **License**: BSD.
-- **Users**: `testbash`/`testbash` (bash), `testssh`/`testssh` (vttest), `pwshdotnet` (agent-only,
-  login shell `/usr/bin/pwsh`). `pwshdotnet` passwd entry:
-  `pwshdotnet:x:1004:1004::/home/pwshdotnet:/usr/bin/pwsh`.
-- **Agent login (verified 2026-11-27)**: Windows client `C:\Windows\System32\OpenSSH\ssh.exe`
-  (not on PATH) with password/kbd-interactive disabled:
-
-  ```powershell
-  & 'C:\Windows\System32\OpenSSH\ssh.exe' -o BatchMode=yes -o ConnectTimeout=5 `
-    -o StrictHostKeyChecking=yes -o PreferredAuthentications=publickey `
-    -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no `
-    pwshdotnet@192.168.0.12 'whoami; $PSVersionTable.PSVersion.ToString(); (Get-Process -Id $PID).ProcessName'
-  # pwshdotnet / 7.7.0 / pwsh, exit 0
-  ```
-
-  `-vv` confirms the server accepts the already-loaded agent ED25519 key
-  `msokolowski@WAW-MS SHA256:+SNpkNtLVduQkXOZ2x4gIcsH6Wdrj1tp510Zqxydpu4`; no `-i` and no
-  password prompt needed. `ssh-add -l` (read-only) is safe; adding a key via `ssh-add <file>` may
-  hang on KeeAgent GUI confirmation. Host key already trusted (`ssh-keygen -F 192.168.0.12`).
-- **Explicit-key CLI (verified 2026-12-03)**: `plink.exe -batch -ssh -noagent -i
-  C:\cygwin64\home\msokolowski\.ssh\id_ed25519_alab.ppk pwshdotnet@192.168.0.12 'uname -a'`
-  exits 0 with the kernel banner. OpenSSH `ssh.exe -i` with the on-disk
-  `id_ed25519`/`id_rsa` is rejected (`Permission denied`); the authorized key is
-  the PPK loaded in the agent, and Windows PuTTYgen CLI conversion to OpenSSH
-  format blocks on a GUI confirmation. 0.1.38 `render-png-capture` therefore
-  uses plink with `-i` (explicit, agent-free) instead of `ssh.exe`.
-- **Headless capture gotcha (0.1.38)**: `AppBuilder.SetupWithoutStarting()`
-  installs a SynchronizationContext that the headless harness never pumps, so
-  any `await` after it suspends forever. RigProbe now performs all async child
-  I/O before Avalonia bootstrap and keeps rendering synchronous. RigProbe is a
-  dev-only project NOT in `CsSshClient.slnx`; build it explicitly before `dotnet run --no-build`.
-- **State dumps (0.1.38)**: gitignored `tools/.dumps/`; triggered by Windows named event
-  `Global\CsSshClient_DumpAndExit` or Unix SIGUSR1, or by `--watchdog-timeout` /
-  `--crash-dump`. See `docs/usage.md` "Hang / crash diagnostics".
-- **Remote shell**: commands execute in PowerShell Core 7.7.0 (`$PSHOME=/opt/microsoft/powershell/7`,
-  `$PSEdition=Core`), so remote command strings use PowerShell syntax, not bash.
-- **linux-parity inventory (verified 2026-11-27, agent-only SSH)**: NOT all `dev.ps1 linux-parity`
-  tools are installed. Present: pwsh 7.7.0, dotnet SDK 10.0.404 + runtimes 10.0.15, git 2.47.3,
-  pandoc 3.1.11.1, apt-get 3.0.4, all Debian checklist X11/font libs. Global dotnet tools
-  (trace/counters/gcdump/dump 10.0.750501, outdated 4.9.0, Roslynator 1.0.1, SharpFuzz 2.3.0,
-  ilspycmd 11.2.0.10050) exist in `/home/pwshdotnet/.dotnet/tools` but are NOT on PATH.
-  Missing: `just`, `bun`, `cargo`, `dnf`, `wsl`, `speedscope`, standalone `dotnet-*` shims.
-  `ilspycmd` shim fails with `CPU ISA level is lower than required`. Remote env: HOME/PATH/SHELL/
-  PSModulePath/XDG_RUNTIME_DIR set; `SSH_AUTH_SOCK` and debug/tooling vars unset (no agent forwarding).
-  `powershell.config.json` cannot set PATH (verified via Microsoft Learn) — use a profile snippet or
-  symlinks; details in `.serena/memories/test_environment.md`.
-- **Account setup applied (2026-11-29)**: `~/.config/powershell/{profile.ps1,Microsoft.PowerShell_profile.ps1,powershell.config.json}` written; `speedscope 1.25.0` + `PSScriptAnalyzer 1.25.0` installed in user scope; `bunx` symlink to `bun`. Authoritative working copy is `~/CsSshClient.net` (origin `https://github.com/sokol-44/CsSshClient.net.git`, branch `master`); sync with `git -C ~/CsSshClient.net pull --ff-only origin master` after pushing local commits. `dev.ps1 linux-parity` resolves just/bun/pandoc/dotnet-*; `cargo`/`dnf`/`wsl` remain absent by design. Do NOT use the older `~/git/LightSshClient` bundle clone.
-- **PSScriptAnalyzer 1.25.0 (dev-only, 0.1.30)**: installed locally and on the rig. `Invoke-ScriptAnalyzer -Settings <hashtable>.psd1`; settings take precedence over CLI `-Severity`, so `lint` overrides the imported hashtable to honor its own `-Severity`. `Get-ScriptAnalyzerRule -Severity` accepts Information|Warning|Error (not ParseError). Project settings suppress only WriteHost/no-BOM; never use `-Fix`.
-- **MSBuild pipe gotcha (0.1.30)**: `dotnet build ... | Out-Null` can hang because orphaned MSBuild worker nodes keep the stdout pipe open; redirect build output to a log file instead. Verified on `fuzz-repro -All` (five sequential driver builds).
-
+- **Used in**: `tools/RigProbe/` live SSH acceptance (39+ scenarios).
+- **Project-relevant facts**: rig runs OpenSSH sshd with a second test instance on port `2298` (used by `connect-timeout-override`); `RIG_DEBUG=1|2|3` enables diagnostics env for scenarios. RigProbe pins `IdentityAgent=none` by default (to avoid personal agent keys hijacking auth); use explicit options for agent/key scenarios.
+- **Local/personal environment details** (host/IP, accounts, key fingerprints, local paths, account setup notes): moved to workspace-root `local-dev/cs-ssh-client/rig-environment.md`.
 ## Profiling toolchain (dev-only, 0.1.19)
 
 - `tools/dev-lib/profile-capture.ps1` wraps `dotnet-trace collect` (SampleProfiler + GC keyword, also emits
@@ -557,18 +489,18 @@ these files in 0.1.40 (no external-tool consumer); see
 - [ ] Add detailed section (identity, used-in, APIs, gotchas) — link upstream DeepWiki repo if available.
 - [ ] Update `README.md` technology table if user-facing.
 - [ ] Update `AGENTS.md` current-state if it changes a version or capability.
-- [ ] Add to `.opencode/instructions/references.md` quick index.
+- [ ] Add to this file's quick index as needed.
 - [ ] If vendored: record commit, license file location, and the "keep pristine" compile settings.
 - [ ] If dev-only: mark clearly as not shipped and not in slnx.
 - [ ] Run build + tests to confirm no breakage.
-- [ ] Persist findings to Serena memory when available.
+- [ ] Persist findings to project docs / local notes as appropriate.
 
 ## Cross-references
 
-- Architecture & boundaries: `.opencode/instructions/architecture.md`, `docs/project-prompts/0.1.0/00-...`.
-- Threading: `.opencode/instructions/threading.md`.
-- Build/test: `.opencode/instructions/build-and-test.md`.
-- Documentation rules: `.opencode/instructions/documentation.md`.
+- Architecture & boundaries: `docs/development/architecture.md`, `docs/project-prompts/0.1.0/00-...`.
+- Threading: `docs/development/threading.md`.
+- Build/test: `docs/development/build-and-test.md`.
+- Documentation rules: `docs/development/documentation.md`.
 - SSH.NET verification: `docs/project-prompts/0.1.1/sshnet-verification.md`, `ssh-checklist-annotated.md`.
 - Terminal compatibility: `docs/terminal-compatibility.md`.
 - Gap registers: `docs/todo/todo-*.md`.
@@ -578,4 +510,12 @@ these files in 0.1.40 (no external-tool consumer); see
 - 	ools/dev.ps1 - unified entry point (uild, uzz, profile, ench, nalyze, ormat, clean, 	est); forwards to existing wrappers.
 - 	ools/test-groups.json - logical test group manifest.
 - root justfile - optional human-facing wrapper; just 1.59.0 via winget.
+
+
+
+
+
+
+
+
 

@@ -16,7 +16,7 @@
   - [changelog.md](changelog.md) — version history: what versions contained what
     changes, with references to the other docs.
   - [references.md](references.md) — external references & dependencies quick
-    index (full: `.opencode/instructions/references.md`).
+    index.
   - [VT100-test.md](VT100-test.md), [todo/roadmap-proposals.md](todo/roadmap-proposals.md),
     [todo/roadmap-proposals2.md](todo/roadmap-proposals2.md),
     [todo/roadmap-proposals3.md](todo/roadmap-proposals3.md) (+ `-analysis`
@@ -54,8 +54,7 @@
 - [references.md](references.md) — external references & dependencies analysis:
   identity, version, license, where used, key APIs, quirks, and onboarding
   checklist for new references (SSH.NET, XtermSharp, Avalonia, SharpFuzz, toolchain)
-  + DeepWiki MCP repo index. Companion auto-loaded instruction:
-  `.opencode/instructions/references.md`.
+  + DeepWiki repo index.
 - [`project-prompts/<version>/`](project-prompts/) — versioned specification
   sets (governing: `project-prompts/0.1.0/`; PATCH sets like
   `project-prompts/0.1.1/` hold only plan.md/todo.md linking to the base set).
@@ -69,11 +68,14 @@
   correct mismatches before execution.
 - [`development/dev-commands.md`](development/dev-commands.md) — authoritative
   `tools/dev.ps1` + `just` command line, switches, explained examples, help.
-- Agent rules: `../AGENTS.md` and `../.opencode/instructions/`.
-- Commits: `../.opencode/instructions/git-commits.md` — template
+- Project rules: `../AGENTS.md` and [`development/`](development/).
+- Commits: [`development/git-workflow.md`](development/git-workflow.md) - template
   `Milestone [version] - T[X] [short comment]`, one commit per `Tx` step in
   `todo.md` (`[version]` = version under development, `[X]` = task number,
   `[short comment]` = generated from a short description of the actual changes,
   not from `docs/project-prompts` text). Commit immediately when each `Tx`
   finishes; defer/batch only on an explicit user directive.
+
+
+
 

@@ -10,11 +10,12 @@ development, testing and validation.
 - Dev workflows: `tools/dev.ps1` (+ optional `just` wrapper). Full command line,
   switches, examples and help: [`dev-commands.md`](dev-commands.md); command
   bodies and standalone tools live in `tools/dev-lib/` (0.1.28), including
-  `dev.ps1 linux-parity` (Windows → Debian/Fedora setup checklist).
-- Linux development: [`dev-linux.md`](dev-linux.md) — Debian 13 / Fedora
-  prerequisites, PowerShell 7, `just`, build/test, PerfView alternatives, WSL
-  and how to consume the `linux-parity` report (0.1.29). Historical spec:
-  `docs/project-prompts/0.1.22-add-dev-commands.md`.
+  `dev.ps1 linux-parity`.
+- Linux development: [`dev-linux.md`](dev-linux.md) - Debian 13 / Fedora
+  prerequisites, PowerShell 7, `just`, build/test, profiling alternatives, WSL
+  and `linux-parity` report usage.
 - Testing & validation detail: `docs/project-prompts/0.1.0/06-testing-and-verification.md`.
 
-Companion agent rules: `AGENTS.md`, `.opencode/instructions/`.
+Project rules (neutral): [`build-and-test.md`](build-and-test.md),
+[`architecture.md`](architecture.md), [`threading.md`](threading.md),
+[`documentation.md`](documentation.md), [`git-workflow.md`](git-workflow.md).
