@@ -36,7 +36,7 @@ Locate exact scripts and configuration templates via heading/keyword search (nev
 - [x] Task 4: Add root OSS governance, licensing, attribution, and DeepWiki configuration (`LICENSE`, `NOTICE`, `CHANGELOG.md`, `README.md`, `.devin/wiki.json`)
 
 ### Checkpoint: Phase 2 (Skeleton & Governance)
-- [ ] `dotnet restore` succeeds and solution structure, root legal/attribution files, and `.devin/wiki.json` validate cleanly.
+- [x] `dotnet restore` succeeds and solution structure, root legal/attribution files, and `.devin/wiki.json` validate cleanly.
 
 ### Phase 3: Vertical Slice 1 — Headless `XtermSharp.Net` Engine & Conformance Suite
 - [x] Task 5: Restructure engine files into `src/XtermSharp.Net/` and enforce public/internal API boundaries + XML docs

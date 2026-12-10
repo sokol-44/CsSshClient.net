@@ -97,7 +97,9 @@
 ---
 
 ### Checkpoint: Phase 2 (Skeleton & Governance)
-- [ ] Repository layout, MSBuild props/targets, CPM pins, and OSS/DeepWiki metadata files are committed cleanly.
+- [x] Repository layout, MSBuild props/targets, CPM pins, and OSS/DeepWiki metadata files are committed cleanly.
+
+**Completion notes (2026-12-10):** `dotnet restore XtermSharp.Net.slnx` clean. `XtermSharp.Net.slnx` contains src/tests/samples projects. `Directory.Build.props` enforces warnings-as-errors, XML docs, MinVer, SourceLink, `EnablePackageValidation` (baseline unset for initial 0.1.0). `.gitattributes` = `* text=auto eol=lf`. Root OSS/DeepWiki files present (`LICENSE`, `NOTICE`, `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `SUPPORT.md`, `.devin/wiki.json`); `wiki.json` parses.
 
 ---
 
