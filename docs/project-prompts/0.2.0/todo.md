@@ -185,12 +185,20 @@
 **Description:** Author `src/XtermSharp.Net.Avalonia/` (`XtermSharp.Net.Avalonia.csproj` referencing `XtermSharp.Net`, `Avalonia 12.1.6`, and `Avalonia.Skia 12.1.6`—no `Avalonia.Desktop` or theme packages), migrating `TerminalControl`, `TerminalDrawOperation`, `TerminalBridge` (wired to `ITerminalTransport`/`ITerminalOutputSink`), `KeyMapper`, `XmlnsDefinition`/`XmlnsPrefix("xterm")`, embedded monospace fonts under `<AvaloniaResource Include="Assets\**" />`, XML docs, and `PublicAPI.Unshipped.txt`.
 
 **Acceptance criteria:**
-- [ ] `XtermSharp.Net.Avalonia` compiles for `net8.0;net10.0` with 0 warnings (`TreatWarningsAsErrors=true`, `CS1591` enforced).
-- [ ] Zero references to `CsSshClient.*`, `Avalonia.Desktop`, or `Avalonia.Themes.Fluent`.
-- [ ] `TerminalBridge` communicates solely through `ITerminalTransport` / `ITerminalOutputSink` and `Terminal` public APIs.
+- [x] `XtermSharp.Net.Avalonia` compiles for `net8.0;net10.0` with 0 warnings (`TreatWarningsAsErrors=true`, `CS1591` enforced).
+- [x] Zero references to `CsSshClient.*`, `Avalonia.Desktop`, or `Avalonia.Themes.Fluent`.
+- [x] `TerminalBridge` communicates solely through `ITerminalTransport` / `ITerminalOutputSink` and engine APIs — public `Terminal`/`SearchService`/`SelectionService` plus the explicitly granted engine internals (`Buffer`, `FLAGS`, `Renderer`, `RuneHelper`, search snapshot). Deviation recorded in `docs/todo/XtermSharp.Net/todo-avalonia-engine-internals.md`.
 
 **Verification:**
-- [ ] Build succeeds: `dotnet build src/XtermSharp.Net.Avalonia/XtermSharp.Net.Avalonia.csproj -c Release` exits `0` with 0 warnings.
+- [x] Build succeeds: `dotnet build src/XtermSharp.Net.Avalonia/XtermSharp.Net.Avalonia.csproj -c Release` exits `0` with 0 warnings.
+
+**Completion notes (2026-12-10):**
+- Files: `Controls/TerminalControl.cs` (renderer + input, `TerminalDrawOperation` kept as a private nested class instead of a separate `Rendering/` file), `Bridge/TerminalBridge.cs`, `Bridge/SearchMatchInfo.cs`, `Input/KeyMapper.cs`, `Fonts/FontCatalog.cs`, `Properties/AssemblyInfo.cs`, `PublicAPI.Shipped.txt`/`PublicAPI.Unshipped.txt` (62 declared symbols), `Assets/*.ttf` + `Assets/Licenses/*.txt`.
+- `AvaloniaResource` embeds `Assets/**` (licenses excluded from resources, packed under `licenses/`); `FontCatalog.RegisterBundledFonts()` resolves them through `AssetLoader.Open(avares://…)` and is idempotent, so a host needs no font setup.
+- XAML: mapped into Avalonia's default namespace (no xmlns needed) and additionally into `https://github.com/sokol-44/XtermSharp.Net` with prefix `xterm` (the global `ava` prefix is left untouched).
+- `TerminalBridge` replaced `ISshSession` with `ITerminalTransport`; transport disconnect has no payload, so the bridge prints a neutral `[connection closed]` notice. `ClearScrollback` needs the concrete `Buffer` (public view is read-only) — part of the recorded internals deviation.
+- `FontCatalog` has no `StringComparer` ambience dependency and the control exposes `ResolvedFontDescription` instead of logging through the parent-only `DebugLog`.
+- Deliberately no per-project `README.md`: `Directory.Build.props` packs the repository README into both packages (a project-level README would duplicate the `README.md` package path).
 
 **Dependencies:** Task 5
 

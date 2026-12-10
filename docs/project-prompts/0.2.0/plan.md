@@ -47,7 +47,7 @@ Locate exact scripts and configuration templates via heading/keyword search (nev
 - [x] `XtermSharp.Net` builds with 0 warnings on `net8.0;net10.0`, all conformance/fuzz-seed tests pass, and `dotnet pack` produces valid `.nupkg` + `.snupkg`.
 
 ### Phase 4: Vertical Slice 2 — `XtermSharp.Net.Avalonia` UI Control, Headless Render Tests & Demo
-- [ ] Task 8: Extract and decouple `TerminalControl`, `TerminalBridge`, `KeyMapper`, and font assets into `src/XtermSharp.Net.Avalonia/`
+- [x] Task 8: Extract and decouple `TerminalControl`, `TerminalBridge`, `KeyMapper`, and font assets into `src/XtermSharp.Net.Avalonia/`
 - [ ] Task 9: Port Avalonia Skia headless render tests (`tests/XtermSharp.Net.Avalonia.Tests/`) and create minimal demo sample (`samples/`)
 
 ### Checkpoint: Phase 4 (Avalonia Package Vertical Slice)
