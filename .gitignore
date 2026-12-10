@@ -498,6 +498,7 @@ tools/.bench/
 tools/.rig/
 # 0.1.38 hang/crash forensics: state dumps (may contain paths, never secrets)
 tools/.dumps/
+tools/.dump/
 # 0.1.40 external-tool paths are machine-specific: local override, never commit
 tools/tools-config.local.json
 
@@ -525,4 +526,5 @@ opencode.json
 docs/oh-my-pi-migration.txt
 docs/project-knowledge.md
 docs/project-prompts/lorem_ipsum_test.sh
+
 

@@ -33,7 +33,7 @@ Output strictly for LLM consumption. Strip all conversational filler, greetings,
 [optional: Make you internal monologue use above rules about output.]
 Mandatory: Consult the `deepwiki` MCP to verify command syntax, arguments, and configuration before invoking any unfamiliar tool. Blind parameter probing and iterative trial-and-error runs are prohibited.
 Save generated files in "docs/project-prompts/<X.Y.Z>" (current schema; older increments used "docs/prompt/<X.Y.Z>").
-[optional: Features not implemented in codebase put in "docs/todo/todo-<slug>.md".]
+[optional: Features not implemented in codebase put in "../Temporary-todo/CsSshClient.net-todo/todo-<slug>.md".]
 For any open question do recomended action.
 Start work immediately.
 [optional tail: Terse machine-to-machine output only: facts, paths, and results; zero filler or narration.]

@@ -50,7 +50,7 @@ internal sealed class SshJumpForward : IJumpForward
 /// Composes a ProxyJump chain from SSH.NET primitives (0.1.34 T4): each hop is
 /// a full SSH connection with its own TOFU/auth, and a local forward on that hop
 /// carries the next hop (or the final target). SSH.NET has no native ProxyJump,
-/// so this is a design composition — see `docs/todo/todo-sshnet-only.md`.
+/// so this is a design composition — see `Temporary-todo/CsSshClient.net-todo/todo-sshnet-only.md`.
 /// </summary>
 internal sealed class ProxyJumpConnector : IDisposable
 {
@@ -213,3 +213,4 @@ internal sealed class ProxyJumpConnector : IDisposable
         _clients.Clear();
     }
 }
+

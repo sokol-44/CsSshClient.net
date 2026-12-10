@@ -4,7 +4,7 @@
 # Enabled gate: category 'warning' (TreatWarningsAsErrors=true makes these build
 # errors). Scope is OUR production code: Core/Ssh/Desktop. Test projects and
 # tools/ stay at 'silent' with a documented scope decision; deferred rules are
-# listed below and in docs/todo/todo-static-analysis.md.
+# listed below and in ../Temporary-todo/CsSshClient.net-todo/todo-static-analysis.md.
 # Terminal engine/control moved to standalone XtermSharp.Net repo (0.2.0).
 # Only Roslynator keys are set here - no IDE/style settings, so `dotnet format`
 # behaviour is not silently changed for any project.
@@ -34,3 +34,4 @@ dotnet_analyzer_diagnostic.category-roslynator.severity = silent
 
 [tools/**/*.cs]
 dotnet_analyzer_diagnostic.category-roslynator.severity = silent
+

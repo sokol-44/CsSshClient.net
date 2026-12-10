@@ -17,7 +17,7 @@ same work session:
    - `https://deepwiki.com/<owner>/<repo>` (overview/structure/questions).
 3. Record version + license + the exact commit/tag we vendored or pinned.
 4. Record the *project-specific* usage (which files, which symbols) and any
-   gotchas discovered (add to the relevant `docs/todo/todo-*.md` gap register too).
+   gotchas discovered (add to the relevant `../Temporary-todo/CsSshClient.net-todo/todo-*.md` gap register too).
 5. Update `README.md` technology table and relevant dev docs if the reference
    changes a version or adds a capability.
 6. Persist findings to project docs.
@@ -87,7 +87,7 @@ Indexed: `sokol-44/XtermSharp.Net` - terminal engine/control library (DeepWiki h
 
 Indexed (extracted library, 0.2.0): `sokol-44/XtermSharp.Net` — DeepWiki https://deepwiki.com/sokol-44/XtermSharp.Net (MCP: `read_wiki_structure` / `ask_wiki_question`, repoName `sokol-44/XtermSharp.Net`). Source: `src/XtermSharp.Net/` (nested repo) until Phase 6 migration removes `CsSshClient.Terminal`.
 
-Install commands + verification outputs: `docs/todo/roadmap-proposals3-analysis.md`;
+Install commands + verification outputs: `../Temporary-todo/CsSshClient.net-todo/roadmap-proposals3-analysis.md`;
 wrapper spec: `docs/project-prompts/0.1.22-add-dev-commands.md`.
 
 ## SSH.NET (`sshnet/SSH.NET`) — 2026.0.1
@@ -211,7 +211,7 @@ Contributors (build/test/architecture). Page 4.3.2 "Interactive Shell" most rele
 - `TerminalOptions.AllowOsc52Write=false` / `AllowOsc52Read=true`. `SessionProfile.AllowOsc52Write/Read`
   persisted; `SessionFactory` passes to options.
 - Renderer: per-frame `ColorContext` under lock, palette cached by `ColorVersion`, `canvas.Clear(effectiveBg)`.
-- Gap register: `docs/todo/todo-color-osc.md` (X11 names, OSC 5/6/13-19/105/106/113-116 no-ops, no UI toggles).
+- Gap register: `../Temporary-todo/CsSshClient.net-todo/todo-color-osc.md` (X11 names, OSC 5/6/13-19/105/106/113-116 no-ops, no UI toggles).
 
 ### Fuzzing (0.1.5 / 0.1.26 refresh)
 
@@ -289,7 +289,7 @@ Contributors (build/test/architecture). Page 4.3.2 "Interactive Shell" most rele
 - **Runtime**: `BundledFonts.Register()` (Desktop composition root) → `FontCatalog`
   (Terminal, cached `Lazy<SKTypeface?>`) → `TerminalControl.FontFamily`. Unknown names
   keep the existing system fallback chain. Consolas/Courier New are proprietary and
-  are NOT bundled (`docs/todo/todo-ui.md`).
+  are NOT bundled (`../Temporary-todo/CsSshClient.net-todo/todo-ui.md`).
 
 ## CommunityToolkit.Mvvm 8.4.2
 
@@ -418,7 +418,7 @@ Development/Testing, Reference (dictionaries, scripts).
   - `roslynator fix` adds `--fix-scope project|document`, `--max-iterations`, `--batch-size`, `--format`; only on OUR code, never `XtermEngine/`.
   - Exit codes: 0 = no diagnostics, 1 = diagnostics found (including hidden ones in excluded scopes), 2 = error/canceled. `tools/dev-lib/analyze-cli.ps1 -Mode Gate` therefore gates on `warning|error` severity lines in the file log.
 - **Config**: build-time severity MUST be `.editorconfig` (`dotnet_analyzer_diagnostic.category-roslynator.severity`, `dotnet_diagnostic.<ID>.severity`; values default|none|silent|suggestion|warning|error). `.roslynatorconfig` is VS/VS Code extension-only. The CLI does not honour section-scoped exclusions exactly like MSBuild: hidden vendor diagnostics still appear in CLI logs, while the build gate stays clean.
-- **Evidence**: `docs/project-prompts/0.1.21/analysis-triage.md`, `docs/todo/todo-static-analysis.md`.
+- **Evidence**: `docs/project-prompts/0.1.21/analysis-triage.md`, `../Temporary-todo/CsSshClient.net-todo/todo-static-analysis.md`.
 
 ## dotnet format (SDK-integrated 10.0.404, dev-only, 0.1.21)
 
@@ -481,7 +481,7 @@ and the chosen path, so a config can be diagnosed without launching anything.
 forces a re-read). Validation is lazy (`Test-Path` at use time), so a dead
 entry cannot break unrelated commands. The application itself does not read
 these files in 0.1.40 (no external-tool consumer); see
-`docs/todo/todo-debug.md`.
+`../Temporary-todo/CsSshClient.net-todo/todo-debug.md`.
 
 ## Onboarding checklist for future references
 
@@ -503,13 +503,14 @@ these files in 0.1.40 (no external-tool consumer); see
 - Documentation rules: `docs/development/documentation.md`.
 - SSH.NET verification: `docs/project-prompts/0.1.1/sshnet-verification.md`, `ssh-checklist-annotated.md`.
 - Terminal compatibility: `docs/terminal-compatibility.md`.
-- Gap registers: `docs/todo/todo-*.md`.
+- Gap registers: `../Temporary-todo/CsSshClient.net-todo/todo-*.md`.
 
 ## Developer command orchestrator (0.1.22)
 
 - 	ools/dev.ps1 - unified entry point (uild, uzz, profile, ench, nalyze, ormat, clean, 	est); forwards to existing wrappers.
 - 	ools/test-groups.json - logical test group manifest.
 - root justfile - optional human-facing wrapper; just 1.59.0 via winget.
+
 
 
 

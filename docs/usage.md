@@ -57,7 +57,7 @@ CsSshClient [options] [user@]host
 - Explicit flags override `-o` values; `user@host` overrides `-o User=`.
 - Unsupported switches (`-A -b -f -N -s -T -t`, remote commands after the
   host) **fail with exit code 2** and an explanatory message — they are never
-  silently ignored. See `docs/todo/todo-command-line.md`.
+  silently ignored. See `../Temporary-todo/CsSshClient.net-todo/todo-command-line.md`.
 
 #### Switches
 
@@ -264,7 +264,7 @@ passed on the command line, or written to diagnostics.
 `-o ProxyJump=[user@]host[:port]` (comma-separated, max 3 hops) connects through
 jump hosts. Each hop gets its own host-key (TOFU) decision and authentication;
 destination-only settings are not applied to hops. Live two-hop rig validation
-is still pending — see `docs/todo/todo-proxyjump.md`. IPv6 hop literals,
+is still pending — see `../Temporary-todo/CsSshClient.net-todo/todo-proxyjump.md`. IPv6 hop literals,
 `-A`/`-X`, ProxyCommand and more than three hops are not supported.
 
 ### File transfer panel — SFTP & SCP (0.1.35)
@@ -433,7 +433,7 @@ KeeAgent/KeePass, 1Password (pipe mode), etc.
 - Agents that confirm each use (e.g. KeeAgent) show their own dialog; if it
   is not answered within 5 seconds the agent offer fails and the next auth
   method is tried.
-- Agent **forwarding** (`-A`) is not supported (see `docs/todo/todo-agents.md`).
+- Agent **forwarding** (`-A`) is not supported (see `../Temporary-todo/CsSshClient.net-todo/todo-agents.md`).
 
 ## Dialogs
 
@@ -478,7 +478,7 @@ steps, PTY/resize requests, and disconnect reasons.
 
 Not covered (SSH.NET library limits / scope): packet-level `SSH_MSG_*` trace,
 channel IDs/exit-status, port forwarding, agent enumeration — see
-`docs/todo/todo-debug.md`.
+`../Temporary-todo/CsSshClient.net-todo/todo-debug.md`.
 
 ## Data files
 
@@ -639,4 +639,5 @@ never trigger "LF will be replaced by CRLF" warnings. Run it manually with:
 ```powershell
 pwsh tools/hooks/Normalize-LineEndings.ps1
 ```
+
 

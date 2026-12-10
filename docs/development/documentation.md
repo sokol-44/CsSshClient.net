@@ -6,5 +6,7 @@
 - Comment the *why* behind design decisions, not the *what* (e.g. why a temp-file move, why a lock scope).
 - Name design patterns explicitly where used (e.g. "TOFU", "composition root", "upsert", "producer/consumer").
 - Keep project-level docs (`README.md`) current with architecture, technologies, and package versions; update them when dependencies or structure change.
-- `docs/` holds all documentation: `docs/usage.md` (human user guide - keep current with UI/shortcut/behavior changes), `docs/README.md` (index), `docs/changelog.md` (version history), `docs/project-prompts/<version>-<slug>.md` + `docs/project-prompts/<version>/` (versioned specs), `docs/make_plan_for_plan.md` (reusable meta-prompt), `docs/todo/` (gap registers / future work).
+- `docs/` holds all documentation: `docs/usage.md` (human user guide - keep current with UI/shortcut/behavior changes), `docs/README.md` (index), `docs/changelog.md` (version history), `docs/project-prompts/<version>-<slug>.md` + `docs/project-prompts/<version>/` (versioned specs), `docs/make_plan_for_plan.md` (reusable meta-prompt). Gap registers/todo notes are kept outside this repo in workspace `Temporary-todo/CsSshClient.net-todo/`.
 - Keep instruction and documentation files short and split by logical topic; prefer several focused files over one long file.
+
+

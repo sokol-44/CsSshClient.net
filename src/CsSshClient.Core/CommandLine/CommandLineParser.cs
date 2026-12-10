@@ -22,7 +22,7 @@ public static class CommandLineParser
 {
     /// <summary>
     /// Spec switches recognized but NOT implemented (feature gaps). Mapping to
-    /// the reason shown in the error; full register: docs/todo/todo-command-line.md.
+    /// the reason shown in the error; full register: Temporary-todo/CsSshClient.net-todo/todo-command-line.md.
     /// </summary>
     private static readonly Dictionary<string, string> UnsupportedSwitches = new(StringComparer.Ordinal)
     {
@@ -138,7 +138,7 @@ public static class CommandLineParser
                     // a remote command in OpenSSH — not supported here.
                     error = endOfSwitches
                         ? $"unexpected argument '{arg}' after '--' (one host only)"
-                        : $"unexpected argument '{arg}' after host (remote commands are not supported; see docs/todo/todo-command-line.md)";
+                        : $"unexpected argument '{arg}' after host (remote commands are not supported; see Temporary-todo/CsSshClient.net-todo/todo-command-line.md)";
                     return false;
                 }
 
@@ -180,7 +180,7 @@ public static class CommandLineParser
             // Recognized-but-unimplemented spec switches: explicit failure.
             if (UnsupportedSwitches.TryGetValue(arg, out var reason))
             {
-                error = $"{arg} is not supported: {reason} (see docs/todo/todo-command-line.md)";
+                error = $"{arg} is not supported: {reason} (see Temporary-todo/CsSshClient.net-todo/todo-command-line.md)";
                 return false;
             }
 
@@ -355,7 +355,7 @@ public static class CommandLineParser
                         watchdogTimeout = watchdog;
                         continue;
                     }
-                    error = $"unknown switch '{arg}' (see docs/todo/todo-command-line.md for supported switches)";
+                    error = $"unknown switch '{arg}' (see Temporary-todo/CsSshClient.net-todo/todo-command-line.md for supported switches)";
                     return false;
             }
         }
@@ -505,7 +505,7 @@ public static class CommandLineParser
 
         if (!SupportedOptionKeys.Contains(key))
         {
-            error = $"unsupported option key '{key}' (see docs/todo/todo-command-line.md)";
+            error = $"unsupported option key '{key}' (see Temporary-todo/CsSshClient.net-todo/todo-command-line.md)";
             return false;
         }
 
@@ -710,6 +710,7 @@ public static class CommandLineParser
                            thread, a background thread, or a dropped Task
           --watchdog-timeout=<1-3600 s>  dump + exit if the process overruns the deadline
         --foreground and --test-crash imply crash dump + session log + -v level 1.
-        Unsupported switches fail with an error; see docs/todo/todo-command-line.md.
+        Unsupported switches fail with an error; see Temporary-todo/CsSshClient.net-todo/todo-command-line.md.
         """;
 }
+

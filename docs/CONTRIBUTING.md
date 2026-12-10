@@ -19,7 +19,7 @@ spec text. Docs-only prep / version tags / wrap-up use e.g.
 
 - Versioned work specs live in `docs/project-prompts/<version>-<slug>.md`.
 - Reusable meta-prompt lives at `docs/make_plan_for_plan.md`.
-- Gap registers / future work: `docs/todo/`.
+- Gap registers / future work: `../Temporary-todo/CsSshClient.net-todo/`.
 - User/usage docs: `docs/usage.md` (user guide incl. CLI + GUI), `docs/changelog.md`.
 
 ## Licensing
@@ -28,3 +28,4 @@ Double license: content of `docs/project-prompts/` is
 licensed **CC BY-NC-SA 4.0**; the rest of the project (source code, user docs,
 including `docs/make_plan_for_plan.md`) is
 licensed **MIT** (WTFPL option per project decision) — see root `LICENSE`.
+
