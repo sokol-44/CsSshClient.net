@@ -101,8 +101,10 @@ Prefer `context7` for library API syntax, `deepwiki` for repository architecture
 | Pandoc | installed 2026-11-24 (user) | `jgm/pandoc` | 3.14 via winget `JohnMacFarlane.Pandoc`; HTML -> Markdown conversion of PerfView `*.gcStats.html`. |
 | SSH.NET / SharpFuzz / xterm.js | existing stack | `sshnet/SSH.NET`, `Metalnem/sharpfuzz`, `xtermjs/xterm.js` | xterm.js is semantics reference only. |
 
-NOT indexed: `migueldeicaza/XtermSharp` — the vendored source in
+NOT indexed: `migueldeicaza/XtermSharp` - the vendored source in
 `src/CsSshClient.Terminal/XtermEngine/` is the only source of truth.
+
+Indexed (extracted library, 0.2.0): `sokol-44/XtermSharp.Net` — DeepWiki https://deepwiki.com/sokol-44/XtermSharp.Net (MCP: `read_wiki_structure` / `ask_wiki_question`, repoName `sokol-44/XtermSharp.Net`). Source: `src/XtermSharp.Net/` (nested repo) until Phase 6 migration removes `CsSshClient.Terminal`.
 
 Install commands + verification outputs: `docs/todo/roadmap-proposals3-analysis.md`;
 wrapper spec: `docs/project-prompts/0.1.22-add-dev-commands.md`.
@@ -168,7 +170,8 @@ Contributors (build/test/architecture). Page 4.3.2 "Interactive Shell" most rele
 
 - **Upstream**: https://github.com/migueldeicaza/XtermSharp (no DeepWiki entry known; vendored source in
   `src/CsSshClient.Terminal/XtermEngine/`, MIT, see `XtermEngine/LICENSE`).
-- **Related upstream (reference only)**: xterm.js `xtermjs/xterm.js` — our *terminal emulation semantics* are
+- **Extracted library (0.2.0, in progress)**: https://github.com/sokol-44/XtermSharp.Net (NuGet `XtermSharp.Net` / `XtermSharp.Net.Avalonia`, MIT, `net8.0;net10.0`). DeepWiki: https://deepwiki.com/sokol-44/XtermSharp.Net. Parent migration to consume packages is Phase 6 (pending).
+- **Related upstream (reference only)**: xterm.js `xtermjs/xterm.js` - our *terminal emulation semantics* are
   compared against xterm.js, but our engine is XtermSharp (.NET port lineage). DeepWiki repo `xtermjs/xterm.js`.
 - **Used in**: `Terminal/XtermEngine/*` (engine), `Bridge/TerminalBridge.cs`, `Controls/TerminalControl.cs`,
   `Input/KeyMapper.cs`, vendored `SearchService`, `TerminalColorOscExtensions.cs` (0.1.7).

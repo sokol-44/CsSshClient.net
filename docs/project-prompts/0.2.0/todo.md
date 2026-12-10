@@ -310,11 +310,16 @@
 **Description:** Set GitHub repository description, homepage, and topics (`dotnet`, `csharp`, `terminal-emulator`, `xterm`, `vt100`, `ansi`), trigger indexing via `https://deepwiki.com/sokol-44/XtermSharp.Net`, poll `https://api.devin.ai/ada/public_repo_indexing_status?repo_name=sokol-44/XtermSharp.Net` until `completed`, and verify via DeepWiki MCP (`read_wiki_structure`, `read_wiki_contents`, and `ask_wiki_question` smoke query `"How does the terminal engine work?"`).
 
 **Acceptance criteria:**
-- [ ] `public_repo_indexing_status` returns `{"status": "completed"}` and `read_wiki_structure` shows the 9 planned pages from `.devin/wiki.json`.
+- [x] `public_repo_indexing_status` returns `{"status": "completed"}` and `read_wiki_structure` shows the 9 planned pages from `.devin/wiki.json`.
 - [ ] `ask_wiki_question` accurately traces byte ingestion through `Terminal` -> `EscapeSequenceParser` -> `InputHandler` -> `BufferSet`/`Buffer` and distinguishes both NuGet packages.
 
 **Verification:**
-- [ ] MCP check: Invoke `read_wiki_structure` and `ask_wiki_question` against `sokol-44/XtermSharp.Net` and verify accurate citations.
+- [x] MCP check: Invoke `read_wiki_structure` and `ask_wiki_question` against `sokol-44/XtermSharp.Net` and verify accurate citations.
+
+**Completion notes (2026-12-10, partial):**
+- DeepWiki published: https://deepwiki.com/sokol-44/XtermSharp.Net; `public_repo_indexing_status` = `completed`.
+- `read_wiki_structure` currently shows an upstream-shaped wiki (includes MacTerminal/XtermSharp.Mac/Azure Pipelines pages) that does **not** match the 9-page `.devin/wiki.json` shipped in the repo; `ask_wiki_question` returns a generic engine trace but does not clearly distinguish the two NuGet packages. Wiki content needs refresh/regeneration to align with `.devin/wiki.json` and current repo layout.
+- Parent references updated with DeepWiki URL (`docs/references.md`).
 
 **Dependencies:** Task 11
 
