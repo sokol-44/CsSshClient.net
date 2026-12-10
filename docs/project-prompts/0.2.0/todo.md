@@ -264,7 +264,7 @@
 - `src/XtermSharp.Net/docs/architecture.md` — two-package dependency graph, repository/module map, inbound/outbound data flow, threading contract (`Terminal` not thread-safe, `AcquireLock`, 512-byte/4 ms bridge slices, 16 ms repaint timer), public/internal API boundary (incl. the recorded internals deviation and the PublicApiAnalyzers internal-API limitation), host integration seams, robustness model (incl. the deferred `ReflowNarrower` defect) and packaging notes.
 - `docs/terminal-compatibility.md` — C0/C1, ESC, CSI, OSC, DCS support tables; SGR attribute list; DEC private mode matrix; exact report replies (DA1 `CSI ?1;2c` / `CSI ?6c`, DA2 `CSI >61;20;1c`, DSR 5/6 and `?6/?15/?25/?26/?55/?56/?62/?63/?75/?85`, `CSI t` 15–21, DECRQSS settings); `TerminalOptions` defaults and security posture (OSC 52 write-deny/read-allow + caps, `IsProcessTrusted` for DECRQCRA); TFM/Avalonia matrix; known gaps (double-size stubs, VT52 `ESC Y`, X11/OSC 5/6/13–19, DECRQM, XTVERSION, DECSED/DECSEL, smooth scroll, `ScreenReaderMode` unimplemented, narrow-reflow crash, DECSCUSR status report).
 - `docs/history-import.md` — pinned upstream SHA `1bed529…`, 29/4/3/1 provenance classes, import-time edits, four-pass `git-filter-repo` recipe, splice verification output (123 + 29 = 152 commits, zero `refs/replace`, identity audit, `--follow` 61/46, `blame` boundary), reproducible checks, upstream-test non-import rationale, licensing.
-- `docs/vttest.md` — measurement procedure plus the full vttest 2.7 VT100/VT102 score sheet. Score deliberately **unmeasured**: vttest needs a PTY/SSH host and the library ships no PTY; maintainer-supplied evidence will fill the sheet. Predicted failing items are listed from the gap matrix instead of transferring the parent `0.1.1` score.
+- `docs/vttest.md` — measurement procedure plus the full vttest 2.7 VT100/VT102 score sheet. Score deliberately **unmeasured**: vttest needs a PTY/SSH host and the library ships no PTY; maintainer-supplied evidence will fill the sheet. Predicted failing items are listed from the gap matrix instead of transferring the parent `0.1.1` score. **Deferred (2026-12-10, user decision):** maintainer-supplied vttest results to be added later.
 - README gained a documentation pointer; `CHANGELOG.md` `[Unreleased]` records the new docs. Relative-link scan over `README.md`, `CONTRIBUTING.md` and all four new docs reports zero broken targets.
 
 **Dependencies:** Task 9
@@ -295,32 +295,33 @@
 - `.github/release.yml`, `.github/dependabot.yml`
 - `Directory.Build.props`, `src/*/PublicAPI.Shipped.txt`, `src/*/PublicAPI.Unshipped.txt`
 
-**Completion notes (2026-12-10, partial - external steps blocked):**
+**Completion notes (2026-12-10):**
 - Authored SHA-pinned workflows in `src/XtermSharp.Net/.github/`: `workflows/ci.yml` (1D OS matrix ubuntu/windows/macos, SDK `10.0.404` + `8.0.x`, Linux `dotnet format --verify-no-changes`, `dotnet test` on both TFMs, TRX artifacts), `workflows/release.yml` (tag `v*`, pack/test, OIDC `NuGet/login@v1` + `vars.NUGET_USER`, `dotnet nuget push --skip-duplicate`, `gh release create --verify-tag --generate-notes` with prerelease detection, 4 assets), `workflows/fuzz-nightly.yml` (scheduled seed replay only, no heavy campaign), plus `dependabot.yml` and `release.yml` note categories.
 - Action SHAs resolved via `git ls-remote` (checkout `3d3c42e5` v7.0.1, setup-dotnet `0f4a354d` v6.1.0, upload-artifact `cf430e03` v7.0.2, download-artifact `9000827c` v8.0.2, NuGet/login `8d196754` v1.2.0).
 - `dotnet format` normalized existing import-order/EOL drift (54 files) so the Linux format gate passes locally (`dotnet format --verify-no-changes` exit 0). No behavior/API changes.
 - Nested commits: `a904f57` (workflows+format), `4a77028` (MinVer floor 0.2), `1746621` (skip `GlyphRenderTests.SampleText_CapturesPngWithGlyphPixels` - environment-sensitive on CI Linux headless; passes locally), `f423c74` (promote PublicAPI shipped + `PackageValidationBaselineVersion=0.2.0` after stable publish).
 - User confirmed 2026-12-10: `v0.2.0` published on NuGet.org (tags `v0.2.0-alpha.1..3`, `v0.2.0` present on origin; `v0.2.0` points to `c31a42a`).
-- User update (2026-12-10): GitHub CI/CD + NuGet publishing working; NuGet Trusted Publishing policy done; local `nuget-release` env config not needed for now. Remaining optional: remove `Build & Test (macos-latest)` from imported "Protect main" ruleset.
+- User update (2026-12-10): GitHub CI/CD + NuGet publishing working; NuGet Trusted Publishing policy done; local `nuget-release` env config not needed for now. Nested repo pushed and tagged `v0.2.1` (user-confirmed). Remaining optional/human-owned: remove `Build & Test (macos-latest)` from imported "Protect main" ruleset.
 
 **Estimated scope:** Medium (workflows + release config)
 
 ---
 
-### Task 12: Trigger and verify DeepWiki indexing for `github.com/sokol-44/XtermSharp.Net`
+### Task 12: Trigger and verify DeepWiki indexing for `github.com/sokol-44/XtermSharp.Net` (DEFERRED)
 **Description:** Set GitHub repository description, homepage, and topics (`dotnet`, `csharp`, `terminal-emulator`, `xterm`, `vt100`, `ansi`), trigger indexing via `https://deepwiki.com/sokol-44/XtermSharp.Net`, poll `https://api.devin.ai/ada/public_repo_indexing_status?repo_name=sokol-44/XtermSharp.Net` until `completed`, and verify via DeepWiki MCP (`read_wiki_structure`, `read_wiki_contents`, and `ask_wiki_question` smoke query `"How does the terminal engine work?"`).
 
 **Acceptance criteria:**
 - [x] `public_repo_indexing_status` returns `{"status": "completed"}` and `read_wiki_structure` shows the 9 planned pages from `.devin/wiki.json`.
-- [ ] `ask_wiki_question` accurately traces byte ingestion through `Terminal` -> `EscapeSequenceParser` -> `InputHandler` -> `BufferSet`/`Buffer` and distinguishes both NuGet packages. (Indexed early against outdated `master`; waiting for weekly DeepWiki autoupdate to re-index `main`, then re-verify.)
+- [ ] Deferred: `ask_wiki_question` accurately traces byte ingestion through `Terminal` -> `EscapeSequenceParser` -> `InputHandler` -> `BufferSet`/`Buffer` and distinguishes both NuGet packages. (Indexed early against outdated `master`; waiting for weekly DeepWiki autoupdate to re-index `main`, then re-verify.)
 
 **Verification:**
-- [x] MCP check: Invoke `read_wiki_structure` and `ask_wiki_question` against `sokol-44/XtermSharp.Net` and verify accurate citations.
+- [x] MCP check: Invoke `read_wiki_structure` and `ask_wiki_question` against `sokol-44/XtermSharp.Net` and verify accurate citations. (Initial check done; content mismatch remains.)
 
-**Completion notes (2026-12-10, partial):**
+**Completion notes (2026-12-10, partial, deferred):**
 - DeepWiki published: https://deepwiki.com/sokol-44/XtermSharp.Net; `public_repo_indexing_status` = `completed`.
 - `read_wiki_structure` currently shows an upstream-shaped wiki (includes MacTerminal/XtermSharp.Mac/Azure Pipelines pages) that does **not** match the 9-page `.devin/wiki.json` shipped in the repo; `ask_wiki_question` returns a generic engine trace but does not clearly distinguish the two NuGet packages. Wiki content needs refresh/regeneration to align with `.devin/wiki.json` and current repo layout.
 - Parent references updated with DeepWiki URL (`docs/references.md`).
+- **Deferred (2026-12-10, user decision):** wait for weekly DeepWiki autoupdate/re-index of `main`, then re-verify. No blocking action in 0.2.0.
 
 **Dependencies:** Task 11
 

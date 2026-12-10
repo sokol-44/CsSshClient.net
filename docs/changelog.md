@@ -3,7 +3,7 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
-## 0.2.0 (complete, tagged `v0.2.0`)
+## 0.2.0 (complete, tagged `v0.2.0` → `31cd9e9`)
 
 - Terminal engine/control extracted to standalone `github.com/sokol-44/XtermSharp.Net`
   (NuGet `XtermSharp.Net` / `XtermSharp.Net.Avalonia` `0.2.0`, MIT, `net8.0;net10.0`;
@@ -15,6 +15,8 @@ references the versioned spec / task log that produced it.
   removed terminal fuzz target from parent (terminal fuzz moved to XtermSharp.Net). Remaining
   fuzz targets: cli/json/agent/sshconfig (T14).
 - Docs/instructions updated for external terminal package; version bumped to `0.2.0` (T15).
+- Nested repo `XtermSharp.Net`: `v0.2.0` published; post-release API baseline pushed/tagged `v0.2.1` (user-confirmed 2026-12-10).
+- Deferred (0.2.0 follow-up): DeepWiki wiki content re-index/re-verify against `.devin/wiki.json` (Task 12); maintainer-supplied vttest results for `src/XtermSharp.Net/docs/vttest.md` (Task 10).
 - Build 0 warnings; tests 452 green (Core 178, Ssh 144, Desktop 130). Spec/plan/todo:
   `docs/project-prompts/0.2.0/`.
 

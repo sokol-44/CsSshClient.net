@@ -55,11 +55,11 @@ Locate exact scripts and configuration templates via heading/keyword search (nev
 
 ### Phase 5: Documentation, GitHub Actions CI/CD, NuGet Trusted Publishing & DeepWiki
 - [x] Task 10: Migrate and adapt library documentation (`docs/terminal-compatibility.md`, `docs/architecture.md`, `docs/history-import.md`, `docs/vttest.md`)
-- [ ] Task 11: Configure GitHub Actions (`ci.yml`, `release.yml`, `fuzz-nightly.yml`, `dependabot.yml`), rulesets, NuGet Trusted Publishing, and publish `v0.2.0` (v0.2.0 published 2026-12-10; post-release API baseline committed in nested repo `f423c74`; ruleset/env confirmation still human-owned)
-- [ ] Task 12: Trigger and verify DeepWiki indexing for `github.com/sokol-44/XtermSharp.Net`
+- [x] Task 11: Configure GitHub Actions (`ci.yml`, `release.yml`, `fuzz-nightly.yml`, `dependabot.yml`), rulesets, NuGet Trusted Publishing, and publish `v0.2.0` (published 2026-12-10; post-release API baseline `f423c74` pushed/tagged `v0.2.1` in nested repo per user; ruleset/CI confirmation human-owned residual)
+- [ ] Task 12 (DEFERRED): Trigger and verify DeepWiki indexing for `github.com/sokol-44/XtermSharp.Net` (indexing completed; content mismatch; wait for weekly autoupdate/re-index, then re-verify)
 
 ### Checkpoint: Phase 5 (Published Library & Documentation)
-- [ ] CI passes on Ubuntu/Windows/macOS; `XtermSharp.Net` `0.2.0` and `XtermSharp.Net.Avalonia` `0.2.0` are live on NuGet.org; DeepWiki answers engine architecture queries accurately.
+- [ ] Deferred residuals: DeepWiki content re-index/re-verify (Task 12, deferred) and maintainer-supplied vttest results (`src/XtermSharp.Net/docs/vttest.md`, deferred). Packages `0.2.0` published; CI/CD/Trusted Publishing working (user-confirmed); nested repo baseline pushed/tagged `v0.2.1` (user-confirmed).
 
 ### Phase 6: Parent Repo (`CsSshClient.net`) Migration to NuGet `0.2.0` & Release `v0.2.0`
 - [x] Task 13: Wire `XtermSharp.Net.Avalonia` `[0.2.0]` (plus local-feed override) and transport adapters into `CsSshClient.net`
