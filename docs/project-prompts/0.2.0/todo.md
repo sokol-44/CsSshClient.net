@@ -250,11 +250,18 @@
 **Description:** Write `docs/terminal-compatibility.md` (DA1/DA2/XTVERSION/DECRQM responses, sequence tables, `TerminalOptions` security policy matrix, and version compatibility matrix per `research-conformance-and-testing.md`), `docs/architecture.md`, `docs/history-import.md` (per `Upstream-Lineage.md` in `research-git-filter-repo-splice.md` with `git log --follow` and `git blame` evidence), and `docs/vttest.md`.
 
 **Acceptance criteria:**
-- [ ] `docs/terminal-compatibility.md` documents all sequence groups, `TerminalOptions` defaults, and `net8.0;net10.0` / Avalonia `12.1.6` compatibility.
-- [ ] `docs/history-import.md` records the exact R1 SHA, `git-filter-repo` commands, and `git log --follow` / `git blame` verification snippets.
+- [x] `docs/terminal-compatibility.md` documents all sequence groups, `TerminalOptions` defaults, and `net8.0;net10.0` / Avalonia `12.1.6` compatibility.
+- [x] `docs/history-import.md` records the exact R1 SHA, `git-filter-repo` commands, and `git log --follow` / `git blame` verification snippets.
 
 **Verification:**
-- [ ] Manual check: Verify all relative links in `README.md` and `docs/*.md` resolve to existing files.
+- [x] Manual check: Verify all relative links in `README.md` and `docs/*.md` resolve to existing files.
+
+**Completion notes (2026-12-10):**
+- `src/XtermSharp.Net/docs/architecture.md` — two-package dependency graph, repository/module map, inbound/outbound data flow, threading contract (`Terminal` not thread-safe, `AcquireLock`, 512-byte/4 ms bridge slices, 16 ms repaint timer), public/internal API boundary (incl. the recorded internals deviation and the PublicApiAnalyzers internal-API limitation), host integration seams, robustness model (incl. the deferred `ReflowNarrower` defect) and packaging notes.
+- `docs/terminal-compatibility.md` — C0/C1, ESC, CSI, OSC, DCS support tables; SGR attribute list; DEC private mode matrix; exact report replies (DA1 `CSI ?1;2c` / `CSI ?6c`, DA2 `CSI >61;20;1c`, DSR 5/6 and `?6/?15/?25/?26/?55/?56/?62/?63/?75/?85`, `CSI t` 15–21, DECRQSS settings); `TerminalOptions` defaults and security posture (OSC 52 write-deny/read-allow + caps, `IsProcessTrusted` for DECRQCRA); TFM/Avalonia matrix; known gaps (double-size stubs, VT52 `ESC Y`, X11/OSC 5/6/13–19, DECRQM, XTVERSION, DECSED/DECSEL, smooth scroll, `ScreenReaderMode` unimplemented, narrow-reflow crash, DECSCUSR status report).
+- `docs/history-import.md` — pinned upstream SHA `1bed529…`, 29/4/3/1 provenance classes, import-time edits, four-pass `git-filter-repo` recipe, splice verification output (123 + 29 = 152 commits, zero `refs/replace`, identity audit, `--follow` 61/46, `blame` boundary), reproducible checks, upstream-test non-import rationale, licensing.
+- `docs/vttest.md` — measurement procedure plus the full vttest 2.7 VT100/VT102 score sheet. Score deliberately **unmeasured**: vttest needs a PTY/SSH host and the library ships no PTY; maintainer-supplied evidence will fill the sheet. Predicted failing items are listed from the gap matrix instead of transferring the parent `0.1.1` score.
+- README gained a documentation pointer; `CHANGELOG.md` `[Unreleased]` records the new docs. Relative-link scan over `README.md`, `CONTRIBUTING.md` and all four new docs reports zero broken targets.
 
 **Dependencies:** Task 9
 

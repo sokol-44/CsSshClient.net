@@ -54,7 +54,7 @@ Locate exact scripts and configuration templates via heading/keyword search (nev
 - [x] Both `XtermSharp.Net` and `XtermSharp.Net.Avalonia` build with 0 warnings across `net8.0;net10.0`, Skia pixel tests pass, and `dotnet pack` emits all 4 artifacts.
 
 ### Phase 5: Documentation, GitHub Actions CI/CD, NuGet Trusted Publishing & DeepWiki
-- [ ] Task 10: Migrate and adapt library documentation (`docs/terminal-compatibility.md`, `docs/architecture.md`, `docs/history-import.md`, `docs/vttest.md`)
+- [x] Task 10: Migrate and adapt library documentation (`docs/terminal-compatibility.md`, `docs/architecture.md`, `docs/history-import.md`, `docs/vttest.md`)
 - [ ] Task 11: Configure GitHub Actions (`ci.yml`, `release.yml`, `fuzz-nightly.yml`, `dependabot.yml`), rulesets, NuGet Trusted Publishing, and publish `v0.1.0`
 - [ ] Task 12: Trigger and verify DeepWiki indexing for `github.com/sokol-44/XtermSharp.Net`
 
