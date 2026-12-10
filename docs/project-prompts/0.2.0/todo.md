@@ -295,6 +295,13 @@
 - `.github/release.yml`, `.github/dependabot.yml`
 - `Directory.Build.props`, `src/*/PublicAPI.Shipped.txt`, `src/*/PublicAPI.Unshipped.txt`
 
+**Completion notes (2026-12-10, partial — external steps blocked):**
+- Authored SHA-pinned workflows in `src/XtermSharp.Net/.github/`: `workflows/ci.yml` (1D OS matrix ubuntu/windows/macos, SDK `10.0.404` + `8.0.x`, Linux `dotnet format --verify-no-changes`, `dotnet test` on both TFMs, TRX artifacts), `workflows/release.yml` (tag `v*`, pack/test, OIDC `NuGet/login@v1` + `vars.NUGET_USER`, `dotnet nuget push --skip-duplicate`, `gh release create --verify-tag --generate-notes` with prerelease detection, 4 assets), `workflows/fuzz-nightly.yml` (scheduled seed replay only, no heavy campaign), plus `dependabot.yml` and `release.yml` note categories.
+- Action SHAs resolved via `git ls-remote` (checkout `3d3c42e5` v7.0.1, setup-dotnet `0f4a354d` v6.1.0, upload-artifact `cf430e03` v7.0.2, download-artifact `9000827c` v8.0.2, NuGet/login `8d196754` v1.2.0).
+- `dotnet format` normalized existing import-order/EOL drift (54 files) so the Linux format gate passes locally (`dotnet format --verify-no-changes` exit 0). No behavior/API changes.
+- Nested commit: `a904f57` `Milestone 0.2.0 - T11 add CI release fuzz-nightly workflows and normalize formatting`.
+- **Blocked / not done (needs human/external):** push repo to GitHub; create GitHub environment `nuget-release` + `NUGET_USER` variable; configure NuGet.org Trusted Publishing policy (owner `sokol-44`, repo `XtermSharp.Net`, workflow `release.yml`, environment `nuget-release`, glob `XtermSharp.Net*`, "Push new packages and package versions"); configure rulesets (`Protect main`, `Protect release tags v*`); run/confirm CI green on all 3 OSes; validate with `v0.1.0-alpha.1`; tag/publish `v0.1.0`; post-release `PublicAPI.Unshipped.txt` -> `PublicAPI.Shipped.txt` and set `<PackageValidationBaselineVersion>0.1.0`.
+
 **Estimated scope:** Medium (workflows + release config)
 
 ---
