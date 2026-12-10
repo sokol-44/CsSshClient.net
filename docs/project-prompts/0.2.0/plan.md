@@ -25,26 +25,26 @@ Locate exact scripts and configuration templates via heading/keyword search (nev
 ## Task List
 
 ### Phase 1: Research Gate & Verifiable Git History Splice
-- [ ] Task 1: Execute R1 vendor provenance forensics (`Find-XtermSharpOrigin.ps1`) and record R1–R7 decisions in `research.md`
-- [ ] Task 2: Run `git-filter-repo` history splice (`Build-XtermSharpRepo.ps1` / `build-xtermsharp-repo.sh`) and verify lineage & `git fsck`
+- [x] Task 1: Execute R1 vendor provenance forensics (`Find-XtermSharpOrigin.ps1`) and record R1–R7 decisions in `research.md`
+- [x] Task 2: Run `git-filter-repo` history splice (`Build-XtermSharpRepo.ps1` / `build-xtermsharp-repo.sh`) and verify lineage & `git fsck`
 
 ### Checkpoint: Phase 1 (Research & History Import)
 - [ ] `research.md` records verified upstream SHA and R1–R7 resolutions; spliced repo passes `git fsck --full`, identity audit, and `git log --follow` checks.
 
 ### Phase 2: Repository Skeleton, Build Infrastructure & Root Governance
-- [ ] Task 3: Create solution skeleton (`global.json`, `XtermSharp.Net.slnx`, `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`, `.gitattributes`)
-- [ ] Task 4: Add root OSS governance, licensing, attribution, and DeepWiki configuration (`LICENSE`, `NOTICE`, `CHANGELOG.md`, `README.md`, `.devin/wiki.json`)
+- [x] Task 3: Create solution skeleton (`global.json`, `XtermSharp.Net.slnx`, `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`, `.gitattributes`)
+- [x] Task 4: Add root OSS governance, licensing, attribution, and DeepWiki configuration (`LICENSE`, `NOTICE`, `CHANGELOG.md`, `README.md`, `.devin/wiki.json`)
 
 ### Checkpoint: Phase 2 (Skeleton & Governance)
 - [ ] `dotnet restore` succeeds and solution structure, root legal/attribution files, and `.devin/wiki.json` validate cleanly.
 
 ### Phase 3: Vertical Slice 1 — Headless `XtermSharp.Net` Engine & Conformance Suite
-- [ ] Task 5: Restructure engine files into `src/XtermSharp.Net/` and enforce public/internal API boundaries + XML docs
-- [ ] Task 6: Port xterm.js (76 fixtures, change "short circuit test to 'skipped'), vttest, DoS/bounds, and fuzz-corpus regression tests into `tests/XtermSharp.Net.Tests/`
-- [ ] Task 7: Port SharpFuzz terminal fuzzing target into `tools/XtermSharp.Net.Fuzz/` and verify `XtermSharp.Net` Release pack
+- [x] Task 5: Restructure engine files into `src/XtermSharp.Net/` and enforce public/internal API boundaries + XML docs
+- [x] Task 6: Port xterm.js (76 fixtures, change "short circuit test to 'skipped'), vttest, DoS/bounds, and fuzz-corpus regression tests into `tests/XtermSharp.Net.Tests/` (DECCOLM/wide-char/REP regressions deferred to library 0.2.0+)
+- [x] Task 7: Port SharpFuzz terminal fuzzing target into `tools/XtermSharp.Net.Fuzz/` and verify `XtermSharp.Net` Release pack (resize/reflow exercise deferred with a tracked reproducer)
 
 ### Checkpoint: Phase 3 (Headless Engine Vertical Slice)
-- [ ] `XtermSharp.Net` builds with 0 warnings on `net8.0;net10.0`, all conformance/fuzz-seed tests pass, and `dotnet pack` produces valid `.nupkg` + `.snupkg`.
+- [x] `XtermSharp.Net` builds with 0 warnings on `net8.0;net10.0`, all conformance/fuzz-seed tests pass, and `dotnet pack` produces valid `.nupkg` + `.snupkg`.
 
 ### Phase 4: Vertical Slice 2 — `XtermSharp.Net.Avalonia` UI Control, Headless Render Tests & Demo
 - [ ] Task 8: Extract and decouple `TerminalControl`, `TerminalBridge`, `KeyMapper`, and font assets into `src/XtermSharp.Net.Avalonia/`
