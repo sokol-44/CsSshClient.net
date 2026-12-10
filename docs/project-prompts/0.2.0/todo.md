@@ -301,7 +301,7 @@
 - `dotnet format` normalized existing import-order/EOL drift (54 files) so the Linux format gate passes locally (`dotnet format --verify-no-changes` exit 0). No behavior/API changes.
 - Nested commits: `a904f57` (workflows+format), `4a77028` (MinVer floor 0.2), `1746621` (skip `GlyphRenderTests.SampleText_CapturesPngWithGlyphPixels` - environment-sensitive on CI Linux headless; passes locally), `f423c74` (promote PublicAPI shipped + `PackageValidationBaselineVersion=0.2.0` after stable publish).
 - User confirmed 2026-12-10: `v0.2.0` published on NuGet.org (tags `v0.2.0-alpha.1..3`, `v0.2.0` present on origin; `v0.2.0` points to `c31a42a`).
-- **Blocked / not done (needs human/external):** confirm GitHub environment `nuget-release` + `NUGET_USER` variable + NuGet.org Trusted Publishing policy remain intended; remove `Build & Test (macos-latest)` from imported "Protect main" ruleset (macOS CI removed); verify GitHub Release/CI runs if desired. Task 12 DeepWiki regeneration still pending.
+- User update (2026-12-10): GitHub CI/CD + NuGet publishing working; NuGet Trusted Publishing policy done; local `nuget-release` env config not needed for now. Remaining optional: remove `Build & Test (macos-latest)` from imported "Protect main" ruleset.
 
 **Estimated scope:** Medium (workflows + release config)
 
@@ -312,7 +312,7 @@
 
 **Acceptance criteria:**
 - [x] `public_repo_indexing_status` returns `{"status": "completed"}` and `read_wiki_structure` shows the 9 planned pages from `.devin/wiki.json`.
-- [ ] `ask_wiki_question` accurately traces byte ingestion through `Terminal` -> `EscapeSequenceParser` -> `InputHandler` -> `BufferSet`/`Buffer` and distinguishes both NuGet packages.
+- [ ] `ask_wiki_question` accurately traces byte ingestion through `Terminal` -> `EscapeSequenceParser` -> `InputHandler` -> `BufferSet`/`Buffer` and distinguishes both NuGet packages. (Indexed early against outdated `master`; waiting for weekly DeepWiki autoupdate to re-index `main`, then re-verify.)
 
 **Verification:**
 - [x] MCP check: Invoke `read_wiki_structure` and `ask_wiki_question` against `sokol-44/XtermSharp.Net` and verify accurate citations.
@@ -336,13 +336,13 @@
 
 ---
 
-## Phase 6: Parent Repo (`CsSshClient.net`) Migration to NuGet `0.1.0` & Release `v0.2.0`
+## Phase 6: Parent Repo (`CsSshClient.net`) Migration to NuGet `0.2.0` & Release `v0.2.0`
 
-### Task 13: Wire `XtermSharp.Net.Avalonia` `[0.1.0]` and transport adapters into `CsSshClient.net`
-**Description:** In `CsSshClient.net`, add exact bracket-pinned `<PackageVersion Include="XtermSharp.Net" Version="[0.1.0]" />` and `<PackageVersion Include="XtermSharp.Net.Avalonia" Version="[0.1.0]" />` in `Directory.Packages.props` (plus a guarded MSBuild property/local-feed override for simultaneous local development), replace `ProjectReference` to `CsSshClient.Terminal` with `PackageReference` to `XtermSharp.Net.Avalonia`, update namespaces/usings (`XtermSharp.Net` / `XtermSharp.Net.Avalonia`), and implement thin adapters bridging `ISshSession` / `ITerminalBridge` to `ITerminalTransport` / `ITerminalOutputSink`.
+### Task 13: Wire `XtermSharp.Net.Avalonia` `[0.2.0]` and transport adapters into `CsSshClient.net`
+**Description:** In `CsSshClient.net`, add exact bracket-pinned `<PackageVersion Include="XtermSharp.Net" Version="[0.2.0]" />` and `<PackageVersion Include="XtermSharp.Net.Avalonia" Version="[0.2.0]" />` in `Directory.Packages.props` (plus a guarded MSBuild property/local-feed override for simultaneous local development), replace `ProjectReference` to `CsSshClient.Terminal` with `PackageReference` to `XtermSharp.Net.Avalonia`, update namespaces/usings (`XtermSharp.Net` / `XtermSharp.Net.Avalonia`), and implement thin adapters bridging `ISshSession` / `ITerminalBridge` to `ITerminalTransport` / `ITerminalOutputSink`.
 
 **Acceptance criteria:**
-- [ ] `CsSshClient.Desktop` and `CsSshClient.Desktop.Tests` compile against NuGet `XtermSharp.Net.Avalonia` `0.1.0` with 0 warnings.
+- [ ] `CsSshClient.Desktop` and `CsSshClient.Desktop.Tests` compile against NuGet `XtermSharp.Net.Avalonia` `0.2.0` with 0 warnings.
 - [ ] Guarded local-feed override works when local `.nupkg` artifacts are supplied without altering default CI restore behavior.
 
 **Verification:**
@@ -385,7 +385,7 @@
 **Description:** Update `AGENTS.md`, `README.md`, `docs/README.md`, `docs/usage.md`, `docs/references.md` (including link to `github.com/sokol-44/XtermSharp.Net` and its DeepWiki URL), `.opencode/instructions/*`, and `docs/changelog.md` (recording `0.2.0` and the user-approved minor version bump), bump `<Version>0.2.0</Version>` in `Directory.Build.props`, run full build/test + `GlyphRenderTests` / `render-png-capture` verification, and tag `v0.2.0`.
 
 **Acceptance criteria:**
-- [ ] All parent documentation reflects external `XtermSharp.Net` / `XtermSharp.Net.Avalonia` `0.1.0` NuGet dependencies and links to DeepWiki.
+- [ ] All parent documentation reflects external `XtermSharp.Net` / `XtermSharp.Net.Avalonia` `0.2.0` NuGet dependencies and links to DeepWiki.
 - [ ] Parent build has 0 warnings, test suite is green (excluding the 12 documented pre-existing regressions), `GlyphRenderTests` passes, and tag `v0.2.0` points to the final `0.2.0` commit.
 
 **Verification:**
