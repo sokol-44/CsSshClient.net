@@ -43,8 +43,10 @@
 ---
 
 ### Checkpoint: Phase 1 (Research & History Import)
-- [ ] `research.md` is complete and signed off.
-- [ ] Spliced repository passes `git fsck --full`, identity audit, and `git log --follow` provenance verification.
+- [x] `research.md` is complete and signed off.
+- [x] Spliced repository passes `git fsck --full`, identity audit, and `git log --follow` provenance verification.
+
+**Completion notes (2026-12-10):** `research.md` pins `1bed529cd20748ef9da43753e8dd553f65fc5582` and records R1–R7 (splice-report + provenance JSON present). `git fsck --full` clean, `git for-each-ref refs/replace/` empty, `git rev-list --count HEAD` = 160 (123 upstream + 29 local + post-splice commits), identities are only Miguel de Icaza / maintainer / known upstream co-authors, `git log --follow` on `src/XtermSharp.Net/Terminal.cs` crosses boundary (62 entries, tail reaches `8a9ca54`), blame crosses boundary.
 
 ---
 

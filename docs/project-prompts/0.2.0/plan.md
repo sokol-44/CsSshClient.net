@@ -29,7 +29,7 @@ Locate exact scripts and configuration templates via heading/keyword search (nev
 - [x] Task 2: Run `git-filter-repo` history splice (`Build-XtermSharpRepo.ps1` / `build-xtermsharp-repo.sh`) and verify lineage & `git fsck`
 
 ### Checkpoint: Phase 1 (Research & History Import)
-- [ ] `research.md` records verified upstream SHA and R1–R7 resolutions; spliced repo passes `git fsck --full`, identity audit, and `git log --follow` checks.
+- [x] `research.md` records verified upstream SHA and R1–R7 resolutions; spliced repo passes `git fsck --full`, identity audit, and `git log --follow` checks.
 
 ### Phase 2: Repository Skeleton, Build Infrastructure & Root Governance
 - [x] Task 3: Create solution skeleton (`global.json`, `XtermSharp.Net.slnx`, `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`, `.gitattributes`)
