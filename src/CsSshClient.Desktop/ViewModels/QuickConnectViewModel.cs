@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CsSshClient.Core.Interfaces;
 using CsSshClient.Core.Models;
-using CsSshClient.Terminal.Fonts;
+using XtermSharp.Net.Avalonia.Fonts;
 
 namespace CsSshClient.Desktop.ViewModels;
 

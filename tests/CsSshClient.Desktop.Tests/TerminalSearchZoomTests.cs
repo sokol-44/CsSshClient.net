@@ -116,10 +116,11 @@ public sealed class TerminalSearchZoomTests
         {
             lock (vm.Bridge.AcquireLock())
             {
-                var lines = vm.Bridge.Terminal.Buffer.Lines;
-                for (var i = 0; i < lines.Length; i++)
+                var buffer = vm.Bridge.Terminal.Buffer;
+                var total = buffer.ScrollbackCount + buffer.Rows;
+                for (var i = 0; i < total; i++)
                 {
-                    if (lines[i]?.TranslateToString(true)?.ToString()?.Contains("again") == true)
+                    if (buffer.TranslateLineToString(i, true).Contains("again", StringComparison.Ordinal))
                     {
                         landed = true;
                         break;

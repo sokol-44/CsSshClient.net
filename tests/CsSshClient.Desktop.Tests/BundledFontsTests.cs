@@ -1,23 +1,23 @@
+using Avalonia.Headless.XUnit;
 using CsSshClient.Core.Models;
-using CsSshClient.Desktop.Fonts;
 using CsSshClient.Desktop.ViewModels;
-using CsSshClient.Terminal.Fonts;
+using XtermSharp.Net.Avalonia.Fonts;
 
 namespace CsSshClient.Desktop.Tests;
 
 /// <summary>
-/// 0.1.36: bundled font catalog resolution and profile round-trip. The Desktop
-/// assembly embeds the three OFL fonts, so these tests exercise real streams.
+/// 0.1.36: bundled font catalog resolution and profile round-trip. The package
+/// embeds the OFL fonts, so these tests exercise real streams.
 /// </summary>
 public sealed class BundledFontsTests
 {
     /// <summary>Every bundled family resolves to a non-null typeface; unknown names fall back.</summary>
-    [Fact]
+    [AvaloniaFact]
     public void BundledFamilies_ResolveAndCache()
     {
-        BundledFonts.Register();
+        FontCatalog.RegisterBundledFonts();
 
-        foreach (var family in BundledFontsFamilies())
+        foreach (var family in FontCatalog.BundledFamilies)
         {
             var first = FontCatalog.Resolve(family);
             Assert.NotNull(first);
@@ -87,10 +87,10 @@ public sealed class BundledFontsTests
     }
 
     /// <summary>0.1.39: the public-domain Fixedsys Excelsior face really parses (no tofu fallback).</summary>
-    [Fact]
+    [AvaloniaFact]
     public void FixedsysExcelsior_ParsesAsTypeface()
     {
-        BundledFonts.Register();
+        FontCatalog.RegisterBundledFonts();
 
         var typeface = FontCatalog.Resolve("Fixedsys Excelsior");
 
@@ -99,10 +99,10 @@ public sealed class BundledFontsTests
     }
 
     /// <summary>0.1.39: Fixedsys Excelsior paints real glyph pixels (no tofu/blank frame).</summary>
-    [Fact]
+    [AvaloniaFact]
     public void FixedsysExcelsior_RendersGlyphPixels()
     {
-        BundledFonts.Register();
+        FontCatalog.RegisterBundledFonts();
         var typeface = FontCatalog.Resolve("Fixedsys Excelsior");
         Assert.NotNull(typeface);
 
@@ -129,8 +129,5 @@ public sealed class BundledFontsTests
 
         Assert.True(lit > 40, $"expected glyph pixels for Fixedsys Excelsior, got {lit}");
     }
-
-    /// <summary>Bundled family names (kept in sync with FontCatalog.BundledFamilies).</summary>
-    private static string[] BundledFontsFamilies()
-        => ["Inconsolata", "JetBrains Mono", "Source Code Pro", "Fixedsys Excelsior"];
 }
+

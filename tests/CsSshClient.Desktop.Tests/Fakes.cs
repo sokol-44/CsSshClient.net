@@ -1,7 +1,7 @@
 using CsSshClient.Core.Interfaces;
 using CsSshClient.Core.Models;
 using CsSshClient.Desktop.Services;
-using CsSshClient.Terminal.Bridge;
+using XtermSharp.Net.Avalonia.Bridge;
 
 namespace CsSshClient.Desktop.Tests;
 
@@ -117,7 +117,7 @@ internal sealed class FakeSessionFactory : ISessionFactory
         Sessions.Add(session);
         Created?.Invoke(session);
         var bridge = new TerminalBridge();
-        bridge.Attach(session);
+        bridge.Attach(new SshTerminalTransportAdapter(session));
         return new SessionBundle(session, bridge);
     }
 

@@ -3,7 +3,11 @@
   <ItemGroup>
     <ProjectReference Include="..\CsSshClient.Core\CsSshClient.Core.csproj" />
     <ProjectReference Include="..\CsSshClient.Ssh\CsSshClient.Ssh.csproj" />
-    <ProjectReference Include="..\CsSshClient.Terminal\CsSshClient.Terminal.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 0.2.0: terminal engine/control extracted to standalone NuGet packages (Phase 6 Task 13). -->
+    <PackageReference Include="XtermSharp.Net.Avalonia" Version="[0.2.0]" />
   </ItemGroup>
 
   <ItemGroup>
@@ -14,15 +18,7 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
   </ItemGroup>
 
-  <!-- 0.1.36: bundle SIL OFL 1.1 fonts as embedded resources so the terminal
-       works on bare Linux where no system monospace font is guaranteed. -->
-  <ItemGroup>
-    <EmbeddedResource Include="Fonts/Inconsolata.ttf" LogicalName="Fonts.Inconsolata.ttf" />
-    <EmbeddedResource Include="Fonts/JetBrainsMono-Regular.ttf" LogicalName="Fonts.JetBrainsMono-Regular.ttf" />
-    <EmbeddedResource Include="Fonts/SourceCodePro-Regular.ttf" LogicalName="Fonts.SourceCodePro-Regular.ttf" />
-    <!-- 0.1.39: Fixedsys Excelsior 3.01 (public domain / CC0), see licenses/. -->
-    <EmbeddedResource Include="Fonts/FSEX301.ttf" LogicalName="Fonts.FSEX301.ttf" />
-  </ItemGroup>
+  <!-- 0.2.0: terminal fonts now bundled by XtermSharp.Net.Avalonia (Task 13). -->
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>

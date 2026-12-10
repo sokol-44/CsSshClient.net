@@ -1,8 +1,8 @@
 using CsSshClient.Core.Interfaces;
 using CsSshClient.Core.Models;
 using CsSshClient.Ssh;
-using CsSshClient.Terminal.Bridge;
-using XtermSharp;
+using XtermSharp.Net;
+using XtermSharp.Net.Avalonia.Bridge;
 
 namespace CsSshClient.Desktop.Services;
 
@@ -66,7 +66,8 @@ public sealed class SessionFactory : ISessionFactory
             Answerback = profile.Answerback,
             LinkHandling = profile.LinkHandling
         });
-        bridge.Attach(session);
+        // Adapter: Core ISshSession -> XtermSharp.Net ITerminalTransport (Phase 6 Task 13).
+        bridge.Attach(new SshTerminalTransportAdapter(session));
         // 0.1.35: if the transport supports file transfer, bind one service to
         // its live auth/TOFU settings. Fakes omit the interface (null is safe).
         var transfer = session is IFileTransferSessionFactory factory

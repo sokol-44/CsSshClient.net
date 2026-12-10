@@ -7,7 +7,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Threading;
 using CsSshClient.Desktop.ViewModels;
-using CsSshClient.Terminal.Controls;
+using XtermSharp.Net.Avalonia.Controls;
 
 namespace CsSshClient.Desktop.Views;
 
@@ -218,7 +218,7 @@ public partial class TerminalView : UserControl
     /// remote via the bridge. Empty/unavailable clipboard → empty payload so
     /// waiting apps don't hang. UI thread only.
     /// </summary>
-    private async Task Osc52QueryAsync(CsSshClient.Terminal.Bridge.TerminalBridge bridge, string selection)
+    private async Task Osc52QueryAsync(XtermSharp.Net.Avalonia.Bridge.TerminalBridge bridge, string selection)
     {
         string? text = null;
         if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)

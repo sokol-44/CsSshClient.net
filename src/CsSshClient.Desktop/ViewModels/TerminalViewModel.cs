@@ -4,7 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using CsSshClient.Core.Interfaces;
 using CsSshClient.Core.Models;
 using CsSshClient.Desktop.Services;
-using CsSshClient.Terminal.Bridge;
+using XtermSharp.Net.Avalonia.Bridge;
 
 namespace CsSshClient.Desktop.ViewModels;
 

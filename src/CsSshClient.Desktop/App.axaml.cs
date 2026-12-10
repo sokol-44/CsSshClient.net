@@ -4,11 +4,11 @@ using Avalonia.Markup.Xaml;
 using CsSshClient.Core.CommandLine;
 using CsSshClient.Core.Interfaces;
 using CsSshClient.Core.Services;
-using CsSshClient.Desktop.Fonts;
 using CsSshClient.Desktop.Services;
 using CsSshClient.Desktop.ViewModels;
 using CsSshClient.Desktop.Views;
 using Microsoft.Extensions.DependencyInjection;
+using XtermSharp.Net.Avalonia.Fonts;
 
 namespace CsSshClient.Desktop;
 
@@ -39,9 +39,8 @@ public partial class App : Application
     /// </summary>
     public override void OnFrameworkInitializationCompleted()
     {
-        // 0.1.36: make the bundled fonts available to the Terminal layer before
-        // any terminal control is constructed.
-        BundledFonts.Register();
+        // 0.2.0: register bundled fonts from XtermSharp.Net.Avalonia (Task 13).
+        FontCatalog.RegisterBundledFonts();
 
         // Composition root: singletons only — one storage, one dialog service;
         // sessions are created per tab by the factory, not by the container.

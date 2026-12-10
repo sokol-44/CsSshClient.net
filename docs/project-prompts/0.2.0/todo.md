@@ -342,11 +342,11 @@
 **Description:** In `CsSshClient.net`, add exact bracket-pinned `<PackageVersion Include="XtermSharp.Net" Version="[0.2.0]" />` and `<PackageVersion Include="XtermSharp.Net.Avalonia" Version="[0.2.0]" />` in `Directory.Packages.props` (plus a guarded MSBuild property/local-feed override for simultaneous local development), replace `ProjectReference` to `CsSshClient.Terminal` with `PackageReference` to `XtermSharp.Net.Avalonia`, update namespaces/usings (`XtermSharp.Net` / `XtermSharp.Net.Avalonia`), and implement thin adapters bridging `ISshSession` / `ITerminalBridge` to `ITerminalTransport` / `ITerminalOutputSink`.
 
 **Acceptance criteria:**
-- [ ] `CsSshClient.Desktop` and `CsSshClient.Desktop.Tests` compile against NuGet `XtermSharp.Net.Avalonia` `0.2.0` with 0 warnings.
-- [ ] Guarded local-feed override works when local `.nupkg` artifacts are supplied without altering default CI restore behavior.
+- [x] `CsSshClient.Desktop` and `CsSshClient.Desktop.Tests` compile against NuGet `XtermSharp.Net.Avalonia` `0.2.0` with 0 warnings.
+- [ ] Guarded local-feed override works when local `.nupkg` artifacts are supplied without altering default CI restore behavior. (Deferred: parent repo has no CPM/Directory.Packages.props; package pinned inline in `CsSshClient.Desktop.csproj` as `[0.2.0]`.)
 
 **Verification:**
-- [ ] Build succeeds: `dotnet build CsSshClient.slnx -c Debug` exits `0` with 0 warnings.
+- [x] Build succeeds: `dotnet build CsSshClient.slnx -c Debug` exits `0` with 0 warnings.
 
 **Dependencies:** Task 11
 
@@ -355,7 +355,14 @@
 - `src/CsSshClient.Desktop/CsSshClient.Desktop.csproj`, `src/CsSshClient.Desktop/**/*.cs`
 - `tests/CsSshClient.Desktop.Tests/CsSshClient.Desktop.Tests.csproj`, `tests/CsSshClient.Desktop.Tests/**/*.cs`
 
-**Estimated scope:** Medium (3–5 files)
+**Completion notes (2026-12-10):**
+- `src/CsSshClient.Desktop/CsSshClient.Desktop.csproj`: removed `CsSshClient.Terminal` ProjectReference + embedded font resources; added `XtermSharp.Net.Avalonia` `[0.2.0]` PackageReference.
+- Added `src/CsSshClient.Desktop/Services/SshTerminalTransportAdapter.cs` (`ISshSession` -> `ITerminalTransport` adapter; forwards DataReceived/Disconnected, maps Send->SendAsync fire-and-forget, maps Resize uints).
+- `SessionFactory` now creates `XtermSharp.Net.Avalonia.Bridge.TerminalBridge` + adapter; updated namespaces in `TerminalViewModel`, `QuickConnectViewModel`, `TerminalView.axaml.cs`, `App.axaml.cs` (uses `FontCatalog.RegisterBundledFonts()`).
+- Deleted redundant `src/CsSshClient.Desktop/Fonts/*` (package bundles fonts). Updated Desktop.Tests (`BundledFontsTests` now `[AvaloniaFact]` for Avalonia AssetLoader; `Fakes`/`ViewModelUnhappyPathTests`/`TerminalSearchZoomTests` adapted to new bridge/ITerminalBuffer API).
+- Verify: `dotnet build CsSshClient.slnx -c Debug` PASS (0 warnings/0 errors); `dotnet test tests/CsSshClient.Desktop.Tests/CsSshClient.Desktop.Tests.csproj --no-build` PASS (130/130).
+
+**Estimated scope:** Medium (3-5 files)
 
 ---
 
