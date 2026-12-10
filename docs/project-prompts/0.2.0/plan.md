@@ -55,7 +55,7 @@ Locate exact scripts and configuration templates via heading/keyword search (nev
 
 ### Phase 5: Documentation, GitHub Actions CI/CD, NuGet Trusted Publishing & DeepWiki
 - [x] Task 10: Migrate and adapt library documentation (`docs/terminal-compatibility.md`, `docs/architecture.md`, `docs/history-import.md`, `docs/vttest.md`)
-- [ ] Task 11: Configure GitHub Actions (`ci.yml`, `release.yml`, `fuzz-nightly.yml`, `dependabot.yml`), rulesets, NuGet Trusted Publishing, and publish `v0.1.0`
+- [ ] Task 11: Configure GitHub Actions (`ci.yml`, `release.yml`, `fuzz-nightly.yml`, `dependabot.yml`), rulesets, NuGet Trusted Publishing, and publish `v0.2.0` (v0.2.0 published 2026-12-10; post-release API baseline committed in nested repo `f423c74`; ruleset/env confirmation still human-owned)
 - [ ] Task 12: Trigger and verify DeepWiki indexing for `github.com/sokol-44/XtermSharp.Net`
 
 ### Checkpoint: Phase 5 (Published Library & Documentation)
