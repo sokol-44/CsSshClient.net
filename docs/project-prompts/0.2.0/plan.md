@@ -48,10 +48,10 @@ Locate exact scripts and configuration templates via heading/keyword search (nev
 
 ### Phase 4: Vertical Slice 2 — `XtermSharp.Net.Avalonia` UI Control, Headless Render Tests & Demo
 - [x] Task 8: Extract and decouple `TerminalControl`, `TerminalBridge`, `KeyMapper`, and font assets into `src/XtermSharp.Net.Avalonia/`
-- [ ] Task 9: Port Avalonia Skia headless render tests (`tests/XtermSharp.Net.Avalonia.Tests/`) and create minimal demo sample (`samples/`)
+- [x] Task 9: Port Avalonia Skia headless render tests (`tests/XtermSharp.Net.Avalonia.Tests/`) and create minimal demo sample (`samples/`)
 
 ### Checkpoint: Phase 4 (Avalonia Package Vertical Slice)
-- [ ] Both `XtermSharp.Net` and `XtermSharp.Net.Avalonia` build with 0 warnings across `net8.0;net10.0`, Skia pixel tests pass, and `dotnet pack` emits all 4 artifacts.
+- [x] Both `XtermSharp.Net` and `XtermSharp.Net.Avalonia` build with 0 warnings across `net8.0;net10.0`, Skia pixel tests pass, and `dotnet pack` emits all 4 artifacts.
 
 ### Phase 5: Documentation, GitHub Actions CI/CD, NuGet Trusted Publishing & DeepWiki
 - [ ] Task 10: Migrate and adapt library documentation (`docs/terminal-compatibility.md`, `docs/architecture.md`, `docs/history-import.md`, `docs/vttest.md`)
