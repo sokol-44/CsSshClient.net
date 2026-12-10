@@ -3,6 +3,21 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.0 (complete, tagged `v0.2.0`)
+
+- Terminal engine/control extracted to standalone `github.com/sokol-44/XtermSharp.Net`
+  (NuGet `XtermSharp.Net` / `XtermSharp.Net.Avalonia` `0.2.0`, MIT, `net8.0;net10.0`;
+  DeepWiki https://deepwiki.com/sokol-44/XtermSharp.Net). Upstream origin preserved from
+  `migueldeicaza/XtermSharp` @ `1bed529` (see `docs/project-prompts/0.2.0/research.md`).
+- Desktop now consumes `XtermSharp.Net.Avalonia` `[0.2.0]` and bridges `ISshSession` to
+  `ITerminalTransport` via `SshTerminalTransportAdapter` (T13).
+- Removed vendored `src/CsSshClient.Terminal/` and `tests/CsSshClient.Terminal.Tests/`;
+  removed terminal fuzz target from parent (terminal fuzz moved to XtermSharp.Net). Remaining
+  fuzz targets: cli/json/agent/sshconfig (T14).
+- Docs/instructions updated for external terminal package; version bumped to `0.2.0` (T15).
+- Build 0 warnings; tests 452 green (Core 178, Ssh 144, Desktop 130). Spec/plan/todo:
+  `docs/project-prompts/0.2.0/`.
+
 ## 0.1.41 (complete, tagged `v0.1.41` → `951e54d`)
 
 - Linux test-parity fixes (pwshdotnet@192.168.0.12 rig, `docs/todo/todo-linux-test-parity.md`):
@@ -700,3 +715,4 @@ references the versioned spec / task log that produced it.
   read loop, resize), TOFU `KnownHostsVerifier`, keyboard-interactive + lazy
   password auth, native OpenSSH/.ppk key loading (SSH.NET 2026.0.1 parses .ppk
   v2/v3 itself; no custom adapter).
+

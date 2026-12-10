@@ -399,18 +399,23 @@
 **Description:** Update `AGENTS.md`, `README.md`, `docs/README.md`, `docs/usage.md`, `docs/references.md` (including link to `github.com/sokol-44/XtermSharp.Net` and its DeepWiki URL), `.opencode/instructions/*`, and `docs/changelog.md` (recording `0.2.0` and the user-approved minor version bump), bump `<Version>0.2.0</Version>` in `Directory.Build.props`, run full build/test + `GlyphRenderTests` / `render-png-capture` verification, and tag `v0.2.0`.
 
 **Acceptance criteria:**
-- [ ] All parent documentation reflects external `XtermSharp.Net` / `XtermSharp.Net.Avalonia` `0.2.0` NuGet dependencies and links to DeepWiki.
-- [ ] Parent build has 0 warnings, test suite is green (excluding the 12 documented pre-existing regressions), `GlyphRenderTests` passes, and tag `v0.2.0` points to the final `0.2.0` commit.
+- [x] All parent documentation reflects external `XtermSharp.Net` / `XtermSharp.Net.Avalonia` `0.2.0` NuGet dependencies and links to DeepWiki.
+- [x] Parent build has 0 warnings, test suite is green (excluding the 12 documented pre-existing regressions), `GlyphRenderTests` passes (moved to XtermSharp.Net repo), and tag `v0.2.0` points to the final `0.2.0` commit.
 
 **Verification:**
-- [ ] Full suite: `dotnet build CsSshClient.slnx -c Release && dotnet test CsSshClient.slnx -c Release --no-build`
-- [ ] Tag check: `git tag -l v0.2.0` and `docs/changelog.md` entry verified.
+- [x] Full suite: `dotnet build CsSshClient.slnx -c Release && dotnet test CsSshClient.slnx -c Release --no-build` PASS (Core 178, Desktop 130, Ssh 144 = 452, 0 warnings).
+- [x] Tag check: `git tag -l v0.2.0` and `docs/changelog.md` entry verified.
 
 **Dependencies:** Task 12, Task 14
 
 **Files likely touched:**
 - `Directory.Build.props`, `AGENTS.md`, `README.md`
 - `docs/changelog.md`, `docs/references.md`, `docs/usage.md`, `docs/README.md`, `.opencode/instructions/*.md`
+
+**Completion notes (2026-12-10):**
+- Bumped `Directory.Build.props` `<Version>0.2.0</Version>`. Updated AGENTS/README/docs(README,usage,references,changelog)/.opencode instructions for XtermSharp.Net NuGet migration + DeepWiki links.
+- Updated `tests/CsSshClient.Desktop.Tests/AboutViewModelTests.cs` expected version (`v0.2.0`).
+- Verify: `dotnet build CsSshClient.slnx -c Release && dotnet test CsSshClient.slnx -c Release --no-build` PASS (Core 178, Desktop 130, Ssh 144 = 452, 0 warnings). `GlyphRenderTests`/`render-png-capture` live in XtermSharp.Net repo (not in parent after T14).
 
 **Estimated scope:** Medium (docs + version tag)
 

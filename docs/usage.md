@@ -1,4 +1,4 @@
-# Using C#sshClient.net (v0.1.40)
+# Using C#sshClient.net (v0.2.0)
 
 C#sshClient.net is a lightweight, PuTTY-inspired SSH terminal client for Windows,
 Linux, and macOS. One window, flat session tabs, saved connection profiles.
@@ -18,7 +18,7 @@ The executable is `src/CsSshClient.Desktop/bin/Release/net10.0/CsSshClient.Deskt
 
 ### Command line
 
-OpenSSH-style switches for the implemented features (current version: 0.1.40):
+OpenSSH-style switches for the implemented features (current version: 0.2.0):
 
 ```
 CsSshClient [options] [user@]host
@@ -639,3 +639,4 @@ never trigger "LF will be replaced by CRLF" warnings. Run it manually with:
 ```powershell
 pwsh tools/hooks/Normalize-LineEndings.ps1
 ```
+

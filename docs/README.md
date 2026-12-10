@@ -3,6 +3,9 @@
 ## Layout
 
 - Main docs (top level of this directory):
+  - [project-knowledge.md](project-knowledge.md) — big consolidated project
+    know-how reference: repository structure, libraries, tools, git workflow,
+    development, reasons, design decisions, known gotchas.
   - [usage.md](usage.md) — user guide: installation, command line, connecting,
     authentication, GUI (terminal window, dialogs), diagnostics, data files,
     troubleshooting.
@@ -73,3 +76,4 @@
   `[short comment]` = generated from a short description of the actual changes,
   not from `docs/project-prompts` text). Commit immediately when each `Tx`
   finishes; defer/batch only on an explicit user directive.
+

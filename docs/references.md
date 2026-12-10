@@ -52,8 +52,8 @@ For library *API syntax* prefer `context7`; for repository *architecture* prefer
 | Microsoft.Extensions.Logging.Abstractions | logging adapter | 8.0.3 | MIT | Ssh | dotnet/runtime (logging) |
 | Microsoft.Extensions.DependencyInjection | DI | 11.0.0 | MIT | Desktop | dotnet/extensions |
 | CommunityToolkit.Mvvm | MVVM | 8.4.2 | MIT | Desktop | CommunityToolkit/dotnet |
-| NStack.Core | Unicode/strings | 0.12.0 | MIT | Terminal (vendored XtermSharp dep) | migueldeicaza/NStack |
-| XtermSharp | terminal engine | vendored @ `1bed529` | MIT | Terminal/XtermEngine | migueldeicaza/XtermSharp |
+| NStack.Core | Unicode/strings | 0.12.0 | MIT | XtermSharp.Net dependency (transitive) | migueldeicaza/NStack |
+| XtermSharp.Net / XtermSharp.Net.Avalonia | terminal engine/control | NuGet `0.2.0` | MIT | Desktop (NuGet) | sokol-44/XtermSharp.Net |
 | Inconsolata | bundled terminal font | google/fonts @ `5026800` (2026-11-30) | SIL OFL 1.1 | Desktop/Fonts (embedded) | google/fonts (`ofl/inconsolata`) |
 | JetBrains Mono | bundled terminal font | JetBrainsMono @ `1937130` (2026-11-30) | SIL OFL 1.1 | Desktop/Fonts (embedded) | JetBrains/JetBrainsMono |
 | Source Code Pro | bundled terminal font | source-code-pro @ `803b7e2` (2026-11-30) | SIL OFL 1.1 | Desktop/Fonts (embedded) | adobe-fonts/source-code-pro |
@@ -101,8 +101,8 @@ Prefer `context7` for library API syntax, `deepwiki` for repository architecture
 | Pandoc | installed 2026-11-24 (user) | `jgm/pandoc` | 3.14 via winget `JohnMacFarlane.Pandoc`; HTML -> Markdown conversion of PerfView `*.gcStats.html`. |
 | SSH.NET / SharpFuzz / xterm.js | existing stack | `sshnet/SSH.NET`, `Metalnem/sharpfuzz`, `xtermjs/xterm.js` | xterm.js is semantics reference only. |
 
-NOT indexed: `migueldeicaza/XtermSharp` - the vendored source in
-`src/CsSshClient.Terminal/XtermEngine/` is the only source of truth.
+Indexed: `sokol-44/XtermSharp.Net` - terminal engine/control library (DeepWiki https://deepwiki.com/sokol-44/XtermSharp.Net). Upstream origin `migueldeicaza/XtermSharp` not indexed; historical vendored source was in
+`src/CsSshClient.Terminal/XtermEngine/` (removed in 0.2.0; now NuGet package).
 
 Indexed (extracted library, 0.2.0): `sokol-44/XtermSharp.Net` — DeepWiki https://deepwiki.com/sokol-44/XtermSharp.Net (MCP: `read_wiki_structure` / `ask_wiki_question`, repoName `sokol-44/XtermSharp.Net`). Source: `src/XtermSharp.Net/` (nested repo) until Phase 6 migration removes `CsSshClient.Terminal`.
 
@@ -237,7 +237,7 @@ Contributors (build/test/architecture). Page 4.3.2 "Interactive Shell" most rele
 - libFuzzer engine v2025.05.02.0904 (auto-download to gitignored `tools/.fuzz/`), SharpFuzz 2.2.0 pinned.
   Platform-selected since 0.1.31: Windows -> `libfuzzer-dotnet-windows.exe`, Linux -> `libfuzzer-dotnet-debian`
   (`libfuzzer-dotnet-ubuntu` is the documented glibc sibling). Driver `tools/CsSshClient.Fuzz/` NOT in slnx. Targets (0.1.26):
-  terminal / cli / json / agent / sshconfig (5). Instrumentation ALLOWLIST Core/Terminal/Ssh dlls only (vendored XtermEngine IS
+  cli / json / agent / sshconfig (4). Instrumentation ALLOWLIST Core/Ssh dlls only (terminal engine moved to XtermSharp.Net; vendored XtermEngine was
   project code; never SSH.NET/Avalonia/SkiaSharp/NStack).
 - 0.1.31: `tools/fuzz-config.json` `engine.platforms` map replaces the single `engine.exe` pin. Wine is
   detected dynamically (`Get-Command wine` + `wine --version`) and used only as a fallback for the
@@ -578,3 +578,4 @@ these files in 0.1.40 (no external-tool consumer); see
 - 	ools/dev.ps1 - unified entry point (uild, uzz, profile, ench, nalyze, ormat, clean, 	est); forwards to existing wrappers.
 - 	ools/test-groups.json - logical test group manifest.
 - root justfile - optional human-facing wrapper; just 1.59.0 via winget.
+
