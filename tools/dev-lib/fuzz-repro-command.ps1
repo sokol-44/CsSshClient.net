@@ -1,9 +1,8 @@
-# Dev command module 'fuzz-repro' — dev.ps1 front end for the standalone replay script (0.1.30).
+# Dev command module 'fuzz-repro' - dev.ps1 front end for the standalone replay script (0.1.30).
 # Source spec: docs/project-prompts/0.1.30-add-dev-lint-and-agent-env-tools.md
 . (Join-Path $PSScriptRoot '_common.ps1')
 
 $script:FuzzReproSeeds = @(
-    'terminal|tools/fuzz-seeds/terminal/plain'
     'cli|tools/fuzz-seeds/cli/basic'
     'json|tools/fuzz-seeds/json/empty-obj'
     'agent|tools/fuzz-seeds/agent/sign-ok'
@@ -13,12 +12,12 @@ $script:FuzzReproSeeds = @(
 function Invoke-DevFuzzRepro {
     if ($List) {
         # Read-only catalog: no build and no replay.
-        Write-Output "ENUM fuzz-repro seeds=5 source=tools/fuzz-seeds"
+        Write-Output "ENUM fuzz-repro seeds=$($script:FuzzReproSeeds.Count) source=tools/fuzz-seeds"
         foreach ($entry in $script:FuzzReproSeeds) {
             $parts = $entry -split '\|'
             Write-Output "SEED target=$($parts[0]) path=$($parts[1])"
         }
-        Write-Output 'SWITCH -All replays all five seeds; -Target/-InputFile replay one input.'
+        Write-Output 'SWITCH -All replays all configured seeds; -Target/-InputFile replay one input.'
         exit 0
     }
 

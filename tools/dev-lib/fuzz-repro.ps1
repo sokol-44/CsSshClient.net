@@ -1,8 +1,8 @@
 # Replays one fuzz finding standalone (no instrumentation, no libFuzzer):
 # the uninstrumented driver runs the input exactly once; a non-zero exit or
 # exception output reproduces the crash. Used for triage + regression checks.
-#   tools/dev-lib/fuzz-repro.ps1 -Target terminal -InputFile tools/fuzz-findings/terminal/crash-...
-#   tools/dev-lib/fuzz-repro.ps1 -All   # 5 committed seeds, aggregate exit 0/2
+#   tools/dev-lib/fuzz-repro.ps1 -Target cli -InputFile tools/fuzz-findings/cli/crash-...
+#   tools/dev-lib/fuzz-repro.ps1 -All   # committed seeds, aggregate exit 0/2
 # 0.1.30: -All ported from the one-off repro-all.ps1 probe.
 param(
     [string]$Target = '',
@@ -24,14 +24,13 @@ function Write-ReproError {
 }
 
 if ($All) {
-    # -All is a batch smoke test of the five committed seeds. Reuse the single
+    # -All is a batch smoke test of the committed seeds. Reuse the single
     # replay path (child process) so batch and individual behavior cannot drift.
     if ($Target -or $InputFile) {
         Write-ReproError '-All conflicts with -Target/-InputFile; choose a batch or a single replay.'
         exit 2
     }
     $cases = @(
-        @{ Target = 'terminal';  Seed = 'tools/fuzz-seeds/terminal/plain' }
         @{ Target = 'cli';       Seed = 'tools/fuzz-seeds/cli/basic' }
         @{ Target = 'json';      Seed = 'tools/fuzz-seeds/json/empty-obj' }
         @{ Target = 'agent';     Seed = 'tools/fuzz-seeds/agent/sign-ok' }
@@ -87,7 +86,7 @@ if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
     $exe = Join-Path $toolsDir 'CsSshClient.Fuzz/bin/Release/net10.0/CsSshClient.Fuzz'
 }
 if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "driver apphost not found: $exe" }
-# SharpFuzz replay mode reads args[1] as the input path — file FIRST.
+# SharpFuzz replay mode reads args[1] as the input path - file FIRST.
 & $exe (Resolve-Path -LiteralPath $resolved).Path "--target=$Target"
 $code = $LASTEXITCODE
 if ($code -eq 0) { Write-Output "REPRO-CLEAN $Target (input did not crash)" }

@@ -3,9 +3,9 @@
   <!-- 0.1.5 coverage-guided fuzz driver (docs/prompt/0.1.5/plan.md).
        NOT in CsSshClient.slnx: keeps the SharpFuzz dependency and the
        libFuzzer entry point out of the shipped build/test gates.
-       Instrumentation allowlist (tools/fuzz.ps1): Core, Terminal, Ssh only —
+       Instrumentation allowlist (tools/fuzz.ps1): Core, Ssh only -
        external libraries (SSH.NET, Avalonia, SkiaSharp, NStack) are never
-       instrumented (user constraint, spec item 2). -->
+       instrumented (user constraint, spec item 2). Terminal moved to XtermSharp.Net (0.2.0). -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <RootNamespace>CsSshClient.Fuzz</RootNamespace>
@@ -20,7 +20,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\CsSshClient.Core\CsSshClient.Core.csproj" />
     <ProjectReference Include="..\..\src\CsSshClient.Ssh\CsSshClient.Ssh.csproj" />
-    <ProjectReference Include="..\..\src\CsSshClient.Terminal\CsSshClient.Terminal.csproj" />
   </ItemGroup>
 
 </Project>

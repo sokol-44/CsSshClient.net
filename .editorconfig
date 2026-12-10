@@ -2,10 +2,10 @@
 # Build-time analyzer config must live here: .roslynatorconfig keys are honoured
 # only by the VS/VS Code extensions, not by MSBuild.
 # Enabled gate: category 'warning' (TreatWarningsAsErrors=true makes these build
-# errors). Scope is OUR production code: Core/Ssh/Desktop. Terminal (vendored
-# XtermSharp + own files), test projects and tools/ stay at 'silent' with a
-# documented scope decision; deferred rules are listed below and in
-# docs/todo/todo-static-analysis.md.
+# errors). Scope is OUR production code: Core/Ssh/Desktop. Test projects and
+# tools/ stay at 'silent' with a documented scope decision; deferred rules are
+# listed below and in docs/todo/todo-static-analysis.md.
+# Terminal engine/control moved to standalone XtermSharp.Net repo (0.2.0).
 # Only Roslynator keys are set here - no IDE/style settings, so `dotnet format`
 # behaviour is not silently changed for any project.
 root = true
@@ -28,13 +28,6 @@ dotnet_diagnostic.RCS1161.severity = none
 dotnet_diagnostic.RCS1194.severity = none
 
 # Scope exclusions (last matching section wins for the category key).
-# Terminal deliberately compiles Nullable=disable / TreatWarningsAsErrors=false
-# to keep vendored XtermSharp pristine; own Terminal files stay out of scope.
-[src/CsSshClient.Terminal/**/*.cs]
-dotnet_analyzer_diagnostic.category-roslynator.severity = silent
-
-[src/CsSshClient.Terminal/XtermEngine/**/*.cs]
-dotnet_analyzer_diagnostic.category-roslynator.severity = none
 
 [tests/**/*.cs]
 dotnet_analyzer_diagnostic.category-roslynator.severity = silent

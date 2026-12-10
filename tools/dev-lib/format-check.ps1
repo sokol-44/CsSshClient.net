@@ -3,11 +3,8 @@
 #
 # Usage: tools/dev-lib/format-check.ps1 [-Severity warn] [-Verbosity minimal]
 #
-# VENDOR-PRISTINE RULE (0.1.1/0.1.5 vendor policy): XtermEngine/ is upstream code and
-# must stay byte-for-byte pristine; it is excluded below even though --include already
-# omits it - belt and braces. A repo-wide `dotnet format` sweep would corrupt it and
-# break re-vendoring. We therefore enumerate OUR code explicitly: Core, Ssh, Desktop, plus the four
-# hand-written Terminal files (KeyMapper, TerminalBridge, SearchMatchInfo, TerminalControl).
+# VENDOR-PRISTINE RULE (0.1.1/0.1.5 vendor policy): terminal engine moved to
+# standalone XtermSharp.Net repo (0.2.0). We enumerate OUR code explicitly: Core, Ssh, Desktop.
 # --verify-no-changes sets ChangesAreErrors=true / SaveFormattedFiles=false:
 # exit 0 = clean, 2 = would change files, 1/3/4 = tool failure. No --include-generated.
 param(
@@ -31,17 +28,10 @@ $log = Join-Path $logRoot "format-$stamp.log"
 $include = @(
     './src/CsSshClient.Core/',
     './src/CsSshClient.Ssh/',
-    './src/CsSshClient.Desktop/',
-    './src/CsSshClient.Terminal/Input/KeyMapper.cs',
-    './src/CsSshClient.Terminal/Bridge/TerminalBridge.cs',
-    './src/CsSshClient.Terminal/Bridge/SearchMatchInfo.cs',
-    './src/CsSshClient.Terminal/Controls/TerminalControl.cs'
-)
-$exclude = @(
-    './src/CsSshClient.Terminal/XtermEngine/'
+    './src/CsSshClient.Desktop/'
 )
 $formatArgs = @('format', $Workspace, '--verify-no-changes', '--severity', $Severity,
-                '--include') + $include + @('--exclude') + $exclude + @('--verbosity', $Verbosity)
+                '--include') + $include + @('--verbosity', $Verbosity)
 
 Push-Location $repoRoot
 try {

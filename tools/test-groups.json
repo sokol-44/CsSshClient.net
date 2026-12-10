@@ -9,10 +9,6 @@
       "project": "tests/CsSshClient.Ssh.Tests/CsSshClient.Ssh.Tests.csproj",
       "filters": []
     },
-    "terminal": {
-      "project": "tests/CsSshClient.Terminal.Tests/CsSshClient.Terminal.Tests.csproj",
-      "filters": []
-    },
     "desktop": {
       "project": "tests/CsSshClient.Desktop.Tests/CsSshClient.Desktop.Tests.csproj",
       "filters": []
@@ -57,48 +53,6 @@
         "SessionDiagnosticsTests",
         "SshChecklistGapTests",
         "SshDiagnosticsTests"
-      ]
-    },
-    "terminal-parser": {
-      "project": "tests/CsSshClient.Terminal.Tests/CsSshClient.Terminal.Tests.csproj",
-      "filters": [
-        "XtermEscapeSequenceTests",
-        "ParserRobustnessTests",
-        "FuzzCrashRegressionTests",
-        "RandomByteFuzzTests",
-        "VttestCharsetTests",
-        "VttestCursorTests",
-        "VttestReportsAndEditingTests",
-        "VttestScreenTests",
-        "RepeatCharacterTests",
-        "DeccolmClearRegressionTests",
-        "NcursesRegressionTests",
-        "PuttyTerminalRegressionTests"
-      ]
-    },
-    "terminal-bridge": {
-      "project": "tests/CsSshClient.Terminal.Tests/CsSshClient.Terminal.Tests.csproj",
-      "filters": [
-        "TerminalBridgeTests",
-        "TerminalBridgeSearchTests"
-      ]
-    },
-    "terminal-input": {
-      "project": "tests/CsSshClient.Terminal.Tests/CsSshClient.Terminal.Tests.csproj",
-      "filters": [
-        "KeyMapperTests",
-        "InputUnhappyPathTests"
-      ]
-    },
-    "terminal-render": {
-      "project": "tests/CsSshClient.Terminal.Tests/CsSshClient.Terminal.Tests.csproj",
-      "filters": [
-        "ColorOscTests",
-        "ColorRenderTests",
-        "Osc52ClipboardTests",
-        "WideCharTests",
-        "HeadlessPlatformTests",
-        "TerminalControlTests"
       ]
     },
     "desktop-viewmodels": {

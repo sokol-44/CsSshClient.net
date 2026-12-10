@@ -2,19 +2,6 @@
   "version": 1,
   "targets": [
     {
-      "name": "terminal",
-      "enabled": true,
-      "seeds": "tools/fuzz-seeds/terminal",
-      "corpus": "tools/fuzz-corpus/terminal",
-      "description": "Vendored XtermSharp parser via TerminalBridge (production feed path minus network).",
-      "overrides": {
-        "seconds": null,
-        "max_len": null,
-        "timeout": null,
-        "extra_flags": []
-      }
-    },
-    {
       "name": "cli",
       "enabled": true,
       "seeds": "tools/fuzz-seeds/cli",

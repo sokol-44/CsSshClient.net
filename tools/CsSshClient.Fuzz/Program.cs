@@ -7,8 +7,8 @@ namespace CsSshClient.Fuzz;
 /// Multi-target libFuzzer entry point (docs/prompt/0.1.5/plan.md). Selected via
 /// <c>--target=&lt;name&gt;</c> (passed by libfuzzer-dotnet as <c>--target_arg</c>).
 /// Outside libFuzzer, SharpFuzz falls back to single-file replay mode and reads
-/// the input path from args[1] — so the replay invocation puts the file FIRST:
-/// <c>CsSshClient.Fuzz.exe &lt;inputfile&gt; --target=terminal</c> (the
+/// the input path from args[1] - so the replay invocation puts the file FIRST:
+/// <c>CsSshClient.Fuzz.exe &lt;inputfile&gt; --target=cli</c> (the
 /// crash-reproduction path used by tools/fuzz-repro.ps1).
 /// Contract per target: only the documented expected exception may be caught;
 /// anything else must crash libFuzzer so it is recorded as a finding.
@@ -24,9 +24,6 @@ internal static class Program
         var target = args.FirstOrDefault(a => a.StartsWith("--target=", StringComparison.Ordinal))?["--target=".Length..];
         switch (target)
         {
-            case "terminal":
-                Fuzzer.LibFuzzer.Run(TerminalTarget.Run);
-                return 0;
             case "cli":
                 Fuzzer.LibFuzzer.Run(CliTarget.Run);
                 return 0;
@@ -40,9 +37,9 @@ internal static class Program
                 Fuzzer.LibFuzzer.Run(SshConfigTarget.Run);
                 return 0;
             default:
-                // Fail fast on typos — fuzzing the wrong surface silently would
+                // Fail fast on typos - fuzzing the wrong surface silently would
                 // waste the whole campaign budget.
-                Console.Error.WriteLine("usage: CsSshClient.Fuzz [inputfile] --target=terminal|cli|json|agent|sshconfig");
+                Console.Error.WriteLine("usage: CsSshClient.Fuzz [inputfile] --target=cli|json|agent|sshconfig");
                 return 2;
         }
     }

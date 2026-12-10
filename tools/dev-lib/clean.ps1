@@ -3,7 +3,7 @@
 . (Join-Path $PSScriptRoot '_common.ps1')
 
 function Invoke-DevClean {
-            $ct = if ($SubTarget) { $SubTarget } elseif ($CleanTarget) { $CleanTarget } elseif ($Target -ne 'terminal') { $Target } else { '' }
+            $ct = if ($SubTarget) { $SubTarget } elseif ($CleanTarget) { $CleanTarget } else { $Target }
             # dev.ps1 validation requires a target unless -List; -List means all.
             if (-not $ct) { $ct = 'all' }
             if ($ct -notin @('fuzz', 'profile', 'bench', 'analyze', 'all')) {
@@ -136,3 +136,4 @@ function Invoke-DevClean {
             Write-Output "clean-summary candidates=$($candidates.Count) deleted=$deleted kept=$($candidates.Count - $deleted)"
             exit 0
 }
+

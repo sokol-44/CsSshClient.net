@@ -370,12 +370,12 @@
 **Description:** Delete `src/CsSshClient.Terminal/` and `tests/CsSshClient.Terminal.Tests/` from `CsSshClient.net`, remove both projects from `CsSshClient.slnx`, keep only SSH-to-Terminal session/bridge integration tests in `tests/CsSshClient.Desktop.Tests/`, remove the `terminal` target from `tools/CsSshClient.Fuzz/` and `tools/fuzz-targets.json` (retaining `cli`, `json`, `agent`, `sshconfig`), and update `tools/test-groups.json` and `tools/dev-lib/*` scripts accordingly.
 
 **Acceptance criteria:**
-- [ ] Zero references to `CsSshClient.Terminal` remain in `CsSshClient.slnx`, `.csproj` files, `.editorconfig`, `.gitattributes`, or `tools/*.json`.
-- [ ] Remaining fuzz targets (`cli`, `json`, `agent`, `sshconfig`) build and pass `fuzz-repro.ps1 -All`.
+- [x] Zero references to `CsSshClient.Terminal` remain in `CsSshClient.slnx`, `.csproj` files, `.editorconfig`, `.gitattributes`, or `tools/*.json`.
+- [x] Remaining fuzz targets (`cli`, `json`, `agent`, `sshconfig`) build and pass `fuzz-repro.ps1 -All`.
 
 **Verification:**
-- [ ] Build & test: `dotnet build CsSshClient.slnx -c Debug && dotnet test CsSshClient.slnx --no-build` passes with 0 warnings.
-- [ ] Fuzz check: `pwsh -NoProfile -File tools/dev-lib/fuzz-repro.ps1 -All` exits `0`.
+- [x] Build & test: `dotnet build CsSshClient.slnx -c Debug && dotnet test CsSshClient.slnx --no-build` passes with 0 warnings.
+- [x] Fuzz check: `pwsh -NoProfile -File tools/dev-lib/fuzz-repro.ps1 -All` exits `0`.
 
 **Dependencies:** Task 13
 
@@ -383,6 +383,13 @@
 - `CsSshClient.slnx`, `.editorconfig`, `.gitattributes`
 - `src/CsSshClient.Terminal/**` (deleted), `tests/CsSshClient.Terminal.Tests/**` (deleted)
 - `tools/CsSshClient.Fuzz/**`, `tools/fuzz-targets.json`, `tools/test-groups.json`, `tools/dev-lib/**`
+
+**Completion notes (2026-12-10):**
+- Deleted `src/CsSshClient.Terminal/` and `tests/CsSshClient.Terminal.Tests/`; removed from `CsSshClient.slnx`.
+- `.editorconfig`/`.gitattributes`: removed Terminal/XtermEngine scope rules.
+- Fuzz: removed `terminal` target from `tools/fuzz-targets.json`, deleted `TerminalTarget.cs`, removed Terminal project ref from `tools/CsSshClient.Fuzz/CsSshClient.Fuzz.csproj`, updated `Program.cs`; extracted `FuzzAssertionException.cs` (was defined in TerminalTarget).
+- `tools/test-groups.json`: removed `terminal` and `terminal-*` groups. Dev-lib: updated `fuzz-repro.ps1`/`fuzz-repro-command.ps1` (no terminal seed), `fuzz.ps1` code paths, `test.ps1` alias, `clean.ps1`/`_common.ps1` sentinel, `format-check.ps1` include list, `conformance.ps1` now points to XtermSharp.Net repo.
+- Verify: `dotnet build CsSshClient.slnx -c Debug` PASS (0 warnings/0 errors); `dotnet test CsSshClient.slnx --no-build` PASS (Core 178, Desktop 130, Ssh 144 = 452); `pwsh -NoProfile -File tools/dev-lib/fuzz-repro.ps1 -All` PASS (4/4).
 
 **Estimated scope:** Medium (project removal + tool configs)
 

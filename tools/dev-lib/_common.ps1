@@ -538,7 +538,7 @@ function Test-DevCommandArgument {
     if ($key -eq 'clean') {
         $ct = if ($Bound.ContainsKey('SubTarget') -and $Bound['SubTarget']) { $Bound['SubTarget'] }
               elseif ($Bound.ContainsKey('CleanTarget') -and $Bound['CleanTarget']) { $Bound['CleanTarget'] }
-              elseif ($Bound.ContainsKey('Target') -and $Bound['Target'] -ne 'terminal') { $Bound['Target'] }
+              elseif ($Bound.ContainsKey('Target')) { $Bound['Target'] }
               else { '' }
         if ($ct -and $ct -notin @('fuzz', 'profile', 'bench', 'analyze', 'all')) {
             return "invalid clean target '$ct'. allowed: fuzz, profile, bench, analyze, all"
@@ -572,3 +572,4 @@ function Show-DevEnumeration {
     Write-Output 'test    - groups from tools/test-groups.json (test -ListGroups / test -List)'
     Write-Output 'clean   - dated run artifacts by target (clean -List)'
 }
+

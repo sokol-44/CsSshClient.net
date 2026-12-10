@@ -63,7 +63,7 @@ Locate exact scripts and configuration templates via heading/keyword search (nev
 
 ### Phase 6: Parent Repo (`CsSshClient.net`) Migration to NuGet `0.2.0` & Release `v0.2.0`
 - [x] Task 13: Wire `XtermSharp.Net.Avalonia` `[0.2.0]` (plus local-feed override) and transport adapters into `CsSshClient.net`
-- [ ] Task 14: Remove `src/CsSshClient.Terminal` and `tests/CsSshClient.Terminal.Tests`, update `CsSshClient.slnx` and fuzz/test scripts
+- [x] Task 14: Remove `src/CsSshClient.Terminal` and `tests/CsSshClient.Terminal.Tests`, update `CsSshClient.slnx` and fuzz/test scripts
 - [ ] Task 15: Update parent documentation (`AGENTS.md`, `README.md`, `docs/*`, `.opencode/instructions/*`), run full verification, and tag `v0.2.0`
 
 ### Checkpoint: Phase 6 (Complete)

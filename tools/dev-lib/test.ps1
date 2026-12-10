@@ -112,7 +112,7 @@ function Invoke-DevTest {
                 foreach ($g in $selectedGroups) { $projectGroups[$g] = $manifest.groups.$g }
             }
             else {
-                foreach ($alias in @('core', 'ssh', 'terminal', 'desktop')) {
+                foreach ($alias in @('core', 'ssh', 'desktop')) {
                     $projectGroups[$alias] = $manifest.groups.$alias
                 }
             }
@@ -167,3 +167,4 @@ function Invoke-DevTest {
             Write-DevTestResult -Rows $rows.ToArray() -Raw $raw.ToArray() -SavePath $savePath -NoRender:$NoRender
             if ($anyFailure) { exit 1 } else { exit 0 }
 }
+

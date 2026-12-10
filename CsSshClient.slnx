@@ -3,12 +3,10 @@
     <Project Path="src/CsSshClient.Core/CsSshClient.Core.csproj" />
     <Project Path="src/CsSshClient.Desktop/CsSshClient.Desktop.csproj" />
     <Project Path="src/CsSshClient.Ssh/CsSshClient.Ssh.csproj" />
-    <Project Path="src/CsSshClient.Terminal/CsSshClient.Terminal.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CsSshClient.Core.Tests/CsSshClient.Core.Tests.csproj" />
     <Project Path="tests/CsSshClient.Desktop.Tests/CsSshClient.Desktop.Tests.csproj" />
     <Project Path="tests/CsSshClient.Ssh.Tests/CsSshClient.Ssh.Tests.csproj" />
-    <Project Path="tests/CsSshClient.Terminal.Tests/CsSshClient.Terminal.Tests.csproj" />
   </Folder>
 </Solution>
