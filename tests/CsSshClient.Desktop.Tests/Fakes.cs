@@ -55,11 +55,14 @@ internal sealed class FakeSession : ISshSession
     /// <summary>Profile passed to the last ConnectAsync (CLI flow assertions).</summary>
     public SessionProfile? LastProfile { get; private set; }
 
+    /// <summary>Initial PTY size passed to the last ConnectAsync.</summary>
+    public (uint Cols, uint Rows) LastInitialSize { get; private set; }
+
     /// <summary>When set, ConnectAsync throws it (simulates auth failure etc.).</summary>
     public Exception? ConnectError { get; set; }
 
     /// <summary>Completion source gating ConnectAsync (lets tests hold the connect open).</summary>
-    public TaskCompletionSource ConnectGate { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource ConnectGate { get; set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>True after DisposeAsync.</summary>
     public bool Disposed { get; private set; }
@@ -80,6 +83,7 @@ internal sealed class FakeSession : ISshSession
     {
         ConnectCount++;
         LastProfile = profile;
+        LastInitialSize = (initialColumns, initialRows);
         await ConnectGate.Task;
         if (ConnectError is { } error)
         {
@@ -109,6 +113,12 @@ internal sealed class FakeSessionFactory : ISessionFactory
     /// <summary>All sessions ever created (index 0 = first connect, later = reconnects).</summary>
     public List<FakeSession> Sessions { get; } = new();
 
+    /// <summary>Optional viewport-ready task per bundle (defaults to completed).</summary>
+    public Func<Task>? ViewportReadyFactory { get; set; }
+
+    /// <summary>Optional bridge options hook (e.g. to start with non-default size in tests).</summary>
+    public Func<SessionProfile, TerminalBridge>? BridgeFactory { get; set; }
+
     public SessionBundle Create(SessionProfile profile)
     {
         var session = new FakeSession();
@@ -116,9 +126,13 @@ internal sealed class FakeSessionFactory : ISessionFactory
         session.ConnectGate.TrySetResult();
         Sessions.Add(session);
         Created?.Invoke(session);
-        var bridge = new TerminalBridge();
-        bridge.Attach(new SshTerminalTransportAdapter(session));
-        return new SessionBundle(session, bridge);
+        var bridge = BridgeFactory?.Invoke(profile) ?? new TerminalBridge();
+        var viewportReady = ViewportReadyFactory?.Invoke() ?? Task.CompletedTask;
+        bridge.Attach(new SshTerminalTransportAdapter(session, (cols, rows, _, _) =>
+        {
+            // no-op: tests can complete ViewportReadyFactory task externally
+        }));
+        return new SessionBundle(session, bridge, null, viewportReady);
     }
 
     /// <summary>Hook to script a fake before ConnectAsync runs (set ConnectError / reset gate).</summary>

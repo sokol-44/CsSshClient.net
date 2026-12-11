@@ -22,7 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\CsSshClient.Core\CsSshClient.Core.csproj" />
     <ProjectReference Include="..\..\src\CsSshClient.Ssh\CsSshClient.Ssh.csproj" />
-    <ProjectReference Include="..\..\src\CsSshClient.Terminal\CsSshClient.Terminal.csproj" />
+    <!-- Terminal extracted to XtermSharp.Net (0.2.0); update benchmark to XtermSharp.Net packages before use. -->
   </ItemGroup>
 
 </Project>
