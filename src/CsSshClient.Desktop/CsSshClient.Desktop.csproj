@@ -7,7 +7,8 @@
 
   <ItemGroup>
     <!-- 0.2.0: terminal engine/control extracted to standalone NuGet packages (Phase 6 Task 13). -->
-    <PackageReference Include="XtermSharp.Net.Avalonia" Version="[0.2.0]" />
+    <!-- 0.2.2: visual reflow/erase + initial-resize fixes (visual-errors #1/#2/#3). -->
+    <PackageReference Include="XtermSharp.Net.Avalonia" Version="[0.2.2]" />
   </ItemGroup>
 
   <ItemGroup>
@@ -15,7 +16,7 @@
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.6" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
   </ItemGroup>
 
   <!-- 0.2.0: terminal fonts now bundled by XtermSharp.Net.Avalonia (Task 13). -->

@@ -22,9 +22,14 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
 {
     private const int ReadBufferSize = 16384;   // 16 KB pooled read buffer (spec §2.2)
     private const int ShellBufferSize = 65536;  // ShellStream internal buffer
+    private static readonly TimeSpan DefaultInitialViewportWait = TimeSpan.FromMilliseconds(50);
 
     private readonly SemaphoreSlim _writeLock = new(1, 1);
     private readonly object _stateLock = new();
+    private readonly Lock _viewportLock = new();
+    private readonly TaskCompletionSource<bool> _viewportReadyTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TimeProvider _timeProvider;
+    private readonly TimeSpan _initialViewportWait;
 
     private SshClient? _client;
     private ShellStream? _shellStream;
@@ -36,6 +41,26 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
     private AgentPrivateKeySource? _agentSource; // agent connection lifetime = session lifetime
     private ForwardingManager? _forwarding; // 0.1.34: owns forwards for this connection
     private ProxyJumpConnector? _jumpConnector; // 0.1.34 T4: owns jump-hop clients/forwards
+    private TerminalViewport? _latestViewport;  // last requested size (may arrive before shell is ready)
+    private TerminalViewport? _appliedViewport; // last size applied to PTY (dedupe)
+
+    /// <summary>Creates a session with default time/viewport-wait behavior.</summary>
+    public SshNetSession()
+        : this(TimeProvider.System, DefaultInitialViewportWait)
+    {
+    }
+
+    /// <summary>Creates a session with configurable time source/wait (tests).</summary>
+    internal SshNetSession(TimeProvider timeProvider, TimeSpan? initialViewportWait = null)
+    {
+        _timeProvider = timeProvider ?? TimeProvider.System;
+        _initialViewportWait = initialViewportWait ?? DefaultInitialViewportWait;
+    }
+
+    private readonly record struct TerminalViewport(uint Columns, uint Rows, uint WidthPx, uint HeightPx)
+    {
+        public bool IsValid => Columns > 0 && Rows > 0;
+    }
 
     /// <inheritdoc/>
     public bool IsConnected
@@ -172,17 +197,50 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
                 (level, message) => DebugLog.Emit(level, message));
             _forwarding.Start(client, profile);
 
+            // 0.2.1: wait briefly for a real arranged viewport (control -> bridge -> transport)
+            // before pty-req so TUI apps (mc/vim) start at the real size. Bounded to avoid hangs.
+            if (!HasViewport && _initialViewportWait > TimeSpan.Zero)
+            {
+                await WaitForInitialViewportAsync(ct).ConfigureAwait(false);
+            }
+
+            TerminalViewport startSize;
+            lock (_viewportLock)
+            {
+                startSize = _latestViewport is { IsValid: true } vp
+                    ? vp
+                    : new TerminalViewport(initialColumns > 0 ? initialColumns : 80, initialRows > 0 ? initialRows : 24, 0, 0);
+                _appliedViewport = startSize;
+            }
+
             // xterm-256color matches the terminal emulator's capabilities.
-            _shellStream = client.CreateShellStream(
+            var shellStream = client.CreateShellStream(
                 terminalName: "xterm-256color",
-                columns: initialColumns,
-                rows: initialRows,
-                width: 0,   // pixel size unknown until the view reports it; resized later
-                height: 0,
+                columns: startSize.Columns,
+                rows: startSize.Rows,
+                width: startSize.WidthPx,
+                height: startSize.HeightPx,
                 bufferSize: ShellBufferSize);
             // Spec G (level 2): PTY/shell request parameters.
             DebugLog.Emit(DiagnosticLevel.Detailed,
-                $"{profile.Host}:{profile.Port} shell + pty-req: TERM=xterm-256color {initialColumns}x{initialRows}");
+                $"{profile.Host}:{profile.Port} shell + pty-req: TERM=xterm-256color {startSize.Columns}x{startSize.Rows}");
+
+            TerminalViewport? replaySize = null;
+            lock (_viewportLock)
+            {
+                _shellStream = shellStream;
+                if (_latestViewport is { IsValid: true } latest && !IsSameGridSize(latest, startSize))
+                {
+                    _appliedViewport = latest;
+                    replaySize = latest;
+                }
+            }
+
+            if (replaySize is { } replay)
+            {
+                DebugLog.Emit(DiagnosticLevel.Detailed, $"window-change replay: {replay.Columns}x{replay.Rows} ({replay.WidthPx}x{replay.HeightPx} px)");
+                SendWindowChangeSafe(shellStream, replay);
+            }
 
             _readBuffer = ArrayPool<byte>.Shared.Rent(ReadBufferSize);
             _readCts = new CancellationTokenSource();
@@ -231,14 +289,98 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
             return;
         }
 
+        var next = new TerminalViewport(columns, rows, widthPx, heightPx);
+        ShellStream? streamToNotify = null;
+
+        lock (_viewportLock)
+        {
+            _latestViewport = next;
+            _viewportReadyTcs.TrySetResult(true);
+
+            if (_shellStream is not null && (_appliedViewport is null || !IsSameGridSize(next, _appliedViewport.Value)))
+            {
+                _appliedViewport = next;
+                streamToNotify = _shellStream;
+            }
+        }
+
         // Spec G (level 2): window-change request (server-side SIGWINCH).
         DebugLog.Emit(DiagnosticLevel.Detailed, $"window-change: {columns}x{rows} ({widthPx}x{heightPx} px)");
 
-        // ChangeWindowSize sends the SSH "window-change" request, which makes the
-        // server deliver SIGWINCH to the foreground process (htop/vim redraw).
-        _shellStream?.ChangeWindowSize(columns, rows, widthPx, heightPx);
+        if (streamToNotify is not null)
+        {
+            SendWindowChangeSafe(streamToNotify, next);
+        }
     }
 
+    private bool HasViewport
+    {
+        get { lock (_viewportLock) { return _latestViewport is { IsValid: true }; } }
+    }
+
+    private async Task WaitForInitialViewportAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var timeoutCts = new CancellationTokenSource(_initialViewportWait, _timeProvider);
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeoutCts.Token);
+            await _viewportReadyTcs.Task.WaitAsync(linked.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            // Bounded wait elapsed (headless test, hidden tab, or real 80x24 size).
+        }
+    }
+
+    private static bool IsSameGridSize(TerminalViewport a, TerminalViewport b) =>
+        a.Columns == b.Columns && a.Rows == b.Rows && a.WidthPx == b.WidthPx && a.HeightPx == b.HeightPx;
+
+    private static void SendWindowChangeSafe(ShellStream stream, TerminalViewport size)
+    {
+        try
+        {
+            stream.ChangeWindowSize(size.Columns, size.Rows, size.WidthPx, size.HeightPx);
+        }
+        catch (ObjectDisposedException) { }
+        catch (SshException) { }
+    }
+
+    internal bool HasViewportForTest => HasViewport;
+    internal Task WaitForInitialViewportForTestAsync(CancellationToken ct) => WaitForInitialViewportAsync(ct);
+    internal (uint Cols, uint Rows, uint WidthPx, uint HeightPx)? LatestViewportForTest
+    {
+        get { lock (_viewportLock) { return _latestViewport is { } vp ? (vp.Columns, vp.Rows, vp.WidthPx, vp.HeightPx) : null; } }
+    }
+    internal (uint Cols, uint Rows, uint WidthPx, uint HeightPx)? AppliedViewportForTest
+    {
+        get { lock (_viewportLock) { return _appliedViewport is { } vp ? (vp.Columns, vp.Rows, vp.WidthPx, vp.HeightPx) : null; } }
+    }
+
+    internal (uint Cols, uint Rows, uint WidthPx, uint HeightPx) ResolveStartViewportForTest(uint initialColumns, uint initialRows)
+    {
+        lock (_viewportLock)
+        {
+            var start = _latestViewport is { IsValid: true } vp
+                ? vp
+                : new TerminalViewport(initialColumns > 0 ? initialColumns : 80, initialRows > 0 ? initialRows : 24, 0, 0);
+            _appliedViewport = start;
+            return (start.Columns, start.Rows, start.WidthPx, start.HeightPx);
+        }
+    }
+
+    internal (uint Cols, uint Rows, uint WidthPx, uint HeightPx)? ConsumeReplayForTest((uint Cols, uint Rows, uint WidthPx, uint HeightPx) start)
+    {
+        lock (_viewportLock)
+        {
+            var startVp = new TerminalViewport(start.Cols, start.Rows, start.WidthPx, start.HeightPx);
+            if (_latestViewport is { IsValid: true } latest && !IsSameGridSize(latest, startVp))
+            {
+                _appliedViewport = latest;
+                return (latest.Columns, latest.Rows, latest.WidthPx, latest.HeightPx);
+            }
+            return null;
+        }
+    }
     /// <summary>
     /// Prompts for the proxy password only when a proxy is configured and a
     /// secret callback exists. A null answer means anonymous proxy access; no

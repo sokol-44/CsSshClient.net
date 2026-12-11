@@ -20,7 +20,7 @@ public interface ISessionFactory
 
 /// <summary>
 /// One session's transport + terminal engine pair. The ViewModel owns disposal
-/// (session first is NOT required — bridge detaches events, then session disposes).
+/// (session first is NOT required - bridge detaches events, then session disposes).
 /// </summary>
 /// <param name="Session">SSH transport; callbacks must be set before ConnectAsync.</param>
 /// <param name="Bridge">Terminal engine adapter, already attached to <paramref name="Session"/>.</param>
@@ -28,10 +28,16 @@ public interface ISessionFactory
 /// Optional per-session file-transfer service (0.1.35); null when the transport
 /// does not implement <see cref="IFileTransferSessionFactory"/> (e.g. test fakes).
 /// </param>
+/// <param name="InitialViewportReady">Completes when a real viewport resize is observed (or immediately for tests).</param>
 public sealed record SessionBundle(
     ISshSession Session,
     TerminalBridge Bridge,
-    IFileTransferService? FileTransfer = null);
+    IFileTransferService? FileTransfer = null,
+    Task? InitialViewportReady = null)
+{
+    /// <summary>Viewport-ready signal; defaults to completed when not provided.</summary>
+    public Task InitialViewportReady { get; init; } = InitialViewportReady ?? Task.CompletedTask;
+}
 
 /// <summary>
 /// Production factory (composition root): SshNetSession + KnownHostsVerifier +
@@ -67,12 +73,20 @@ public sealed class SessionFactory : ISessionFactory
             LinkHandling = profile.LinkHandling
         });
         // Adapter: Core ISshSession -> XtermSharp.Net ITerminalTransport (Phase 6 Task 13).
-        bridge.Attach(new SshTerminalTransportAdapter(session));
+        // First valid resize signals that a real control viewport is known (0.2.1 #1).
+        var viewportReady = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        bridge.Attach(new SshTerminalTransportAdapter(session, (cols, rows, _, _) =>
+        {
+            if (cols > 0 && rows > 0)
+            {
+                viewportReady.TrySetResult();
+            }
+        }));
         // 0.1.35: if the transport supports file transfer, bind one service to
         // its live auth/TOFU settings. Fakes omit the interface (null is safe).
         var transfer = session is IFileTransferSessionFactory factory
             ? factory.CreateFileTransferService(profile)
             : null;
-        return new SessionBundle(session, bridge, transfer);
+        return new SessionBundle(session, bridge, transfer, viewportReady.Task);
     }
 }

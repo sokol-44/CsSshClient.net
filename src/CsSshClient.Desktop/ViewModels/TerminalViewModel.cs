@@ -278,10 +278,21 @@ public sealed partial class TerminalViewModel : TabItemViewModel
             session.Disconnected += OnDisconnected;
             _bundle.Bridge.TitleChanged += OnTitleChanged;
 
-            await session.ConnectAsync(_profile, (uint)_bundle.Bridge.Terminal.Cols, (uint)_bundle.Bridge.Terminal.Rows);
+            // 0.2.1 #1: wait briefly for a real control viewport before opening the PTY.
+            // The view creates TerminalControl after VM construction; first arrange reports
+            // real size via bridge/transport. Timeout keeps tests/headless paths responsive.
+            var viewportReady = _bundle.InitialViewportReady;
+            if (viewportReady is { IsCompleted: false })
+            {
+                await Task.WhenAny(viewportReady, Task.Delay(TimeSpan.FromMilliseconds(300)));
+            }
+
+            var cols = (uint)Math.Max(2, _bundle.Bridge.Terminal.Cols);
+            var rows = (uint)Math.Max(1, _bundle.Bridge.Terminal.Rows);
+            await session.ConnectAsync(_profile, cols, rows);
 
             // Close-during-connect race (0.1.1): the tab may have been disposed
-            // while the connect was in flight — a late success must not resurrect
+            // while the connect was in flight - a late success must not resurrect
             // IsConnected on a dead VM.
             if (Volatile.Read(ref _disposed) != 0)
             {

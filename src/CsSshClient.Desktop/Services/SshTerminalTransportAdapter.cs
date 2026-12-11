@@ -11,12 +11,15 @@ namespace CsSshClient.Desktop.Services;
 public sealed class SshTerminalTransportAdapter : ITerminalTransport
 {
     private readonly ISshSession _session;
+    private readonly Action<int, int, int, int>? _onResize;
 
     /// <summary>Wraps an SSH session as a terminal transport.</summary>
     /// <param name="session">Connected/connecting SSH session.</param>
-    public SshTerminalTransportAdapter(ISshSession session)
+    /// <param name="onResize">Optional callback for viewport observation (initial-size sync/tests).</param>
+    public SshTerminalTransportAdapter(ISshSession session, Action<int, int, int, int>? onResize = null)
     {
         _session = session;
+        _onResize = onResize;
         // Forward disconnect (Core gives reason string; transport seam is parameterless).
         _session.Disconnected += _ => Disconnected?.Invoke();
     }
@@ -41,9 +44,12 @@ public sealed class SshTerminalTransportAdapter : ITerminalTransport
 
     /// <inheritdoc/>
     public void Resize(int columns, int rows, int widthPixels, int heightPixels)
-        => _session.ResizeTerminal(
+    {
+        _onResize?.Invoke(columns, rows, widthPixels, heightPixels);
+        _session.ResizeTerminal(
             (uint)Math.Max(0, columns),
             (uint)Math.Max(0, rows),
             (uint)Math.Max(0, widthPixels),
             (uint)Math.Max(0, heightPixels));
+    }
 }
