@@ -3,7 +3,13 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
-## 0.2.4 (complete)
+## 0.2.5 (complete)
+
+- Fuzz: add orwardspec and proxyjump libFuzzer targets (with seeds + registry wiring); keep no-throw/contract invariants.
+- Tests: add SessionDiagnosticsRegistry concurrency/redaction coverage and CrashReport capture coverage; align DebugLog tail tests with timestamped ring format.
+- Verification: build + Core/Ssh/Desktop test suites pass.
+
+## 0.2.4 (complete, tagged `v0.2.4`)
 
 - Add DeepWiki integration artifacts: .devin/wiki.json (7-page structure, repo/notes guardrails) for sokol-44/CsSshClient.net.
 - Fix README drift: DeepWiki badge, corrected architecture (external XtermSharp.Net, no in-repo Terminal), verified technology versions.

@@ -148,8 +148,8 @@ public sealed class DebugLogTests : IDisposable
         DebugLog.Emit(DiagnosticLevel.Basic, "forensic-one");
         DebugLog.Emit(DiagnosticLevel.Trace, "forensic-two");
         var tail = DebugLog.Tail(10);
-        Assert.Contains("debug1: forensic-one", tail);
-        Assert.Contains("debug3: forensic-two", tail);
+        Assert.Contains(tail, l => l.EndsWith("debug1: forensic-one", StringComparison.Ordinal));
+        Assert.Contains(tail, l => l.EndsWith("debug3: forensic-two", StringComparison.Ordinal));
     }
 
     /// <summary>The ring is bounded and returns the newest lines first-to-last.</summary>
@@ -158,7 +158,10 @@ public sealed class DebugLogTests : IDisposable
     {
         for (var i = 0; i < 1200; i++) DebugLog.Emit(DiagnosticLevel.Basic, $"line-{i}");
         var tail = DebugLog.Tail(3);
-        Assert.Equal(new[] { "debug1: line-1197", "debug1: line-1198", "debug1: line-1199" }, tail);
+        Assert.Equal(3, tail.Count);
+        Assert.EndsWith("debug1: line-1197", tail[0], StringComparison.Ordinal);
+        Assert.EndsWith("debug1: line-1198", tail[1], StringComparison.Ordinal);
+        Assert.EndsWith("debug1: line-1199", tail[2], StringComparison.Ordinal);
         Assert.Equal(1000, DebugLog.Tail(2000).Count);
         Assert.Empty(DebugLog.Tail(0));
     }

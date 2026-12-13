@@ -7,7 +7,7 @@ Lightweight PuTTY-inspired SSH client. .NET 10 (`net10.0`), Avalonia 12, SkiaSha
 - Keep changes consistent with existing project structure and conventions.
 
 ## Current state (verified)
-- `0.2.4` is the current version (`Directory.Build.props`) and is tagged `v0.2.4` (`docs/changelog.md`).
+- `0.2.5` is the current version (`Directory.Build.props`) and is tagged `v0.2.5` (`docs/changelog.md`).
 - Terminal engine/control is external: NuGet `XtermSharp.Net` / `XtermSharp.Net.Avalonia` (`[0.2.3]`). No in-repo `CsSshClient.Terminal` project; Desktop bridges `ISshSession -> ITerminalTransport` via `SshTerminalTransportAdapter`.
 
 ## Quick check

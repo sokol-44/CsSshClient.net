@@ -36,10 +36,16 @@ internal static class Program
             case "sshconfig":
                 Fuzzer.LibFuzzer.Run(SshConfigTarget.Run);
                 return 0;
+            case "forwardspec":
+                Fuzzer.LibFuzzer.Run(ForwardSpecTarget.Run);
+                return 0;
+            case "proxyjump":
+                Fuzzer.LibFuzzer.Run(ProxyJumpTarget.Run);
+                return 0;
             default:
                 // Fail fast on typos - fuzzing the wrong surface silently would
                 // waste the whole campaign budget.
-                Console.Error.WriteLine("usage: CsSshClient.Fuzz [inputfile] --target=cli|json|agent|sshconfig");
+                Console.Error.WriteLine("usage: CsSshClient.Fuzz [inputfile] --target=cli|json|agent|sshconfig|forwardspec|proxyjump");
                 return 2;
         }
     }
