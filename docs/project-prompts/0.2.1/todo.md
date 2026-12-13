@@ -43,4 +43,4 @@ Status: 0.2.1 released (`v0.2.1`). Unfinished items below are **deferred to 0.2.
 ## Deferred / follow-up
 - [ ] (deferred 0.2.2) Bump `XtermSharp.Net.Avalonia` to `[0.2.3]` after NuGet publish (ReflowWider wrapped-line hardening; 0.2.3 tagged in XtermSharp.Net repo).
 - [ ] (deferred 0.2.2) 0.1.14 visual golden harness (separate scope; uses work-item evidence).
-- [ ] (deferred 0.2.2) If #3 reproduces with real PSReadLine/readline bytes, capture bytes and add focused XtermSharp.Net test.
+- [x] No repro in 2026-12-13 visual retest (#3 confirmed fixed). No PSReadLine/readline byte capture needed.

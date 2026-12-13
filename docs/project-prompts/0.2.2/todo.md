@@ -26,7 +26,7 @@ Work item: `../../../../docs/work-items/20260610-2041-visual-reflow-erase/`.
 - [ ] Constraint: do not bump `Microsoft.Extensions.Logging.Abstractions` (SSH.NET dep line), `xunit.v3.mtp-off` major, or BenchmarkDotNet preview.
 
 ## D. Conditional
-- [ ] If #3 reproduces with real PSReadLine/readline bytes, capture bytes and add a focused XtermSharp.Net test; then pick up package.
+- [x] No repro in 2026-12-13 visual retest (#3 confirmed fixed: Up/Down/backspace stale tails). No PSReadLine/readline byte capture needed.
 
 ## E. Release hygiene
 - [x] Update work-item README/todo status after visual confirmation.
