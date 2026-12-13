@@ -104,4 +104,20 @@ public sealed class SshNetSessionViewportTests
         Assert.False(session.HasViewportForTest);
         Assert.Null(session.LatestViewportForTest);
     }
+
+    [Fact]
+    public void DuplicateSameSizeResize_DoesNotCreateReplay()
+    {
+        var session = new SshNetSession(new FakeTimeProvider(), TimeSpan.FromMilliseconds(50));
+
+        session.ResizeTerminal(132, 43, 1056, 688);
+        session.ResizeTerminal(132, 43, 1056, 688);
+
+        var start = session.ResolveStartViewportForTest(80, 24);
+        var replay = session.ConsumeReplayForTest(start);
+
+        Assert.Equal((132u, 43u, 1056u, 688u), start);
+        Assert.Null(replay);
+        Assert.Equal((132u, 43u, 1056u, 688u), session.AppliedViewportForTest);
+    }
 }

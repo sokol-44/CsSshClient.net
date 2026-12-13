@@ -3,7 +3,14 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
-## 0.2.1 (complete)
+## 0.2.2 (complete)
+
+- Confirmed visual fixes #1/#2/#3 and print256colours baseline on real CsSshClient 0.2.1 build (after captures: docs/work-items/20260610-2041-visual-reflow-erase/evidence/visual-retest-test-0.2.1/).
+- Added deferred SshNetSession viewport race tests (SshNetSessionViewportTests: duplicate same-size resize no replay) and Desktop reconnect test (InitialPtySizeTests.Reconnect_UsesFreshBundleAndRealViewportSize).
+- Aligned CsSshClient.Ssh.Tests Microsoft.NET.Test.Sdk to 18.13.0; bumped Avalonia packages to 12.2.1 (Desktop + Desktop.Tests) after compatibility check/build.
+- Follow-up still pending: bump XtermSharp.Net.Avalonia to [0.2.3] after NuGet publish (ReflowWider hardening tagged in XtermSharp.Net).
+
+## 0.2.1 (complete, tagged `v0.2.1`)"
 
 - Fix initial PTY size race (#1): latch real terminal viewport (control -> bridge -> SshNetSession), wait bounded (default 50ms) before pty-req, replay/dedupe late resize; `ConnectAsync` waits for real bridge viewport (300ms cap). No XtermSharp.Net API change.
 - Fix exit hang after window close: root cause was Avalonia shutdown deadlock (`App.Exit` blocked UI thread with `GetAwaiter().GetResult()` while dispose continuations needed UI context) - fixed by running shutdown on thread-pool with bounded wait and `ConfigureAwait(false)` in dispose/shutdown chain.

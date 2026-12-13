@@ -58,4 +58,60 @@ public sealed class InitialPtySizeTests
         Assert.Equal((80u, 24u), factory.Sessions[0].LastInitialSize);
         await vm.DisposeAsync();
     }
+
+    [AvaloniaFact]
+    public async Task Reconnect_UsesFreshBundleAndRealViewportSize()
+    {
+        var gates = new Queue<TaskCompletionSource>([
+            new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously),
+            new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)
+        ]);
+        var factory = new FakeSessionFactory
+        {
+            ViewportReadyFactory = () => gates.Peek().Task,
+        };
+        // First connect: release gate after first bridge reports real size.
+        factory.Created = s =>
+        {
+            s.ConnectGate.TrySetResult();
+        };
+
+        var vm = new TerminalViewModel(Profile, factory, new FakeDialogs());
+        RunDispatcher();
+        Assert.Equal(0, factory.Sessions[0].ConnectCount); // waiting for viewport
+
+        vm.Bridge.NotifyViewportResized(132, 43, 1056, 688);
+        gates.Dequeue().TrySetResult();
+        await Task.Delay(100);
+        RunDispatcher();
+
+        Assert.Single(factory.Sessions);
+        Assert.Equal((132u, 43u), factory.Sessions[0].LastInitialSize);
+        Assert.True(vm.IsConnected);
+
+        // Simulate transport drop, then reconnect.
+        factory.Sessions[0].Drop("network lost");
+        await Task.Delay(100);
+        RunDispatcher();
+        Assert.False(vm.IsConnected);
+
+        // Reconnect command creates fresh bundle/session and waits for its viewport signal.
+        var reconnectTask = vm.ReconnectCommand.ExecuteAsync(null);
+        await Task.Delay(50);
+        RunDispatcher();
+
+        Assert.Equal(2, factory.Sessions.Count);
+        Assert.NotSame(factory.Sessions[0], factory.Sessions[1]);
+        Assert.Equal(0, factory.Sessions[1].ConnectCount); // waiting for new viewport
+
+        vm.Bridge.NotifyViewportResized(140, 50, 1120, 800);
+        gates.Dequeue().TrySetResult();
+        await reconnectTask;
+        RunDispatcher();
+
+        Assert.Equal(1, factory.Sessions[1].ConnectCount);
+        Assert.Equal((140u, 50u), factory.Sessions[1].LastInitialSize);
+        Assert.True(vm.IsConnected);
+        await vm.DisposeAsync();
+    }
 }
