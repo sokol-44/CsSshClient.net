@@ -19,7 +19,6 @@
   "instrumentation": {
     "allowlist": [
       "CsSshClient.Core.dll",
-      "CsSshClient.Terminal.dll",
       "CsSshClient.Ssh.dll"
     ]
   },

@@ -45,7 +45,7 @@ function Invoke-DevFuzz {
 
                 # Staleness tracks code, not docs-only HEAD commits: compare publish
                 # time against the newest commit touching instrumented sources.
-                $codePaths = @('src/CsSshClient.Core', 'src/CsSshClient.Terminal', 'src/CsSshClient.Ssh', 'tools/CsSshClient.Fuzz')
+                $codePaths = @('src/CsSshClient.Core', 'src/CsSshClient.Ssh', 'tools/CsSshClient.Fuzz')
                 $codeCommit = (& git log -1 --format='%h' -- $codePaths 2>$null)
                 if (-not $codeCommit) { $codeCommit = 'unknown' }
                 $codeTimeRaw = (& git log -1 --format='%cI' -- $codePaths 2>$null)
