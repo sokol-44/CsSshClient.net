@@ -21,7 +21,7 @@ connection profiles — no docking layouts, SFTP browsers, or credential vaults.
 | SSH transport | SSH.NET (native OpenSSH + PuTTY .ppk v2/v3 parsing) | 2026.0.1 |
 | MVVM | CommunityToolkit.Mvvm | 8.4.2 |
 | Dependency injection | Microsoft.Extensions.DependencyInjection | 11.0.0 |
-| Terminal engine/control | XtermSharp.Net / XtermSharp.Net.Avalonia (NuGet .2.0, repo github.com/sokol-44/XtermSharp.Net) | 0.2.0 |
+| Terminal engine/control | XtermSharp.Net / XtermSharp.Net.Avalonia (NuGet 0.2.3, repo github.com/sokol-44/XtermSharp.Net) | 0.2.0 |
 | Bundled terminal fonts | Inconsolata, JetBrains Mono, Source Code Pro (SIL OFL 1.1), Fixedsys Excelsior (public domain / CC0), embedded in Desktop | upstream snapshots 2026-11-30, FSE 3.01 (2007) |
 | Unit tests | xUnit v3 (`xunit.v3.mtp-off`) | 3.2.2 |
 | UI tests | Avalonia.Headless.XUnit | 12.1.6 |
