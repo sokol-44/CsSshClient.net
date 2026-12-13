@@ -20,7 +20,7 @@ Work item: `../../../../docs/work-items/20260610-2041-visual-reflow-erase/`.
 - [x] Test: Desktop reconnect uses fresh bundle/signal and real size. (`InitialPtySizeTests.Reconnect_UsesFreshBundleAndRealViewportSize`)
 
 ## C. Package / dependency follow-ups
-- [ ] (blocked, external) Bump `XtermSharp.Net.Avalonia` to `[0.2.3]` after NuGet publish (ReflowWider wrapped-line hardening; 0.2.3 tagged in XtermSharp.Net repo).
+- [x] Bump `XtermSharp.Net.Avalonia` to `[0.2.3]` after NuGet publish (ReflowWider wrapped-line hardening).
 - [x] Align `tests/CsSshClient.Ssh.Tests/CsSshClient.Ssh.Tests.csproj` `Microsoft.NET.Test.Sdk` to 18.13.0 (others already 18.13.0).
 - [x] Avalonia 12.2.1 group bump applied (Desktop + Desktop.Tests) after compatibility check: `dotnet build CsSshClient.slnx -c Debug` clean, Desktop.Tests 135 passed, Ssh.Tests 148 passed.
 - [ ] Constraint: do not bump `Microsoft.Extensions.Logging.Abstractions` (SSH.NET dep line), `xunit.v3.mtp-off` major, or BenchmarkDotNet preview.

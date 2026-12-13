@@ -7,8 +7,8 @@
 
   <ItemGroup>
     <!-- 0.2.0: terminal engine/control extracted to standalone NuGet packages (Phase 6 Task 13). -->
-    <!-- 0.2.2 published; 0.2.3 (tagged locally) adds ReflowWider hardening - bump after NuGet publish. -->
-    <PackageReference Include="XtermSharp.Net.Avalonia" Version="[0.2.2]" />
+    <!-- 0.2.3: ReflowWider wrapped-line hardening + 0.2.2 visual reflow/erase fixes. -->
+    <PackageReference Include="XtermSharp.Net.Avalonia" Version="[0.2.3]" />
   </ItemGroup>
 
   <ItemGroup>

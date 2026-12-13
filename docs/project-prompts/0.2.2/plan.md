@@ -27,7 +27,7 @@ Close the deferred 0.2.1 follow-ups: confirm the #1/#2/#3 visual fixes on a real
 - [x] Desktop test: reconnect uses fresh bundle/signal and real size (InitialPtySizeTests.Reconnect_UsesFreshBundleAndRealViewportSize).
 
 ### C. Package / dependency follow-ups
-- [ ] Bump `XtermSharp.Net.Avalonia` to `[0.2.3]` after it is published on NuGet (0.2.3 is tagged in XtermSharp.Net repo; contains ReflowWider wrapped-line hardening). Keep `[0.2.2]` until published.
+- [x] Bump `XtermSharp.Net.Avalonia` to `[0.2.3]` after it is published on NuGet (contains ReflowWider wrapped-line hardening).
 - [x] Finish safe bump: align `tests/CsSshClient.Ssh.Tests` `Microsoft.NET.Test.Sdk` to 18.13.0 (other test projects already 18.13.0; DI/runner already bumped).
 - [x] Avalonia 12.2.1 group bump applied (Desktop + Desktop.Tests) after compatibility check/build; solution build + Desktop.Tests + Ssh.Tests passed.
 - [ ] Do not bump (constraint): `Microsoft.Extensions.Logging.Abstractions` (SSH.NET dep line), `xunit.v3.mtp-off` major, BenchmarkDotNet preview.

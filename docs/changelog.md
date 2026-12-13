@@ -3,7 +3,11 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
-## 0.2.2 (complete)
+## 0.2.3 (complete)
+
+- Bump XtermSharp.Net.Avalonia to [0.2.3] (NuGet published; ReflowWider wrapped-line hardening).
+
+## 0.2.2 (complete, tagged `v0.2.2`)"
 
 - Confirmed visual fixes #1/#2/#3 and print256colours baseline on real CsSshClient 0.2.1 build (after captures: docs/work-items/20260610-2041-visual-reflow-erase/evidence/visual-retest-test-0.2.1/).
 - Added deferred SshNetSession viewport race tests (SshNetSessionViewportTests: duplicate same-size resize no replay) and Desktop reconnect test (InitialPtySizeTests.Reconnect_UsesFreshBundleAndRealViewportSize).
