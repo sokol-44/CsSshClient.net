@@ -72,8 +72,9 @@ internal sealed class Program
                 logSink = new LogFileSink(logPath);
                 traceBridge = new TraceLogBridge(logSink.Writer);
                 Console.WriteLine($"log: {logPath}");
+                var activeDevel = BuildInfo.ActiveDevel ? " activeDevel" : string.Empty;
                 DebugLog.Emit(DiagnosticLevel.Basic,
-                    $"startup pid={Environment.ProcessId} version={typeof(Program).Assembly.GetName().Version} verbosity={options.EffectiveVerbosity}");
+                    $"startup pid={Environment.ProcessId} git={BuildInfo.GitSha}{activeDevel} version={typeof(Program).Assembly.GetName().Version} build_time={BuildInfo.BuildTimeUtc} verbosity={options.EffectiveVerbosity}");
             }
             catch (Exception ex)
             {
@@ -85,6 +86,7 @@ internal sealed class Program
 
         // 0.1.40 T4: every managed crash source writes a synchronous dump
         // (AppDomain, unobserved Task, Avalonia dispatcher). Installed once.
+        DumpDiagnostics.Register();
         if (options.EffectiveCrashDump)
         {
             CrashDiagnostics.Install(options);

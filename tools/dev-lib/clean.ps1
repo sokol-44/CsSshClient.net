@@ -6,8 +6,8 @@ function Invoke-DevClean {
             $ct = if ($SubTarget) { $SubTarget } elseif ($CleanTarget) { $CleanTarget } else { $Target }
             # dev.ps1 validation requires a target unless -List; -List means all.
             if (-not $ct) { $ct = 'all' }
-            if ($ct -notin @('fuzz', 'profile', 'bench', 'analyze', 'all')) {
-                throw "clean target must be fuzz|profile|bench|analyze|all (got '$ct')"
+            if ($ct -notin @('fuzz', 'profile', 'bench', 'analyze', 'build', 'all')) {
+                throw "clean target must be fuzz|profile|bench|analyze|build|all (got '$ct')"
             }
 
             $cutoff = (Get-Date).AddDays(-$OlderThanDays)
@@ -15,6 +15,7 @@ function Invoke-DevClean {
             $wantProfile = $ct -in @('profile', 'all')
             $wantBench = $ct -in @('bench', 'all')
             $wantAnalyze = $ct -in @('analyze', 'all')
+            $wantBuild = $ct -in @('build', 'all')
 
             # Age comes from a yyyyMMdd-HHmmss stamp in the name (a touched run
             # keeps its original age); LastWriteTime is the fallback for other
@@ -68,7 +69,7 @@ function Invoke-DevClean {
             }
 
             $fuzzRuns = @(); $fuzzLogs = @(); $profileRuns = @(); $benchRuns = @()
-            $analyzeRuns = @(); $analyzeLogs = @()
+            $analyzeRuns = @(); $analyzeLogs = @(); $buildDirs = @()
 
             if ($wantFuzz) {
                 $fuzzRuns = @(Get-SectionItem (Join-Path $toolsDir '.fuzz/runs') 'Directory')
@@ -84,6 +85,12 @@ function Invoke-DevClean {
             if ($wantAnalyze) {
                 $analyzeRuns = @(Get-SectionItem (Join-Path $toolsDir '.analysis/runs') 'Directory')
                 $analyzeLogs = @(Get-SectionItem (Join-Path $toolsDir '.analysis/logs') 'File')
+            }
+            if ($wantBuild) {
+                # Build outputs are not age-stamped; clean build/all removes them outright.
+                $buildDirs = @(Get-ChildItem -LiteralPath $repoRoot -Recurse -Directory -ErrorAction SilentlyContinue |
+                    Where-Object { $_.Name -in @('bin', 'obj') -and -not (Test-Excluded $_.FullName) } |
+                    Sort-Object FullName)
             }
 
             if ($List) {
@@ -112,10 +119,16 @@ function Invoke-DevClean {
                     Show-ListSection 'analysis runs' $analyzeRuns
                     Show-ListSection 'analysis logs' $analyzeLogs
                 }
+                if ($wantBuild) {
+                    Show-ListSection 'build outputs (bin/obj)' $buildDirs
+                }
                 exit 0
             }
 
             foreach ($item in @($fuzzRuns + $fuzzLogs + $profileRuns + $benchRuns + $analyzeRuns + $analyzeLogs)) {
+                Add-Candidate $item $candidates
+            }
+            foreach ($item in @($buildDirs)) {
                 Add-Candidate $item $candidates
             }
 

@@ -1,0 +1,10 @@
+[*.cs]
+# VSThreading installed as debug-build proposition; keep non-blocking until codebase is cleaned up.
+dotnet_diagnostic.VSTHRD002.severity = suggestion
+dotnet_diagnostic.VSTHRD003.severity = suggestion
+dotnet_diagnostic.VSTHRD100.severity = suggestion
+dotnet_diagnostic.VSTHRD103.severity = suggestion
+dotnet_diagnostic.VSTHRD110.severity = suggestion
+dotnet_diagnostic.VSTHRD200.severity = suggestion
+
+dotnet_diagnostic.RCS1201.severity = suggestion

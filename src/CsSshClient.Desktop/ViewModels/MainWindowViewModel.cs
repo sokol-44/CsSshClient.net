@@ -248,7 +248,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         foreach (var tab in Tabs.ToArray())
         {
-            await tab.DisposeAsync();
+            await tab.DisposeAsync().ConfigureAwait(false);
         }
 
         Tabs.Clear();

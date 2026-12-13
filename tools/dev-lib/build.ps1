@@ -39,7 +39,18 @@ function Invoke-DevBuild {
                     }
                 }
 
-                Write-Output "=== publish $cfg ($Rid) -> $outRel ==="
+                # Fresh: remove stale bin/obj for src projects so MSBuild cannot skip changed sources.
+                $srcRoot = Join-Path $repoRoot 'src'
+                foreach ($projDir in @(Get-ChildItem -LiteralPath $srcRoot -Directory -ErrorAction SilentlyContinue)) {
+                    foreach ($sub in @('bin', 'obj')) {
+                        $p = Join-Path $projDir.FullName $sub
+                        if (Test-Path -LiteralPath $p) {
+                            Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue
+                        }
+                    }
+                }
+
+                Write-Output "=== publish $cfg ($Rid) -> $outRel (fresh rebuild) ==="
                 & dotnet publish (Join-Path $repoRoot 'src/CsSshClient.Desktop/CsSshClient.Desktop.csproj') -c $cfg -r $Rid --self-contained -o $outAbs
                 if ($LASTEXITCODE -ne 0) { throw "publish failed for $cfg (exit $LASTEXITCODE)" }
 
@@ -53,7 +64,33 @@ function Invoke-DevBuild {
                 & $exe -V 2>&1 | Tee-Object -Variable versionOut | Out-Null
                 if ($LASTEXITCODE -ne 0) { throw "launch check failed for $cfg (exit $LASTEXITCODE)" }
                 $fileCount = (Get-ChildItem -LiteralPath $outAbs -Recurse -File | Measure-Object).Count
-                Write-Output "build-ok config=$cfg rid=$Rid exe=$exe files=$fileCount version=$($versionOut -join ' ')"
+                $gitSha = (& git -C $repoRoot rev-parse --short=8 HEAD 2>$null | Select-Object -First 1)
+                if (-not $gitSha) { $gitSha = 'unknown' }
+                $dirtyLines = @(& git -C $repoRoot status --porcelain 2>$null | Where-Object { $_ })
+                $activeDevel = if ($dirtyLines.Count -gt 0) { ' activeDevel' } else { '' }
+                $buildTime = [DateTime]::UtcNow.ToString('yyyy-MM-dd_HH:mm:ss')
+                Write-Output "build-ok config=$cfg rid=$Rid exe=$exe files=$fileCount version=$($versionOut -join ' ') git=$gitSha$activeDevel build_time=$buildTime"
+
+                if ($dirtyLines.Count -gt 0) {
+                    Write-Output "activeDevel.dirty_files count=$($dirtyLines.Count)"
+                    foreach ($line in $dirtyLines) {
+                        $rel = $line.Substring([Math]::Min(3, $line.Length)).Trim()
+                        $full = Join-Path $repoRoot $rel
+                        if (Test-Path -LiteralPath $full -PathType Leaf) {
+                            $fi = Get-Item -LiteralPath $full
+                            $hash = (Get-FileHash -LiteralPath $full -Algorithm MD5).Hash.ToLowerInvariant()
+                            Write-Output "dirty $rel size=$($fi.Length) md5=$hash mtime_utc=$($fi.LastWriteTimeUtc.ToString('yyyy-MM-dd_HH:mm:ss'))"
+                        } else {
+                            Write-Output "dirty $rel (missing/deleted)"
+                        }
+                    }
+                    Write-Output "activeDevel.output_dlls"
+                    $dlls = Get-ChildItem -LiteralPath $outAbs -File -Include *.dll,*.exe | Where-Object { $_.Name -like 'CsSshClient.*' -or $_.Name -like 'XtermSharp.Net*' } | Sort-Object Name
+                    foreach ($dll in $dlls) {
+                        $hash = (Get-FileHash -LiteralPath $dll.FullName -Algorithm MD5).Hash.ToLowerInvariant()
+                        Write-Output "dll name=$($dll.Name) size=$($dll.Length) md5=$hash build_time_utc=$($dll.LastWriteTimeUtc.ToString('yyyy-MM-dd_HH:mm:ss'))"
+                    }
+                }
             }
             exit 0
 }

@@ -72,8 +72,19 @@ public partial class App : Application
             }
 
             // Dispose all SSH sessions on app exit (read-loop teardown order is
-            // handled inside SshNetSession.DisposeAsync).
-            desktop.Exit += (_, _) => rootVm.ShutdownAsync().GetAwaiter().GetResult();
+            // handled inside SshNetSession.DisposeAsync). Run on thread-pool so
+            // awaited continuations cannot deadlock on the UI dispatcher during shutdown.
+            desktop.Exit += (_, _) =>
+            {
+                try
+                {
+                    Task.Run(() => rootVm.ShutdownAsync()).Wait(TimeSpan.FromSeconds(10));
+                }
+                catch (Exception ex)
+                {
+                    DebugLog.Emit(DiagnosticLevel.Basic, $"shutdown dispose failed ({ex.GetType().Name}): {ex.Message}");
+                }
+            };
         }
 
         base.OnFrameworkInitializationCompleted();

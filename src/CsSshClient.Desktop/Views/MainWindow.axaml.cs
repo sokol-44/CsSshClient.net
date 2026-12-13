@@ -1,5 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
+using CsSshClient.Core.Services;
+using CsSshClient.Desktop.Services;
 using CsSshClient.Desktop.ViewModels;
 
 namespace CsSshClient.Desktop.Views;
@@ -81,6 +83,38 @@ public partial class MainWindow : Window
         // configured values only and is hidden when no terminal is selected.
         _diagnostics = new DiagnosticsWindow(new DiagnosticsViewModel(DataContext as MainWindowViewModel is { } vm ? vm.SelectedTab : null));
         _diagnostics.Show(this);
+    }
+
+    /// <summary>Records that the user requested window close (for hang-dump forensics).</summary>
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        RuntimeStage.Set("window.closing");
+        DebugLog.Emit(DiagnosticLevel.Basic, "window close requested");
+        base.OnClosing(e);
+    }
+
+    /// <summary>
+    /// Diagnostic watchdog: if app shutdown hangs after X (e.g. SSH dispose deadlock),
+    /// force a dump after 30s so the log-locked process leaves forensic evidence.
+    /// </summary>
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        RuntimeStage.Set("window.closed");
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
+                RuntimeStage.Set("close.watchdog.timeout");
+                DebugLog.Emit(DiagnosticLevel.Basic, "close watchdog: process still alive 30s after window close; forcing dump");
+                DumpAndExitService.TriggerAndWriteNow("close-watchdog", RuntimeStage.Current);
+            }
+            catch (Exception ex)
+            {
+                DebugLog.Emit(DiagnosticLevel.Basic, $"close watchdog failed ({ex.GetType().Name})");
+            }
+        });
     }
 
     /// <summary>XAML loader hook (source-generated partial).</summary>

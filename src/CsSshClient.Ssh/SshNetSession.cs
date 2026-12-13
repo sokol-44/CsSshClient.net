@@ -43,6 +43,7 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
     private ProxyJumpConnector? _jumpConnector; // 0.1.34 T4: owns jump-hop clients/forwards
     private TerminalViewport? _latestViewport;  // last requested size (may arrive before shell is ready)
     private TerminalViewport? _appliedViewport; // last size applied to PTY (dedupe)
+    private readonly int _diagId = SessionDiagnosticsRegistry.Register("SshNetSession");
 
     /// <summary>Creates a session with default time/viewport-wait behavior.</summary>
     public SshNetSession()
@@ -107,6 +108,7 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
         {
             throw new InvalidOperationException("Session is already connecting or connected.");
         }
+        SessionDiagnosticsRegistry.Update(_diagId, $"connecting {profile.Host}:{profile.Port}");
 
         // Spec A/B (level 1): resolved target + client identity. SSH.NET logs
         // the TCP/DNS detail and version banners itself (bridged via SshDiagnostics).
@@ -248,6 +250,7 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
             // Dedicated background loop: ShellStream.Read blocks, so it must not
             // run on the caller's (UI) thread or the thread pool via fake-async.
             _readLoop = Task.Run(() => ReadLoopAsync(_readCts.Token), CancellationToken.None);
+            SessionDiagnosticsRegistry.Update(_diagId, $"connected {profile.Host}:{profile.Port}");
         }
         catch (Exception ex)
         {
@@ -887,68 +890,104 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
     /// </summary>
     private async Task DisposeCoreAsync()
     {
-        // 0.1.34: stop forwards first — they are independent listeners and may
-        // hold sockets that would delay client disposal. Stop is idempotent, so
-        // SshClient.Disconnect() stopping them again is harmless.
-        _forwarding?.Stop();
-        _forwarding = null;
+        SessionDiagnosticsRegistry.Update(_diagId, "disposing");
+        var cts = Interlocked.Exchange(ref _readCts, null);
+        var stream = Interlocked.Exchange(ref _shellStream, null);
+        var client = Interlocked.Exchange(ref _client, null);
+        var readLoop = Interlocked.Exchange(ref _readLoop, null);
+        var forwarding = Interlocked.Exchange(ref _forwarding, null);
+        var jump = Interlocked.Exchange(ref _jumpConnector, null);
+        var agent = Interlocked.Exchange(ref _agentSource, null);
+        var readBuffer = Interlocked.Exchange(ref _readBuffer, null);
 
-        _readCts?.Cancel();
-        _shellStream?.Dispose(); // pulses the monitor inside ShellStream.Read
+        try { cts?.Cancel(); }
+        catch (ObjectDisposedException) { }
 
-        if (_readLoop is not null)
+        try
         {
-            try
-            {
-                await _readLoop.ConfigureAwait(false);
-            }
-            catch
-            {
-                // Read-loop failures are already surfaced via Disconnected;
-                // swallowing here prevents disposal from throwing.
-            }
+            forwarding?.Stop();
+        }
+        catch (Exception ex) when (ex is ObjectDisposedException or SshException or SocketException)
+        {
+            // Best effort.
         }
 
-        if (_client is { } client)
+        // Bound SSH.NET teardown on a background thread. Dispose SshClient before
+        // ShellStream to prevent sshnet/SSH.NET#1851 (ShellStream._sync vs Channel._messagingLock).
+        // Do NOT call Disconnect() before Dispose(): BaseClient.Dispose() disconnects once.
+        var sshTeardownTask = Task.Run(() =>
         {
-            // A failed ConnectAsync may leave the client already disposed;
-            // IsConnected throws ObjectDisposedException in that state, so
-            // guard the whole graceful-disconnect attempt (best effort only).
-            try
+            if (client is not null)
             {
-                if (client.IsConnected)
+                try
                 {
-                    // Spec H (level 2): graceful SSH_MSG_DISCONNECT path.
-                    DebugLog.Emit(DiagnosticLevel.Detailed, "sending SSH_MSG_DISCONNECT (graceful shutdown)");
-                    client.Disconnect();
+                    SessionDiagnosticsRegistry.Update(_diagId, "disposing-client");
+                    DebugLog.Emit(DiagnosticLevel.Detailed, "ssh client dispose: begin (sends SSH_MSG_DISCONNECT)");
+                    client.Dispose();
+                    DebugLog.Emit(DiagnosticLevel.Detailed, "ssh client dispose: end");
+                }
+                catch (Exception ex) when (ex is ObjectDisposedException or SshException or SocketException or IOException)
+                {
+                    DebugLog.Emit(DiagnosticLevel.Detailed, $"ssh client dispose error ({ex.GetType().Name}): {ex.Message}");
                 }
             }
-            catch (Exception ex) when (ex is ObjectDisposedException or SshException or SocketException)
+
+            if (stream is not null)
             {
-                // Transport already gone; nothing to disconnect gracefully.
+                try
+                {
+                    SessionDiagnosticsRegistry.Update(_diagId, "disposing-stream");
+                    DebugLog.Emit(DiagnosticLevel.Detailed, "shell stream dispose: begin");
+                    stream.Dispose();
+                    DebugLog.Emit(DiagnosticLevel.Detailed, "shell stream dispose: end");
+                }
+                catch (Exception ex) when (ex is ObjectDisposedException or SshException or SocketException or IOException)
+                {
+                    DebugLog.Emit(DiagnosticLevel.Detailed, $"shell stream dispose error ({ex.GetType().Name}): {ex.Message}");
+                }
             }
+        });
 
-            client.Dispose();
-            _client = null;
-        }
-
-        // 0.1.34 T4: jump-hop clients are torn down AFTER the destination
-        // client (they carry the transport it used). Dispose is idempotent.
-        _jumpConnector?.Dispose();
-        _jumpConnector = null;
-
-        // 0.1.4: close the agent connection AFTER the client (auth may still
-        // reference the source while the client tears down).
-        _agentSource?.Dispose();
-        _agentSource = null;
-
-        if (_readBuffer is not null)
+        try
         {
-            ArrayPool<byte>.Shared.Return(_readBuffer);
-            _readBuffer = null;
+            SessionDiagnosticsRegistry.Update(_diagId, "waiting-ssh-teardown");
+            await sshTeardownTask.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
+            SessionDiagnosticsRegistry.Update(_diagId, "ssh-teardown-timeout");
+            DebugLog.Emit(DiagnosticLevel.Basic, "ssh teardown timed out after 2s; abandoning background cleanup");
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Emit(DiagnosticLevel.Detailed, $"ssh teardown error ({ex.GetType().Name}): {ex.Message}");
         }
 
-        _readCts?.Dispose();
+        if (readLoop is not null)
+        {
+            try
+            {
+                SessionDiagnosticsRegistry.Update(_diagId, "waiting-read-loop");
+                await readLoop.WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                DebugLog.Emit(DiagnosticLevel.Detailed, $"read loop join skipped ({ex.GetType().Name}): {ex.Message}");
+            }
+        }
+
+        try { jump?.Dispose(); } catch (Exception ex) { DebugLog.Emit(DiagnosticLevel.Detailed, $"jump dispose error ({ex.GetType().Name}): {ex.Message}"); }
+        try { agent?.Dispose(); } catch (Exception ex) { DebugLog.Emit(DiagnosticLevel.Detailed, $"agent dispose error ({ex.GetType().Name}): {ex.Message}"); }
+
+        if (readBuffer is not null)
+        {
+            ArrayPool<byte>.Shared.Return(readBuffer);
+        }
+
+        cts?.Dispose();
         _writeLock.Dispose();
+        SessionDiagnosticsRegistry.Update(_diagId, "disposed");
+        SessionDiagnosticsRegistry.Unregister(_diagId);
+        DebugLog.Emit(DiagnosticLevel.Detailed, "ssh session DisposeAsync: complete");
     }
 }

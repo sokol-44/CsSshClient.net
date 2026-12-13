@@ -3,6 +3,16 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.1 (complete)
+
+- Fix initial PTY size race (#1): latch real terminal viewport (control -> bridge -> SshNetSession), wait bounded (default 50ms) before pty-req, replay/dedupe late resize; `ConnectAsync` waits for real bridge viewport (300ms cap). No XtermSharp.Net API change.
+- Fix exit hang after window close: root cause was Avalonia shutdown deadlock (`App.Exit` blocked UI thread with `GetAwaiter().GetResult()` while dispose continuations needed UI context) - fixed by running shutdown on thread-pool with bounded wait and `ConfigureAwait(false)` in dispose/shutdown chain.
+- Harden SSH.NET 2026.0.1.1 teardown: do not double-disconnect; dispose `SshClient` before `ShellStream` on background task (sshnet/SSH.NET#1851), bounded `WaitAsync(2s)`; log begin/end/timeout and session teardown stage.
+- Diagnostics (crash/hang dumps): timestamped DebugLog ring entries; dump includes threadpool counters, Avalonia lifetime/window inventory, log-sink state, session teardown registry, and Debug-only ClrMD managed thread stacks (`suspend:false`). 30s close watchdog remains as last-resort dump trigger.
+- `just build` hardened: clears `src/*/bin,obj`, single fresh `dotnet publish` (no duplicate rebuild / no broken --no-build layout), prints dirty-file size/md5/mtime_utc and output dll/exe size/md5/build_time_utc when `activeDevel`.
+- XtermSharp.Net dependency: 0.2.2 (0.2.3 tagged locally for ReflowWider hardening; bump after NuGet publish). Debug build adds `Microsoft.Diagnostics.Runtime` (Debug) and `Microsoft.VisualStudio.Threading.Analyzers`.
+- Tests: PTY viewport race coverage + `ShutdownAsync` regression tests.
+
 ## 0.2.0 (complete, tagged `v0.2.0` → `31cd9e9`)
 
 - Terminal engine/control extracted to standalone `github.com/sokol-44/XtermSharp.Net`

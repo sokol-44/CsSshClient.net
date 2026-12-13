@@ -51,7 +51,7 @@ public static class DebugLog
         lock (_ringLock)
         {
             if (_ring.Count == RingCapacity) _ring.Dequeue();
-            _ring.Enqueue($"debug{(int)level}: {message}");
+            _ring.Enqueue($"{DateTimeOffset.UtcNow:HH:mm:ss.fff} debug{(int)level}: {message}");
         }
 
         var threshold = _level;

@@ -284,11 +284,18 @@ public sealed class DumpAndExitService : IDisposable
     /// <summary>Windows listener thread: turn one Set into a consumer wake.</summary>
     private void WaitForWindowsEvent(EventWaitHandle handle)
     {
-        while (!_cts.IsCancellationRequested)
+        try
         {
-            if (!handle.WaitOne(500)) continue;
-            Request("signal");
-            return;
+            while (!_cts.IsCancellationRequested)
+            {
+                if (!handle.WaitOne(500)) continue;
+                Request("signal");
+                return;
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            // Normal shutdown: Dispose() released the handle while we were waiting.
         }
     }
 
@@ -328,6 +335,12 @@ public sealed class DumpAndExitService : IDisposable
         }
     }
 
+    /// <summary>
+    /// Optional extra dump sections appended by host layers (Desktop/Ssh) without
+    /// adding dependencies to Core. Must never throw.
+    /// </summary>
+    public static Action<StringBuilder>? ExtraDumpSection { get; set; }
+
     /// <summary>Builds the dump text from allowlisted metadata + the DebugLog tail.</summary>
     private static string BuildDump(string reason, string stage, CrashReport? report)
     {
@@ -347,7 +360,8 @@ public sealed class DumpAndExitService : IDisposable
             .AppendLine($"working_set_mb={Megabytes(process.WorkingSet64):0.##}")
             .AppendLine($"private_mb={Megabytes(process.PrivateMemorySize64):0.##}")
             .AppendLine($"gc_total_mb={Megabytes(GC.GetTotalMemory(false)):0.##}")
-            .AppendLine($"threads_os={process.Threads.Count} processor_count={Environment.ProcessorCount}");
+            .AppendLine($"threads_os={process.Threads.Count} processor_count={Environment.ProcessorCount}")
+            .AppendLine($"threadpool_threads={ThreadPool.ThreadCount} threadpool_pending={ThreadPool.PendingWorkItemCount} threadpool_completed={ThreadPool.CompletedWorkItemCount}");
 
         if (report is not null)
         {
@@ -366,6 +380,15 @@ public sealed class DumpAndExitService : IDisposable
                 sb.AppendLine("--- captured stack ---")
                     .AppendLine(Truncate(Redact(report.CapturedStackTrace), MaxStackChars, "captured stack"));
             }
+        }
+
+        try
+        {
+            ExtraDumpSection?.Invoke(sb);
+        }
+        catch (Exception ex)
+        {
+            sb.AppendLine($"extra_dump_error={ex.GetType().Name}: {Redact(ex.Message)}");
         }
 
         sb.AppendLine("--- DebugLog tail (last 1000) ---");

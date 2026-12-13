@@ -7,7 +7,7 @@
 
   <ItemGroup>
     <!-- 0.2.0: terminal engine/control extracted to standalone NuGet packages (Phase 6 Task 13). -->
-    <!-- 0.2.2: visual reflow/erase + initial-resize fixes (visual-errors #1/#2/#3). -->
+    <!-- 0.2.2 published; 0.2.3 (tagged locally) adds ReflowWider hardening - bump after NuGet publish. -->
     <PackageReference Include="XtermSharp.Net.Avalonia" Version="[0.2.2]" />
   </ItemGroup>
 
@@ -17,6 +17,14 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageReference Include="Microsoft.VisualStudio.Threading.Analyzers" Version="17.14.15">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <PackageReference Include="Microsoft.Diagnostics.Runtime" Version="4.0.722401" />
   </ItemGroup>
 
   <!-- 0.2.0: terminal fonts now bundled by XtermSharp.Net.Avalonia (Task 13). -->
@@ -33,10 +41,21 @@
        BuildNumber. The file lands in obj/ (gitignored) and is regenerated each
        build, so no checked-in generated source can drift. -->
   <Target Name="GenerateBuildInfo" BeforeTargets="BeforeCompile">
+    <Exec Command="git rev-parse --short=8 HEAD" ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low" WorkingDirectory="$(MSBuildProjectDirectory)">
+      <Output TaskParameter="ConsoleOutput" PropertyName="GitShaRaw" />
+    </Exec>
+    <Exec Command="git status --porcelain" ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low" WorkingDirectory="$(MSBuildProjectDirectory)">
+      <Output TaskParameter="ConsoleOutput" PropertyName="GitDirtyRaw" />
+    </Exec>
     <PropertyGroup>
       <BuildInfoPath>$(IntermediateOutputPath)BuildInfo.g.cs</BuildInfoPath>
       <BuildNumber Condition="'$(BuildNumber)' == ''">$([System.DateTime]::UtcNow.ToString('yyyyMMdd'))</BuildNumber>
       <BuildDate>$([System.DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))</BuildDate>
+      <GitSha>$([System.String]::Copy('$(GitShaRaw)').Trim())</GitSha>
+      <GitSha Condition="'$(GitSha)' == ''">unknown</GitSha>
+      <ActiveDevel Condition="'$(GitDirtyRaw)' != ''">true</ActiveDevel>
+      <ActiveDevel Condition="'$(GitDirtyRaw)' == ''">false</ActiveDevel>
+      <BuildTimeUtc>$([System.DateTime]::UtcNow.ToString('yyyy-MM-dd_HH:mm:ss'))</BuildTimeUtc>
     </PropertyGroup>
     <MakeDir Directories="$(IntermediateOutputPath)" />
     <!-- %3B is an escaped semicolon: MSBuild would otherwise split each C# line. -->
@@ -50,6 +69,9 @@
       <BuildInfoLine Include="    public const string VersionTag = &quot;v$(Version)&quot;%3B" />
       <BuildInfoLine Include="    public const string BuildNumber = &quot;$(BuildNumber)&quot;%3B" />
       <BuildInfoLine Include="    public const string BuildDate = &quot;$(BuildDate)&quot;%3B" />
+      <BuildInfoLine Include="    public const string GitSha = &quot;$(GitSha)&quot;%3B" />
+      <BuildInfoLine Include="    public const bool ActiveDevel = $(ActiveDevel)%3B" />
+      <BuildInfoLine Include="    public const string BuildTimeUtc = &quot;$(BuildTimeUtc)&quot;%3B" />
       <BuildInfoLine Include="}" />
     </ItemGroup>
     <WriteLinesToFile File="$(BuildInfoPath)" Lines="@(BuildInfoLine)" Overwrite="true" />

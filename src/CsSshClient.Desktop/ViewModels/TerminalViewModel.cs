@@ -512,12 +512,12 @@ public sealed partial class TerminalViewModel : TabItemViewModel
         _bundle.Bridge.TitleChanged -= OnTitleChanged;
         _bundle.Session.Disconnected -= OnDisconnected;
         _bundle.Bridge.Dispose();
-        await _bundle.Session.DisposeAsync();
+        await _bundle.Session.DisposeAsync().ConfigureAwait(false);
         if (_bundle.FileTransfer is { } transfer)
         {
             // Cancel + swallow is handled inside the service; teardown must
             // never throw from tab close (even mid-transfer).
-            await transfer.DisposeAsync();
+            await transfer.DisposeAsync().ConfigureAwait(false);
         }
 
         // Closed tabs report disconnected; late events can no longer change state.

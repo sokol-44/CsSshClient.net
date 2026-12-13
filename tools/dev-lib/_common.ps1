@@ -540,11 +540,11 @@ function Test-DevCommandArgument {
               elseif ($Bound.ContainsKey('CleanTarget') -and $Bound['CleanTarget']) { $Bound['CleanTarget'] }
               elseif ($Bound.ContainsKey('Target')) { $Bound['Target'] }
               else { '' }
-        if ($ct -and $ct -notin @('fuzz', 'profile', 'bench', 'analyze', 'all')) {
-            return "invalid clean target '$ct'. allowed: fuzz, profile, bench, analyze, all"
+        if ($ct -and $ct -notin @('fuzz', 'profile', 'bench', 'analyze', 'build', 'all')) {
+            return "invalid clean target '$ct'. allowed: fuzz, profile, bench, analyze, build, all"
         }
         if (-not $ct -and -not $Bound.ContainsKey('List')) {
-            return "clean requires a target (fuzz|profile|bench|analyze|all); use 'clean -List' to list all targets"
+            return "clean requires a target (fuzz|profile|bench|analyze|build|all); use 'clean -List' to list all targets"
         }
     }
     if ($key -eq 'test' -and $Bound.ContainsKey('Group')) {

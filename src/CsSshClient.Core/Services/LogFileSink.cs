@@ -12,13 +12,29 @@ namespace CsSshClient.Core.Services;
 /// </summary>
 public sealed class LogFileSink : IDisposable
 {
+    private static LogFileSink? _current;
+
     private readonly Lock _gate = new();
     private readonly Action<int, string> _sink;
     private bool _disposed;
     private bool _closed;
+    private long _linesWritten;
+    private long _lastWriteUtcTicks;
+
+    /// <summary>Active session log sink, if any (diagnostics only).</summary>
+    public static LogFileSink? Current => Volatile.Read(ref _current);
 
     /// <summary>Absolute path of the log file this sink writes.</summary>
     public string Path { get; }
+
+    /// <summary>True after Dispose/close path has run.</summary>
+    public bool IsClosed { get { lock (_gate) return _closed; } }
+
+    /// <summary>Number of lines written successfully.</summary>
+    public long LinesWritten => Interlocked.Read(ref _linesWritten);
+
+    /// <summary>UTC ticks of last successful write, or 0.</summary>
+    public long LastWriteUtcTicks => Interlocked.Read(ref _lastWriteUtcTicks);
 
     /// <summary>
     /// Opens (or appends to) <paramref name="path"/> and registers the sink.
@@ -41,6 +57,7 @@ public sealed class LogFileSink : IDisposable
         Writer = TextWriter.Synchronized(new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true });
         _sink = Write;
         DebugLog.AddUnfilteredSink(_sink);
+        Volatile.Write(ref _current, this);
     }
 
     /// <summary>
@@ -58,6 +75,8 @@ public sealed class LogFileSink : IDisposable
             try
             {
                 Writer.WriteLine($"{DateTimeOffset.UtcNow:O} debug{level}: {message}");
+                Interlocked.Increment(ref _linesWritten);
+                Interlocked.Exchange(ref _lastWriteUtcTicks, DateTimeOffset.UtcNow.UtcTicks);
             }
             catch (Exception ex) when (ex is IOException or ObjectDisposedException)
             {
@@ -78,6 +97,15 @@ public sealed class LogFileSink : IDisposable
             _closed = true;
             TryClose();
         }
+        Interlocked.CompareExchange(ref _current, null, this);
+    }
+
+    /// <summary>Diagnostic snapshot for crash/hang dumps.</summary>
+    public string DescribeState()
+    {
+        var last = Interlocked.Read(ref _lastWriteUtcTicks);
+        var lastText = last > 0 ? new DateTimeOffset(last, TimeSpan.Zero).ToString("O") : "never";
+        return $"path={Path} closed={IsClosed} lines={LinesWritten} last_write_utc={lastText}";
     }
 
     /// <summary>Flush + dispose; IO errors on teardown are swallowed.</summary>
