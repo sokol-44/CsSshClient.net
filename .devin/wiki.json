@@ -1,0 +1,83 @@
+{
+  "repo_notes": [
+    {
+      "content": "CsSshClient.net (github.com/sokol-44/CsSshClient.net) is a lightweight, PuTTY-inspired desktop SSH client for Windows, Linux, and macOS. It uses .NET 10 (net10.0), Avalonia 12 for the desktop UI, SSH.NET for SSH transport, and external NuGet packages XtermSharp.Net / XtermSharp.Net.Avalonia for terminal emulation/rendering. It is intentionally small: single-window terminal sessions with saved connection profiles. It is not mRemoteNG and must not be documented as having session folder trees, inherited folder settings, docking/multi-pane layouts, an encrypted credential vault, or a full SFTP browser.",
+      "author": "Maintainer"
+    },
+    {
+      "content": "Document the real dependency boundaries and data flow. src/CsSshClient.Core contains domain records, interfaces (including ISshSession, ISessionStorage), and JsonSessionStorage with zero NuGet dependencies. src/CsSshClient.Ssh implements SSH.NET transport (SshNetSession), TOFU host-key verification (KnownHostsVerifier), and auth/prompt bridging; it must not reference Avalonia/Skia/terminal UI packages. src/CsSshClient.Desktop is the composition root (Avalonia views/viewmodels, DI) and bridges ISshSession to XtermSharp.Net.Avalonia's ITerminalTransport via SshTerminalTransportAdapter. The terminal engine/control is external (NuGet XtermSharp.Net/XtermSharp.Net.Avalonia), not an in-repo CsSshClient.Terminal project.",
+      "author": "Maintainer"
+    },
+    {
+      "content": "Security and persistence boundaries are important: persist only non-secret session metadata in sessions.json and trusted host keys in known_hosts.json under %APPDATA%/CsSshClient (or ~/.config/CsSshClient on Linux/macOS). Never store passwords or passphrases. Authentication supports SSH private keys (OpenSSH and PuTTY .ppk v2/v3 parsed by SSH.NET) plus interactive keyboard/password prompts. When answering engine/terminal questions, distinguish CsSshClient.net responsibilities (SSH/session/UI integration) from XtermSharp.Net responsibilities (VT parsing, buffer, rendering).",
+      "author": "Maintainer"
+    }
+  ],
+  "pages": [
+    {
+      "title": "Overview & Solution Architecture",
+      "purpose": "Provide a high-level overview of CsSshClient.net: product scope, solution layout (src/CsSshClient.Core, src/CsSshClient.Ssh, src/CsSshClient.Desktop, tests/*), dependency boundaries, and end-to-end flow from saved session/profile to SSH connection to terminal rendering.",
+      "parent": null,
+      "page_notes": [
+        {
+          "content": "Include a diagram showing Desktop (Avalonia MVVM + DI) -> Ssh (SshNetSession) and Desktop -> XtermSharp.Net.Avalonia TerminalControl, with SshTerminalTransportAdapter bridging ISshSession to ITerminalTransport and Core providing shared contracts/storage. Explicitly note there is no in-repo Terminal project."
+        }
+      ]
+    },
+    {
+      "title": "Core Domain & Persistence",
+      "purpose": "Document Core contracts and models: session/profile records, ISshSession/ISessionStorage interfaces, JsonSessionStorage behavior, and the non-secret persistence model (sessions.json, known_hosts.json locations and rules).",
+      "parent": "Overview & Solution Architecture",
+      "page_notes": [
+        {
+          "content": "Cite src/CsSshClient.Core and tests/CsSshClient.Core.Tests. State that Core has zero NuGet dependencies and that passwords/passphrases are never persisted."
+        }
+      ]
+    },
+    {
+      "title": "SSH Transport, Authentication & Host-Key Verification",
+      "purpose": "Document the SSH.NET-based transport layer: connection/session lifecycle in SshNetSession, authentication modes (private key including OpenSSH and .ppk v2/v3, interactive password/keyboard prompts), TOFU host-key verification via KnownHostsVerifier, and diagnostics/prompt bridging.",
+      "parent": "Overview & Solution Architecture",
+      "page_notes": [
+        {
+          "content": "Cite src/CsSshClient.Ssh (SshNetSession.cs, KnownHostsVerifier.cs, AuthenticationPromptBridge.cs, Agent*.cs, SshDiagnostics.cs as applicable). Explain trust-on-first-use behavior and where known_hosts.json is involved."
+        }
+      ]
+    },
+    {
+      "title": "Desktop UI, MVVM & Session Lifecycle",
+      "purpose": "Document the Avalonia desktop composition root: DI setup, MainWindow/MainWindowViewModel responsibilities, session creation/connect/disconnect flows, profile editing, and how UI state maps to Core/Ssh services.",
+      "parent": "Overview & Solution Architecture",
+      "page_notes": [
+        {
+          "content": "Cite src/CsSshClient.Desktop (App composition/DI, ViewModels, Views). Keep terminal-buffer manipulation out of views; describe MVVM boundaries."
+        }
+      ]
+    },
+    {
+      "title": "Terminal Integration (XtermSharp.Net)",
+      "purpose": "Explain how CsSshClient.net integrates the external XtermSharp.Net terminal packages: TerminalControl usage, SshTerminalTransportAdapter bridging ISshSession to ITerminalTransport, input/output/resize flow, and the boundary between SSH transport and terminal emulation.",
+      "parent": "Overview & Solution Architecture",
+      "page_notes": [
+        {
+          "content": "Cite src/CsSshClient.Desktop/Services/SshTerminalTransportAdapter.cs and TerminalControl hosting. State that terminal parsing/rendering semantics belong to XtermSharp.Net (see https://deepwiki.com/sokol-44/XtermSharp.Net); this repo owns SSH/session integration and host wiring."
+        }
+      ]
+    },
+    {
+      "title": "Security Boundaries & Configuration",
+      "purpose": "Summarize security-relevant behavior: credential handling, host-key trust model, local data files, logging/diagnostics considerations, and explicit out-of-scope features (no vault, no password storage, no mRemoteNG-style enterprise features).",
+      "parent": "Overview & Solution Architecture",
+      "page_notes": [
+        {
+          "content": "Ground statements in Core/Ssh/Desktop code and docs/development/architecture.md. Do not claim features that are not implemented."
+        }
+      ]
+    },
+    {
+      "title": "Build, Testing & Developer Workflow",
+      "purpose": "Document prerequisites and local workflows: .NET 10 SDK, dotnet build/test/run commands, solution layout (CsSshClient.slnx), test projects, tools (RigProbe/fuzz scripts where relevant), and dev docs under docs/development.",
+      "parent": null
+    }
+  ]
+}

@@ -38,7 +38,7 @@ same work session:
 | Microsoft.Extensions.DependencyInjection | DI | 11.0.0 | MIT | Desktop | dotnet/extensions |
 | CommunityToolkit.Mvvm | MVVM | 8.4.2 | MIT | Desktop | CommunityToolkit/dotnet |
 | NStack.Core | Unicode/strings | 0.12.0 | MIT | XtermSharp.Net dependency (transitive) | migueldeicaza/NStack |
-| XtermSharp.Net / XtermSharp.Net.Avalonia | terminal engine/control | NuGet `0.2.0` | MIT | Desktop (NuGet) | sokol-44/XtermSharp.Net |
+| XtermSharp.Net / XtermSharp.Net.Avalonia | terminal engine/control | NuGet `0.2.3` | MIT | Desktop (NuGet) | sokol-44/XtermSharp.Net |
 | Inconsolata | bundled terminal font | google/fonts @ `5026800` (2026-11-30) | SIL OFL 1.1 | Desktop/Fonts (embedded) | google/fonts (`ofl/inconsolata`) |
 | JetBrains Mono | bundled terminal font | JetBrainsMono @ `1937130` (2026-11-30) | SIL OFL 1.1 | Desktop/Fonts (embedded) | JetBrains/JetBrainsMono |
 | Source Code Pro | bundled terminal font | source-code-pro @ `803b7e2` (2026-11-30) | SIL OFL 1.1 | Desktop/Fonts (embedded) | adobe-fonts/source-code-pro |
@@ -82,10 +82,9 @@ DeepWiki links below are plain upstream references (verified indexed 2026-11-24)
 | Pandoc | installed 2026-11-24 (user) | `jgm/pandoc` | 3.14 via winget `JohnMacFarlane.Pandoc`; HTML -> Markdown conversion of PerfView `*.gcStats.html`. |
 | SSH.NET / SharpFuzz / xterm.js | existing stack | `sshnet/SSH.NET`, `Metalnem/sharpfuzz`, `xtermjs/xterm.js` | xterm.js is semantics reference only. |
 
-Indexed: `sokol-44/XtermSharp.Net` - terminal engine/control library (DeepWiki https://deepwiki.com/sokol-44/XtermSharp.Net). Upstream origin `migueldeicaza/XtermSharp` not indexed; historical vendored source was in
-`src/CsSshClient.Terminal/XtermEngine/` (removed in 0.2.0; now NuGet package).
+Indexed: `sokol-44/CsSshClient.net` - this repo (DeepWiki https://deepwiki.com/sokol-44/CsSshClient.net, repoName `sokol-44/CsSshClient.net`; validate after refresh via status endpoint + DeepWiki MCP).
 
-Indexed (extracted library, 0.2.0): `sokol-44/XtermSharp.Net` — DeepWiki https://deepwiki.com/sokol-44/XtermSharp.Net (MCP: `read_wiki_structure` / `ask_wiki_question`, repoName `sokol-44/XtermSharp.Net`). Source: `src/XtermSharp.Net/` (nested repo) until Phase 6 migration removes `CsSshClient.Terminal`.
+Indexed: `sokol-44/XtermSharp.Net` - terminal engine/control library (DeepWiki https://deepwiki.com/sokol-44/XtermSharp.Net, repoName `sokol-44/XtermSharp.Net`). Upstream origin `migueldeicaza/XtermSharp` not indexed; historical vendored XtermSharp engine source lived in `src/CsSshClient.Terminal/XtermEngine/` before 0.2.0 extraction (now external NuGet package).
 
 Install commands + verification outputs: `../Temporary-todo/CsSshClient.net-todo/roadmap-proposals3-analysis.md`;
 wrapper spec: `docs/project-prompts/0.1.22-add-dev-commands.md`.
@@ -147,17 +146,13 @@ Overview, Getting Started (install, basic connections), Core (Session/Connection
 Client Types (SshClient shell, SftpClient, ScpClient), Advanced (port forwarding, async, proxy, logging),
 Contributors (build/test/architecture). Page 4.3.2 "Interactive Shell" most relevant.
 
-## XtermSharp (vendored `migueldeicaza/XtermSharp` @ `1bed529`)
+## XtermSharp.Net (terminal engine/control, external NuGet)
 
-- **Upstream**: https://github.com/migueldeicaza/XtermSharp (no DeepWiki entry known; vendored source in
-  `src/CsSshClient.Terminal/XtermEngine/`, MIT, see `XtermEngine/LICENSE`).
-- **Extracted library (0.2.0, in progress)**: https://github.com/sokol-44/XtermSharp.Net (NuGet `XtermSharp.Net` / `XtermSharp.Net.Avalonia`, MIT, `net8.0;net10.0`). DeepWiki: https://deepwiki.com/sokol-44/XtermSharp.Net. Parent migration to consume packages is Phase 6 (pending).
-- **Related upstream (reference only)**: xterm.js `xtermjs/xterm.js` - our *terminal emulation semantics* are
-  compared against xterm.js, but our engine is XtermSharp (.NET port lineage). DeepWiki repo `xtermjs/xterm.js`.
-- **Used in**: `Terminal/XtermEngine/*` (engine), `Bridge/TerminalBridge.cs`, `Controls/TerminalControl.cs`,
-  `Input/KeyMapper.cs`, vendored `SearchService`, `TerminalColorOscExtensions.cs` (0.1.7).
-- **License**: MIT. Upstream targets `netstandard2.0`, predates nullable; we compile the whole Terminal project
-  with `Nullable=disable` to keep vendor source pristine. Our own files opt in via `#nullable enable`.
+- **Library repo**: https://github.com/sokol-44/XtermSharp.Net (NuGet `XtermSharp.Net` / `XtermSharp.Net.Avalonia`, MIT, `net8.0;net10.0`). DeepWiki: https://deepwiki.com/sokol-44/XtermSharp.Net.
+- **Upstream origin**: https://github.com/migueldeicaza/XtermSharp (no DeepWiki entry known). XtermSharp.Net was extracted from the historical vendored engine (`src/CsSshClient.Terminal/XtermEngine/`, removed in 0.2.0).
+- **Related upstream (reference only)**: xterm.js `xtermjs/xterm.js` - terminal emulation semantics are compared against xterm.js, but the engine used here is XtermSharp.Net (.NET lineage). DeepWiki repo `xtermjs/xterm.js`.
+- **Used in (CsSshClient.net)**: Desktop consumes `XtermSharp.Net.Avalonia` `TerminalControl` and bridges SSH via `SshTerminalTransportAdapter` (`ISshSession -> ITerminalTransport`). Terminal parsing/rendering semantics belong to XtermSharp.Net.
+- **License**: MIT.
 
 ### Key engine facts (from our vendored copy + audits)
 

@@ -3,7 +3,13 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
-## 0.2.3 (complete)
+## 0.2.4 (complete)
+
+- Add DeepWiki integration artifacts: .devin/wiki.json (7-page structure, repo/notes guardrails) for sokol-44/CsSshClient.net.
+- Fix README drift: DeepWiki badge, corrected architecture (external XtermSharp.Net, no in-repo Terminal), verified technology versions.
+- Update docs/references.md: add CsSshClient.net DeepWiki link and clean stale Phase 6 / vendored-terminal wording.
+
+## 0.2.3 (complete, tagged `v0.2.3`)
 
 - Bump XtermSharp.Net.Avalonia to [0.2.3] (NuGet published; ReflowWider wrapped-line hardening).
 
