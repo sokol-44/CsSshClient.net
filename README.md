@@ -1,6 +1,6 @@
 # C#sshClient.net
 
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/sokol-44/CsSshClient.net)
+[![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-2088FF?logo=readthedocs&logoColor=white)](https://deepwiki.com/sokol-44/CsSshClient.net)
 
 **C#sshClient.net** is a lightweight, PuTTY-inspired desktop SSH client for
 Windows, Linux, and macOS. Single-window terminal sessions with saved
