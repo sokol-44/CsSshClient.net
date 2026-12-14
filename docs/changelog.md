@@ -3,6 +3,15 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.6 (complete)
+
+- Diagnostics config/path: add `DiagnosticsConfig`/loader with precedence CLI > env > `tools-config.local.json` > context config > defaults. Dev reads `tools/tools-config*.json`; production reads `%LOCALAPPDATA%\CsSshClient\tools-config.json` (same schema). Path rule: config override > repo-root/dev `tools/.dumps` > OS user-state dir; same for logs+dumps; packaged never uses `tools/.dumps`.
+- Retention/logs: startup prune for logs/text dumps/native dumps (age/count/size, keeps active log / `dump-latest.txt`); `LogFileSink` size-based rotation.
+- Crash/hang modes: `--dump-dir`, `--crash-dump=off|managed|native|managed+native`, watchdog exit code `10`, fatal crash/dump exit code `11`; dump dir honored by instance/IPC/signal-triggered dumps; readiness notes in diagnostics snapshot (includes SSH.NET 2026.0.1 safe-public-API limits).
+- Diagnostic bundle: Desktop Diagnostics export creates zip (`manifest.json` v1, `snapshot.json`, `ring-buffer-tail.log`, `logs/*`, `dumps/dump-*.txt`; native dumps opt-in with warning). Text re-sanitized; host/user anonymized.
+- Observability: Avalonia/Trace bridged to bounded DebugLog ring (and file when enabled).
+- Dev/tooling: `tools-config.json` diagnostics schema; `dump-capture.ps1` reads configured dump dir. Verification: Debug build clean; Core 191 / Ssh 152 / Desktop 135 tests passing.
+
 ## 0.2.5 (complete)
 
 - Fuzz: add orwardspec and proxyjump libFuzzer targets (with seeds + registry wiring); keep no-throw/contract invariants.

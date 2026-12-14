@@ -81,8 +81,25 @@ function Invoke-WerConfiguration([string]$DumpDir, [switch]$Remove) {
     Write-Output 'WER LocalDumps configured. Reproduce the crash, then check the dump folder.'
 }
 
+function Get-ConfiguredDumpDir {
+    foreach ($name in @('tools-config.local.json','tools-config.json')) {
+        $path = Join-Path $toolsDir $name
+        if (-not (Test-Path -LiteralPath $path)) { continue }
+        try {
+            $doc = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+            $diag = $doc.PSObject.Properties['diagnostics']
+            if ($null -ne $diag -and $null -ne $diag.Value) {
+                $d = $diag.Value.PSObject.Properties['dumpDirectory']
+                if ($null -ne $d -and -not [string]::IsNullOrWhiteSpace([string]$d.Value)) { return [string]$d.Value }
+            }
+        } catch { }
+    }
+    return $null
+}
+
 function Invoke-DevDumpCapture {
-    $dumpDir = if ($DumpDir) { $DumpDir } else { Join-Path $repoRoot 'tools/.dumps' }
+    $configuredDumpDir = Get-ConfiguredDumpDir
+    $dumpDir = if ($DumpDir) { $DumpDir } elseif ($configuredDumpDir) { $configuredDumpDir } else { Join-Path $repoRoot 'tools/.dumps' }
     if (-not [System.IO.Path]::IsPathRooted($dumpDir)) { $dumpDir = Join-Path $repoRoot $dumpDir }
     $dumpDir = [System.IO.Path]::GetFullPath($dumpDir)
 

@@ -53,6 +53,16 @@ public static class SessionDiagnosticsRegistry
         }
     }
 
+    public sealed record SessionSnapshot(int Id, string Name, string State);
+
+    public static IReadOnlyList<SessionSnapshot> Snapshot()
+    {
+        return _entries.ToArray()
+            .OrderBy(kv => kv.Key)
+            .Select(kv => new SessionSnapshot(kv.Key, Redact(kv.Value.Name), Redact(kv.Value.State)))
+            .ToList();
+    }
+
     private static string Redact(string value)
     {
         if (string.IsNullOrEmpty(value)) return value;

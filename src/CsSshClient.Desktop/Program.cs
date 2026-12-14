@@ -60,21 +60,30 @@ internal sealed class Program
             SshDiagnostics.Enable((DiagnosticLevel)options.EffectiveVerbosity);
         }
 
+        // 0.2.6: resolve diagnostics config (CLI/env/local/context/default precedence).
+        var diag = DiagnosticsConfigLoader.Load(new DiagnosticsConfigOverrides(
+            DumpDirectory: options.DumpDir,
+            CrashDumpMode: options.CrashDumpMode ?? (options.EffectiveCrashDump ? "managed" : null),
+            WatchdogTimeoutSeconds: options.WatchdogTimeout));
+        if (options.EffectiveLogFile || diag.Config.LogMaxFiles > 0)
+        {
+            DiagnosticsRetention.PruneOnStartup(diag, DateTimeOffset.UtcNow);
+        }
+
         // 0.1.40 T5: persistent session log BEFORE crash handlers and the
         // dump service so the first crash already has a file to append to.
         LogFileSink? logSink = null;
         TraceLogBridge? traceBridge = null;
         if (options.EffectiveLogFile)
         {
-            var logPath = ResolveLogPath(options);
+            var logPath = ResolveLogPath(options, diag);
             try
             {
-                logSink = new LogFileSink(logPath);
-                traceBridge = new TraceLogBridge(logSink.Writer);
+                logSink = new LogFileSink(logPath, diag.Config.LogMaxFileBytes);
                 Console.WriteLine($"log: {logPath}");
                 var activeDevel = BuildInfo.ActiveDevel ? " activeDevel" : string.Empty;
                 DebugLog.Emit(DiagnosticLevel.Basic,
-                    $"startup pid={Environment.ProcessId} git={BuildInfo.GitSha}{activeDevel} version={typeof(Program).Assembly.GetName().Version} build_time={BuildInfo.BuildTimeUtc} verbosity={options.EffectiveVerbosity}");
+                    $"startup pid={Environment.ProcessId} git={BuildInfo.GitSha}{activeDevel} version={typeof(Program).Assembly.GetName().Version} build_time={BuildInfo.BuildTimeUtc} verbosity={options.EffectiveVerbosity} crashDumpMode={diag.Config.CrashDumpMode} dumpDir={diag.DumpDirectory}");
             }
             catch (Exception ex)
             {
@@ -83,6 +92,9 @@ internal sealed class Program
                 Console.Error.WriteLine($"log: unavailable ({ex.Message})");
             }
         }
+
+        // 0.2.6 F: bridge Avalonia/Trace logs to DebugLog ring (and file when present), including Release.
+        traceBridge = new TraceLogBridge(logSink?.Writer);
 
         // 0.1.40 T4: every managed crash source writes a synchronous dump
         // (AppDomain, unobserved Task, Avalonia dispatcher). Installed once.
@@ -146,14 +158,15 @@ internal sealed class Program
     /// <c>--log-file=&lt;path&gt;</c>, or a timestamped file under the dump
     /// directory for the bare switch / implied logging.
     /// </summary>
-    private static string ResolveLogPath(CommandLineOptions options)
+    private static string ResolveLogPath(CommandLineOptions options, DiagnosticsResolvedConfig diag)
     {
         if (options.LogFile is { } configured && configured != CommandLineOptions.DefaultLogFileMarker)
         {
             return Path.GetFullPath(configured);
         }
 
-        return Path.Combine(DumpAndExitService.DefaultDumpDirectory(),
+        Directory.CreateDirectory(diag.LogDirectory);
+        return Path.Combine(diag.LogDirectory,
             $"session-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Environment.ProcessId}.log");
     }
 

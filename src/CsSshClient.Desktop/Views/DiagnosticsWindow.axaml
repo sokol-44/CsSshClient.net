@@ -14,6 +14,9 @@
                       SelectedIndex="{Binding SelectedLevel}" />
             <Button Content="Clear" Command="{Binding ClearCommand}" />
             <CheckBox Content="Auto-scroll" IsChecked="{Binding AutoScroll}" VerticalAlignment="Center" />
+            <Button Name="ExportBundleButton" Content="Export Diagnostic Bundle..." />
+            <Button Content="Open diagnostics folder" Command="{Binding OpenDiagnosticsFolderCommand}" />
+            <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="420" />
         </StackPanel>
 
         <TabControl>

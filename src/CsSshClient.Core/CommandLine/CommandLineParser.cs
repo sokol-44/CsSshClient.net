@@ -124,6 +124,9 @@ public static class CommandLineParser
         var foreground = false;
         string? logFile = null;
         TestCrashKind? testCrash = null;
+        // 0.2.6: diagnostics mode overrides.
+        string? crashDumpMode = null;
+        string? dumpDir = null;
 
         for (var i = 0; i < args.Length; i++)
         {
@@ -196,8 +199,23 @@ public static class CommandLineParser
                     continue;
 
                 case "--crash-dump":
-                    // 0.1.38 T5: dump state on an unhandled crash.
+                    // 0.1.38 T5 / 0.2.6: dump state on an unhandled crash.
                     crashDump = true;
+                    crashDumpMode ??= "managed";
+                    continue;
+
+                case "--dump-dir":
+                    if (i + 1 >= args.Length)
+                    {
+                        error = "--dump-dir requires a path";
+                        return false;
+                    }
+                    dumpDir = args[++i];
+                    if (string.IsNullOrWhiteSpace(dumpDir))
+                    {
+                        error = "--dump-dir requires a non-empty path";
+                        return false;
+                    }
                     continue;
 
                 case "--foreground":
@@ -301,6 +319,30 @@ public static class CommandLineParser
                     continue;
 
                 default:
+                    if (arg.StartsWith("--dump-dir=", StringComparison.Ordinal))
+                    {
+                        var dumpText = arg["--dump-dir=".Length..];
+                        if (string.IsNullOrWhiteSpace(dumpText))
+                        {
+                            error = "--dump-dir requires a non-empty path";
+                            return false;
+                        }
+                        dumpDir = dumpText;
+                        continue;
+                    }
+                    if (arg.StartsWith("--crash-dump=", StringComparison.Ordinal))
+                    {
+                        var mode = arg["--crash-dump=".Length..];
+                        var normalized = mode.Trim().ToLowerInvariant();
+                        if (normalized is not ("off" or "managed" or "native" or "managed+native" or "native+managed" or "both"))
+                        {
+                            error = $"invalid --crash-dump '{mode}' (off|managed|native|managed+native)";
+                            return false;
+                        }
+                        crashDump = normalized != "off";
+                        crashDumpMode = normalized switch { "native+managed" => "managed+native", "both" => "managed+native", _ => normalized };
+                        continue;
+                    }
                     if (arg.StartsWith("--log-file=", StringComparison.Ordinal))
                     {
                         // 0.1.40 T1: explicit path. Empty is an error, not "off".
@@ -426,6 +468,8 @@ public static class CommandLineParser
             NoTabs = noTabs,
             WatchdogTimeout = watchdogTimeout,
             CrashDump = crashDump,
+            CrashDumpMode = crashDumpMode,
+            DumpDir = dumpDir,
             Foreground = foreground,
             LogFile = logFile,
             TestCrash = testCrash,
@@ -702,7 +746,8 @@ public static class CommandLineParser
           -V               print version and exit
           -h, --help       print this usage and exit
           --no-tabs        single connection: hide tab strip, return to form on disconnect
-          --crash-dump     write a state dump on unhandled crash (diagnostics only)
+          --crash-dump[=off|managed|native|managed+native]  write state dump on unhandled crash (diagnostics only)
+          --dump-dir <path>  override diagnostics dump directory for this run
           --foreground     attach to the invoking console; implies -v level 1,
                            crash dump, and a session log
           --log-file[=<path>]  write a session log (default: <dump-dir>/session-<utc>-<pid>.log)

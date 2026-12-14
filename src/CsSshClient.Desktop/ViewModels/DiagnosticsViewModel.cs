@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CsSshClient.Core.Models;
 using CsSshClient.Core.Services;
+using CsSshClient.Desktop.Services;
 using CsSshClient.Ssh;
 
 namespace CsSshClient.Desktop.ViewModels;
@@ -43,6 +44,9 @@ public sealed partial class DiagnosticsViewModel : ObservableObject, IDisposable
 
     /// <summary>Auto-scroll the view to the newest line (view binds to this).</summary>
     [ObservableProperty] private bool _autoScroll = true;
+
+    /// <summary>0.2.6: last export/folder status for the toolbar.</summary>
+    [ObservableProperty] private string _statusText = string.Empty;
 
     /// <summary>0.1.36: configured connection fields for the second tab.</summary>
     public ObservableCollection<ConnectionField> ConnectionFields { get; } = new();
@@ -174,6 +178,53 @@ public sealed partial class DiagnosticsViewModel : ObservableObject, IDisposable
             _pending.Clear();
         }
         Lines.Clear();
+    }
+
+    /// <summary>0.2.6: exports a diagnostic bundle (zip) to the selected path.</summary>
+    public async Task ExportBundleAsync(string? targetPath, bool includeNativeDumps)
+    {
+        if (string.IsNullOrWhiteSpace(targetPath)) return;
+        StatusText = "Exporting diagnostic bundle...";
+        try
+        {
+            var diag = DiagnosticsConfigLoader.Load();
+            var sessions = SessionDiagnosticsRegistry.Snapshot().Select(s => new DiagnosticBundleService.SessionDiagnosticSnapshot(s.Id, s.Name, s.State)).ToList();
+            var result = await Task.Run(() => DiagnosticBundleService.Export(targetPath, new DiagnosticBundleService.ExportOptions
+            {
+                IncludeNativeDumps = includeNativeDumps,
+                DumpDirectory = diag.DumpDirectory,
+                LogDirectory = diag.LogDirectory,
+                Diagnostics = diag,
+                Sessions = sessions,
+                RuntimeStage = RuntimeStage.Current,
+                AppVersion = typeof(DiagnosticsViewModel).Assembly.GetName().Version?.ToString(),
+            }));
+            StatusText = "Exported: " + result.BundlePath;
+        }
+        catch (Exception ex)
+        {
+            StatusText = "Export failed: " + ex.Message;
+        }
+    }
+
+    /// <summary>0.2.6: opens the diagnostics folder in the OS file manager.</summary>
+    [RelayCommand]
+    private void OpenDiagnosticsFolder()
+    {
+        try
+        {
+            var diag = DiagnosticsConfigLoader.Load();
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = diag.DumpDirectory,
+                UseShellExecute = true
+            });
+            StatusText = "Opened: " + diag.DumpDirectory;
+        }
+        catch (Exception ex)
+        {
+            StatusText = "Open folder failed: " + ex.Message;
+        }
     }
 
     /// <summary>

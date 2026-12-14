@@ -16,6 +16,8 @@ public sealed class DumpAndExitService : IDisposable
 {
     /// <summary>Windows named event used by dev wrappers to request a dump.</summary>
     public const string WindowsEventName = @"Global\CsSshClient_DumpAndExit";
+    public const int WatchdogExitCode = 10;
+    public const int CrashDumpExitCode = 11;
 
     // SIGUSR1 has no named PosixSignal member; .NET accepts raw Unix signal
     // numbers by casting. Linux = 10, macOS = 30.
@@ -26,6 +28,9 @@ public sealed class DumpAndExitService : IDisposable
     private readonly CancellationTokenSource _cts = new();
     private readonly Func<string> _stageProvider;
     private readonly Action? _onExit;
+    private readonly string? _configuredDumpDirectory;
+    public static int LastExitCode { get; set; }
+    public static string? ConfiguredDumpDirectory { get; set; }
     private readonly EventWaitHandle? _windowsEvent;
     private readonly PosixSignalRegistration? _posixRegistration;
     private readonly Task _consumer;
@@ -40,10 +45,12 @@ public sealed class DumpAndExitService : IDisposable
     /// </summary>
     /// <param name="stageProvider">Returns the current stage label (no secrets).</param>
     /// <param name="onExit">Called exactly once after a successful dump.</param>
-    public DumpAndExitService(Func<string>? stageProvider = null, Action? onExit = null)
+    public DumpAndExitService(Func<string>? stageProvider = null, Action? onExit = null, string? dumpDirectory = null)
     {
         _stageProvider = stageProvider ?? (() => "unknown");
         _onExit = onExit;
+        _configuredDumpDirectory = string.IsNullOrWhiteSpace(dumpDirectory) ? null : dumpDirectory;
+        if (_configuredDumpDirectory is not null) ConfiguredDumpDirectory = _configuredDumpDirectory;
 
         if (OperatingSystem.IsWindows())
         {
@@ -96,6 +103,13 @@ public sealed class DumpAndExitService : IDisposable
     /// <param name="reason">Short cause label: signal | watchdog | crash.</param>
     public void Trigger(string reason)
     {
+        if (reason == "watchdog") LastExitCode = WatchdogExitCode;
+        Request(reason);
+    }
+
+    public void Trigger(string reason, int exitCode)
+    {
+        if (exitCode != 0) LastExitCode = exitCode;
         Request(reason);
     }
 
@@ -151,7 +165,7 @@ public sealed class DumpAndExitService : IDisposable
     {
         try
         {
-            var target = directory ?? DefaultDumpDirectory();
+            var target = directory ?? ConfiguredDumpDirectory ?? DefaultDumpDirectory();
             var path = WriteDump(reason, target, stage, report);
 
             // Copy the same bytes to dump-latest.txt atomically: readers must
@@ -186,10 +200,9 @@ public sealed class DumpAndExitService : IDisposable
     }
 
     /// <summary>
-    /// Default dump directory (0.1.40 T3): repo checkout = <c>&lt;repo&gt;/tools/.dumps</c>
-    /// (walk up to <c>CsSshClient.slnx</c>); installed builds use
-    /// <c>%LOCALAPPDATA%\CsSshClient\dumps</c> on Windows and
-    /// <c>$XDG_STATE_HOME/CsSshClient/dumps</c> on Unix. Temp is the last resort.
+    /// Resolves the default dump directory.
+    /// Precedence (0.2.6): config override > dev/repo tools/.dumps (repo root detected) > OS user state dir.
+    /// Packaged/end-user builds (no repo root) never use tools/.dumps.
     /// Never throws.
     /// </summary>
     /// <returns>An absolute directory path.</returns>
@@ -197,57 +210,17 @@ public sealed class DumpAndExitService : IDisposable
     {
         try
         {
-            var dir = new DirectoryInfo(AppContext.BaseDirectory);
-            while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "CsSshClient.slnx")))
-            {
-                dir = dir.Parent;
-            }
-
-            if (dir is not null)
-            {
-                var repo = Path.Combine(dir.FullName, "tools", ".dumps");
-                Directory.CreateDirectory(repo);
-                return repo;
-            }
-
-            var preferred = PreferredUserDumpDirectory();
-            if (preferred is not null)
-            {
-                Directory.CreateDirectory(preferred);
-                return preferred;
-            }
+            var resolved = DiagnosticsConfigLoader.Load();
+            Directory.CreateDirectory(resolved.DumpDirectory);
+            return resolved.DumpDirectory;
         }
         catch (Exception ex)
         {
-            // Resolver is called from crash paths; record and fall through to temp.
             DebugLog.Emit(DiagnosticLevel.Basic,
                 $"dump: default directory unavailable ({ex.GetType().Name})");
         }
 
         return Path.Combine(Path.GetTempPath(), "cssshclient-dumps");
-    }
-
-    /// <summary>Per-user state directory for installed builds, or null when unknown.</summary>
-    private static string? PreferredUserDumpDirectory()
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            return string.IsNullOrEmpty(localAppData)
-                ? null
-                : Path.Combine(localAppData, "CsSshClient", "dumps");
-        }
-
-        var stateHome = Environment.GetEnvironmentVariable("XDG_STATE_HOME");
-        if (!string.IsNullOrWhiteSpace(stateHome))
-        {
-            return Path.Combine(stateHome, "CsSshClient", "dumps");
-        }
-
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        return string.IsNullOrEmpty(home)
-            ? null
-            : Path.Combine(home, ".local", "state", "CsSshClient", "dumps");
     }
 
     /// <inheritdoc />

@@ -36,15 +36,22 @@ public sealed class LogFileSink : IDisposable
     /// <summary>UTC ticks of last successful write, or 0.</summary>
     public long LastWriteUtcTicks => Interlocked.Read(ref _lastWriteUtcTicks);
 
+    private readonly long _maxFileBytes;
+    private long _bytesWritten;
+    private int _rollIndex;
+
     /// <summary>
     /// Opens (or appends to) <paramref name="path"/> and registers the sink.
     /// The parent directory is created when missing.
     /// </summary>
     /// <param name="path">Log file path (absolute or CWD-relative).</param>
-    public LogFileSink(string path)
+    public LogFileSink(string path) : this(path, 0) { }
+
+    public LogFileSink(string path, long maxFileBytes)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         Path = System.IO.Path.GetFullPath(path);
+        _maxFileBytes = maxFileBytes > 0 ? maxFileBytes : 0;
         var directory = System.IO.Path.GetDirectoryName(Path);
         if (!string.IsNullOrEmpty(directory))
         {
@@ -54,6 +61,7 @@ public sealed class LogFileSink : IDisposable
         // FileShare.Read lets a tail/editor read the file while the app writes;
         // FileShare.ReadWrite additionally allows the trace bridge writer.
         var stream = new FileStream(Path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
+        _bytesWritten = stream.Length;
         Writer = TextWriter.Synchronized(new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true });
         _sink = Write;
         DebugLog.AddUnfilteredSink(_sink);
@@ -64,7 +72,7 @@ public sealed class LogFileSink : IDisposable
     /// Shared synchronized writer, used by the desktop trace bridge so both
     /// sources append to the same file without interleaving lines.
     /// </summary>
-    public TextWriter Writer { get; }
+    public TextWriter Writer { get; private set; }
 
     /// <summary>Appends one flushed line; never throws into the emitter.</summary>
     private void Write(int level, string message)
@@ -74,7 +82,10 @@ public sealed class LogFileSink : IDisposable
             if (_disposed) return;
             try
             {
-                Writer.WriteLine($"{DateTimeOffset.UtcNow:O} debug{level}: {message}");
+                var line = $"{DateTimeOffset.UtcNow:O} debug{level}: {message}";
+                RotateIfNeeded(line);
+                Writer.WriteLine(line);
+                _bytesWritten += Encoding.UTF8.GetByteCount(line) + Environment.NewLine.Length;
                 Interlocked.Increment(ref _linesWritten);
                 Interlocked.Exchange(ref _lastWriteUtcTicks, DateTimeOffset.UtcNow.UtcTicks);
             }
@@ -84,6 +95,35 @@ public sealed class LogFileSink : IDisposable
                 _disposed = true;
             }
         }
+    }
+
+    private void RotateIfNeeded(string nextLine)
+    {
+        if (_maxFileBytes <= 0) return;
+        var nextBytes = Encoding.UTF8.GetByteCount(nextLine) + Environment.NewLine.Length;
+        if (_bytesWritten + nextBytes <= _maxFileBytes) return;
+        try
+        {
+            Writer.Flush();
+            Writer.Dispose();
+        }
+        catch { /* best effort */ }
+
+        try
+        {
+            var dir = System.IO.Path.GetDirectoryName(Path) ?? ".";
+            var name = System.IO.Path.GetFileNameWithoutExtension(Path);
+            var ext = System.IO.Path.GetExtension(Path);
+            var stamp = DateTimeOffset.UtcNow.ToString("yyyyMMdd-HHmmss");
+            var rolled = System.IO.Path.Combine(dir, $"{name}-{stamp}-{++_rollIndex}{ext}");
+            if (File.Exists(Path))
+                File.Move(Path, rolled);
+        }
+        catch { /* best effort */ }
+
+        var stream = new FileStream(Path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite);
+        _bytesWritten = 0;
+        Writer = TextWriter.Synchronized(new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true });
     }
 
     /// <summary>Unregisters the sink, flushes and closes the file.</summary>

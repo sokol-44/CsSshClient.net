@@ -130,7 +130,7 @@ public sealed record CommandLineOptions
     public bool NoTabs { get; init; }
 
     /// <summary>
-    /// 0.1.38 T5: seconds after startup at which the shared dump-and-exit
+    /// 0.1.38 T5 / 0.2.6: seconds after startup at which the shared dump-and-exit
     /// handler fires; null = no watchdog. Diagnostic-only, never persisted.
     /// </summary>
     public int? WatchdogTimeout { get; init; }
@@ -140,6 +140,17 @@ public sealed record CommandLineOptions
     /// process terminates. Diagnostic-only, never persisted.
     /// </summary>
     public bool CrashDump { get; init; }
+
+    /// <summary>
+    /// 0.2.6: crash dump mode override (off|managed|native|managed+native).
+    /// Null means use config/default resolution.
+    /// </summary>
+    public string? CrashDumpMode { get; init; }
+
+    /// <summary>
+    /// 0.2.6: dump directory override for this run.
+    /// </summary>
+    public string? DumpDir { get; init; }
 
     /// <summary>
     /// 0.1.40 T1: <c>--foreground</c> attaches to the invoking console and turns
@@ -180,7 +191,7 @@ public sealed record CommandLineOptions
     /// True when crash handlers must be installed: explicit <c>--crash-dump</c>,
     /// or implied by <c>--foreground</c> / <c>--test-crash</c>.
     /// </summary>
-    public bool EffectiveCrashDump => CrashDump || Foreground || TestCrash is not null;
+    public bool EffectiveCrashDump => CrashDump || !string.IsNullOrWhiteSpace(CrashDumpMode) || Foreground || TestCrash is not null;
 
     /// <summary>
     /// True when a session log must be written: explicit <c>--log-file</c>, or

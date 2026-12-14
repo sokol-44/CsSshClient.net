@@ -29,12 +29,19 @@ public static class CrashDiagnostics
     /// </summary>
     /// <param name="options">Parsed invocation (recorded in the startup log line).</param>
     /// <returns>True when this call installed the handlers.</returns>
-    public static bool Install(CommandLineOptions options)
+    private static string? _dumpDirectory;
+    private static string _crashDumpMode = "off";
+
+    public static bool Install(CommandLineOptions options) => Install(options, null);
+
+    public static bool Install(CommandLineOptions options, DiagnosticsResolvedConfig? diag)
     {
         lock (Gate)
         {
             if (_installed) return false;
             _installed = true;
+            _dumpDirectory = diag?.DumpDirectory;
+            _crashDumpMode = diag?.Config.CrashDumpMode ?? (options.EffectiveCrashDump ? "managed" : "off");
         }
 
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
@@ -117,7 +124,8 @@ public static class CrashDiagnostics
             DebugLog.Emit(DiagnosticLevel.Basic,
                 $"crash: reason={reason} type={report.ExceptionType} stage={stage}");
 
-            var path = DumpAndExitService.TriggerAndWriteNow(reason, stage, report, directory);
+            if (isTerminating) DumpAndExitService.LastExitCode = DumpAndExitService.CrashDumpExitCode;
+            var path = DumpAndExitService.TriggerAndWriteNow(reason, stage, report, directory ?? _dumpDirectory);
             return string.IsNullOrEmpty(path) ? null : path;
         }
         catch (Exception ex)

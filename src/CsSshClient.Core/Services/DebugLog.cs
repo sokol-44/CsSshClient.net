@@ -184,6 +184,22 @@ public static class DebugLog
     }
 
     /// <summary>
+    /// 0.2.6: records an external diagnostic line (e.g. Avalonia/Trace) into the ring only.
+    /// Does not invoke sinks to avoid feedback loops with trace/file listeners.
+    /// </summary>
+    public static void RecordExternal(string source, string message)
+    {
+        if (string.IsNullOrWhiteSpace(message)) return;
+        var sanitized = message.Replace('\r', ' ').Replace('\n', ' ').Trim();
+        if (sanitized.Length > 1024) sanitized = sanitized[..1024] + "...";
+        lock (_ringLock)
+        {
+            if (_ring.Count == RingCapacity) _ring.Dequeue();
+            _ring.Enqueue($"{DateTimeOffset.UtcNow:HH:mm:ss.fff} {source}: {sanitized}");
+        }
+    }
+
+    /// <summary>
     /// Default sink: stderr with the OpenSSH-style <c>debugN: </c> prefix
     /// (spec §3 — never stdout, so piped data streams stay clean).
     /// </summary>

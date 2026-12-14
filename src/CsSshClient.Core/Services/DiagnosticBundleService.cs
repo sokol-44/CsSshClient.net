@@ -1,15 +1,43 @@
-using System.IO;
 using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 
 namespace CsSshClient.Core.Services;
 
 /// <summary>
-/// Builds a diagnostic zip bundle (0.1.16) from caller-supplied entries.
-/// Secrets are excluded by construction (caller controls contents).
+/// Builds a diagnostic zip bundle (0.2.6) from allowlisted/sanitized entries.
+/// Secrets must be excluded by construction; text entries are re-sanitized on export.
 /// </summary>
 public static class DiagnosticBundleService
 {
-    /// <summary>Writes a zip at <paramref name="path"/> with the given entries.</summary>
+    public const int FormatVersion = 1;
+
+    public sealed record ExportOptions
+    {
+        public bool IncludeNativeDumps { get; init; }
+        public string? OutputDirectory { get; init; }
+        public string? DumpDirectory { get; init; }
+        public string? LogDirectory { get; init; }
+        public DiagnosticsResolvedConfig? Diagnostics { get; init; }
+        public IReadOnlyList<SessionDiagnosticSnapshot>? Sessions { get; init; }
+        public string? RuntimeStage { get; init; }
+        public string? AppVersion { get; init; }
+    }
+
+    public sealed record SessionDiagnosticSnapshot(
+        int Id,
+        string Name,
+        string State,
+        string? Host = null,
+        string? Username = null,
+        int? Port = null,
+        string? AuthMethod = null,
+        string? HostFingerprint = null);
+
+    public sealed record ExportResult(string BundlePath, string ManifestJson);
+
+    /// <summary>Legacy/simple creator kept for compatibility.</summary>
     public static void Create(string path, IEnumerable<(string Name, string Content)> entries)
     {
         using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
@@ -19,5 +47,222 @@ public static class DiagnosticBundleService
             using var w = new StreamWriter(entry.Open());
             w.Write(content);
         }
+    }
+
+    public static ExportResult Export(string outputPath, ExportOptions options)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outputPath)) ?? ".");
+        var manifestEntries = new List<object>();
+        var diag = options.Diagnostics;
+        var dumpDir = options.DumpDirectory ?? diag?.DumpDirectory ?? DumpAndExitService.DefaultDumpDirectory();
+        var logDir = options.LogDirectory ?? diag?.LogDirectory ?? dumpDir;
+
+        using (var zip = ZipFile.Open(outputPath, ZipArchiveMode.Create))
+        {
+            var snapshot = BuildSnapshot(diag, options);
+            AddJsonEntry(zip, manifestEntries, "snapshot.json", snapshot);
+
+            var tail = string.Join(Environment.NewLine, DebugLog.Tail(diag?.Config.RingBufferLines ?? 1000));
+            AddTextEntry(zip, manifestEntries, "ring-buffer-tail.log", SanitizeText(tail));
+
+            AddLogs(zip, manifestEntries, logDir);
+            AddDumps(zip, manifestEntries, dumpDir, options.IncludeNativeDumps);
+
+            var manifest = new
+            {
+                formatVersion = FormatVersion,
+                createdUtc = DateTimeOffset.UtcNow.ToString("O"),
+                app = new
+                {
+                    version = options.AppVersion ?? typeof(DiagnosticBundleService).Assembly.GetName().Version?.ToString(),
+                    rid = System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier,
+                    os = System.Runtime.InteropServices.RuntimeInformation.OSDescription,
+                    framework = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
+                },
+                diagnostics = diag is null ? null : new
+                {
+                    diag.Config.CrashDumpMode,
+                    diag.Config.WatchdogTimeoutSeconds,
+                    diag.Config.LogMaxFileBytes,
+                    diag.Config.LogMaxFiles,
+                    diag.Config.LogMaxTotalBytes,
+                    diag.Config.LogRetentionDays,
+                    diag.Config.DumpTextMaxFiles,
+                    diag.Config.DumpTextRetentionDays,
+                    diag.Config.NativeDumpMaxFiles,
+                    diag.Config.NativeDumpRetentionDays,
+                    diag.Config.RingBufferLines,
+                    logDirectory = NormalizePathForManifest(logDir),
+                    dumpDirectory = NormalizePathForManifest(dumpDir),
+                },
+                nativeDumpsIncluded = options.IncludeNativeDumps,
+                warnings = options.IncludeNativeDumps
+                    ? new[] { "Native dumps may contain secrets from process memory. Share only with trusted parties." }
+                    : Array.Empty<string>(),
+                entries = manifestEntries.ToArray(),
+            };
+
+            var manifestJson = JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true });
+            AddTextEntry(zip, manifestEntries, "manifest.json", manifestJson, addToManifest: false);
+        }
+
+        var finalManifest = JsonSerializer.Serialize(new { formatVersion = FormatVersion, output = NormalizePathForManifest(outputPath), entries = manifestEntries }, new JsonSerializerOptions { WriteIndented = true });
+        return new ExportResult(outputPath, finalManifest);
+    }
+
+    private static object BuildSnapshot(DiagnosticsResolvedConfig? diag, ExportOptions options)
+    {
+        return new
+        {
+            capturedUtc = DateTimeOffset.UtcNow.ToString("O"),
+            pid = Environment.ProcessId,
+            stage = options.RuntimeStage ?? "unknown",
+            diagnostics = diag is null ? null : new
+            {
+                diag.IsDevRepo,
+                contextConfig = NormalizePathForManifest(diag.ContextConfigPath),
+                localConfig = NormalizePathForManifest(diag.LocalConfigPath),
+                config = diag.Config,
+                logDirectory = NormalizePathForManifest(diag.LogDirectory),
+                dumpDirectory = NormalizePathForManifest(diag.DumpDirectory),
+                readiness = DiagnosticsReadiness.Evaluate(diag.Config),
+            },
+            sessions = (options.Sessions ?? Array.Empty<SessionDiagnosticSnapshot>()).Select(s => new
+            {
+                s.Id,
+                name = Anonymize(s.Name),
+                state = SanitizeText(s.State),
+                host = Anonymize(s.Host),
+                username = Anonymize(s.Username),
+                s.Port,
+                s.AuthMethod,
+                hostFingerprint = s.HostFingerprint, // fingerprint is not secret; useful
+            }).ToArray(),
+            logSink = LogFileSink.Current?.DescribeState(),
+        };
+    }
+
+    private static void AddLogs(ZipArchive zip, List<object> manifestEntries, string logDir)
+    {
+        if (string.IsNullOrWhiteSpace(logDir) || !Directory.Exists(logDir)) return;
+        foreach (var file in Directory.GetFiles(logDir, "*.log").OrderByDescending(f => f).Take(20))
+        {
+            try
+            {
+                var text = SanitizeText(File.ReadAllText(file));
+                AddTextEntry(zip, manifestEntries, "logs/" + Path.GetFileName(file), text);
+            }
+            catch (Exception ex)
+            {
+                manifestEntries.Add(new { path = "logs/" + Path.GetFileName(file), error = ex.GetType().Name });
+            }
+        }
+    }
+
+    private static void AddDumps(ZipArchive zip, List<object> manifestEntries, string dumpDir, bool includeNative)
+    {
+        if (string.IsNullOrWhiteSpace(dumpDir) || !Directory.Exists(dumpDir)) return;
+        foreach (var file in Directory.GetFiles(dumpDir, "dump-*.txt").OrderByDescending(f => f).Take(20))
+        {
+            try { AddTextEntry(zip, manifestEntries, "dumps/" + Path.GetFileName(file), SanitizeText(File.ReadAllText(file))); }
+            catch (Exception ex) { manifestEntries.Add(new { path = "dumps/" + Path.GetFileName(file), error = ex.GetType().Name }); }
+        }
+
+        if (!includeNative) return;
+        foreach (var pattern in new[] { "*.dmp", "coredump*" })
+        {
+            foreach (var file in Directory.GetFiles(dumpDir, pattern).OrderByDescending(f => f).Take(5))
+            {
+                try { AddBinaryEntry(zip, manifestEntries, "dumps/native/" + Path.GetFileName(file), File.ReadAllBytes(file)); }
+                catch (Exception ex) { manifestEntries.Add(new { path = "dumps/native/" + Path.GetFileName(file), error = ex.GetType().Name }); }
+            }
+        }
+    }
+
+    private static void AddJsonEntry(ZipArchive zip, List<object> manifestEntries, string name, object value)
+    {
+        var json = JsonSerializer.Serialize(value, new JsonSerializerOptions { WriteIndented = true });
+        AddTextEntry(zip, manifestEntries, name, json);
+    }
+
+    private static void AddTextEntry(ZipArchive zip, List<object> manifestEntries, string name, string content, bool addToManifest = true)
+    {
+        var bytes = Encoding.UTF8.GetBytes(content);
+        var entry = zip.CreateEntry(name, CompressionLevel.Optimal);
+        using (var stream = entry.Open())
+            stream.Write(bytes, 0, bytes.Length);
+        if (addToManifest)
+            manifestEntries.Add(new { path = name, size = bytes.LongLength, sha256 = Sha256(bytes), utc = DateTimeOffset.UtcNow.ToString("O") });
+    }
+
+    private static void AddBinaryEntry(ZipArchive zip, List<object> manifestEntries, string name, byte[] bytes)
+    {
+        var entry = zip.CreateEntry(name, CompressionLevel.Optimal);
+        using (var stream = entry.Open())
+            stream.Write(bytes, 0, bytes.Length);
+        manifestEntries.Add(new { path = name, size = bytes.LongLength, sha256 = Sha256(bytes), utc = DateTimeOffset.UtcNow.ToString("O"), native = true });
+    }
+
+    private static string Sha256(byte[] bytes) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
+
+    internal static string SanitizeText(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return string.Empty;
+        // Reuse existing dump redaction patterns by piggybacking on a simple line-based scrub.
+        // Keep this conservative: redact obvious secrets/tokens.
+        var lines = text.Replace("\r\n", "\n").Split('\n');
+        for (int i = 0; i < lines.Length; i++)
+            lines[i] = RedactLine(lines[i]);
+        return string.Join(Environment.NewLine, lines);
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex UrlUserInfoRegex =
+        new(@"(https?://)([^@\s/]+)@", System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private static string RedactLine(string line)
+    {
+        if (string.IsNullOrEmpty(line)) return line;
+        // Redact common key/value secrets.
+        foreach (var marker in new[] { "password=", "passphrase=", "token=", "secret=", "PASSWORD=", "TOKEN=", "SECRET=" })
+        {
+            var idx = line.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+            if (idx >= 0)
+            {
+                var end = idx + marker.Length;
+                while (end < line.Length && !char.IsWhiteSpace(line[end]) && line[end] != ',' && line[end] != ';') end++;
+                line = line.Substring(0, idx + marker.Length) + "<redacted>" + line.Substring(end);
+            }
+        }
+        // Redact user:pass@ in URLs
+        line = UrlUserInfoRegex.Replace(line, "$1<redacted>@");
+        // Redact home paths
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (!string.IsNullOrWhiteSpace(home))
+            line = line.Replace(home, "<USER_HOME>", StringComparison.OrdinalIgnoreCase);
+        var lad = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (!string.IsNullOrWhiteSpace(lad))
+            line = line.Replace(lad, "%LOCALAPPDATA%", StringComparison.OrdinalIgnoreCase);
+        return line;
+    }
+
+    internal static string Anonymize(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return string.Empty;
+        // Keep a stable short hash for correlation, not the raw value.
+        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(value));
+        return "anon-" + Convert.ToHexString(bytes, 0, 6).ToLowerInvariant();
+    }
+
+    private static string? NormalizePathForManifest(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return path;
+        var p = path;
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (!string.IsNullOrWhiteSpace(home))
+            p = p.Replace(home, "<USER_HOME>", StringComparison.OrdinalIgnoreCase);
+        var lad = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (!string.IsNullOrWhiteSpace(lad))
+            p = p.Replace(lad, "%LOCALAPPDATA%", StringComparison.OrdinalIgnoreCase);
+        return p;
     }
 }

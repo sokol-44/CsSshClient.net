@@ -1,4 +1,20 @@
 {
   "version": 1,
-  "tools": {}
+  "tools": {},
+  "diagnostics": {
+    "logDirectory": "",
+    "dumpDirectory": "",
+    "logMaxFileBytes": 2097152,
+    "logMaxFiles": 10,
+    "logMaxTotalBytes": 10485760,
+    "logRetentionDays": 7,
+    "dumpTextMaxFiles": 10,
+    "dumpTextRetentionDays": 7,
+    "nativeDumpMaxFiles": 2,
+    "nativeDumpRetentionDays": 3,
+    "ringBufferLines": 1000,
+    "exportDefaultIncludeNativeDumps": false,
+    "watchdogTimeoutSeconds": 0,
+    "crashDumpMode": "off"
+  }
 }
