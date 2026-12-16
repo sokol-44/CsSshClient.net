@@ -46,15 +46,16 @@ Plan: `plan.md`. Questions/answers: `questions.md` / `answers.md`.
 
 ## E. Linux/macOS runtime reliability & smoke matrix (qD)
 
-- [ ] Add Linux env diagnostics capture (locale/fonts/fc-match/dotnet/kernel/WSL/tty/DISPLAY/WAYLAND/DBUS/Skia typeface).
-- [ ] Document/run opt-in Linux publish+smoke checks (`--version/--help`, `ldd libSkiaSharp.so`, fontconfig, SIGUSR1/createdump readiness).
+- [x] Added Linux env diagnostics capture script (`tools/linux-env-diagnostics.sh`: locale/fonts/fc-match/dotnet/kernel/WSL/tty/DISPLAY/WAYLAND/DBUS/SSH_AUTH_SOCK presence only).
+- [x] Added opt-in Linux smoke script (`tools/linux-smoke.sh`: diagnostics + build + targeted tests + publish/ldd/help command hints; no secrets).
+- [ ] Run scripts on Linux rig and record evidence.
 - [ ] Keep macOS compile/layout-verified checklist documented (no hard gate unless runner exists).
 
 ## F. Test strategy / skip governance (qE)
 
-- [ ] Classify touched tests: Tier 1 hard gate / Tier 2 opt-in rig-manual / Tier 3 platform-skipped.
-- [ ] Replace ad-hoc deferrals with metadata (issue/work-item + reason + expiry).
-- [ ] Add/extend TRX skip-audit check (fails on untracked/expired/over-budget skips).
+- [x] Classified touched agent tests: Tier 1 deterministic (mock/scripted, hard gate) vs Tier 3 platform-precondition skips (explicit OS/root guards).
+- [x] Added TRX skip-audit script (`tools/check-skipped-tests.ps1`) + allowlist (`tools/skip-allowlist.json`) with work-item/reason/expiry metadata; fails on untracked/expired/invalid skips.
+- [ ] Expand allowlist/classification to remaining precondition skips as they are encountered (Linux/macOS runs).
 - [ ] Ensure cross-OS parity where transport semantics differ.
 
 ## Tests / verification (required before done)

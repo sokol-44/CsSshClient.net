@@ -1,0 +1,20 @@
+[
+  {
+    "namePattern": "^CsSshClient\\.Ssh\\.Tests\\.AgentProtocolTests\\.(Open_UnixMissingSocket_FailsFast|Open_UnixStaleSocket_FailsCleanly|Request_UnixWedgedAgent_TimesOut|Open_UnixRestrictivePerms_FailsCleanly)$",
+    "reason": "Unix AF_UNIX precondition; skipped on Windows by design.",
+    "workItem": "docs/work-items/20261213-1206-linux-test-parity-and-cross-platform-reliability (qC/0.2.7 D)",
+    "expires": "2027-03-31"
+  },
+  {
+    "namePattern": "^CsSshClient\\.Ssh\\.Tests\\.AgentProtocolTests\\.Open_PipeBusy_TimesOutCleanly$",
+    "reason": "Windows named-pipe busy semantics; skipped on Unix by design.",
+    "workItem": "docs/work-items/20261213-1206-linux-test-parity-and-cross-platform-reliability (qC/0.2.7 D)",
+    "expires": "2027-03-31"
+  },
+  {
+    "namePattern": "^CsSshClient\\.Ssh\\.Tests\\.(OpenSshKeyLoadingTests|KeyFileUnhappyPathTests)\\..*$",
+    "reason": "Requires Windows OpenSSH ssh-keygen precondition; skipped when absent.",
+    "workItem": "docs/work-items/20261213-1206-linux-test-parity-and-cross-platform-reliability (qE/0.2.7 F)",
+    "expires": "2027-03-31"
+  }
+]
