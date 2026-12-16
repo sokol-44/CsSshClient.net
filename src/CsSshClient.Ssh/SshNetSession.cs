@@ -178,7 +178,30 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
 
         try
         {
-            await client.ConnectAsync(ct).ConfigureAwait(false);
+            var connectTask = client.ConnectAsync(ct);
+            try
+            {
+                await connectTask.WaitAsync(ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                // SSH.NET may ignore ct during KEX/auth waits (qB/2026.0.1). Unblock caller,
+                // but do not dispose concurrently: background connect owns cleanup after it finishes.
+                var abandoned = Interlocked.Exchange(ref _client, null);
+                var abandonedJump = Interlocked.Exchange(ref _jumpConnector, null);
+                if (abandoned is not null || abandonedJump is not null)
+                {
+                    _ = connectTask.ContinueWith(t =>
+                    {
+                        if (t.IsFaulted) _ = t.Exception;
+                        try { abandoned?.Dispose(); } catch { }
+                        try { abandonedJump?.Dispose(); } catch { }
+                    }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+                }
+                SessionDiagnosticsRegistry.Update(_diagId, $"connect cancelled {profile.Host}:{profile.Port}");
+                throw;
+            }
+
             // Spec F (level 1): transport up + authenticated.
             DebugLog.Emit(DiagnosticLevel.Basic,
                 $"{profile.Host}:{profile.Port} authenticated; opening shell");
