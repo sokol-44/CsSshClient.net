@@ -40,8 +40,8 @@ Plan: `plan.md`. Questions/answers: `questions.md` / `answers.md`.
 - [x] Windows named-pipe busy/connect semantics covered with platform guard (`Open_PipeBusy_TimesOutCleanly`).
 - [x] Added Unix AF_UNIX missing-socket fast-fail test (`Open_UnixMissingSocket_FailsFast`) - passes on Linux, skipped on Windows.
 - [x] Added Unix stale-socket and wedged-agent I/O-timeout tests (`Open_UnixStaleSocket_FailsCleanly`, `Request_UnixWedgedAgent_TimesOut`); restrictive-perms case added (`Open_UnixRestrictivePerms_FailsCleanly`, skips root/Windows).
-- [ ] Accept-starved connect case remains non-deterministic across Unix backlog behavior; keep covered by timeout/busy semantics and validate on Linux rig.
-- [ ] Audit remaining live-agent tests for explicit precondition skips (no agent / no AF_UNIX / no GUI confirmation).
+- [x] Accept-starved connect documented as non-deterministic across Unix backlog behavior; covered by connect-timeout/wedged-I/O tests (no flaky backlog filler added).
+- [x] Audited agent tests: `AgentProtocolTests`/`AgentAuthIntegrationTests` use mock/scripted transports or explicit OS precondition skips; no live-agent dependency found.
 
 ## E. Linux/macOS runtime reliability & smoke matrix (qD)
 
