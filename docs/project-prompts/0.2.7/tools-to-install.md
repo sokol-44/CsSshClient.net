@@ -78,7 +78,29 @@ fc-match "DejaVu Sans Mono"
 ldd --version
 echo "$XDG_STATE_HOME"
 echo "$SSH_AUTH_SOCK"
+
+# repo scripts (0.2.7 qD)
+bash ./tools/linux-env-diagnostics.sh
+bash ./tools/linux-smoke.sh
 ```
+
+## macOS (compile/layout-verified checklist, no hard gate unless runner exists)
+
+| Tool / package | Status | Purpose / notes |
+|---|---|---|
+| Xcode Command Line Tools | required | Compiler/linker/toolchain baseline. |
+| .NET SDK 10.0.x | required | Build/tests/publish. |
+| PowerShell 7 (`pwsh`) | recommended | Run `tools/dev.ps1` parity commands. |
+| Git | required | Checkout/build. |
+| OpenSSH client/server (`ssh`, `sshd`) | required for rig smoke | Localhost SSH/agent checks when a macOS rig is available. |
+| `fontconfig` (`brew install fontconfig`) | optional | Font fallback diagnostics (AppKit/CoreText is primary runtime path). |
+
+Checklist:
+- `dotnet build CsSshClient.slnx -c Debug` clean.
+- `dotnet test ...` for Core/Ssh/Desktop on macOS runner/rig (record preconditions/skips).
+- `dotnet publish src/CsSshClient.Desktop/CsSshClient.Desktop.csproj -c Release -r osx-arm64 --self-contained false` (or `osx-x64`) succeeds.
+- Run `--version/--help` smoke for published app; verify no unexpected native dependency errors.
+- Manual GUI checks (when available): font fallback, clipboard, window chrome, SSH localhost connect/cancel.
 
 ## Safety / hygiene
 - Do not install tools that capture secrets into shared logs; keep diagnostic captures sanitized.

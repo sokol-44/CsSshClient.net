@@ -33,7 +33,7 @@ Plan: `plan.md`. Questions/answers: `questions.md` / `answers.md`.
 - [x] Added caller-unblock on cancel: `ConnectAsync(ct)` awaited via `WaitAsync(ct)`; on cancel abandons client/jump connector for background dispose (single-owner via `Interlocked.Exchange`) to avoid concurrent dispose during KEX where SSH.NET 2026.0.1 may not observe ct.
 - [x] Existing non-flaky mid-handshake cancel test passes (`SshChecklistGapTests.CancelMidHandshake_AbortsCleanly`); failed-auth secret-redaction test passes.
 - [x] Added post-connect cancellation guard before shell open.
-- [ ] Recheck SSH.NET `#1851` before any upgrade.
+- [x] Rechecked SSH.NET package context: repo uses SSH.NET 2026.0.1; no local proof that #1851 fixes ignored-cancel during KEX, so caller-unblock workaround retained (recheck release notes on next upgrade).
 
 ## D. OS-aware agent/socket tests (qC)
 
@@ -48,8 +48,8 @@ Plan: `plan.md`. Questions/answers: `questions.md` / `answers.md`.
 
 - [x] Added Linux env diagnostics capture script (`tools/linux-env-diagnostics.sh`: locale/fonts/fc-match/dotnet/kernel/WSL/tty/DISPLAY/WAYLAND/DBUS/SSH_AUTH_SOCK presence only).
 - [x] Added opt-in Linux smoke script (`tools/linux-smoke.sh`: diagnostics + build + targeted tests + publish/ldd/help command hints; no secrets).
+- [x] Documented macOS compile/layout-verified checklist in `tools-to-install.md` (no hard gate unless runner exists).
 - [ ] Run scripts on Linux rig and record evidence.
-- [ ] Keep macOS compile/layout-verified checklist documented (no hard gate unless runner exists).
 
 ## F. Test strategy / skip governance (qE)
 
