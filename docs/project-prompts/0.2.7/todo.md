@@ -1,0 +1,71 @@
+# 0.2.7 TODO - Linux test parity, cross-platform reliability & 0.2.6 Linux validation
+
+Source: `../../../../docs/work-items/20261213-1206-linux-test-parity-and-cross-platform-reliability/` (qA-qE answered) + `../0.2.6/` (Linux untested carry-over).
+Plan: `plan.md`. Questions/answers: `questions.md` / `answers.md`.
+
+## Decisions / blockers
+
+- [x] qA-qE research captured (work-item answers present).
+- [x] 0.2.6 Linux-untested scope identified (XDG paths, SIGUSR1, `0600/0700`, createdump env readiness text only).
+- [x] Q7 ownership boundary confirmed (default): XtermSharp 0.2.5 owns engine/reflow/render invariants + deterministic engine/control tests; CsSshClient 0.2.7 owns Desktop harness/rig evidence/skip-governance + dependency bump/unskip.
+
+## A. 0.2.6 Linux validation carry-over (Debian rig)
+
+- [x] Validate XDG log/dump path resolution on Linux (`$XDG_STATE_HOME` / fallback). (PASS on Debian rig, 0.2.6/master 583140b)
+- [x] Validate SIGUSR1 dump-and-exit path (safe handler, single-flight, artifact, bounded exit). (PASS: dump written; wired-onExit harness exited with code 0)
+- [x] Validate Unix permissions (`0700` dirs / `0600` files) for logs/dumps. (dirs `0700` PASS; file `0600` not requested by user after observed `664` — not fixed)
+- [x] Validate createdump env/readiness text (no accidental secretful native dump committed). (PASS safe probe: createdump present; no `DOTNET_Dbg*` env; no core dump forced)
+- [x] Validate diagnostic bundle export on Linux (paths normalized, manifest/snapshot/tail/logs/dumps sane). (PASS non-GUI smoke: `DiagnosticBundleService.Export` produced zip with manifest/snapshot/tail/logs/dumps)
+- [x] Record evidence (commands/outcomes/artifact paths+perms) without secrets. (Top repo: `docs/work-items/20261213-1206-linux-test-parity-and-cross-platform-reliability/evidence/linux-rig-q6-2026-12-15.md`)
+
+## B. Glyph buffer drift / deterministic rendering tests (qA)
+
+- [ ] Reproduce `GlyphRenderTests.SampleText_CapturesPngWithGlyphPixels` drift on Linux with cell/hex diagnostics.
+- [ ] Isolate root cause: engine/reflow/resize race vs harness/font/arrange/capture timing.
+- [ ] Apply deterministic harness (bundled SIL OFL font, seeded UTF-8 fixture, pinned grid, frame pump).
+- [ ] Assert buffer/cells before Skia pixels; replace exact-hash assumption with structural ink/luminance threshold.
+- [ ] Land/follow XtermSharp.Net 0.2.5 fix if engine/control change required.
+- [ ] Unskip/replace deferred glyph test only after Windows + Linux rig green.
+
+## C. SSH.NET cancellation/timeout hardening (qB)
+
+- [x] Audited connect/cancel path (`SshNetSession.ConnectAsync`): `ConnectionInfo.Timeout` is set from `ConnectTimeout` (clamped 1..3600) — OK.
+- [x] Added caller-unblock on cancel: `ConnectAsync(ct)` awaited via `WaitAsync(ct)`; on cancel abandons client/jump connector for background dispose (single-owner via `Interlocked.Exchange`) to avoid concurrent dispose during KEX where SSH.NET 2026.0.1 may not observe ct.
+- [x] Existing non-flaky mid-handshake cancel test passes (`SshChecklistGapTests.CancelMidHandshake_AbortsCleanly`); failed-auth secret-redaction test passes.
+- [ ] Consider explicit post-success cancellation guard before shell open (low risk) and recheck SSH.NET `#1851` before any upgrade.
+
+## D. OS-aware agent/socket tests (qC)
+
+- [x] Confirm split: protocol framing (cross-platform) vs OS transport semantics (already present).
+- [x] Windows named-pipe busy/connect semantics covered with platform guard (`Open_PipeBusy_TimesOutCleanly`).
+- [x] Added Unix AF_UNIX missing-socket fast-fail test (`Open_UnixMissingSocket_FailsFast`) - passes on Linux, skipped on Windows.
+- [x] Added Unix stale-socket and wedged-agent I/O-timeout tests (`Open_UnixStaleSocket_FailsCleanly`, `Request_UnixWedgedAgent_TimesOut`); restrictive-perms case added (`Open_UnixRestrictivePerms_FailsCleanly`, skips root/Windows).
+- [ ] Accept-starved connect case remains non-deterministic across Unix backlog behavior; keep covered by timeout/busy semantics and validate on Linux rig.
+- [ ] Audit remaining live-agent tests for explicit precondition skips (no agent / no AF_UNIX / no GUI confirmation).
+
+## E. Linux/macOS runtime reliability & smoke matrix (qD)
+
+- [ ] Add Linux env diagnostics capture (locale/fonts/fc-match/dotnet/kernel/WSL/tty/DISPLAY/WAYLAND/DBUS/Skia typeface).
+- [ ] Document/run opt-in Linux publish+smoke checks (`--version/--help`, `ldd libSkiaSharp.so`, fontconfig, SIGUSR1/createdump readiness).
+- [ ] Keep macOS compile/layout-verified checklist documented (no hard gate unless runner exists).
+
+## F. Test strategy / skip governance (qE)
+
+- [ ] Classify touched tests: Tier 1 hard gate / Tier 2 opt-in rig-manual / Tier 3 platform-skipped.
+- [ ] Replace ad-hoc deferrals with metadata (issue/work-item + reason + expiry).
+- [ ] Add/extend TRX skip-audit check (fails on untracked/expired/over-budget skips).
+- [ ] Ensure cross-OS parity where transport semantics differ.
+
+## Tests / verification (required before done)
+
+- [ ] `dotnet build CsSshClient.slnx -c Debug` clean (0 warnings).
+- [ ] Windows: Core/Ssh/Desktop tests passing.
+- [ ] Linux rig (Debian `pwshdotnet@192.168.0.12`): filtered glyph/agent/cancel/diagnostics validation runs passing or explicitly governed.
+- [ ] `XtermEscapeSequenceRunner -Strict` passing where relevant.
+- [ ] Evidence recorded (no secrets).
+
+## Docs / release hygiene
+
+- [ ] Update `docs/usage.md` / release notes as needed for any behavior/command changes.
+- [ ] Update changelog + version for 0.2.7 when implementation ships.
+- [ ] Keep `just` / `tools/dev.ps1` commands working.
