@@ -18,14 +18,13 @@ Plan: `plan.md`. Questions/answers: `questions.md` / `answers.md`.
 - [x] Validate diagnostic bundle export on Linux (paths normalized, manifest/snapshot/tail/logs/dumps sane). (PASS non-GUI smoke: `DiagnosticBundleService.Export` produced zip with manifest/snapshot/tail/logs/dumps)
 - [x] Record evidence (commands/outcomes/artifact paths+perms) without secrets. (Top repo: `docs/work-items/20261213-1206-linux-test-parity-and-cross-platform-reliability/evidence/linux-rig-q6-2026-12-15.md`)
 
-## B. Glyph buffer drift / deterministic rendering tests (qA)
+## B. Glyph buffer drift / deterministic rendering tests (qA, moved to 1215/0.2.5)
 
-- [ ] Reproduce `GlyphRenderTests.SampleText_CapturesPngWithGlyphPixels` drift on Linux with cell/hex diagnostics.
-- [ ] Isolate root cause: engine/reflow/resize race vs harness/font/arrange/capture timing.
-- [ ] Apply deterministic harness (bundled SIL OFL font, seeded UTF-8 fixture, pinned grid, frame pump).
-- [ ] Assert buffer/cells before Skia pixels; replace exact-hash assumption with structural ink/luminance threshold.
-- [ ] Land/follow XtermSharp.Net 0.2.5 fix if engine/control change required.
-- [ ] Unskip/replace deferred glyph test only after Windows + Linux rig green.
+- [x] Reproduced on Linux rig with cell/hex diagnostics (XtermSharp 0.2.5/1215 evidence): no buffer corruption; 49-col wrap due to font metrics.
+- [x] Root cause isolated: harness assumed full sample fits row 0; engine buffer was correct.
+- [x] Deterministic harness fix landed in XtermSharp.Net 0.2.5 test (`SampleText_CapturesPngWithGlyphPixels`), plus cell-hex dump helper and initial comparator/invariant.
+- [ ] Bundle SIL OFL font / frame pump / golden comparator (remaining 1215/0.2.5).
+- [ ] Unskip/replace deferred CsSshClient Desktop glyph test after dependency bump + Windows/Linux rig green.
 
 ## C. SSH.NET cancellation/timeout hardening (qB)
 
