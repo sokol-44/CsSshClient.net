@@ -16,6 +16,6 @@ development, testing and validation.
   and `linux-parity` report usage.
 - Testing & validation detail: `docs/project-prompts/0.1.0/06-testing-and-verification.md`.
 
-Project rules (neutral): [`build-and-test.md`](build-and-test.md),
+Project rules (neutral): [`build-and-test.md`](build-and-test.md), [`os-test-matrix.md`](os-test-matrix.md),
 [`architecture.md`](architecture.md), [`threading.md`](threading.md),
 [`documentation.md`](documentation.md), [`git-workflow.md`](git-workflow.md).
