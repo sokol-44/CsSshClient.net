@@ -13,8 +13,8 @@
   },
   {
     "namePattern": "^CsSshClient\\.Ssh\\.Tests\\.(OpenSshKeyLoadingTests|KeyFileUnhappyPathTests)\\..*$",
-    "reason": "Requires Windows OpenSSH ssh-keygen precondition; skipped when absent.",
-    "workItem": "docs/work-items/20261213-1206-linux-test-parity-and-cross-platform-reliability (qE/0.2.7 F)",
+    "reason": "Requires ssh-keygen precondition (Windows OpenSSH path or PATH); skipped only when absent.",
+    "workItem": "docs/work-items/20261213-1206-linux-test-parity-and-cross-platform-reliability (qD/qE/0.2.7 F)",
     "expires": "2027-03-31"
   }
 ]

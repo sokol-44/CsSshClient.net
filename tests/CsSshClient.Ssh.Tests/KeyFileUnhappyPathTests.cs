@@ -12,8 +12,27 @@ namespace CsSshClient.Ssh.Tests;
 /// </summary>
 public sealed class KeyFileUnhappyPathTests : IDisposable
 {
-    private const string SshKeygenPath = @"C:\Windows\System32\OpenSSH\ssh-keygen.exe";
+    private static readonly string? SshKeygenPath = ResolveSshKeygen();
     private const string Passphrase = "test-pass-123";
+
+    /// <summary>Resolves ssh-keygen (Windows OpenSSH path or PATH lookup) for cross-platform runs.</summary>
+    private static string? ResolveSshKeygen()
+    {
+        const string windowsPath = @"C:\Windows\System32\OpenSSH\ssh-keygen.exe";
+        if (File.Exists(windowsPath))
+            return windowsPath;
+
+        var name = OperatingSystem.IsWindows() ? "ssh-keygen.exe" : "ssh-keygen";
+        var pathEnv = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+        foreach (var dir in pathEnv.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var candidate = Path.Combine(dir, name);
+            if (File.Exists(candidate))
+                return candidate;
+        }
+
+        return null;
+    }
 
     private readonly string _dir =
         Path.Combine(Path.GetTempPath(), "ssh-unhappy-" + Guid.NewGuid().ToString("N"));
@@ -41,10 +60,10 @@ public sealed class KeyFileUnhappyPathTests : IDisposable
     /// <summary>Generates an ed25519 key (skips when ssh-keygen is unavailable).</summary>
     private string GenerateKey(string? passphrase)
     {
-        Assert.SkipWhen(!File.Exists(SshKeygenPath), "Windows OpenSSH ssh-keygen is not installed.");
+        Assert.SkipWhen(SshKeygenPath is null, "ssh-keygen is not installed.");
         Directory.CreateDirectory(_dir);
         var keyPath = Path.Combine(_dir, Guid.NewGuid().ToString("N"));
-        var psi = new System.Diagnostics.ProcessStartInfo(SshKeygenPath)
+        var psi = new System.Diagnostics.ProcessStartInfo(SshKeygenPath!)
         {
             RedirectStandardError = true,
             UseShellExecute = false

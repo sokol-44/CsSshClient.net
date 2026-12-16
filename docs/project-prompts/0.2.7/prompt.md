@@ -34,7 +34,7 @@ Scope: only work item 1206 for CsSshClient.net 0.2.7. No unrelated fixes/feature
 - A/Q6: Linux rig validation evidence recorded (build/tests/XDG/SIGUSR1/bundle/createdump probe). File-mode `0600` follow-up not requested.
 - B/qA: moved to 1215/XtermSharp 0.2.5; root cause isolated (buffer wrapped at 49 cols, no corruption). XtermSharp deterministic test/comparator/invariants landed. CsSshClient Desktop glyph unskip/bump pending.
 - C/qB: `SshNetSession.ConnectAsync` hardened for ignored-cancel KEX (caller unblock + single-owner abandon/dispose) + post-connect cancel guard. Cancel/secret tests pass.
-- D/qC: Unix AF_UNIX agent failure-mode tests added (missing/stale/wedged/restrictive-perms) with explicit precondition skips; Windows run 24 pass/4 skip. Linux-rig validation pending.
-- E/qD: Linux env diagnostics/smoke scripts + macOS checklist added. Linux-rig run pending.
-- F/G/qE: TRX skip-audit tool + allowlist and OS test matrix/skip policy codified.
-- Remaining: Linux-rig rerun/evidence for new qB/qC/qD items, #1851 upgrade recheck on next SSH.NET bump, Desktop glyph dependency bump/unskip.
+- D/qC: Unix AF_UNIX agent failure-mode tests added (missing/stale/wedged/restrictive-perms) with explicit precondition skips; Windows run 24 pass/4 skip.
+- E/qD: Linux env diagnostics/smoke scripts + macOS checklist added. Linux rig run done (2026-12-16, Debian `pwshdotnet@192.168.0.12`, .NET 10.0.404): diagnostics captured; smoke build clean; targeted agent/cancel/secret 29 pass/1 skip (Windows-only pipe-busy); Core 191 pass; Ssh 155 pass/1 skip.
+- F/G/qE: TRX skip-audit tool + allowlist and OS test matrix/skip policy codified. Cross-platform `ssh-keygen` resolution fixed so key-loading tests run on Linux (16 pass / 0 skip).
+- Remaining: `XtermEscapeSequenceRunner -Strict` blocked by stale `CsSshClient.Terminal.csproj` reference (separate follow-up); #1851 upgrade recheck on next SSH.NET bump; Desktop glyph dependency bump/unskip after XtermSharp 0.2.5; changelog/version bump when 0.2.7 ships.

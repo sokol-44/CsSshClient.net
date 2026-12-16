@@ -63,22 +63,22 @@ Make the Linux/Windows test and runtime story deterministic and evidence-backed:
 - [x] Added Linux env diagnostics capture script (`tools/linux-env-diagnostics.sh`) for locale/fonts/fc-match/dotnet/kernel/WSL/tty/DISPLAY/WAYLAND/DBUS/SSH_AUTH_SOCK presence.
 - [x] Added opt-in Linux smoke script (`tools/linux-smoke.sh`) with build + targeted tests + publish/ldd/help command hints.
 - [x] Documented macOS compile/layout-verified checklist in `tools-to-install.md` (no hard gate unless runner exists).
-- [ ] Run scripts on Linux rig and record evidence.
+- [x] Ran scripts on Linux rig and recorded evidence (2026-12-16).
 
 ### F. Test strategy / skip governance (qE)
 
 - [x] Classified touched agent tests into Tier 1 deterministic and Tier 3 platform-precondition skips.
 - [x] Added TRX skip-audit script (`tools/check-skipped-tests.ps1`) + allowlist (`tools/skip-allowlist.json`) with work-item/reason/expiry metadata.
 - [x] Codified OS test matrix and skip policy (`docs/development/os-test-matrix.md`).
-- [ ] Expand allowlist/classification from Linux/macOS TRX runs and keep cross-OS parity coverage.
+- [x] Expanded allowlist/classification from Linux TRX runs; improved cross-OS parity by resolving `ssh-keygen` via PATH (key-loading tests now run on Linux).
 
 ## Test plan (required before done)
 
-- [ ] `dotnet build CsSshClient.slnx -c Debug` clean (0 warnings).
-- [ ] `dotnet test` Core/Ssh/Desktop suites passing on Windows.
-- [ ] Linux rig (Debian `pwshdotnet@192.168.0.12`) filtered runs for: glyph/render tests, agent/socket tests, SSH cancel/timeout tests, diagnostics XDG/SIGUSR1/perms/bundle checks.
-- [ ] `XtermEscapeSequenceRunner -Strict` passes (Windows; Linux if available in rig flow) for parser/reflow isolation when glyph drift touches engine.
-- [ ] Record Linux evidence (commands + summarized outcomes + artifact existence/permission checks).
+- [x] `dotnet build CsSshClient.slnx -c Debug` clean (0 warnings) (Windows, 2026-12-16).
+- [x] `dotnet test` Core/Ssh/Desktop suites passing on Windows (2026-12-16; Desktop needed stale AboutViewModel version-expectation fix `v0.2.5`->`v0.2.6`).
+- [x] Linux rig (Debian `pwshdotnet@192.168.0.12`) filtered runs for: agent/socket tests, SSH cancel/timeout tests, diagnostics smoke/env. (2026-12-16: Core 191 pass; Ssh 155 pass/1 skip Windows-only pipe-busy; targeted agent/cancel/secret 29 pass/1 skip). Glyph/render Desktop test remains 1215/XtermSharp dependency-bump follow-up.
+- [ ] `XtermEscapeSequenceRunner -Strict` passes (Windows; Linux if available in rig flow) for parser/reflow isolation when glyph drift touches engine. (Blocked: tool references removed `CsSshClient.Terminal.csproj` post-0.2.0 extraction; separate follow-up.)
+- [x] Record Linux evidence (commands + summarized outcomes).
 
 ## Risks / notes
 
@@ -102,4 +102,5 @@ Make the Linux/Windows test and runtime story deterministic and evidence-backed:
 - qB: `SshNetSession.ConnectAsync` hardened for ignored-cancel KEX (caller unblock + single-owner abandon/dispose) and post-connect cancel guard; existing tests pass.
 - qC: Unix AF_UNIX agent failure-mode tests added with explicit OS/root precondition skips; Windows suite passes (24 pass, 4 skip).
 - qD/qE: Linux env diagnostics/smoke scripts, TRX skip-audit + allowlist, and OS test matrix/skip policy codified.
-- Remaining: Linux-rig rerun/evidence for new qB/qC/qD items, SSH.NET #1851 recheck on upgrade, CsSshClient Desktop glyph dependency bump/unskip.
+- 2026-12-16 continuation: Windows build clean + Core/Ssh/Desktop tests green (fixed stale `AboutViewModelTests` v0.2.5->v0.2.6). Linux rig (`pwshdotnet@192.168.0.12`, Debian, .NET 10.0.404) smoke/env diagnostics run; targeted agent/cancel/secret 29 pass/1 skip (Windows-only pipe-busy); Core 191 pass; Ssh 155 pass/1 skip. Fixed Linux key-loading test parity by resolving `ssh-keygen` via PATH (16 tests now run on Linux instead of skipping).
+- Remaining: `XtermEscapeSequenceRunner -Strict` blocked by stale tool reference to removed `CsSshClient.Terminal.csproj` (separate follow-up); SSH.NET #1851 recheck on upgrade; CsSshClient Desktop glyph dependency bump/unskip after XtermSharp 0.2.5.

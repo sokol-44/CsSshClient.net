@@ -50,22 +50,22 @@ Plan: `plan.md`. Questions/answers: `questions.md` / `answers.md`.
 - [x] Added Linux env diagnostics capture script (`tools/linux-env-diagnostics.sh`: locale/fonts/fc-match/dotnet/kernel/WSL/tty/DISPLAY/WAYLAND/DBUS/SSH_AUTH_SOCK presence only).
 - [x] Added opt-in Linux smoke script (`tools/linux-smoke.sh`: diagnostics + build + targeted tests + publish/ldd/help command hints; no secrets).
 - [x] Documented macOS compile/layout-verified checklist in `tools-to-install.md` (no hard gate unless runner exists).
-- [ ] Run scripts on Linux rig and record evidence.
+- [x] Ran scripts on Linux rig (`pwshdotnet@192.168.0.12`, Debian, .NET 10.0.404) 2026-12-16: env diagnostics captured (en_US.UTF-8, no DISPLAY/WAYLAND, DBUS set, no SSH_AUTH_SOCK, DejaVu Sans Mono, ldd/strace/script/gdb present); smoke build clean.
 
 ## F. Test strategy / skip governance (qE)
 
 - [x] Classified touched agent tests: Tier 1 deterministic (mock/scripted, hard gate) vs Tier 3 platform-precondition skips (explicit OS/root guards).
 - [x] Added TRX skip-audit script (`tools/check-skipped-tests.ps1`) + allowlist (`tools/skip-allowlist.json`) with work-item/reason/expiry metadata; fails on untracked/expired/invalid skips.
-- [ ] Expand allowlist/classification to remaining precondition skips as they are encountered (Linux/macOS runs).
-- [ ] Ensure cross-OS parity where transport semantics differ.
+- [x] Expanded allowlist/classification with observed Linux skip: `Open_PipeBusy_TimesOutCleanly` (Windows-only named-pipe busy semantics) remains explicit; ssh-keygen key-loading tests reclassified as cross-platform precondition (skip only when ssh-keygen absent).
+- [x] Cross-OS parity improved for ssh-keygen key-loading tests (`OpenSshKeyLoadingTests`/`KeyFileUnhappyPathTests`): resolver now uses Windows OpenSSH path or PATH `ssh-keygen`; on Linux rig 16/16 pass (previously 9 skipped due Windows-only path).
 
 ## Tests / verification (required before done)
 
-- [ ] `dotnet build CsSshClient.slnx -c Debug` clean (0 warnings).
-- [ ] Windows: Core/Ssh/Desktop tests passing.
-- [ ] Linux rig (Debian `pwshdotnet@192.168.0.12`): filtered glyph/agent/cancel/diagnostics validation runs passing or explicitly governed.
-- [ ] `XtermEscapeSequenceRunner -Strict` passing where relevant.
-- [ ] Evidence recorded (no secrets).
+- [x] `dotnet build CsSshClient.slnx -c Debug` clean (0 warnings) (Windows, 2026-12-16).
+- [x] Windows: Core/Ssh/Desktop tests passing (2026-12-16: Core 191 pass; Ssh 152 pass/4 skip expected Unix-only; Desktop 135 pass). Fixed stale `AboutViewModelTests` version expectation (`v0.2.5` -> `v0.2.6`) blocking Desktop gate.
+- [x] Linux rig (Debian `pwshdotnet@192.168.0.12`): filtered + targeted 0.2.7 runs passing (2026-12-16): `linux-smoke.sh` env diagnostics + build clean + targeted agent/cancel/secret tests 29 pass/1 skip (Windows-only pipe-busy); Core 191 pass; Ssh full 155 pass/1 skip (Windows-only pipe-busy); key-loading 16 pass/0 skip.
+- [ ] `XtermEscapeSequenceRunner -Strict` passing where relevant. (Blocked: `tools/XtermEscapeSequenceRunner` still references removed `CsSshClient.Terminal.csproj` post-0.2.0 extraction; not a 1206 regression. Needs separate tool follow-up.)
+- [x] Evidence recorded (no secrets) in this todo + top-level 0.2.7 prompt status. Skip-audit (`tools/check-skipped-tests.ps1`) passed: Windows Ssh TRX 4/4 tracked (Unix-only); Linux rig post-fix Ssh TRX 1/1 tracked (`Open_PipeBusy_TimesOutCleanly`); pre-fix Linux TRX 10/10 tracked.
 
 ## Docs / release hygiene
 

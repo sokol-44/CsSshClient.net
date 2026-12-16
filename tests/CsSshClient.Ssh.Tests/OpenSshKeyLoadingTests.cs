@@ -2,16 +2,35 @@ namespace CsSshClient.Ssh.Tests;
 
 /// <summary>
 /// Key-loading tests: OpenSSH passthrough, passphrase signaling, and native
-/// PuTTY .ppk v3 support (SSH.NET 2026.0.1 parses .ppk v2/v3 incl. Argon2 itself —
+/// PuTTY .ppk v3 support (SSH.NET 2026.0.1 parses .ppk v2/v3 incl. Argon2 itself -
 /// no custom adapter needed).
-/// Generates throwaway OpenSSH keys with the Windows ssh-keygen; skips
-/// gracefully when it is absent. The .ppk vector was produced by WinSCP
-/// /keygen from an unencrypted ed25519 key and is checked in as a test asset.
+/// Generates throwaway OpenSSH keys with ssh-keygen; skips gracefully when it
+/// is absent. The .ppk vector was produced by WinSCP /keygen from an
+/// unencrypted ed25519 key and is checked in as a test asset.
 /// </summary>
 public sealed class OpenSshKeyLoadingTests : IDisposable
 {
-    private const string SshKeygenPath = @"C:\Windows\System32\OpenSSH\ssh-keygen.exe";
+    private static readonly string? SshKeygenPath = ResolveSshKeygen();
     private const string Passphrase = "test-pass-123";
+
+    /// <summary>Resolves ssh-keygen (Windows OpenSSH path or PATH lookup) for cross-platform runs.</summary>
+    private static string? ResolveSshKeygen()
+    {
+        const string windowsPath = @"C:\Windows\System32\OpenSSH\ssh-keygen.exe";
+        if (File.Exists(windowsPath))
+            return windowsPath;
+
+        var name = OperatingSystem.IsWindows() ? "ssh-keygen.exe" : "ssh-keygen";
+        var pathEnv = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+        foreach (var dir in pathEnv.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var candidate = Path.Combine(dir, name);
+            if (File.Exists(candidate))
+                return candidate;
+        }
+
+        return null;
+    }
 
     private readonly string _directory =
         Path.Combine(Path.GetTempPath(), "CsSshClient-tests", Guid.NewGuid().ToString("N"));
@@ -97,13 +116,13 @@ public sealed class OpenSshKeyLoadingTests : IDisposable
     /// </summary>
     private string GenerateKey(string? passphrase)
     {
-        Assert.SkipWhen(!File.Exists(SshKeygenPath), "Windows OpenSSH ssh-keygen is not installed.");
+        Assert.SkipWhen(SshKeygenPath is null, "ssh-keygen is not installed.");
 
         Directory.CreateDirectory(_directory);
         var keyPath = Path.Combine(_directory, Guid.NewGuid().ToString("N"));
 
         // -q quiet, -N passphrase ("" = unencrypted), -f output file.
-        var psi = new System.Diagnostics.ProcessStartInfo(SshKeygenPath)
+        var psi = new System.Diagnostics.ProcessStartInfo(SshKeygenPath!)
         {
             RedirectStandardError = true,
             UseShellExecute = false
