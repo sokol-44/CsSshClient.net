@@ -32,7 +32,8 @@ Plan: `plan.md`. Questions/answers: `questions.md` / `answers.md`.
 - [x] Audited connect/cancel path (`SshNetSession.ConnectAsync`): `ConnectionInfo.Timeout` is set from `ConnectTimeout` (clamped 1..3600) — OK.
 - [x] Added caller-unblock on cancel: `ConnectAsync(ct)` awaited via `WaitAsync(ct)`; on cancel abandons client/jump connector for background dispose (single-owner via `Interlocked.Exchange`) to avoid concurrent dispose during KEX where SSH.NET 2026.0.1 may not observe ct.
 - [x] Existing non-flaky mid-handshake cancel test passes (`SshChecklistGapTests.CancelMidHandshake_AbortsCleanly`); failed-auth secret-redaction test passes.
-- [ ] Consider explicit post-success cancellation guard before shell open (low risk) and recheck SSH.NET `#1851` before any upgrade.
+- [x] Added post-connect cancellation guard before shell open.
+- [ ] Recheck SSH.NET `#1851` before any upgrade.
 
 ## D. OS-aware agent/socket tests (qC)
 

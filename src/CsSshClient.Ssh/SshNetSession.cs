@@ -205,6 +205,7 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
             // Spec F (level 1): transport up + authenticated.
             DebugLog.Emit(DiagnosticLevel.Basic,
                 $"{profile.Host}:{profile.Port} authenticated; opening shell");
+            ct.ThrowIfCancellationRequested();
 
             // 0.1.33 (level 2): negotiated algorithm names from SSH.NET's
             // ConnectionInfo. Nullable strings: AEAD ciphers have no separate MAC.
