@@ -13,11 +13,11 @@ Legend: **required** = needed for the planned gate/smoke; **recommended** = help
 | Git | required | Source control / worktrees. |
 | OpenSSH client (`ssh`, `scp`; Windows OpenSSH) | required | Linux rig access, tunnels, remote commands/copy. |
 | `just` (optional) | optional | Convenience wrapper if using existing `just` recipes. |
-| ProcDump (`procdump.exe`, Sysinternals) | recommended | Windows native crash/hang dump capture checks (`-accepteula -h -e`) where used. |
+| ProcDump (`procdump.exe`/`procdump64.exe`, Sysinternals) | recommended | Windows native crash/hang dump capture checks (`-accepteula -h -e`) where used. Local install: `C:\Program Files (x86)\Tool\SysInternals\procdump64.exe` (see `CsSshClient.net/tools/tools-config.local.json`; top-repo mirror: `tools/tools-config.local.json`). |
 | `dotnet-dump` (`dotnet tool install -g dotnet-dump`) | recommended | Managed dump/stack inspection; cross-platform fallback. |
-| `dotnet-stack` (`dotnet tool install -g dotnet-stack`) | recommended | Live managed stack inspection without ptrace-heavy flow. |
+| `dotnet-stack` (`dotnet tool install -g dotnet-stack`) | recommended | Live managed stack inspection without ptrace-heavy flow. Installed locally (`dotnet-stack 10.0.750501`). |
 | ClrMD is library/NuGet (not separate install) | n/a | Used by app/tests; no system install needed. |
-| ImageMagick 7 (`magick`) | optional | One-off reference glyph PNG generation/comparison during qA debugging. |
+| ImageMagick 7 (`magick`) | optional | One-off reference glyph PNG generation/comparison during qA debugging. Local install: `C:\Program Files\ImageMagick-7.1.2-Q16-HDRI\magick.exe`. |
 | `fc-match`/Fontconfig tools | n/a (Linux) | Windows uses DirectWrite; font fallback checks are Linux-side. |
 
 Windows notes:
@@ -46,11 +46,12 @@ Windows notes:
 | `xdg-utils` | optional | Desktop/open-folder behavior checks when relevant. |
 | `dotnet-dump` global tool | recommended | Inspect managed dumps/cores. |
 | `dotnet-stack` global tool | recommended | Live managed stack capture. |
-| `gdb` / `lldb` | optional | Native crash/core inspection (only when needed). |
+| `gdb` / `lldb` | optional | Native crash/core inspection (only when needed). Installed on pwshdotnet rig. |
 | `socat` | optional | Unix socket/agent transport debugging. |
-| `strace` | optional | Syscall-level debugging for socket/file/permission issues. |
-| `tcpdump` / `tshark` | optional | KEX/cancel/socket timing diagnosis (qB), use carefully (no secrets). |
-| ImageMagick (`magick`/`convert`) | optional | Reference glyph image generation/comparison. |
+| `strace` | optional | Syscall-level debugging for socket/file/permission issues. Installed on pwshdotnet rig. |
+| `tcpdump` / `tshark` | optional | KEX/cancel/socket timing diagnosis (qB), use carefully (no secrets). Installed on pwshdotnet rig. |
+| `shellcheck` | optional | Shell script linting for `tools/*.sh`. Installed on pwshdotnet rig. |
+| ImageMagick (`magick`/`convert`) | optional | Reference glyph image generation/comparison. Installed on pwshdotnet rig. |
 
 Linux install example (Debian/Ubuntu, adjust as needed):
 
