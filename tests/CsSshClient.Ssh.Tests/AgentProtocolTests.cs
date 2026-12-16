@@ -197,6 +197,93 @@ public sealed class AgentProtocolTests : IDisposable
         Assert.Throws<SshAgentException>(() => AgentConnection.Open(ep, TimeSpan.FromMilliseconds(300)));
     }
 
+    /// <summary>Unhappy (Unix): missing SSH_AUTH_SOCK socket fails fast with a clean error (no busy-pipe polling).</summary>
+    [Fact]
+    public void Open_UnixMissingSocket_FailsFast()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "AF_UNIX missing-socket behavior is Unix-specific.");
+        var path = Path.Combine(Path.GetTempPath(), "lsc-missing-" + Guid.NewGuid().ToString("N")[..8] + ".sock");
+        var ep = new AgentEndpoint { Kind = AgentTransportKind.UnixSocket, Path = path };
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var ex = Assert.Throws<SshAgentException>(() => AgentConnection.Open(ep, TimeSpan.FromSeconds(2)));
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(2), $"missing unix socket should fail fast (took {sw.Elapsed})");
+        Assert.Contains(path, ex.Message);
+    }
+
+    /// <summary>Unhappy (Unix): stale socket path (file exists, no listener) fails cleanly.</summary>
+    [Fact]
+    public void Open_UnixStaleSocket_FailsCleanly()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "AF_UNIX stale-socket behavior is Unix-specific.");
+        var path = Path.Combine(Path.GetTempPath(), "lsc-stale-" + Guid.NewGuid().ToString("N")[..8] + ".sock");
+        File.WriteAllText(path, string.Empty);
+        try
+        {
+            var ep = new AgentEndpoint { Kind = AgentTransportKind.UnixSocket, Path = path };
+            var ex = Assert.Throws<SshAgentException>(() => AgentConnection.Open(ep, TimeSpan.FromMilliseconds(500)));
+            Assert.Contains(path, ex.Message);
+        }
+        finally
+        {
+            try { File.Delete(path); } catch { }
+        }
+    }
+
+    /// <summary>Unhappy (Unix): a wedged unix agent (accepts but never replies) hits the I/O budget.</summary>
+    [Fact]
+    public async Task Request_UnixWedgedAgent_TimesOut()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "AF_UNIX timeout path is Unix-specific.");
+        var path = Path.Combine(Path.GetTempPath(), "lsc-wedged-" + Guid.NewGuid().ToString("N")[..8] + ".sock");
+        if (File.Exists(path)) File.Delete(path);
+        using var listen = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.Unix, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Unspecified);
+        listen.Bind(new System.Net.Sockets.UnixDomainSocketEndPoint(path));
+        listen.Listen(1);
+        try
+        {
+            var ep = new AgentEndpoint { Kind = AgentTransportKind.UnixSocket, Path = path };
+            using var conn = AgentConnection.Open(ep, TimeSpan.FromSeconds(2));
+            using var server = await listen.AcceptAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(TestContext.Current.CancellationToken);
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var ex = Assert.Throws<SshAgentException>(() => conn.Request([11]));
+            Assert.Contains("timed out", ex.Message);
+            Assert.True(sw.Elapsed < TimeSpan.FromSeconds(10), "I/O budget not enforced");
+        }
+        finally
+        {
+            try { listen.Close(); } catch { }
+            try { File.Delete(path); } catch { }
+        }
+    }
+
+    /// <summary>Unhappy (Unix): restrictive socket perms produce a clean agent-unavailable error (no hang/crash).</summary>
+    [Fact]
+    public void Open_UnixRestrictivePerms_FailsCleanly()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "AF_UNIX permission behavior is Unix-specific.");
+        Assert.SkipWhen(Environment.UserName == "root", "root may bypass permission checks.");
+        if (OperatingSystem.IsWindows()) return; // analyzer guard
+
+        var path = Path.Combine(Path.GetTempPath(), "lsc-perm-" + Guid.NewGuid().ToString("N")[..8] + ".sock");
+        if (File.Exists(path)) File.Delete(path);
+        using var listen = new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.Unix, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Unspecified);
+        listen.Bind(new System.Net.Sockets.UnixDomainSocketEndPoint(path));
+        listen.Listen(1);
+        try
+        {
+            File.SetUnixFileMode(path, UnixFileMode.None);
+            var ep = new AgentEndpoint { Kind = AgentTransportKind.UnixSocket, Path = path };
+            var ex = Assert.ThrowsAny<Exception>(() => AgentConnection.Open(ep, TimeSpan.FromMilliseconds(500)));
+            Assert.True(ex is SshAgentException or UnauthorizedAccessException, $"unexpected exception: {ex}");
+        }
+        finally
+        {
+            try { File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite); } catch { }
+            try { listen.Close(); } catch { }
+            try { File.Delete(path); } catch { }
+        }
+    }
+
     /// <summary>Unhappy: a wedged agent (no reply) hits the I/O budget → clean error, no hang.</summary>
     [Fact]
     public async Task Request_WedgedAgent_TimesOut()
