@@ -8,6 +8,10 @@ Source work items / inputs:
 - XtermSharp.Net companion plan: `../../../../XtermSharp.Net/docs/project-prompts/0.2.5/plan.md` (glyph/reflow/render-side fix if needed)
 - Glyph diagnostic/comparison harness: `../../../../docs/work-items/20261213-1215-glyph-rendering-comparison-harness/` (owns glyph drift qA + diagnostic/comparison tooling; 1206 owns non-glyph Linux-parity acceptance)
 
+## Scope (only scope of this version)
+- Work item 1206 only (Linux test parity + cross-platform reliability + 0.2.6 Linux validation carry-over).
+- No unrelated product features, UI work, or protocol expansion outside 1206.
+
 ## Goal
 
 Make the Linux/Windows test and runtime story deterministic and evidence-backed: close the deferred Linux glyph drift, harden SSH.NET cancel/agent-socket test behavior, validate 0.2.6 Linux diagnostics paths on the Debian rig, and codify skip/test-gate governance so skips cannot hide regressions.

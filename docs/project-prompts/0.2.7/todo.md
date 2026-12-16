@@ -3,6 +3,8 @@
 Source: `../../../../docs/work-items/20261213-1206-linux-test-parity-and-cross-platform-reliability/` (qA-qE answered) + `../0.2.6/` (Linux untested carry-over).
 Plan: `plan.md`. Questions/answers: `questions.md` / `answers.md`.
 
+> Scope: only work item 1206 for CsSshClient.net 0.2.7. No unrelated fixes/features.
+
 ## Decisions / blockers
 
 - [x] qA-qE research captured (work-item answers present).
