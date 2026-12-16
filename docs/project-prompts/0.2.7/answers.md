@@ -50,15 +50,27 @@ Source: `research/qE-answer.md`.
 - Prevent "green because skipped": separate permanent platform-skip from temporary defect-deferral; deferred skips require issue/work-item id + expiry + reason; post-test TRX audit fails on untracked skips / expired deferrals / over-budget deferred skips. Require paired cross-OS coverage when one OS skips a transport semantic.
 - Linux parity checklist (by category): Core (path/line-ending normalization, FakeTimeProvider, Unix perms, canaries); Ssh (loopback port 0 + TCS barriers, Windows pipe vs Unix AF_UNIX split, no SSH_AUTH_SOCK assumption, finite ConnectTimeout, serialized DebugLog); Desktop (pin xunit 3.2.2 + Avalonia.Headless.XUnit 12.1.6, bundled font, buffer-before-pixels, frame pump, child-process dump isolation); RigProbe (live sshd scenarios, canary leak check); Fuzz (replay corpus on Linux too).
 
-## Q6. 0.2.6 Linux-untested carry-over - OPEN (validation)
+## Q6. 0.2.6 Linux-untested carry-over - RESOLVED (validated 2026-12-15)
 
 Source: `../0.2.6/answers.md` Q5.
 
-- Accepted for 0.2.6: code-path support + unit tests + Windows verification were sufficient; Linux manual smoke not required before tag.
-- Must validate in 0.2.7 on Debian rig (`pwshdotnet@192.168.0.12`): XDG log/dump path resolution, SIGUSR1 dump-and-exit path, Unix `0600/0700` permissions, createdump env/readiness text, diagnostic bundle export/open-folder behavior on Linux, `dev.ps1 dump-capture` / config path behavior where applicable.
-- Evidence: command/output summary + artifact paths/permissions recorded in this version's plan/todo notes or work-item evidence; no secrets/log payload dumps.
+- Validated on Debian rig (`pwshdotnet@192.168.0.12`, CsSshClient.net `master@583140b`): Debug build clean; Core 178/0/0, Ssh 134/0/10, Desktop 130/0/0 passed.
+- XDG path resolution + fallback PASS; log/dump dirs created with `0700`.
+- SIGUSR1 dump-and-exit smoke PASS (dump written; wired `onExit` exited 0). Diagnostic bundle export PASS (zip with manifest/snapshot/tail/logs/dumps).
+- createdump present/readiness safe probe PASS (no `DOTNET_Dbg*` env; no core dump forced).
+- `dev.ps1 dump-capture` on Linux: Windows-only by design (expected).
+- Finding: dump/log files observed `0664` while dirs `0700`. User decision: `0600` file-mode hardening not needed for now (no fix requested).
+- Evidence: `../../../../docs/work-items/20261213-1206-linux-test-parity-and-cross-platform-reliability/evidence/linux-rig-q6-2026-12-15.md`.
 
 ## Q7. Glyph drift ownership boundary - RESOLVED (default accepted)
 
 - Confirmed split (default): XtermSharp.Net 0.2.5 owns engine/reflow/render invariants and deterministic engine/control tests; CsSshClient.net 0.2.7 owns Desktop harness/tests (seeded fixture, font bundling in Desktop.Tests if not moved), rig evidence, skip-governance, and integration verification.
 - If a fix is required in XtermSharp.Net terminal control/engine (likely per qA), land it in XtermSharp.Net 0.2.5 first and bump/pin CsSshClient.net dependency as needed.
+
+## Session updates (2026-12-16)
+
+- qA (1206/1215): glyph drift reproduced on Linux rig; buffer correct/wrapped at 49 cols (no engine corruption). XtermSharp 0.2.5 fixed test determinism + added hex dump/comparator/invariants. CsSshClient Desktop glyph test unskip/bump still pending.
+- qB: added caller-unblock on cancel in `SshNetSession.ConnectAsync` (`WaitAsync(ct)` + single-owner abandon/dispose on cancel) and post-connect cancel guard before shell open. Existing cancel/secret-redaction tests pass. #1851 rechecked (2026.0.1; workaround retained).
+- qC: added Unix AF_UNIX agent tests (missing/stale socket, wedged I/O timeout, restrictive perms) with OS/root precondition skips. Agent test suite passes on Windows (24 pass, 4 skip). Linux-rig validation of new cases still pending.
+- qD: added `tools/linux-env-diagnostics.sh`, `tools/linux-smoke.sh`, macOS checklist in `tools-to-install.md`. Linux-rig run/evidence pending.
+- qE: added `tools/check-skipped-tests.ps1` + `tools/skip-allowlist.json`; codified OS test matrix/skip policy (`docs/development/os-test-matrix.md`). 1206 matrix/skip-policy todo marked done.

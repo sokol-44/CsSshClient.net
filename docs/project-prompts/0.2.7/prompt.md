@@ -26,3 +26,15 @@ Guardrails:
 Verification required before done: Debug build clean (0 warnings) + Core/Ssh/Desktop tests passing on Windows; targeted/filtered Linux rig run with evidence for touched areas (glyph, agent socket, SSH cancel, diagnostics paths). Full rig suite green or remaining skips explicitly governed and documented.
 
 Questions/answers: `questions.md` / `answers.md` (qA-qE resolved from work item 20261213-1206; 0.2.6 Q5 Linux-validation carry-over tracked here).
+
+Scope: only work item 1206 for CsSshClient.net 0.2.7. No unrelated fixes/features.
+
+## Session status (2026-12-16)
+
+- A/Q6: Linux rig validation evidence recorded (build/tests/XDG/SIGUSR1/bundle/createdump probe). File-mode `0600` follow-up not requested.
+- B/qA: moved to 1215/XtermSharp 0.2.5; root cause isolated (buffer wrapped at 49 cols, no corruption). XtermSharp deterministic test/comparator/invariants landed. CsSshClient Desktop glyph unskip/bump pending.
+- C/qB: `SshNetSession.ConnectAsync` hardened for ignored-cancel KEX (caller unblock + single-owner abandon/dispose) + post-connect cancel guard. Cancel/secret tests pass.
+- D/qC: Unix AF_UNIX agent failure-mode tests added (missing/stale/wedged/restrictive-perms) with explicit precondition skips; Windows run 24 pass/4 skip. Linux-rig validation pending.
+- E/qD: Linux env diagnostics/smoke scripts + macOS checklist added. Linux-rig run pending.
+- F/G/qE: TRX skip-audit tool + allowlist and OS test matrix/skip policy codified.
+- Remaining: Linux-rig rerun/evidence for new qB/qC/qD items, #1851 upgrade recheck on next SSH.NET bump, Desktop glyph dependency bump/unskip.

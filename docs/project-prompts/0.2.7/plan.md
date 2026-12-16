@@ -54,23 +54,23 @@ Make the Linux/Windows test and runtime story deterministic and evidence-backed:
 ### D. OS-aware agent/socket tests (qC)
 
 - [ ] Split/confirm protocol-framing tests (cross-platform) vs OS transport tests.
-- [ ] Windows: keep/adjust named-pipe busy/connect semantics tests (`ERROR_PIPE_BUSY`) with explicit platform guard.
-- [ ] Linux/Unix: add/adjust `AF_UNIX` agent tests using short temp socket paths (<104 bytes), no `SSH_AUTH_SOCK` assumption; cover missing socket fast-fail, stale socket, accept-starved/sign-stall timeout fallback, restrictive perms where safe/not-root.
-- [ ] Add explicit precondition skips (agent unavailable / no GUI confirmation / unsupported AF_UNIX) with reason.
+- [x] Windows: named-pipe busy/connect semantics kept with explicit platform guard (`Open_PipeBusy_TimesOutCleanly`).
+- [x] Linux/Unix: added `AF_UNIX` agent tests (missing socket fast-fail, stale socket, wedged I/O timeout, restrictive perms) with short temp paths and explicit OS/root skips.
+- [x] Audited agent tests: mock/scripted transports or explicit precondition skips; no live-agent dependency. Linux-rig validation pending.
 
 ### E. Linux/macOS runtime reliability & smoke matrix (qD)
 
-- [ ] Add/refresh Linux env diagnostics capture for flaky/headless failures (locale, fonts/fc-match, dotnet, kernel/WSL, tty, DISPLAY/WAYLAND/DBUS, Skia font resolution).
-- [ ] Ensure Linux publish/smoke recipe is documented/runnable (opt-in): publish, `--version/--help`, `ldd libSkiaSharp.so`, fontconfig presence, crash-dump readiness/SIGUSR1 path.
-- [ ] Keep macOS as compile/layout-verified unless runner available; document exact smoke commands/checks.
-- [ ] Do not make live rig/WSL smoke a blocking PR gate by default; wire via `tools/dev.ps1` / explicit scripts.
+- [x] Added Linux env diagnostics capture script (`tools/linux-env-diagnostics.sh`) for locale/fonts/fc-match/dotnet/kernel/WSL/tty/DISPLAY/WAYLAND/DBUS/SSH_AUTH_SOCK presence.
+- [x] Added opt-in Linux smoke script (`tools/linux-smoke.sh`) with build + targeted tests + publish/ldd/help command hints.
+- [x] Documented macOS compile/layout-verified checklist in `tools-to-install.md` (no hard gate unless runner exists).
+- [ ] Run scripts on Linux rig and record evidence.
 
 ### F. Test strategy / skip governance (qE)
 
-- [ ] Classify touched tests into Tier 1 hard gate / Tier 2 opt-in rig-manual / Tier 3 platform-skipped with justification.
-- [ ] Replace ad-hoc skips for this area with governed metadata (issue/work-item + reason + expiry) where deferral is temporary.
-- [ ] Add/extend TRX skip-audit script/check (`tools/audit.ps1` or dedicated script) to fail on untracked skips / expired deferrals / over-budget deferred skips.
-- [ ] Ensure every platform-skipped transport case has cross-OS parity coverage where meaningful.
+- [x] Classified touched agent tests into Tier 1 deterministic and Tier 3 platform-precondition skips.
+- [x] Added TRX skip-audit script (`tools/check-skipped-tests.ps1`) + allowlist (`tools/skip-allowlist.json`) with work-item/reason/expiry metadata.
+- [x] Codified OS test matrix and skip policy (`docs/development/os-test-matrix.md`).
+- [ ] Expand allowlist/classification from Linux/macOS TRX runs and keep cross-OS parity coverage.
 
 ## Test plan (required before done)
 
@@ -94,3 +94,12 @@ Make the Linux/Windows test and runtime story deterministic and evidence-backed:
 - SSH.NET fork.
 - Always-on telemetry / OTLP upload.
 - Making macOS manual validation a hard gate before this version (unless runner becomes available).
+
+## Outcome (2026-12-16 session)
+
+- Q6/0.2.6 Linux carry-over validated on Debian rig (evidence recorded). Dump/log file mode `0600` follow-up not requested.
+- qA moved to 1215/XtermSharp 0.2.5: drift reproduced, root cause = harness cols/wrap assumption (buffer correct); deterministic XtermSharp test + hex dump + comparator/invariants landed.
+- qB: `SshNetSession.ConnectAsync` hardened for ignored-cancel KEX (caller unblock + single-owner abandon/dispose) and post-connect cancel guard; existing tests pass.
+- qC: Unix AF_UNIX agent failure-mode tests added with explicit OS/root precondition skips; Windows suite passes (24 pass, 4 skip).
+- qD/qE: Linux env diagnostics/smoke scripts, TRX skip-audit + allowlist, and OS test matrix/skip policy codified.
+- Remaining: Linux-rig rerun/evidence for new qB/qC/qD items, SSH.NET #1851 recheck on upgrade, CsSshClient Desktop glyph dependency bump/unskip.
