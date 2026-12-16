@@ -25,8 +25,8 @@ Plan: `plan.md`. Questions/answers: `questions.md` / `answers.md`.
 - [x] Reproduced on Linux rig with cell/hex diagnostics (XtermSharp 0.2.5/1215 evidence): no buffer corruption; 49-col wrap due to font metrics.
 - [x] Root cause isolated: harness assumed full sample fits row 0; engine buffer was correct.
 - [x] Deterministic harness fix landed in XtermSharp.Net 0.2.5 test (`SampleText_CapturesPngWithGlyphPixels`), plus cell-hex dump helper and initial comparator/invariant.
-- [ ] Bundle SIL OFL font / frame pump / golden comparator (remaining 1215/0.2.5).
-- [ ] Unskip/replace deferred CsSshClient Desktop glyph test after dependency bump + Windows/Linux rig green.
+- [ ] (Deferred to 1215 future) Bundle SIL OFL font / frame pump / golden comparator polish.
+- [x] Bumped `XtermSharp.Net.Avalonia` dependency to `[0.2.6]` (NuGet available). No CsSshClient Desktop `GlyphRenderTests` exists to unskip; XtermSharp.Avalonia.Tests covers the fixed case (Windows + Linux rig).
 
 ## C. SSH.NET cancellation/timeout hardening (qB)
 
