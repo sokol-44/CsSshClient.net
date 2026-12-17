@@ -3,12 +3,16 @@
 Lightweight PuTTY-inspired SSH client. .NET 10 (`net10.0`), Avalonia 12, SkiaSharp, XtermSharp.Net (NuGet), SSH.NET.
 
 ## Rules
-- If anything is doubtful or contradictory, stop and ask — do not guess or hallucinate.
+- If anything is doubtful or contradictory, stop and ask - do not guess or hallucinate.
 - Keep changes consistent with existing project structure and conventions.
 
+## Commit / tag discipline (when executing version tasks)
+- Commits: follow [`docs/development/git-workflow.md`](docs/development/git-workflow.md) - template `Milestone [version] - T[X] [short comment]`, one commit per `Tx` step in `todo.md` (`[version]` = version under development, `[X]` = task number, `[short comment]` = generated from a short description of the actual changes, not from `docs/project-prompts` text). Commit immediately when each `Tx` finishes; defer/batch only on an explicit user directive.
+- ALWAYS create the release tag at the end of a version's work: once the last `Tx` is committed and final verification is green, tag that last task commit with a lightweight `v<Version>` tag. Tagging is part of completing the version - never leave a finished version untagged without an explicit user directive.
+
 ## Current state (verified)
-- `0.2.5` is the current version (`Directory.Build.props`) and is tagged `v0.2.5` (`docs/changelog.md`).
-- Terminal engine/control is external: NuGet `XtermSharp.Net` / `XtermSharp.Net.Avalonia` (`[0.2.6]`). No in-repo `CsSshClient.Terminal` project; Desktop bridges `ISshSession -> ITerminalTransport` via `SshTerminalTransportAdapter`.
+- `0.2.6` is the current version (`Directory.Build.props`) and is tagged/released per `docs/changelog.md`.
+- Terminal engine/control is external: NuGet `XtermSharp.Net` / `XtermSharp.Net.Avalonia` (`[0.2.7]`). No in-repo `CsSshClient.Terminal` project; Desktop bridges `ISshSession -> ITerminalTransport` via `SshTerminalTransportAdapter`.
 
 ## Quick check
 - `dotnet build CsSshClient.slnx -c Debug`

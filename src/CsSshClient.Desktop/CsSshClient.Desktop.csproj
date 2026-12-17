@@ -8,7 +8,7 @@
   <ItemGroup>
     <!-- 0.2.0: terminal engine/control extracted to standalone NuGet packages (Phase 6 Task 13). -->
     <!-- 0.2.6: 1206/1215 glyph-drift deterministic harness fix (wrapped-row assertion). -->
-    <PackageReference Include="XtermSharp.Net.Avalonia" Version="[0.2.6]" />
+    <PackageReference Include="XtermSharp.Net.Avalonia" Version="[0.2.7]" />
   </ItemGroup>
 
   <ItemGroup>

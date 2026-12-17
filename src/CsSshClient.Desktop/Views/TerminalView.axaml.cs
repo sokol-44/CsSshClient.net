@@ -102,7 +102,7 @@ public partial class TerminalView : UserControl
 
         if (e.PropertyName == nameof(TerminalViewModel.ZoomFontSize) && _control is { } control)
         {
-            control.FontSize = vm.ZoomFontSize;
+            control.FontSize = TerminalViewModel.PointsToDips(vm.ZoomFontSize);
         }
         else if (e.PropertyName == nameof(TerminalViewModel.FontFamily) && _control is { } fontControl)
         {
@@ -166,7 +166,7 @@ public partial class TerminalView : UserControl
         {
             _control = new TerminalControl(vm.Bridge)
             {
-                FontSize = vm.ZoomFontSize,
+                FontSize = TerminalViewModel.PointsToDips(vm.ZoomFontSize),
                 FontFamily = vm.FontFamily
             };
             // 0.1.6: control raises intent, VM owns state (MVVM seam).

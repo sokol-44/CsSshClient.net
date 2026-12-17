@@ -15,10 +15,10 @@ namespace CsSshClient.Desktop.ViewModels;
 /// </summary>
 public sealed partial class TerminalViewModel : TabItemViewModel
 {
-    /// <summary>0.1.6 zoom bounds (device-independent pixels).</summary>
+    /// <summary>0.1.6 zoom bounds in typographical points (PuTTY-style).</summary>
     public const double MinFontSize = 6.0;
 
-    /// <summary>0.1.6 zoom bounds (device-independent pixels).</summary>
+    /// <summary>0.1.6 zoom bounds in typographical points (PuTTY-style).</summary>
     public const double MaxFontSize = 72.0;
 
     private readonly ISessionFactory _factory;
@@ -59,7 +59,7 @@ public sealed partial class TerminalViewModel : TabItemViewModel
 
     // ---- 0.1.6 font zoom ----
 
-    /// <summary>Effective terminal font size (profile size ± zoom, clamped 6–72).</summary>
+    /// <summary>Effective terminal font size in typographical points (profile size ± zoom, clamped 6–72).</summary>
     [ObservableProperty] private double _zoomFontSize;
 
     /// <summary>0.1.36: selected font face from the connection profile.</summary>
@@ -67,6 +67,12 @@ public sealed partial class TerminalViewModel : TabItemViewModel
 
     /// <summary>Status-bar indicator text for the current font size.</summary>
     public string FontSizeDisplay => $"{ZoomFontSize:0.#} pt";
+
+    /// <summary>
+    /// Converts a font size in typographical points (as entered/stored, PuTTY-style)
+    /// to Avalonia device-independent pixels (1 pt = 1/72 in, 1 DIP = 1/96 in).
+    /// </summary>
+    public static double PointsToDips(double points) => points * 96.0 / 72.0;
 
     /// <summary>Updates the status text when the zoomed size changes.</summary>
     partial void OnZoomFontSizeChanged(double value) => OnPropertyChanged(nameof(FontSizeDisplay));

@@ -94,7 +94,7 @@ public sealed record SessionProfile
     /// <summary>0.1.37: bundled OFL face is the default so rendering does not depend on host fonts.</summary>
     public string FontFamily { get; init; } = "Inconsolata";
 
-    /// <summary>Terminal font size in device-independent pixels.</summary>
+    /// <summary>Terminal font size in typographical points (PuTTY-style; 1 pt = 1/72 in). Converted to DIPs at the terminal control boundary.</summary>
     public double FontSize { get; init; } = 14.0;
 
     /// <summary>Number of lines kept in the terminal scrollback buffer.</summary>

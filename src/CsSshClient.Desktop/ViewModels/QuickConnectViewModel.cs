@@ -19,7 +19,7 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     /// <summary>Default TCP port used by new forms and by unusable stored values.</summary>
     private const int DefaultPort = 22;
 
-    /// <summary>Default terminal font size in DIPs.</summary>
+    /// <summary>Default terminal font size in typographical points (PuTTY-style).</summary>
     private const double DefaultFontSize = 14.0;
 
     /// <summary>Default keepalive interval in seconds (0 = off).</summary>
@@ -57,7 +57,7 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     public bool IdentitiesOnly { get; set; }
 
     /// <summary>
-    /// Form: terminal font size. Nullable for the same reason as
+    /// Form: terminal font size in typographical points (PuTTY-style). Nullable for the same reason as
     /// <see cref="Port"/>; validated only on Connect/Save (0.1.39).
     /// </summary>
     [ObservableProperty] private double? _fontSize = DefaultFontSize;
