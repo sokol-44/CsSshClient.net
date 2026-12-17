@@ -3,6 +3,13 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.8 (complete, tagged 0.2.8 @ 3f7d038)
+
+- Work item 1215 (CsSshClient.net scope): bump XtermSharp.Net.Avalonia dependency [0.2.6] -> [0.2.7].
+- 1215 font-metric baseline: terminal font size treated as PuTTY-style typographical points; converted to Avalonia DIP at control boundary (TerminalViewModel.PointsToDips, pt * 96 / 72).
+- Desktop glyph harness (smoke/integration): GlyphHarness.cs + GlyphHarnessSmokeTests (11 tests: ASCII/space/box/braille/block/combining/CJK-buffer, ink/hash compare, skip-safe v3 section integration). Windows Desktop.Tests 144/144 PASS; Linux rig GlyphHarnessSmokeTests 11/11 PASS.
+- Tooling/docs: 	ools/glyph-audit.ps1 + dev.ps1 glyph-audit dispatcher wiring; dev-commands doc; 0.2.8 prompt/plan/todo/choices.
+
 ## 0.2.6 (complete)
 
 - Diagnostics config/path: add `DiagnosticsConfig`/loader with precedence CLI > env > `tools-config.local.json` > context config > defaults. Dev reads `tools/tools-config*.json`; production reads `%LOCALAPPDATA%\CsSshClient\tools-config.json` (same schema). Path rule: config override > repo-root/dev `tools/.dumps` > OS user-state dir; same for logs+dumps; packaged never uses `tools/.dumps`.
