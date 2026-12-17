@@ -400,6 +400,7 @@ $script:DevAllowedSwitches = @{
     'install-hooks' = @('NoRender')
     'linux-parity'  = @('OutputPath', 'NoRender')
     'dump-capture'  = @('DumpDir', 'DumpCount', 'Seconds', 'AppPath', 'AppArgs', 'DryRun', 'ApplyWer', 'RemoveWer', 'NoRender')
+    'glyph-audit'   = @('Config', 'Filter', 'List', 'NoRender')
 }
 
 $script:DevConflicts = @(

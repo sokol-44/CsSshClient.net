@@ -12,7 +12,7 @@ terminal (plain text when redirected or with `-NoRender`). Linux setup:
 
 ## Command line
 
-Commands: `build fuzz profile bench analyze format clean test install-hooks linux-parity dump-capture`.
+Commands: `build fuzz profile bench analyze format clean test install-hooks linux-parity dump-capture glyph-audit`.
 Help for one command: `pwsh -NoProfile -File tools/dev.ps1 <command> help`.
 Full documentation: `docs/development/dev-commands.md`.
 Read-only catalogs: `pwsh -NoProfile -File tools/dev.ps1 -List`.
@@ -703,3 +703,17 @@ Recipes: `build`, `build-release`, `build-list`, `fuzz`, `fuzz-list`,
 - Conformance coverage is 76/76 today (the spec's 16/76 was the 0.1.8 baseline); `-Strict` passes at 100% only.
 - `rig` is manual-only and needs the LAN sshd; explicit `-IdentityAgent <path>` is overridden inside the three agent scenarios by their own `SSH_AUTH_SOCK`.
 - `agent-env` emits identical key names on Windows/Linux; missing tools are `absent`, never installed.
+
+### glyph-audit
+
+	ools/glyph-audit.ps1 - run Desktop glyph harness smoke tests (work item 1215) and write TRX/log artifacts.
+
+Status: standalone script (not wired into 	ools/dev.ps1 dispatcher yet).
+
+Example:
+  pwsh -NoProfile -File tools/glyph-audit.ps1
+  pwsh -NoProfile -File tools/glyph-audit.ps1 -Configuration Debug -Filter "FullyQualifiedName~GlyphHarnessSmokeTests"
+
+Artifacts: rtifacts/glyph-harness/ (gitignored).
+
+
