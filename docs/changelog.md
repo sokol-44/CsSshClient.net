@@ -3,7 +3,15 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
-## 0.2.8 (complete, tagged 0.2.8 @ 3f7d038)
+## 0.2.9 (complete)
+
+- CI/CD (work item `docs/project-prompts/0.2.9-*`): add GitHub Actions `ci.yml` (master push/PR + dispatch; ubuntu/windows; Debug build+test; Linux `dotnet format --verify-no-changes`; NuGet cache; concurrency; TRX artifacts).
+- Release workflow: `release.yml` on `v*` tags (+ dry-run dispatch) builds Debug self-contained `win-x64`/`linux-x64` zips, gates on tests, verifies tag matches `Directory.Build.props` Version, publishes `CsSshClient-<tag>-<rid>-debug.zip` + `SHA256SUMS.txt`, and creates GitHub Release with `--generate-notes`.
+- Maintenance: `vuln-audit.yml` scheduled/dispatch NuGet vulnerability audit (`dotnet list package --vulnerable --include-transitive`).
+- Quality gate: apply mechanical `dotnet format` baseline fixes required by the new format gate (no behavior change).
+- Verification: local format/build/tests green; Actions dry-run run 50251225411 success (linux/win zip artifacts produced).
+
+## 0.2.8 (complete, tagged v0.2.8 @ 3f7d038)
 
 - Work item 1215 (CsSshClient.net scope): bump XtermSharp.Net.Avalonia dependency [0.2.6] -> [0.2.7].
 - 1215 font-metric baseline: terminal font size treated as PuTTY-style typographical points; converted to Avalonia DIP at control boundary (TerminalViewModel.PointsToDips, pt * 96 / 72).

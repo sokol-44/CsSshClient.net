@@ -13,7 +13,7 @@ Source: user request (2026-12-18), CI/CD flow for CsSshClient.net similar to Xte
 - [x] T4 - Verify locally: `dotnet format CsSshClient.slnx --verify-no-changes` (pass); `dotnet build CsSshClient.slnx -c Debug` (0 warnings/0 errors); `dotnet test CsSshClient.slnx -c Debug --no-build` (Desktop 146 pass, Core 191 pass, Ssh 152 pass / 4 skipped).
 - [x] T4 - Review workflow YAML (SHAs pinned, `permissions: {}`, no persisted creds, correct paths/branch/tag/RID/config/names).
 - [x] T4 - Validate release packaging via Actions dry-run (`dry_run=true`) and record artifact names/checksum.
-- [ ] T5 - Version-release discipline (when releasing 0.2.9): final verification green, tag last task commit `v0.2.9`, confirm GitHub Release assets/notes; record tag+commit in `docs/changelog.md` per repo workflow.
+- [ ] T5 - Version-release discipline (when releasing 0.2.9): final verification green, bump version/changelog, tag last release-prep commit `v0.2.9`, confirm GitHub Release assets/notes; record tag+commit in `docs/changelog.md` per repo workflow.
 
 ## Notes
 
