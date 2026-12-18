@@ -12,7 +12,7 @@ Source: user request (2026-12-18), CI/CD flow for CsSshClient.net similar to Xte
 - [x] T3 - Add `.github/workflows/vuln-audit.yml` (weekly schedule + workflow_dispatch; `dotnet list package --vulnerable --include-transitive`).
 - [x] T4 - Verify locally: `dotnet format CsSshClient.slnx --verify-no-changes` (pass); `dotnet build CsSshClient.slnx -c Debug` (0 warnings/0 errors); `dotnet test CsSshClient.slnx -c Debug --no-build` (Desktop 146 pass, Core 191 pass, Ssh 152 pass / 4 skipped).
 - [x] T4 - Review workflow YAML (SHAs pinned, `permissions: {}`, no persisted creds, correct paths/branch/tag/RID/config/names).
-- [ ] T4 - Validate release packaging via Actions dry-run (`dry_run=true`) and record artifact names/checksum. (Requires push to GitHub + manual workflow dispatch; not executed locally.)
+- [x] T4 - Validate release packaging via Actions dry-run (`dry_run=true`) and record artifact names/checksum.
 - [ ] T5 - Version-release discipline (when releasing 0.2.9): final verification green, tag last task commit `v0.2.9`, confirm GitHub Release assets/notes; record tag+commit in `docs/changelog.md` per repo workflow.
 
 ## Notes
@@ -21,3 +21,4 @@ Source: user request (2026-12-18), CI/CD flow for CsSshClient.net similar to Xte
 - Do not publish NuGet packages.
 - Release artifacts are Debug self-contained zips only (win-x64, linux-x64) unless a future work item expands scope.
 - Local verification evidence (2026-12-18): format clean; Debug build clean; tests 146/191/152 passed (4 Ssh skipped, pre-existing).
+- Actions dry-run evidence (2026-12-18): https://github.com/sokol-44/CsSshClient.net/actions/runs/50251225411 (`release.yml`, dispatch `dry_run=true`, ref `master`, resolved tag `v0.2.6`) — success. Jobs: Build & package (linux-x64) ✅, Build & package (win-x64) ✅, Create GitHub Release skipped (expected). Artifacts: `release-linux-x64` -> `CsSshClient-v0.2.6-linux-x64-debug.zip` (50,931,993 bytes, SHA256 `1EC9045D419F4224D37E9A26D880B0087D426FB9FEEF528C3BE6B28A1689DCCE`); `release-win-x64` -> `CsSshClient-v0.2.6-win-x64-debug.zip` (81,323,061 bytes, SHA256 `638C5C3BC82E1A27FEC0B7120C26E1CA2ACF5BEB870F1077406EBDF31071D0F3`). Note: `SHA256SUMS.txt` is generated in the `github-release` job (skipped on dry-run); real tag push will attach it.
