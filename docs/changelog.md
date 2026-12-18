@@ -3,7 +3,7 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
-## 0.2.9 (complete)
+## 0.2.9 (complete, tagged `v0.2.9` @ fd57417)
 
 - CI/CD (work item `docs/project-prompts/0.2.9-*`): add GitHub Actions `ci.yml` (master push/PR + dispatch; ubuntu/windows; Debug build+test; Linux `dotnet format --verify-no-changes`; NuGet cache; concurrency; TRX artifacts).
 - Release workflow: `release.yml` on `v*` tags (+ dry-run dispatch) builds Debug self-contained `win-x64`/`linux-x64` zips, gates on tests, verifies tag matches `Directory.Build.props` Version, publishes `CsSshClient-<tag>-<rid>-debug.zip` + `SHA256SUMS.txt`, and creates GitHub Release with `--generate-notes`.
