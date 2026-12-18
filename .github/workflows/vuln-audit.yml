@@ -1,0 +1,57 @@
+name: Vulnerability audit
+
+on:
+  schedule:
+    - cron: '17 6 * * 1' # Weekly Monday 06:17 UTC
+  workflow_dispatch:
+
+# Deny all by default; jobs grant the minimum they need.
+permissions: {}
+
+jobs:
+  vuln-audit:
+    name: NuGet vulnerability audit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'Directory.Build.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Restore
+        run: dotnet restore CsSshClient.slnx
+
+      - name: List vulnerable packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet list CsSshClient.slnx package --vulnerable --include-transitive 2>&1 | tee vuln-report.txt
+          if grep -q "has the following vulnerable packages" vuln-report.txt; then
+            echo "Vulnerable packages detected." >&2
+            exit 1
+          fi
+          echo "No vulnerable packages reported."
+
+      - name: Upload vulnerability report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vuln-report
+          path: vuln-report.txt
+          if-no-files-found: ignore
+          retention-days: 30
