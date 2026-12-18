@@ -18,7 +18,8 @@ public sealed class JsonSessionStorageTests : IDisposable
     public void Dispose()
     {
         try { Directory.Delete(_dir, recursive: true); }
-        catch (IOException) { // Best-effort cleanup; a locked temp dir must not fail the test run.
+        catch (IOException)
+        { // Best-effort cleanup; a locked temp dir must not fail the test run.
         }
     }
 
@@ -190,16 +191,23 @@ public sealed class JsonSessionStorageTests : IDisposable
         using var storage = NewStorage();
         var profile = new SessionProfile
         {
-            Name = "rig", Host = "192.168.0.12", Port = 2222, Username = "u",
-            PrivateKeyPath = @"C:\keys\id_ed25519", FontSize = 16, ScrollbackLines = 9000,
-            FontFamily = "Consolas", Ciphers = ["aes256-ctr", "aes128-ctr"],
+            Name = "rig",
+            Host = "192.168.0.12",
+            Port = 2222,
+            Username = "u",
+            PrivateKeyPath = @"C:\keys\id_ed25519",
+            FontSize = 16,
+            ScrollbackLines = 9000,
+            FontFamily = "Consolas",
+            Ciphers = ["aes256-ctr", "aes128-ctr"],
             // 0.1.34: a populated forward spec must survive JSON round-trip.
             LocalForwards = [new ForwardSpec
             {
                 Kind = ForwardKind.Local, BindHost = "127.0.0.1",
                 BoundPort = 8080, DestinationHost = "localhost", DestinationPort = 22
             }],
-            GatewayPorts = true, ExitOnForwardFailure = true,
+            GatewayPorts = true,
+            ExitOnForwardFailure = true,
         };
         await storage.SaveProfilesAsync([profile], CT);
 

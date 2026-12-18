@@ -32,7 +32,8 @@ public sealed class PuttyTransportRegressionTests
         {
             using var client = await listener.AcceptTcpClientAsync(CT);
             try { await script(client.GetStream()); }
-            catch (IOException) { // client hung up mid-script; expected in hostile tests
+            catch (IOException)
+            { // client hung up mid-script; expected in hostile tests
             }
         }, CT);
         return (listener, server);

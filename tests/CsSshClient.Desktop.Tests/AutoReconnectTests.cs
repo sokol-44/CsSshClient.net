@@ -14,7 +14,10 @@ public sealed class AutoReconnectTests
 {
     private static readonly SessionProfile Profile = new()
     {
-        Host = "rig", Username = "testbash", Name = "rig-session", AutoReconnect = true
+        Host = "rig",
+        Username = "testbash",
+        Name = "rig-session",
+        AutoReconnect = true
     };
 
     /// <summary>Drains posted dispatcher work.</summary>

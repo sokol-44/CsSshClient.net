@@ -164,7 +164,10 @@ public sealed class CliStartupTests
         var storage = new FakeStorage();
         storage.Profiles.Add(new CsSshClient.Core.Models.SessionProfile
         {
-            Name = "rig", Host = "h", Username = "u", IdentityAgent = @"\\.\pipe\custom"
+            Name = "rig",
+            Host = "h",
+            Username = "u",
+            IdentityAgent = @"\\.\pipe\custom"
         });
         var vm = new MainWindowViewModel(storage, new FakeSessionFactory(), new FakeDialogs());
         var form = (QuickConnectViewModel)vm.SelectedTab!;
@@ -182,7 +185,10 @@ public sealed class CliStartupTests
         var storage = new FakeStorage();
         storage.Profiles.Add(new CsSshClient.Core.Models.SessionProfile
         {
-            Name = "rig", Host = "h", Username = "u", Ciphers = ["aes256-ctr"]
+            Name = "rig",
+            Host = "h",
+            Username = "u",
+            Ciphers = ["aes256-ctr"]
         });
         var vm = new MainWindowViewModel(storage, new FakeSessionFactory(), new FakeDialogs());
         var form = (QuickConnectViewModel)vm.SelectedTab!;
@@ -221,7 +227,9 @@ public sealed class CliStartupTests
         var storage = new FakeStorage();
         storage.Profiles.Add(new CsSshClient.Core.Models.SessionProfile
         {
-            Name = "rig", Host = "h", Username = "u",
+            Name = "rig",
+            Host = "h",
+            Username = "u",
             KexAlgorithms = ["curve25519-sha256"],
             MACs = ["hmac-sha2-256"],
             HostKeyAlgorithms = ["ssh-ed25519"]
@@ -262,8 +270,11 @@ public sealed class CliStartupTests
         var storage = new FakeStorage();
         storage.Profiles.Add(new CsSshClient.Core.Models.SessionProfile
         {
-            Name = "rig", Host = "h", Username = "u",
-            IdentityFiles = ["k1", "k2"], IdentitiesOnly = true
+            Name = "rig",
+            Host = "h",
+            Username = "u",
+            IdentityFiles = ["k1", "k2"],
+            IdentitiesOnly = true
         });
         var vm = new MainWindowViewModel(storage, new FakeSessionFactory(), new FakeDialogs());
         var form = (QuickConnectViewModel)vm.SelectedTab!;

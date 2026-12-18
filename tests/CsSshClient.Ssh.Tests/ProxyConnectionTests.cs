@@ -42,7 +42,10 @@ public sealed class ProxyConnectionTests
         var session = new SshNetSession();
         var info = session.BuildConnectionInfo(new SessionProfile
         {
-            Host = "h", Port = 22, Username = "u", IdentityAgent = "none"
+            Host = "h",
+            Port = 22,
+            Username = "u",
+            IdentityAgent = "none"
         });
         Assert.Equal(ProxyTypes.None, info.ProxyType);
         Assert.Null(info.ProxyHost);
@@ -61,8 +64,13 @@ public sealed class ProxyConnectionTests
         var session = new SshNetSession();
         var profile = new SessionProfile
         {
-            Host = "h", Port = 22, Username = "u", IdentityAgent = "none",
-            Proxy = name, ProxyHost = "proxy.example", ProxyPort = 1080
+            Host = "h",
+            Port = 22,
+            Username = "u",
+            IdentityAgent = "none",
+            Proxy = name,
+            ProxyHost = "proxy.example",
+            ProxyPort = 1080
         };
         Assert.Equal(expected, session.BuildConnectionInfo(profile).ProxyType);
     }
@@ -74,16 +82,26 @@ public sealed class ProxyConnectionTests
         var session = new SshNetSession();
         Assert.Throws<ArgumentException>(() => session.BuildConnectionInfo(new SessionProfile
         {
-            Host = "h", Username = "u", IdentityAgent = "none", Proxy = "bogus"
+            Host = "h",
+            Username = "u",
+            IdentityAgent = "none",
+            Proxy = "bogus"
         }));
         Assert.Throws<ArgumentException>(() => session.BuildConnectionInfo(new SessionProfile
         {
-            Host = "h", Username = "u", IdentityAgent = "none", Proxy = "socks5"
+            Host = "h",
+            Username = "u",
+            IdentityAgent = "none",
+            Proxy = "socks5"
         }));
         Assert.Throws<ArgumentOutOfRangeException>(() => session.BuildConnectionInfo(new SessionProfile
         {
-            Host = "h", Username = "u", IdentityAgent = "none", Proxy = "socks5",
-            ProxyHost = "proxy.example", ProxyPort = 70000
+            Host = "h",
+            Username = "u",
+            IdentityAgent = "none",
+            Proxy = "socks5",
+            ProxyHost = "proxy.example",
+            ProxyPort = 70000
         }));
     }
 
@@ -142,7 +160,13 @@ public sealed class ProxyConnectionTests
     /// <summary>Helper: profile with a complete proxy configuration.</summary>
     private static SessionProfile ProxyProfile(string type, int port) => new()
     {
-        Host = "target.example", Port = 22, Username = "u", IdentityAgent = "none",
-        Proxy = type, ProxyHost = "proxy.example", ProxyPort = port, ProxyUser = "proxyuser",
+        Host = "target.example",
+        Port = 22,
+        Username = "u",
+        IdentityAgent = "none",
+        Proxy = type,
+        ProxyHost = "proxy.example",
+        ProxyPort = port,
+        ProxyUser = "proxyuser",
     };
 }

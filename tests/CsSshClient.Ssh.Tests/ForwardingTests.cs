@@ -20,8 +20,11 @@ public sealed class ForwardingTests
 
         var local = factory.Create(new ForwardSpec
         {
-            Kind = ForwardKind.Local, BindHost = "127.0.0.1", BoundPort = 8080,
-            DestinationHost = "127.0.0.1", DestinationPort = 22
+            Kind = ForwardKind.Local,
+            BindHost = "127.0.0.1",
+            BoundPort = 8080,
+            DestinationHost = "127.0.0.1",
+            DestinationPort = 22
         }, false, Log);
         Assert.Equal(ForwardKind.Local, local.Kind);
         Assert.Equal("127.0.0.1", local.BoundHost);
@@ -30,15 +33,20 @@ public sealed class ForwardingTests
 
         var remote = factory.Create(new ForwardSpec
         {
-            Kind = ForwardKind.Remote, BindHost = "127.0.0.1", BoundPort = 9000,
-            DestinationHost = "127.0.0.1", DestinationPort = 80
+            Kind = ForwardKind.Remote,
+            BindHost = "127.0.0.1",
+            BoundPort = 9000,
+            DestinationHost = "127.0.0.1",
+            DestinationPort = 80
         }, false, Log);
         Assert.Equal(ForwardKind.Remote, remote.Kind);
         Assert.Equal(9000u, remote.BoundPort);
 
         var dynamic = factory.Create(new ForwardSpec
         {
-            Kind = ForwardKind.Dynamic, BindHost = string.Empty, BoundPort = 1080
+            Kind = ForwardKind.Dynamic,
+            BindHost = string.Empty,
+            BoundPort = 1080
         }, false, Log);
         Assert.Equal(ForwardKind.Dynamic, dynamic.Kind);
         Assert.Equal(1080u, dynamic.BoundPort);

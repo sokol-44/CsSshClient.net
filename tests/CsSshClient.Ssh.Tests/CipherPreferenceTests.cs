@@ -64,7 +64,11 @@ public sealed class CipherPreferenceTests
         await using var session = new SshNetSession();
         var profile = new SessionProfile
         {
-            Host = "127.0.0.1", Port = 1, Username = "u", Ciphers = ["not-a-cipher"], IdentityAgent = "none"
+            Host = "127.0.0.1",
+            Port = 1,
+            Username = "u",
+            Ciphers = ["not-a-cipher"],
+            IdentityAgent = "none"
         };
         // ArgumentException from BuildConnectionInfo — not a socket failure.
         await Assert.ThrowsAsync<ArgumentException>(() => session.ConnectAsync(profile, 80, 24, TestContext.Current.CancellationToken));
@@ -112,7 +116,8 @@ public sealed class CipherPreferenceTests
         finally
         {
             try { Directory.Delete(dir, recursive: true); }
-            catch (IOException) { // Best-effort temp cleanup.
+            catch (IOException)
+            { // Best-effort temp cleanup.
             }
         }
     }

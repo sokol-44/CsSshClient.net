@@ -17,7 +17,8 @@ public sealed class MultiIdentityTests : IDisposable
     public void Dispose()
     {
         try { Directory.Delete(_dir, recursive: true); }
-        catch (IOException) { // Swallowed intentionally: stale temp dir is harmless.
+        catch (IOException)
+        { // Swallowed intentionally: stale temp dir is harmless.
         }
     }
 
@@ -45,7 +46,11 @@ public sealed class MultiIdentityTests : IDisposable
             var session = new SshNetSession(); // no connect: BuildConnectionInfo is synchronous
             var profile = new SessionProfile
             {
-                Host = "h", Port = 22, Username = "u", IdentityAgent = "none", IdentitiesOnly = true,
+                Host = "h",
+                Port = 22,
+                Username = "u",
+                IdentityAgent = "none",
+                IdentitiesOnly = true,
                 IdentityFiles = [k1, k2]
             };
             _ = session.BuildConnectionInfo(profile);
@@ -76,7 +81,11 @@ public sealed class MultiIdentityTests : IDisposable
             var session = new SshNetSession();
             var profile = new SessionProfile
             {
-                Host = "h", Port = 22, Username = "u", IdentityAgent = "none", PrivateKeyPath = key
+                Host = "h",
+                Port = 22,
+                Username = "u",
+                IdentityAgent = "none",
+                PrivateKeyPath = key
             };
             _ = session.BuildConnectionInfo(profile);
 
@@ -98,7 +107,10 @@ public sealed class MultiIdentityTests : IDisposable
         var session = new SshNetSession();
         var profile = new SessionProfile
         {
-            Host = "127.0.0.1", Port = 1, Username = "u", IdentityAgent = "none",
+            Host = "127.0.0.1",
+            Port = 1,
+            Username = "u",
+            IdentityAgent = "none",
             IdentityFiles = [Path.Combine(_dir, "does-not-exist.ppk")]
         };
         Assert.ThrowsAny<Exception>(() => session.BuildConnectionInfo(profile));

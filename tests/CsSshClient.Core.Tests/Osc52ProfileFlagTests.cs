@@ -16,7 +16,8 @@ public sealed class Osc52ProfileFlagTests : IDisposable
     public void Dispose()
     {
         try { Directory.Delete(_dir, recursive: true); }
-        catch (IOException) { // Best-effort cleanup; a locked temp dir must not fail the test run.
+        catch (IOException)
+        { // Best-effort cleanup; a locked temp dir must not fail the test run.
         }
     }
 

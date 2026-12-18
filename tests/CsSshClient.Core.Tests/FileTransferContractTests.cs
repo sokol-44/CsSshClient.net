@@ -15,7 +15,8 @@ public sealed class FileTransferContractTests : IDisposable
     public void Dispose()
     {
         try { Directory.Delete(_dir, recursive: true); }
-        catch (IOException) { // Swallowed intentionally: a stale temp dir is harmless.
+        catch (IOException)
+        { // Swallowed intentionally: a stale temp dir is harmless.
         }
     }
 
@@ -35,7 +36,9 @@ public sealed class FileTransferContractTests : IDisposable
         using var storage = new JsonSessionStorage(_dir);
         var profile = new SessionProfile
         {
-            Host = "h", TransferTimeoutSeconds = 90, TransferBufferSize = 65536
+            Host = "h",
+            TransferTimeoutSeconds = 90,
+            TransferBufferSize = 65536
         };
 
         await storage.SaveProfilesAsync([profile], TestContext.Current.CancellationToken);

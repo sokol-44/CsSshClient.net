@@ -14,12 +14,12 @@ internal static class GlyphHarness
     {
         var lit = 0;
         for (var y = 0; y < bitmap.Height; y++)
-        for (var x = 0; x < bitmap.Width; x++)
-        {
-            var p = bitmap.GetPixel(x, y);
-            if (p.Red > threshold || p.Green > threshold || p.Blue > threshold)
-                lit++;
-        }
+            for (var x = 0; x < bitmap.Width; x++)
+            {
+                var p = bitmap.GetPixel(x, y);
+                if (p.Red > threshold || p.Green > threshold || p.Blue > threshold)
+                    lit++;
+            }
         return lit;
     }
 
@@ -31,12 +31,12 @@ internal static class GlyphHarness
         var y1 = Math.Min(bitmap.Height, y0 + cellH);
         var lit = 0;
         for (var y = Math.Max(0, y0); y < y1; y++)
-        for (var x = Math.Max(0, x0); x < x1; x++)
-        {
-            var p = bitmap.GetPixel(x, y);
-            if (p.Red > threshold || p.Green > threshold || p.Blue > threshold)
-                lit++;
-        }
+            for (var x = Math.Max(0, x0); x < x1; x++)
+            {
+                var p = bitmap.GetPixel(x, y);
+                if (p.Red > threshold || p.Green > threshold || p.Blue > threshold)
+                    lit++;
+            }
         return lit;
     }
 
@@ -57,12 +57,12 @@ internal static class GlyphHarness
                 var lit = 0;
                 var total = 0;
                 for (var y = y0; y < y1 && y < bitmap.Height; y++)
-                for (var x = x0; x < x1 && x < bitmap.Width; x++)
-                {
-                    total++;
-                    var p = bitmap.GetPixel(x, y);
-                    if (p.Red > threshold || p.Green > threshold || p.Blue > threshold) lit++;
-                }
+                    for (var x = x0; x < x1 && x < bitmap.Width; x++)
+                    {
+                        total++;
+                        var p = bitmap.GetPixel(x, y);
+                        if (p.Red > threshold || p.Green > threshold || p.Blue > threshold) lit++;
+                    }
                 var ratio = total == 0 ? 0 : (double)lit / total;
                 sb.Append(ratio switch { <= 0.01 => '.', <= 0.10 => ':', <= 0.30 => '*', <= 0.60 => 'o', _ => '#' });
             }
@@ -99,15 +99,15 @@ internal static class GlyphHarness
         var values = new byte[n * n];
         var sum = 0;
         for (var y = 0; y < n; y++)
-        for (var x = 0; x < n; x++)
-        {
-            var sx = x * bitmap.Width / n;
-            var sy = y * bitmap.Height / n;
-            var p = bitmap.GetPixel(Math.Clamp(sx, 0, bitmap.Width - 1), Math.Clamp(sy, 0, bitmap.Height - 1));
-            var lum = (byte)((p.Red * 30 + p.Green * 59 + p.Blue * 11) / 100);
-            values[y * n + x] = lum;
-            sum += lum;
-        }
+            for (var x = 0; x < n; x++)
+            {
+                var sx = x * bitmap.Width / n;
+                var sy = y * bitmap.Height / n;
+                var p = bitmap.GetPixel(Math.Clamp(sx, 0, bitmap.Width - 1), Math.Clamp(sy, 0, bitmap.Height - 1));
+                var lum = (byte)((p.Red * 30 + p.Green * 59 + p.Blue * 11) / 100);
+                values[y * n + x] = lum;
+                sum += lum;
+            }
         var avg = sum / (n * n);
         ulong hash = 0;
         for (var i = 0; i < 64; i++)
@@ -143,17 +143,17 @@ internal static class GlyphHarness
         var aInk = 0;
         var bInk = 0;
         for (var y = 0; y < h; y++)
-        for (var x = 0; x < w; x++)
-        {
-            compared++;
-            var pa = a.GetPixel(x, y);
-            var pb = b.GetPixel(x, y);
-            var la = pa.Red > threshold || pa.Green > threshold || pa.Blue > threshold;
-            var lb = pb.Red > threshold || pb.Green > threshold || pb.Blue > threshold;
-            if (la) aInk++;
-            if (lb) bInk++;
-            if (la != lb) different++;
-        }
+            for (var x = 0; x < w; x++)
+            {
+                compared++;
+                var pa = a.GetPixel(x, y);
+                var pb = b.GetPixel(x, y);
+                var la = pa.Red > threshold || pa.Green > threshold || pa.Blue > threshold;
+                var lb = pb.Red > threshold || pb.Green > threshold || pb.Blue > threshold;
+                if (la) aInk++;
+                if (lb) bInk++;
+                if (la != lb) different++;
+            }
         return new InkCompareResult(compared, different, aInk, bInk,
             compared == 0 ? 0 : (double)different / compared,
             compared == 0 ? 0 : (double)aInk / compared,

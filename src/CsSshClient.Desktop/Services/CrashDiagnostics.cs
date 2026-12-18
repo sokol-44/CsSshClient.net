@@ -27,7 +27,6 @@ public static class CrashDiagnostics
     /// Registers AppDomain, unobserved-task, Avalonia-dispatcher and process-exit
     /// handlers once. Returns false when already installed.
     /// </summary>
-    /// <param name="options">Parsed invocation (recorded in the startup log line).</param>
     /// <returns>True when this call installed the handlers.</returns>
     private static string? _dumpDirectory;
     private static string _crashDumpMode = "off";

@@ -37,7 +37,8 @@ public sealed class SessionDiagnosticsTests : IDisposable
         DebugLog.RemoveSink(_sink);
         DebugLog.Reset();
         try { Directory.Delete(_dir, recursive: true); }
-        catch (IOException) { // Best-effort temp cleanup; must not fail the run.
+        catch (IOException)
+        { // Best-effort temp cleanup; must not fail the run.
         }
     }
 

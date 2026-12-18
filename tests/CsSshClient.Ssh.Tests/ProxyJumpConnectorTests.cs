@@ -120,9 +120,15 @@ public sealed class ProxyJumpConnectorTests
     /// <summary>Helper: destination profile with deliberately conflicting proxy/forward config.</summary>
     private static SessionProfile Destination(string jump) => new()
     {
-        Host = "target.example", Port = 22, Username = "u", IdentityAgent = "none",
-        IdentityFiles = ["k1"], ProxyJump = jump,
-        Proxy = "http", ProxyHost = "proxy.example", ProxyPort = 3128,
+        Host = "target.example",
+        Port = 22,
+        Username = "u",
+        IdentityAgent = "none",
+        IdentityFiles = ["k1"],
+        ProxyJump = jump,
+        Proxy = "http",
+        ProxyHost = "proxy.example",
+        ProxyPort = 3128,
         LocalForwards = [new ForwardSpec { Kind = ForwardKind.Local, BoundPort = 8080 }],
     };
 

@@ -27,7 +27,8 @@ public sealed class SshChecklistGapTests : IDisposable
     public void Dispose()
     {
         try { Directory.Delete(_dir, recursive: true); }
-        catch (IOException) { // Best-effort temp cleanup; must not fail the run.
+        catch (IOException)
+        { // Best-effort temp cleanup; must not fail the run.
         }
     }
 

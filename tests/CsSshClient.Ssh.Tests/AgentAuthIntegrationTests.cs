@@ -79,7 +79,9 @@ public sealed class AgentAuthIntegrationTests : IDisposable
         session.PromptSecretCallback = (_, _) => Task.FromResult<string?>(null);
         var profile = new SessionProfile
         {
-            Host = "h", Username = "u", IdentityAgent = path,
+            Host = "h",
+            Username = "u",
+            IdentityAgent = path,
             PrivateKeyPath = null,
         };
         var ci = session.BuildConnectionInfo(profile);
@@ -123,7 +125,8 @@ public sealed class AgentAuthIntegrationTests : IDisposable
             await using var session = new SshNetSession();
             var profile = new SessionProfile
             {
-                Host = "h", Username = "u",
+                Host = "h",
+                Username = "u",
                 IdentityAgent = @"\\.\pipe\lsc-dead-" + Guid.NewGuid().ToString("N"),
             };
             var ci = session.BuildConnectionInfo(profile);
@@ -158,7 +161,8 @@ public sealed class AgentAuthIntegrationTests : IDisposable
         await using var s = server;
         using var client = new SshAgentClient(AgentConnection.Open(new AgentEndpoint
         {
-            Kind = AgentTransportKind.NamedPipe, Path = path,
+            Kind = AgentTransportKind.NamedPipe,
+            Path = path,
         }));
         var identities = client.ListIdentities();
         using var source = new AgentPrivateKeySource(client, identities);
@@ -177,7 +181,8 @@ public sealed class AgentAuthIntegrationTests : IDisposable
         await using var s = server;
         using var client = new SshAgentClient(AgentConnection.Open(new AgentEndpoint
         {
-            Kind = AgentTransportKind.NamedPipe, Path = path,
+            Kind = AgentTransportKind.NamedPipe,
+            Path = path,
         }));
         using var source = new AgentPrivateKeySource(client, client.ListIdentities());
         var signature = source.HostKeyAlgorithms.Single().Sign([1, 2, 3]);
@@ -228,7 +233,8 @@ public sealed class AgentAuthIntegrationTests : IDisposable
         finally
         {
             try { Directory.Delete(dir, recursive: true); }
-            catch (IOException) { // Best-effort temp cleanup.
+            catch (IOException)
+            { // Best-effort temp cleanup.
             }
         }
     }
@@ -316,7 +322,8 @@ public sealed class AgentAuthIntegrationTests : IDisposable
                 // Server already gone; nothing to unblock.
             }
             try { await _loop.WaitAsync(TimeSpan.FromSeconds(3)); }
-            catch (TimeoutException) { // Loop wedged on a pipe op; cancellation already requested.
+            catch (TimeoutException)
+            { // Loop wedged on a pipe op; cancellation already requested.
             }
             _cts.Dispose();
         }

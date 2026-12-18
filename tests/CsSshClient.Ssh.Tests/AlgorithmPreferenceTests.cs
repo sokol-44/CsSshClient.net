@@ -104,7 +104,11 @@ public sealed class AlgorithmPreferenceTests
         await using var session = new SshNetSession();
         var profile = new SessionProfile
         {
-            Host = "127.0.0.1", Port = 1, Username = "u", KexAlgorithms = ["not-a-kex"], IdentityAgent = "none"
+            Host = "127.0.0.1",
+            Port = 1,
+            Username = "u",
+            KexAlgorithms = ["not-a-kex"],
+            IdentityAgent = "none"
         };
         await Assert.ThrowsAsync<ArgumentException>(() =>
             session.ConnectAsync(profile, 80, 24, TestContext.Current.CancellationToken));

@@ -16,7 +16,8 @@ public sealed class AlgorithmPreferenceStorageTests : IDisposable
     public void Dispose()
     {
         try { Directory.Delete(_dir, recursive: true); }
-        catch (IOException) { // Swallowed intentionally: stale temp dir is harmless.
+        catch (IOException)
+        { // Swallowed intentionally: stale temp dir is harmless.
         }
     }
 
