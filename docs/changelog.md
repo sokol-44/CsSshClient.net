@@ -3,7 +3,7 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
-## 0.2.10 (complete)
+## 0.2.10 (complete, tagged `v0.2.10` @ cf4296c)
 
 - Work item 20260610 follow-up (Avalonia/dependency maintenance): bump Avalonia packages to 12.2.2 (Desktop, Fonts.Inter, Themes.Fluent, Headless.XUnit; RigProbe Headless/Themes.Fluent 12.1.6 -> 12.2.2).
 - Bump XtermSharp.Net.Avalonia dependency `[0.2.7]` -> `[0.2.9]` (XtermSharp.Net 0.2.9 Avalonia 12.2.2 + compatible dep bumps; NuGet ready).
