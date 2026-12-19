@@ -7,18 +7,20 @@ Plan: `plan.md`.
 
 ## T1 - Bump Avalonia, XtermSharp.Net, and other compatible dependencies
 
-- [ ] Confirm newest Avalonia 12.2.x on NuGet (2026-12-19 check: `12.2.2`).
-- [ ] Inventory other NuGet dependencies and identify latest compatible updates.
-- [ ] Check XtermSharp.Net 0.2.9 companion bump status (completed/tagged/pushed; NuGet ready).
-- [ ] Bump `Avalonia.Desktop` `12.2.1` -> `12.2.2` (`src/CsSshClient.Desktop/CsSshClient.Desktop.csproj`).
-- [ ] Bump `Avalonia.Fonts.Inter` `12.2.1` -> `12.2.2`.
-- [ ] Bump `Avalonia.Themes.Fluent` `12.2.1` -> `12.2.2`.
-- [ ] Bump `Avalonia.Headless.XUnit` `12.2.1` -> `12.2.2` (`tests/CsSshClient.Desktop.Tests/CsSshClient.Desktop.Tests.csproj`).
-- [ ] Bump `Avalonia.Themes.Fluent` `12.2.1` -> `12.2.2` (`tests/CsSshClient.Desktop.Tests/CsSshClient.Desktop.Tests.csproj`).
-- [ ] Bump `Avalonia.Headless` `12.1.6` -> `12.2.2` and `Avalonia.Themes.Fluent` `12.1.6` -> `12.2.2` (`tools/RigProbe/RigProbe.csproj`).
-- [ ] Bump `XtermSharp.Net.Avalonia` `[0.2.7]` -> `[0.2.9]` (XtermSharp.Net 0.2.9 tagged/pushed, NuGet ready).
-- [ ] Update other compatible dependencies/libraries where possible (record versions changed/skipped).
-- [ ] `dotnet restore CsSshClient.slnx`.
+- [x] Confirm newest Avalonia 12.2.x on NuGet (2026-12-19 check: `12.2.2`).
+- [x] Inventory other NuGet dependencies and identify latest compatible updates.
+- [x] Check XtermSharp.Net 0.2.9 companion bump status (completed/tagged/pushed; NuGet ready).
+- [x] Bump `Avalonia.Desktop` `12.2.1` -> `12.2.2` (`src/CsSshClient.Desktop/CsSshClient.Desktop.csproj`).
+- [x] Bump `Avalonia.Fonts.Inter` `12.2.1` -> `12.2.2`.
+- [x] Bump `Avalonia.Themes.Fluent` `12.2.1` -> `12.2.2`.
+- [x] Bump `Avalonia.Headless.XUnit` `12.2.1` -> `12.2.2` (`tests/CsSshClient.Desktop.Tests/CsSshClient.Desktop.Tests.csproj`).
+- [x] Bump `Avalonia.Themes.Fluent` `12.2.1` -> `12.2.2` (`tests/CsSshClient.Desktop.Tests/CsSshClient.Desktop.Tests.csproj`).
+- [x] Bump `Avalonia.Headless` `12.1.6` -> `12.2.2` and `Avalonia.Themes.Fluent` `12.1.6` -> `12.2.2` (`tools/RigProbe/RigProbe.csproj`).
+- [x] Bump `XtermSharp.Net.Avalonia` `[0.2.7]` -> `[0.2.9]` (XtermSharp.Net 0.2.9 tagged/pushed, NuGet ready).
+- [x] Update other compatible dependencies/libraries where possible (record versions changed/skipped).
+  - Updated: `Microsoft.Diagnostics.Runtime` 4.0.722401 -> 4.2.751201, `Microsoft.Extensions.TimeProvider.Testing` 11.0.1 -> 11.1.0, `xunit.runner.visualstudio` 4.0.1 -> 4.0.2 (Core.Tests consistency), `SharpFuzz` 2.2.0 -> 2.3.0.
+  - Kept: `SSH.NET` 2026.0.1 (latest), `Microsoft.Extensions.Logging.Abstractions` 8.0.3 (pinned to SSH.NET dep), `Microsoft.Extensions.DependencyInjection` 11.0.1 (latest stable), `CommunityToolkit.Mvvm` 8.4.2 (latest), `BenchmarkDotNet` 0.15.8 (latest), `coverlet.collector` 10.1.1 (latest), `Microsoft.NET.Test.Sdk` 18.13.0 (latest), `xunit.v3.mtp-off` 3.2.2 (compat pin), `Roslynator.Analyzers` 5.0.1 (5.1.0 available but analyzer bump may add warnings under TreatWarningsAsErrors), `Microsoft.VisualStudio.Threading.Analyzers` 17.14.15 (18.13.4 major; may add warnings).
+- [x] `dotnet restore CsSshClient.slnx` (PASS).
 
 ## T2 - Version/changelog/verification and evidence
 
