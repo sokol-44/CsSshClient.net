@@ -38,18 +38,20 @@ Bump Avalonia packages to newest 12.2.x (currently 12.2.2, verified 2026-12-19 v
 
 ### C. Verification
 
-- [ ] `dotnet restore CsSshClient.slnx`
-- [ ] `dotnet build CsSshClient.slnx -c Debug`
-- [ ] `dotnet test tests/CsSshClient.Core.Tests/CsSshClient.Core.Tests.csproj -c Debug`
-- [ ] `dotnet test tests/CsSshClient.Ssh.Tests/CsSshClient.Ssh.Tests.csproj -c Debug`
-- [ ] `dotnet test tests/CsSshClient.Desktop.Tests/CsSshClient.Desktop.Tests.csproj -c Debug`
-- [ ] Record results/skipped bumps in todo/spec.
+- [x] `dotnet restore CsSshClient.slnx` (PASS)
+- [x] `dotnet build CsSshClient.slnx -c Debug` (PASS, 0 warnings, 0 errors)
+- [x] `dotnet test CsSshClient.slnx -c Debug --no-build` (PASS: Core 191 passed; Ssh 152 passed, 4 skipped; Desktop 146 passed; total 489 passed, 4 skipped, 0 failed)
+- [x] Record results/skipped bumps in todo/spec.
 
 ## Risks / notes
 
-- Keep scope to dependency bumps + compatibility verification; no unrelated feature/refactor work.
-- If a dependency bump requires code changes beyond trivial compatibility fixes, document and make a decision before expanding scope.
+- Kept scope to dependency bumps + compatibility verification; no unrelated feature/refactor work.
+- Analyzer major bumps (Roslynator 5.1.0, VS.Threading 18.13.4) deferred to avoid new warnings under TreatWarningsAsErrors.
+- `Microsoft.Extensions.Logging.Abstractions` kept at 8.0.3 (pinned to SSH.NET dependency).
 
 ## Outcome / evidence
 
-- (pending)
+- 2026-12-19: Avalonia bumped to 12.2.2 (Desktop + Desktop.Tests + RigProbe).
+- 2026-12-19: `XtermSharp.Net.Avalonia` bumped `[0.2.7]` -> `[0.2.9]` (NuGet ready).
+- 2026-12-19: Other compatible bumps: `Microsoft.Diagnostics.Runtime` 4.0.722401 -> 4.2.751201, `Microsoft.Extensions.TimeProvider.Testing` 11.0.1 -> 11.1.0, `xunit.runner.visualstudio` 4.0.1 -> 4.0.2 (Core.Tests), `SharpFuzz` 2.2.0 -> 2.3.0.
+- 2026-12-19: Build PASS (0 warnings/errors). Tests PASS (489 passed, 4 skipped, 0 failed).

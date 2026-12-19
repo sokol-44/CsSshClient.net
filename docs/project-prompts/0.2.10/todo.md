@@ -24,12 +24,12 @@ Plan: `plan.md`.
 
 ## T2 - Version/changelog/verification and evidence
 
-- [ ] Update `Directory.Build.props` version to `0.2.10`.
-- [ ] Update `AGENTS.md` current-state/dependency notes.
-- [ ] Update `docs/changelog.md` with 0.2.10 entry (tag+commit recorded at release).
-- [ ] `dotnet build CsSshClient.slnx -c Debug` passes.
-- [ ] Core/Ssh/Desktop tests pass.
-- [ ] Record evidence/outcome in spec/plan/todo.
+- [x] Update `Directory.Build.props` version to `0.2.10`.
+- [x] Update `AGENTS.md` current-state/dependency notes.
+- [x] Update `docs/changelog.md` with 0.2.10 entry (tag+commit recorded at release).
+- [x] `dotnet build CsSshClient.slnx -c Debug` passes (0 warnings, 0 errors).
+- [x] Core/Ssh/Desktop tests pass (`dotnet test CsSshClient.slnx -c Debug --no-build`: Core 191 passed, Ssh 152 passed/4 skipped, Desktop 146 passed; total 489 passed, 4 skipped, 0 failed).
+- [x] Record evidence/outcome in spec/plan/todo.
 
 ## Release hygiene (when work is executed)
 

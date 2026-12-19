@@ -3,6 +3,14 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.10 (complete)
+
+- Work item 20260610 follow-up (Avalonia/dependency maintenance): bump Avalonia packages to 12.2.2 (Desktop, Fonts.Inter, Themes.Fluent, Headless.XUnit; RigProbe Headless/Themes.Fluent 12.1.6 -> 12.2.2).
+- Bump XtermSharp.Net.Avalonia dependency `[0.2.7]` -> `[0.2.9]` (XtermSharp.Net 0.2.9 Avalonia 12.2.2 + compatible dep bumps; NuGet ready).
+- Other compatible dependency updates: Microsoft.Diagnostics.Runtime 4.0.722401 -> 4.2.751201, Microsoft.Extensions.TimeProvider.Testing 11.0.1 -> 11.1.0, xunit.runner.visualstudio 4.0.1 -> 4.0.2 (Core.Tests consistency), SharpFuzz 2.2.0 -> 2.3.0.
+- Kept (intentional): SSH.NET 2026.0.1, Microsoft.Extensions.Logging.Abstractions 8.0.3 (pinned to SSH.NET), xunit.v3.mtp-off 3.2.2 (compat pin), Roslynator.Analyzers 5.0.1 / Microsoft.VisualStudio.Threading.Analyzers 17.14.15 (analyzer bumps deferred to avoid warning churn under TreatWarningsAsErrors).
+- Verification: `dotnet restore CsSshClient.slnx` PASS; `dotnet build CsSshClient.slnx -c Debug` PASS (0 warnings, 0 errors); tests PASS (Core 191, Ssh 152 passed/4 skipped, Desktop 146 passed; total 489 passed, 4 skipped, 0 failed).
+
 ## 0.2.9 (complete, tagged `v0.2.9` @ f6837f4)
 
 - CI/CD (work item `docs/project-prompts/0.2.9-*`): add GitHub Actions `ci.yml` (master push/PR + dispatch; ubuntu/windows; Debug build+test; Linux `dotnet format --verify-no-changes`; NuGet cache; concurrency; TRX artifacts).
