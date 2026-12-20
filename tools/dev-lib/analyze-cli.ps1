@@ -1,5 +1,5 @@
-# Dev-only Roslynator CLI wrapper (spec: docs/project-prompts/0.1.21-add-static-analysis-and-formatting.md).
-# Plan: docs/prompt/0.1.21/plan.md. NOT a build/test gate by itself; no product code involved.
+# Dev-only Roslynator CLI wrapper (static analysis gate helper).
+# NOT a build/test gate by itself; build must run before analyze.
 #
 # Usage:
 #   tools/dev-lib/analyze-cli.ps1 -Mode Triage [-Projects 'CsSshClient.Core,CsSshClient.Ssh,CsSshClient.Desktop']
@@ -13,15 +13,14 @@
 #   - Gate uses --severity-level warning: only diagnostics that would fail the
 #     TreatWarningsAsErrors=true build are counted. Exit must be 0.
 #   - Global tool is NOT on this shell's PATH; resolve from %USERPROFILE%\.dotnet\tools.
-#   - Console summary is saved to docs/prompt/0.1.21/; full file log goes to
-#     gitignored tools/.analysis/ so raw output never needs committing.
+#   - Summary/log go to gitignored tools/.analysis/ by default.
 param(
     [ValidateSet('Triage','Gate')]
     [string]$Mode = 'Triage',
     [string]$Workspace = 'CsSshClient.slnx',
     [string[]]$Projects = @(),
-    [string]$ReportDir = 'docs/prompt/0.1.21',
-    [string]$LogDir = 'tools/.analysis'
+    [string]$ReportDir = 'tools/.analysis/roslynator',
+    [string]$LogDir = 'tools/.analysis/roslynator'
 )
 
 Set-StrictMode -Version Latest
@@ -35,16 +34,21 @@ New-Item -ItemType Directory -Force -Path $reportRoot | Out-Null
 New-Item -ItemType Directory -Force -Path $logRoot | Out-Null
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 
-# Resolve-Tool: PATH first, then the global-tools install location used on this host.
+# Resolve Roslynator: prefer local dotnet tool manifest, then PATH/global fallback.
 function Resolve-Roslynator {
+    $local = & dotnet tool list --local 2>$null | Select-String -Pattern 'roslynator\.dotnet\.cli' -SimpleMatch
+    if ($LASTEXITCODE -eq 0 -and $local) { return @('dotnet','tool','run','roslynator','--') }
     $cmd = Get-Command 'roslynator' -ErrorAction SilentlyContinue
-    if ($cmd) { return $cmd.Source }
+    if ($cmd) { return @($cmd.Source) }
     $fallback = Join-Path $env:USERPROFILE '.dotnet/tools/roslynator.exe'
-    if (Test-Path $fallback) { return $fallback }
-    throw 'roslynator not found; install: dotnet tool install -g Roslynator.DotNet.Cli --version 1.0.1'
+    if (Test-Path $fallback) { return @($fallback) }
+    throw 'roslynator not found; run: dotnet tool restore (or install Roslynator.DotNet.Cli)'
 }
 
-$exe = Resolve-Roslynator
+$exeParts = @(Resolve-Roslynator)
+$exe = $exeParts[0]
+$exePrefix = @()
+if ($exeParts.Count -gt 1) { $exePrefix = @($exeParts[1..($exeParts.Count - 1)]) }
 $severity = if ($Mode -eq 'Triage') { 'hidden' } else { 'warning' }
 $summary = Join-Path $reportRoot "analyze-$stamp-$Mode.md"
 $fileLog = Join-Path $logRoot "analyze-$stamp-$Mode.log"
@@ -59,32 +63,39 @@ if ($projectNames.Count -gt 0) { $cliArgs += @('--projects') + $projectNames }
 $header = @(
     "# Roslynator analyze - $Mode"
     "",
-    "command: $exe " + ($cliArgs -join ' '),
+    "command: $exe " + (($exePrefix + $cliArgs) -join ' '),
     "severity-level: $severity",
-    "file-log: $LogDir/$(Split-Path -Leaf $fileLog)",
+    "file-log: $(Split-Path -Leaf $fileLog)",
     ""
 )
 $header | Set-Content -Path $summary
 
-Write-Host ("Running: $exe " + ($cliArgs -join ' '))
-& $exe @cliArgs 2>&1 | Tee-Object -FilePath $summary -Append
+Write-Host ("Running: $exe " + (($exePrefix + $cliArgs) -join ' '))
+& $exe @($exePrefix + $cliArgs) 2>&1 | Tee-Object -FilePath $summary -Append
 $code = $LASTEXITCODE
 "exit-code: $code" | Tee-Object -FilePath $summary -Append
 
+$result = 'PASS'
+$exitCode = 0
+$blockingCount = 0
 if ($Mode -eq 'Gate') {
     # CLI exit 1 means "a diagnostic was found" - including hidden/suppressed ones
     # from excluded scopes (vendor/test files). The build gate only fails on
     # warning/error severity, so filter the file log to those severities.
     $blocking = @()
     if (Test-Path $fileLog) {
-        $blocking = @(Select-String -Path $fileLog -Pattern ':\s+(warning|error)\s+[A-Z]+\d{4}:')
+        # RS0025 duplicate-public-API noise can appear under roslynator multi-target analysis; build is the source of truth.
+        $blocking = @(Select-String -Path $fileLog -Pattern ':\s+(warning|error)\s+[A-Z]+\d{4}:' |
+            Where-Object { $_.Line -notmatch 'RS0025:.*appears more than once in the public API files' })
     }
-    "blocking-diagnostics: $($blocking.Count)" | Tee-Object -FilePath $summary -Append
-    if ($code -eq 2 -or $blocking.Count -gt 0) {
-        throw "analyzer gate failed (cli exit $code, blocking diagnostics $($blocking.Count)); see $summary and $fileLog"
-    }
-    if ($code -ne 0) {
-        Write-Host "Gate: CLI exit $code came from hidden diagnostics in excluded scopes only; no warning/error diagnostics."
+    $blockingCount = $blocking.Count
+    "blocking-diagnostics: $blockingCount" | Tee-Object -FilePath $summary -Append
+    if ($code -ne 0 -and $code -ne 1) {
+        $result = 'FAIL'; $exitCode = $code
+    } elseif ($blockingCount -gt 0) {
+        $result = 'FAIL'; $exitCode = 2
+    } elseif ($code -ne 0) {
+        Write-Host "Gate: CLI exit $code came from hidden/non-blocking diagnostics only; no blocking warning/error diagnostics."
     }
 }
 if ($Mode -eq 'Triage') {
@@ -92,8 +103,11 @@ if ($Mode -eq 'Triage') {
         Write-Host "Triage: diagnostics found (exit 1 expected); full list in $fileLog"
     }
     elseif ($code -ne 0) {
-        throw "analysis failed (exit $code); see $summary and $fileLog"
+        $result = 'FAIL'; $exitCode = $code
     }
 }
-Write-Host "Report: $summary"
-exit 0
+Write-Host "VERDICT: $result"
+Write-Host "EXIT: $exitCode"
+Write-Host "ARTIFACT: $summary"
+Write-Host "LOG: $fileLog"
+exit $exitCode

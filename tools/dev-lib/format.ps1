@@ -42,5 +42,9 @@ $($firings -join "`n")
             }
             $reportPath = Join-Path $targetDir 'format-for-agent.md'
             Write-Report -Path $reportPath -Content $report
-            exit 0
+            $verdict = if ($code -eq 0) { 'PASS' } else { 'FAIL' }
+            Write-Output "VERDICT: $verdict"
+            Write-Output "EXIT: $code"
+            Write-Output "ARTIFACT: $($reportPath.Substring($repoRoot.Length + 1))"
+            exit $code
 }

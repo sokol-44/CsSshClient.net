@@ -50,6 +50,7 @@ function Invoke-DevAnalyze {
 
             $idSummary = if ($idCounts.Count -gt 0) { ($idCounts.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join ', ' } else { 'none' }
 
+            $verdict = if ($code -eq 0) { 'PASS' } else { 'FAIL' }
             $report = @"
 # Analyze for agent
 
@@ -59,13 +60,15 @@ projects: $Projects
 cli_exit_code: $code
 blocking_diagnostics: $blocking
 id_counts: $idSummary
-fixed_ids: RCS1069,RCS1235,RCS1238x2,RCS1074
-deferred: 92 (see docs/todo-static-analysis.md)
 run_dir: $($runDir.Substring($repoRoot.Length + 1))
 summary_file: $($summaryFile.Substring($repoRoot.Length + 1))
 file_log: $(if ($fileLog) { $fileLog.Substring($repoRoot.Length + 1) } else { 'none' })
+verdict: $verdict
 "@
             $reportPath = Join-Path $runDir 'analyze-for-agent.md'
             Write-Report -Path $reportPath -Content $report
-            exit 0
+            Write-Output "VERDICT: $verdict"
+            Write-Output "EXIT: $code"
+            Write-Output "ARTIFACT: $($reportPath.Substring($repoRoot.Length + 1))"
+            exit $code
 }

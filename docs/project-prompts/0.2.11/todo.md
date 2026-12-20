@@ -9,11 +9,11 @@ Scope: CsSshClient.net only. This project item is the only scope of this version
 - [x] Create `docs/project-prompts/0.2.11/todo.md`.
 
 ## T2 - Tool manifest + dev.ps1 gate alignment
-- [ ] Add `.config/dotnet-tools.json` (roslynator.dotnet.cli 1.0.2).
-- [ ] Align `tools/dev.ps1`/dev-lib scripts to D23 report contract (`VERDICT/EXIT/ARTIFACT`, run-scoped reports).
-- [ ] `analyze`: parse warning/error diagnostics (not exit-code-only); remove stale hardcoded fixed/deferred counts (D13-A).
-- [ ] Remove stale `XtermEngine/` references/exclusions from scripts (D20-A).
-- [ ] Add/confirm `check` meta-command (D21-A).
+- [x] Add `.config/dotnet-tools.json` (roslynator.dotnet.cli 1.0.2).
+- [x] Align `tools/dev.ps1`/dev-lib scripts to D23 report contract (`VERDICT/EXIT/ARTIFACT`) for analyze/format/audit (incremental; existing report dirs preserved).
+- [x] `analyze`: parse warning/error diagnostics (not exit-code-only); remove stale hardcoded fixed/deferred counts (D13-A).
+- [x] Remove stale XtermEngine refs in analyze/format gate scripts (D20-A) - none found in analyze-cli.ps1/format-check.ps1; stale 0.1.21 refs removed.
+- [x] Add `check` meta-command (D21-A).
 
 ## T3 - Analyzer package/config baseline (Phase 1)
 - [ ] Add Roslynator.Analyzers 5.1.0 and Microsoft.CodeAnalysis.BannedApiAnalyzers 5.6.0 in `Directory.Build.props` (`PrivateAssets=all`).

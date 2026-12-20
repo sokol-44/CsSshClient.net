@@ -18,10 +18,13 @@ try {
     # even on the High/Critical path, where this script exits before Set-Content.
     Write-Output $vuln
     $high = ($vuln | Select-String -Pattern "High|Critical" -CaseSensitive:$false)
+    $verdict = 'PASS'
+    $exitCode = 0
     if ($high) {
         $lines += ""; $lines += "RESULT: High/Critical advisories found"
         Write-Output "RESULT: High/Critical advisories found"
-        exit 1
+        $verdict = 'FAIL'
+        $exitCode = 1
     }
     else {
         $lines += ""; $lines += "RESULT: no High/Critical advisories"
@@ -29,5 +32,9 @@ try {
     }
     $lines | Set-Content $report
     Write-Host "Report: $report"
+    Write-Output "VERDICT: $verdict"
+    Write-Output "EXIT: $exitCode"
+    Write-Output "ARTIFACT: $report"
+    if ($exitCode -ne 0) { exit $exitCode }
 }
 finally { Pop-Location }
