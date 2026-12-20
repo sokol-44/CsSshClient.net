@@ -78,8 +78,8 @@ function Invoke-DevBuild {
                         $full = Join-Path $repoRoot $rel
                         if (Test-Path -LiteralPath $full -PathType Leaf) {
                             $fi = Get-Item -LiteralPath $full
-                            $hash = (Get-FileHash -LiteralPath $full -Algorithm MD5).Hash.ToLowerInvariant()
-                            Write-Output "dirty $rel size=$($fi.Length) md5=$hash mtime_utc=$($fi.LastWriteTimeUtc.ToString('yyyy-MM-dd_HH:mm:ss'))"
+                            $hash = (Get-FileHash -LiteralPath $full -Algorithm SHA256).Hash.ToLowerInvariant()
+                            Write-Output "dirty $rel size=$($fi.Length) sha256=$hash mtime_utc=$($fi.LastWriteTimeUtc.ToString('yyyy-MM-dd_HH:mm:ss'))"
                         } else {
                             Write-Output "dirty $rel (missing/deleted)"
                         }
@@ -87,8 +87,8 @@ function Invoke-DevBuild {
                     Write-Output "activeDevel.output_dlls"
                     $dlls = Get-ChildItem -LiteralPath $outAbs -File -Include *.dll,*.exe | Where-Object { $_.Name -like 'CsSshClient.*' -or $_.Name -like 'XtermSharp.Net*' } | Sort-Object Name
                     foreach ($dll in $dlls) {
-                        $hash = (Get-FileHash -LiteralPath $dll.FullName -Algorithm MD5).Hash.ToLowerInvariant()
-                        Write-Output "dll name=$($dll.Name) size=$($dll.Length) md5=$hash build_time_utc=$($dll.LastWriteTimeUtc.ToString('yyyy-MM-dd_HH:mm:ss'))"
+                        $hash = (Get-FileHash -LiteralPath $dll.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+                        Write-Output "dll name=$($dll.Name) size=$($dll.Length) sha256=$hash build_time_utc=$($dll.LastWriteTimeUtc.ToString('yyyy-MM-dd_HH:mm:ss'))"
                     }
                 }
             }

@@ -14,9 +14,9 @@ function Invoke-DevCheck {
         $stepArgs = @('-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $toolsDir 'dev.ps1'),$step)
         switch ($step) {
             'build'   { $stepArgs += @('-Config', $Config) }
-            'test'    { $stepArgs += @('-Config', $Config) }
             'format'  { $stepArgs += @('-Severity', $Severity) }
             'analyze' { $stepArgs += @('-AnalyzeMode', 'Gate') }
+            'test'    { $stepArgs += @('-All') }
         }
         & pwsh @stepArgs
         $code = $LASTEXITCODE

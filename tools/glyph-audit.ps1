@@ -35,14 +35,14 @@ Write-Host "  Project: $proj"
 Write-Host "  Filter:  $Filter"
 Write-Host "  TRX:     $trx"
 
-$args = @(
+$dotnetArgs = @(
     'test', $proj,
     '-c', $Configuration,
     '--filter', $Filter,
     '--logger', "trx;LogFileName=$trx"
 )
 
-& dotnet @args 2>&1 | Tee-Object -FilePath $log
+& dotnet @dotnetArgs 2>&1 | Tee-Object -FilePath $log
 $exit = $LASTEXITCODE
 if ($exit -ne 0) {
     Write-Error "glyph-audit failed (exit $exit). See $log"

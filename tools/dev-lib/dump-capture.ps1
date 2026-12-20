@@ -92,7 +92,7 @@ function Get-ConfiguredDumpDir {
                 $d = $diag.Value.PSObject.Properties['dumpDirectory']
                 if ($null -ne $d -and -not [string]::IsNullOrWhiteSpace([string]$d.Value)) { return [string]$d.Value }
             }
-        } catch { }
+        } catch { Write-Verbose 'Ignored non-fatal dump-capture cleanup error.' }
     }
     return $null
 }

@@ -32,6 +32,6 @@ Scope: CsSshClient.net only. This project item is the only scope of this version
 - [x] ArchUnitNET minimal boundary tests deferred explicitly (recorded in debt register; package/test wiring left for follow-up).
 
 ## T6 - Verification and closeout
-- [ ] Run all relevant gates/tests; fix errors in loop until clean.
-- [ ] Record verification outcomes.
-- [ ] Commit per Tx; tag final commit as `v0.2.11` (lightweight).
+- [x] Run all relevant gates/tests; fix errors in loop until clean. (check 20261220-220843: lint=0 build=0 format=0 analyze=0 test=0 PASS)
+- [x] Record verification outcomes (see commit evidence; fixed pre-existing lint findings blocking gate; fixed check.ps1 test invocation; updated AboutViewModelTests version to v0.2.11).
+- [x] Commit per Tx; tag final commit as `v0.2.11` (lightweight).
