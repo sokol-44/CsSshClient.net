@@ -43,13 +43,13 @@ public static class SessionDiagnosticsRegistry
     public static void Append(StringBuilder sb)
     {
         var items = _entries.ToArray().OrderBy(kv => kv.Key).ToList();
-        sb.AppendLine($"sessions_tracked={items.Count}");
+        sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"sessions_tracked={items.Count}");
         foreach (var kv in items)
         {
             var e = kv.Value;
             var ticks = Interlocked.Read(ref e.UpdatedUtcTicks);
             var ageMs = (long)(DateTimeOffset.UtcNow - new DateTimeOffset(ticks, TimeSpan.Zero)).TotalMilliseconds;
-            sb.AppendLine($"session id={kv.Key} name={Redact(e.Name)} state={Redact(e.State)} age_ms={ageMs}");
+            sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"session id={kv.Key} name={Redact(e.Name)} state={Redact(e.State)} age_ms={ageMs}");
         }
     }
 

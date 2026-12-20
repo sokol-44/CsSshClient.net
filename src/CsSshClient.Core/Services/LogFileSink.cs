@@ -114,7 +114,7 @@ public sealed class LogFileSink : IDisposable
             var dir = System.IO.Path.GetDirectoryName(Path) ?? ".";
             var name = System.IO.Path.GetFileNameWithoutExtension(Path);
             var ext = System.IO.Path.GetExtension(Path);
-            var stamp = DateTimeOffset.UtcNow.ToString("yyyyMMdd-HHmmss");
+            var stamp = DateTimeOffset.UtcNow.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
             var rolled = System.IO.Path.Combine(dir, $"{name}-{stamp}-{++_rollIndex}{ext}");
             if (File.Exists(Path))
                 File.Move(Path, rolled);

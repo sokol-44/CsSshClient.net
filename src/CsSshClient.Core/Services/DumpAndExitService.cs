@@ -320,31 +320,31 @@ public sealed class DumpAndExitService : IDisposable
         var process = Process.GetCurrentProcess();
         var sb = new StringBuilder();
         sb.AppendLine("CsSshClient state dump")
-            .AppendLine($"timestamp_utc={DateTimeOffset.UtcNow:O}")
-            .AppendLine($"reason={Redact(reason)}")
-            .AppendLine($"stage={Redact(stage)}")
-            .AppendLine($"pid={Environment.ProcessId}")
-            .AppendLine($"version={typeof(DumpAndExitService).Assembly.GetName().Version}")
-            .AppendLine($"rid={RuntimeInformation.RuntimeIdentifier}")
-            .AppendLine($"os={RuntimeInformation.OSDescription}")
-            .AppendLine($"architecture={RuntimeInformation.ProcessArchitecture}")
-            .AppendLine($"command_line={Redact(Environment.CommandLine)}")
-            .AppendLine($"uptime_s={UptimeSeconds(process):0.###}")
-            .AppendLine($"working_set_mb={Megabytes(process.WorkingSet64):0.##}")
-            .AppendLine($"private_mb={Megabytes(process.PrivateMemorySize64):0.##}")
-            .AppendLine($"gc_total_mb={Megabytes(GC.GetTotalMemory(false)):0.##}")
-            .AppendLine($"threads_os={process.Threads.Count} processor_count={Environment.ProcessorCount}")
-            .AppendLine($"threadpool_threads={ThreadPool.ThreadCount} threadpool_pending={ThreadPool.PendingWorkItemCount} threadpool_completed={ThreadPool.CompletedWorkItemCount}");
+            .AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"timestamp_utc={DateTimeOffset.UtcNow:O}")
+            .AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"reason={Redact(reason)}")
+            .AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"stage={Redact(stage)}")
+            .AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"pid={Environment.ProcessId}")
+            .AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"version={typeof(DumpAndExitService).Assembly.GetName().Version}")
+            .AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"rid={RuntimeInformation.RuntimeIdentifier}")
+            .AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"os={RuntimeInformation.OSDescription}")
+            .AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"architecture={RuntimeInformation.ProcessArchitecture}")
+            .AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"command_line={Redact(Environment.CommandLine)}")
+            .AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"uptime_s={UptimeSeconds(process):0.###}")
+            .AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"working_set_mb={Megabytes(process.WorkingSet64):0.##}")
+            .AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"private_mb={Megabytes(process.PrivateMemorySize64):0.##}")
+            .AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"gc_total_mb={Megabytes(GC.GetTotalMemory(false)):0.##}")
+            .AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"threads_os={process.Threads.Count} processor_count={Environment.ProcessorCount}")
+            .AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"threadpool_threads={ThreadPool.ThreadCount} threadpool_pending={ThreadPool.PendingWorkItemCount} threadpool_completed={ThreadPool.CompletedWorkItemCount}");
 
         if (report is not null)
         {
             sb.AppendLine("crash_type=" + report.ExceptionType)
                 .AppendLine("crash_message=" + Redact(report.Message))
-                .AppendLine($"crash_terminating={report.IsTerminating}")
-                .AppendLine($"crash_thread_id={report.ThreadId}")
-                .AppendLine($"crash_thread_name={report.ThreadName}")
-                .AppendLine($"crash_apartment={report.Apartment}")
-                .AppendLine($"crash_threadpool={report.IsThreadPoolThread}")
+                .AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"crash_terminating={report.IsTerminating}")
+                .AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"crash_thread_id={report.ThreadId}")
+                .AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"crash_thread_name={report.ThreadName}")
+                .AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"crash_apartment={report.Apartment}")
+                .AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"crash_threadpool={report.IsThreadPoolThread}")
                 .AppendLine("--- exception ---")
                 .AppendLine(Truncate(Redact(report.FullText), MaxExceptionChars, "exception"));
 
@@ -361,7 +361,7 @@ public sealed class DumpAndExitService : IDisposable
         }
         catch (Exception ex)
         {
-            sb.AppendLine($"extra_dump_error={ex.GetType().Name}: {Redact(ex.Message)}");
+            sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"extra_dump_error={ex.GetType().Name}: {Redact(ex.Message)}");
         }
 
         sb.AppendLine("--- DebugLog tail (last 1000) ---");

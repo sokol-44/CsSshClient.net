@@ -1,0 +1,4 @@
+# Banned APIs for CsSshClient.net (repo-appropriate, narrow).
+# Format: https://github.com/dotnet/roslyn-analyzers/blob/main/src/Microsoft.CodeAnalysis.BannedApiAnalyzers/BannedApiAnalyzers.Help.md
+M:System.Environment.GetEnvironmentVariables;Do not dump unfiltered environment variables into logs or diagnostics.
+P:Renci.SshNet.Logging.SshNetLoggingConfiguration.WiresharkKeyLogFilePath;Do not enable SSH.NET Wireshark key logging in product code.

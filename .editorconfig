@@ -1,21 +1,32 @@
-# Roslynator analyzer severity (0.1.21).
+# Analyzer severity baseline (0.2.11 static-analysis-and-code-quality-automation).
 # Build-time analyzer config must live here: .roslynatorconfig keys are honoured
 # only by the VS/VS Code extensions, not by MSBuild.
 # Enabled gate: category 'warning' (TreatWarningsAsErrors=true makes these build
-# errors). Scope is OUR production code: Core/Ssh/Desktop. Test projects and
-# tools/ stay at 'silent' with a documented scope decision; deferred rules are
-# listed below and in ../Temporary-todo/CsSshClient.net-todo/todo-static-analysis.md.
-# Terminal engine/control moved to standalone XtermSharp.Net repo (0.2.0).
-# Only Roslynator keys are set here - no IDE/style settings, so `dotnet format`
-# behaviour is not silently changed for any project.
+# errors). Terminal engine moved to standalone XtermSharp.Net repo (0.2.0).
 root = true
 
 [*]
 dotnet_analyzer_diagnostic.category-roslynator.severity = warning
 
-# --- Deferred rules: every firing triaged in docs/prompt/0.1.21/analysis-triage.md ---
-# Doc-comment completeness (88 firings): information-only, doc edits add no
-# behaviour; 0.1.12 deferred a comparable naming flood. Re-evaluate separately.
+# CA1707: test naming uses underscores; suppress globally for this repo style.
+dotnet_diagnostic.CA1707.severity = none
+# NetAnalyzers phased baseline (0.2.11) - deferred noisy/style rules (tracked in debt register).
+dotnet_diagnostic.CA1001.severity = suggestion
+dotnet_diagnostic.CA1305.severity = suggestion
+dotnet_diagnostic.CA1711.severity = suggestion
+dotnet_diagnostic.CA1845.severity = suggestion
+dotnet_diagnostic.CA1859.severity = suggestion
+dotnet_diagnostic.CA1861.severity = suggestion
+dotnet_diagnostic.CA1865.severity = suggestion
+dotnet_diagnostic.CA1869.severity = suggestion
+dotnet_diagnostic.CA1806.severity = suggestion
+dotnet_diagnostic.CA1848.severity = suggestion
+dotnet_diagnostic.CA1873.severity = suggestion
+dotnet_diagnostic.CA2012.severity = suggestion
+dotnet_diagnostic.CA2254.severity = suggestion
+
+# --- Deferred rules (tracked in docs/todo/todo-static-analysis.md) ---
+# Doc-comment completeness: keep silent (no mass placeholder docs).
 dotnet_diagnostic.RCS1140.severity = none
 dotnet_diagnostic.RCS1141.severity = none
 dotnet_diagnostic.RCS1142.severity = none
@@ -27,11 +38,26 @@ dotnet_diagnostic.RCS1161.severity = none
 # Adding standard exception constructors changes the public API surface.
 dotnet_diagnostic.RCS1194.severity = none
 
-# Scope exclusions (last matching section wins for the category key).
+# Generated code.
+[**/obj/**]
+generated_code = true
 
+[**/*.{g,g.i,Designer}.cs]
+generated_code = true
+
+# Scope exclusions (last matching section wins for the category key).
 [tests/**/*.cs]
 dotnet_analyzer_diagnostic.category-roslynator.severity = silent
+# Keep P0 safety/banned-API rules active in tests.
+dotnet_diagnostic.VSTHRD002.severity = warning
+dotnet_diagnostic.VSTHRD100.severity = warning
+dotnet_diagnostic.VSTHRD110.severity = warning
+dotnet_diagnostic.RS0030.severity = warning
 
 [tools/**/*.cs]
 dotnet_analyzer_diagnostic.category-roslynator.severity = silent
-
+# Keep P0 safety/banned-API rules active in tools.
+dotnet_diagnostic.VSTHRD002.severity = warning
+dotnet_diagnostic.VSTHRD100.severity = warning
+dotnet_diagnostic.VSTHRD110.severity = warning
+dotnet_diagnostic.RS0030.severity = warning

@@ -16,10 +16,10 @@ Scope: CsSshClient.net only. This project item is the only scope of this version
 - [x] Add `check` meta-command (D21-A).
 
 ## T3 - Analyzer package/config baseline (Phase 1)
-- [ ] Add Roslynator.Analyzers 5.1.0 and Microsoft.CodeAnalysis.BannedApiAnalyzers 5.6.0 in `Directory.Build.props` (`PrivateAssets=all`).
-- [ ] Set explicit analysis/NuGetAudit props in `Directory.Build.props`.
-- [ ] Add `BannedSymbols.txt` (D6-A: GetEnvironmentVariables + SSH.NET WiresharkKeyLogFilePath).
-- [ ] Update `.editorconfig` (generated_code, tests/tools selective policy, deferred Roslynator rules).
+- [x] Add Roslynator.Analyzers 5.1.0 and Microsoft.CodeAnalysis.BannedApiAnalyzers 5.6.0 in `Directory.Build.props` (`PrivateAssets=all`).
+- [x] Set explicit analysis/NuGetAudit props in `Directory.Build.props`.
+- [x] Add `BannedSymbols.txt` (D6-A: GetEnvironmentVariables + SSH.NET WiresharkKeyLogFilePath).
+- [x] Update `.editorconfig` (generated_code, tests/tools selective policy, deferred Roslynator rules, phased NetAnalyzers baseline).
 
 ## T4 - Threading + Meziantou analyzers (Phase 2/3)
 - [ ] Add Microsoft.VisualStudio.Threading.Analyzers 18.13.4.

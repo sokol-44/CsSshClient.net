@@ -102,11 +102,11 @@ public static class DiagnosticBundleService
                 entries = manifestEntries.ToArray(),
             };
 
-            var manifestJson = JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true });
+            var manifestJson = JsonSerializer.Serialize(manifest, ManifestJsonOptions);
             AddTextEntry(zip, manifestEntries, "manifest.json", manifestJson, addToManifest: false);
         }
 
-        var finalManifest = JsonSerializer.Serialize(new { formatVersion = FormatVersion, output = NormalizePathForManifest(outputPath), entries = manifestEntries }, new JsonSerializerOptions { WriteIndented = true });
+        var finalManifest = JsonSerializer.Serialize(new { formatVersion = FormatVersion, output = NormalizePathForManifest(outputPath), entries = manifestEntries }, ManifestJsonOptions);
         return new ExportResult(outputPath, finalManifest);
     }
 
@@ -181,7 +181,7 @@ public static class DiagnosticBundleService
 
     private static void AddJsonEntry(ZipArchive zip, List<object> manifestEntries, string name, object value)
     {
-        var json = JsonSerializer.Serialize(value, new JsonSerializerOptions { WriteIndented = true });
+        var json = JsonSerializer.Serialize(value, ManifestJsonOptions);
         AddTextEntry(zip, manifestEntries, name, json);
     }
 
@@ -216,6 +216,7 @@ public static class DiagnosticBundleService
         return string.Join(Environment.NewLine, lines);
     }
 
+    private static readonly JsonSerializerOptions ManifestJsonOptions = new() { WriteIndented = true };
     private static readonly System.Text.RegularExpressions.Regex UrlUserInfoRegex =
         new(@"(https?://)([^@\s/]+)@", System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
@@ -230,7 +231,7 @@ public static class DiagnosticBundleService
             {
                 var end = idx + marker.Length;
                 while (end < line.Length && !char.IsWhiteSpace(line[end]) && line[end] != ',' && line[end] != ';') end++;
-                line = line.Substring(0, idx + marker.Length) + "<redacted>" + line.Substring(end);
+                line = $"{line.AsSpan(0, idx + marker.Length)}<redacted>{line.AsSpan(end)}";
             }
         }
         // Redact user:pass@ in URLs
