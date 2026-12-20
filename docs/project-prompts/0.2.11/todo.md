@@ -1,0 +1,37 @@
+# 0.2.11 TODO - Static analysis and code-quality gates (CsSshClient.net)
+
+Source project: `docs/projects/20261213-1208-static-analysis-and-code-quality-automation/`
+Scope: CsSshClient.net only. This project item is the only scope of this version (no unrelated fixes/features).
+
+## T1 - Version prompt + baseline capture
+- [x] Create `docs/project-prompts/0.2.11-static-analysis-quality-gates.md`.
+- [x] Create `docs/project-prompts/0.2.11/plan.md`.
+- [x] Create `docs/project-prompts/0.2.11/todo.md`.
+
+## T2 - Tool manifest + dev.ps1 gate alignment
+- [ ] Add `.config/dotnet-tools.json` (roslynator.dotnet.cli 1.0.2).
+- [ ] Align `tools/dev.ps1`/dev-lib scripts to D23 report contract (`VERDICT/EXIT/ARTIFACT`, run-scoped reports).
+- [ ] `analyze`: parse warning/error diagnostics (not exit-code-only); remove stale hardcoded fixed/deferred counts (D13-A).
+- [ ] Remove stale `XtermEngine/` references/exclusions from scripts (D20-A).
+- [ ] Add/confirm `check` meta-command (D21-A).
+
+## T3 - Analyzer package/config baseline (Phase 1)
+- [ ] Add Roslynator.Analyzers 5.1.0 and Microsoft.CodeAnalysis.BannedApiAnalyzers 5.6.0 in `Directory.Build.props` (`PrivateAssets=all`).
+- [ ] Set explicit analysis/NuGetAudit props in `Directory.Build.props`.
+- [ ] Add `BannedSymbols.txt` (D6-A: GetEnvironmentVariables + SSH.NET WiresharkKeyLogFilePath).
+- [ ] Update `.editorconfig` (generated_code, tests/tools selective policy, deferred Roslynator rules).
+
+## T4 - Threading + Meziantou analyzers (Phase 2/3)
+- [ ] Add Microsoft.VisualStudio.Threading.Analyzers 18.13.4.
+- [ ] Add Meziantou.Analyzer 3.0.359.
+- [ ] Configure VSTHRD002/100/110 warnings; scope VSTHRD111.
+- [ ] Tune MA/CA overlaps and fix in-scope diagnostics.
+
+## T5 - Debt register + ArchUnitNET smoke
+- [ ] Add `docs/todo/todo-static-analysis.md` debt register.
+- [ ] Add minimal ArchUnitNET boundary tests (Core must not depend on Avalonia/Renci.SshNet/XtermSharp; Ssh must not depend on Avalonia/SkiaSharp) or record explicit deferral.
+
+## T6 - Verification and closeout
+- [ ] Run all relevant gates/tests; fix errors in loop until clean.
+- [ ] Record verification outcomes.
+- [ ] Commit per Tx; tag final commit as `v0.2.11` (lightweight).
