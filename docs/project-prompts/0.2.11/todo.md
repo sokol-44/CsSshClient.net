@@ -28,8 +28,8 @@ Scope: CsSshClient.net only. This project item is the only scope of this version
 - [x] Tune MA/CA overlaps (phased suppressions) and fix in-scope diagnostics.
 
 ## T5 - Debt register + ArchUnitNET smoke
-- [ ] Add `docs/todo/todo-static-analysis.md` debt register.
-- [ ] Add minimal ArchUnitNET boundary tests (Core must not depend on Avalonia/Renci.SshNet/XtermSharp; Ssh must not depend on Avalonia/SkiaSharp) or record explicit deferral.
+- [x] Add `docs/todo/todo-static-analysis.md` debt register.
+- [x] ArchUnitNET minimal boundary tests deferred explicitly (recorded in debt register; package/test wiring left for follow-up).
 
 ## T6 - Verification and closeout
 - [ ] Run all relevant gates/tests; fix errors in loop until clean.
