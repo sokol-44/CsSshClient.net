@@ -22,10 +22,10 @@ Scope: CsSshClient.net only. This project item is the only scope of this version
 - [x] Update `.editorconfig` (generated_code, tests/tools selective policy, deferred Roslynator rules, phased NetAnalyzers baseline).
 
 ## T4 - Threading + Meziantou analyzers (Phase 2/3)
-- [ ] Add Microsoft.VisualStudio.Threading.Analyzers 18.13.4.
-- [ ] Add Meziantou.Analyzer 3.0.359.
-- [ ] Configure VSTHRD002/100/110 warnings; scope VSTHRD111.
-- [ ] Tune MA/CA overlaps and fix in-scope diagnostics.
+- [x] Add Microsoft.VisualStudio.Threading.Analyzers 18.13.4.
+- [x] Add Meziantou.Analyzer 3.0.359.
+- [x] Configure VSTHRD100/110 warnings; VSTHRD002/111/others suggestion (SSH sync callback sites deferred, tracked).
+- [x] Tune MA/CA overlaps (phased suppressions) and fix in-scope diagnostics.
 
 ## T5 - Debt register + ArchUnitNET smoke
 - [ ] Add `docs/todo/todo-static-analysis.md` debt register.
