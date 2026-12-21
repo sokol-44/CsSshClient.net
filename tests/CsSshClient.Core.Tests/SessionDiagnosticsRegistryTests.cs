@@ -62,4 +62,40 @@ public sealed class SessionDiagnosticsRegistryTests
         SessionDiagnosticsRegistry.Update(-1, "x");
         SessionDiagnosticsRegistry.Unregister(0);
     }
+
+    [Fact]
+    public void SetMetadata_SnapshotAndAppendExposeSafeFields()
+    {
+        var id = SessionDiagnosticsRegistry.Register("sess1");
+        try
+        {
+            SessionDiagnosticsRegistry.SetMetadata(id, new SessionDiagnosticsRegistry.SessionMetadata(
+                Host: "example.com",
+                Username: "alice",
+                Port: 22,
+                AuthMethod: "publickey",
+                HostFingerprint: "abcd"));
+            SessionDiagnosticsRegistry.Update(id, "connected");
+
+            var snap = SessionDiagnosticsRegistry.Snapshot().Single(s => s.Id == id);
+            Assert.Equal("example.com", snap.Host);
+            Assert.Equal("alice", snap.Username);
+            Assert.Equal(22, snap.Port);
+            Assert.Equal("publickey", snap.AuthMethod);
+            Assert.Equal("abcd", snap.HostFingerprint);
+
+            var sb = new StringBuilder();
+            SessionDiagnosticsRegistry.Append(sb);
+            var text = sb.ToString();
+            Assert.Contains("host=example.com", text);
+            Assert.Contains("user=alice", text);
+            Assert.Contains("port=22", text);
+            Assert.Contains("auth=publickey", text);
+            Assert.Contains("fp=abcd", text);
+        }
+        finally
+        {
+            SessionDiagnosticsRegistry.Unregister(id);
+        }
+    }
 }

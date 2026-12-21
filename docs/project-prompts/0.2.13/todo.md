@@ -26,9 +26,9 @@ Source work item: `20261213-1204-diagnostics-crashdump-observability`. **This pr
 
 ## T3 - Bundle session metadata
 
-- [ ] Extend session snapshot/provider with safe metadata (id/name/state + anonymized host/user, port, auth method names, host key fingerprint where available).
-- [ ] Wire `DiagnosticsViewModel` export to pass populated snapshots.
-- [ ] Add/update tests for metadata + anonymization/no raw host/user leakage.
+- [x] Extend session snapshot/provider with safe metadata (id/name/state + anonymized host/user, port, auth method names, host key fingerprint where available).
+- [x] Wire `DiagnosticsViewModel` export to pass populated snapshots.
+- [x] Add/update tests for metadata + anonymization/no raw host/user leakage.
 
 ## T4 - Stripped config snapshot in bundle
 

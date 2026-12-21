@@ -109,6 +109,11 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
             throw new InvalidOperationException("Session is already connecting or connected.");
         }
         SessionDiagnosticsRegistry.Update(_diagId, $"connecting {profile.Host}:{profile.Port}");
+        SessionDiagnosticsRegistry.SetMetadata(_diagId, new SessionDiagnosticsRegistry.SessionMetadata(
+            Host: profile.Host,
+            Username: profile.Username,
+            Port: profile.Port,
+            AuthMethod: DescribeAuthMethods(profile)));
 
         // Spec A/B (level 1): resolved target + client identity. SSH.NET logs
         // the TCP/DNS detail and version banners itself (bridged via SshDiagnostics).
@@ -817,7 +822,38 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
     /// apply exactly the same trust policy.
     /// </summary>
     private void OnHostKeyReceived(SessionProfile profile, HostKeyEventArgs e)
-        => HostKeyDecisionHelper.Apply(profile, e, HostKeyVerifier, VerifyHostKeyCallback);
+    {
+        try
+        {
+            var fp = e.FingerPrint is { Length: > 0 } fpBytes ? Convert.ToHexString(fpBytes).ToLowerInvariant() : null;
+            SessionDiagnosticsRegistry.SetMetadata(_diagId, new SessionDiagnosticsRegistry.SessionMetadata(
+                Host: profile.Host,
+                Username: profile.Username,
+                Port: profile.Port,
+                AuthMethod: DescribeAuthMethods(profile),
+                HostFingerprint: fp));
+        }
+        catch
+        {
+            // Diagnostics metadata only.
+        }
+
+        HostKeyDecisionHelper.Apply(profile, e, HostKeyVerifier, VerifyHostKeyCallback);
+    }
+
+    private static string DescribeAuthMethods(SessionProfile profile)
+    {
+        var methods = new List<string>(4);
+        if (!string.IsNullOrWhiteSpace(profile.IdentityAgent) &&
+            !string.Equals(profile.IdentityAgent, "none", StringComparison.OrdinalIgnoreCase))
+        {
+            methods.Add("agent");
+        }
+        if (profile.IdentityFiles.Count > 0) methods.Add("publickey");
+        methods.Add("keyboard-interactive");
+        methods.Add("password");
+        return string.Join(",", methods);
+    }
 
     /// <inheritdoc/>
     public IFileTransferService CreateFileTransferService(SessionProfile profile)

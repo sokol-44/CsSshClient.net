@@ -188,7 +188,9 @@ public sealed partial class DiagnosticsViewModel : ObservableObject, IDisposable
         try
         {
             var diag = DiagnosticsConfigLoader.Load();
-            var sessions = SessionDiagnosticsRegistry.Snapshot().Select(s => new DiagnosticBundleService.SessionDiagnosticSnapshot(s.Id, s.Name, s.State)).ToList();
+            var sessions = SessionDiagnosticsRegistry.Snapshot()
+                .Select(s => new DiagnosticBundleService.SessionDiagnosticSnapshot(s.Id, s.Name, s.State, s.Host, s.Username, s.Port, s.AuthMethod, s.HostFingerprint))
+                .ToList();
             var result = await Task.Run(() => DiagnosticBundleService.Export(targetPath, new DiagnosticBundleService.ExportOptions
             {
                 IncludeNativeDumps = includeNativeDumps,

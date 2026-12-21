@@ -9,20 +9,34 @@ namespace CsSshClient.Core.Services;
 /// </summary>
 public static class SessionDiagnosticsRegistry
 {
+    public sealed record SessionMetadata(
+        string? Host = null,
+        string? Username = null,
+        int? Port = null,
+        string? AuthMethod = null,
+        string? HostFingerprint = null);
+
     private sealed class Entry
     {
         public string Name = "";
         public volatile string State = "created";
         public long UpdatedUtcTicks = DateTimeOffset.UtcNow.UtcTicks;
+        public SessionMetadata Metadata = new();
     }
 
     private static readonly ConcurrentDictionary<int, Entry> _entries = new();
     private static int _nextId;
 
-    public static int Register(string name)
+    public static int Register(string name, SessionMetadata? metadata = null)
     {
         var id = Interlocked.Increment(ref _nextId);
-        _entries[id] = new Entry { Name = name ?? "", State = "created", UpdatedUtcTicks = DateTimeOffset.UtcNow.UtcTicks };
+        _entries[id] = new Entry
+        {
+            Name = name ?? "",
+            State = "created",
+            UpdatedUtcTicks = DateTimeOffset.UtcNow.UtcTicks,
+            Metadata = metadata ?? new SessionMetadata(),
+        };
         return id;
     }
 
@@ -31,6 +45,15 @@ public static class SessionDiagnosticsRegistry
         if (id != 0 && _entries.TryGetValue(id, out var e))
         {
             e.State = state ?? "";
+            Interlocked.Exchange(ref e.UpdatedUtcTicks, DateTimeOffset.UtcNow.UtcTicks);
+        }
+    }
+
+    public static void SetMetadata(int id, SessionMetadata metadata)
+    {
+        if (id != 0 && _entries.TryGetValue(id, out var e))
+        {
+            e.Metadata = metadata ?? new SessionMetadata();
             Interlocked.Exchange(ref e.UpdatedUtcTicks, DateTimeOffset.UtcNow.UtcTicks);
         }
     }
@@ -49,21 +72,44 @@ public static class SessionDiagnosticsRegistry
             var e = kv.Value;
             var ticks = Interlocked.Read(ref e.UpdatedUtcTicks);
             var ageMs = (long)(DateTimeOffset.UtcNow - new DateTimeOffset(ticks, TimeSpan.Zero)).TotalMilliseconds;
-            sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture, $"session id={kv.Key} name={Redact(e.Name)} state={Redact(e.State)} age_ms={ageMs}");
+            var m = e.Metadata;
+            sb.AppendLine(System.Globalization.CultureInfo.InvariantCulture,
+                $"session id={kv.Key} name={Redact(e.Name)} state={Redact(e.State)} age_ms={ageMs} host={Redact(m.Host ?? "")} user={Redact(m.Username ?? "")} port={m.Port?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? ""} auth={Redact(m.AuthMethod ?? "")} fp={Redact(m.HostFingerprint ?? "")}");
         }
     }
 
-    public sealed record SessionSnapshot(int Id, string Name, string State);
+    public sealed record SessionSnapshot(
+        int Id,
+        string Name,
+        string State,
+        string? Host = null,
+        string? Username = null,
+        int? Port = null,
+        string? AuthMethod = null,
+        string? HostFingerprint = null);
 
     public static IReadOnlyList<SessionSnapshot> Snapshot()
     {
         return _entries.ToArray()
             .OrderBy(kv => kv.Key)
-            .Select(kv => new SessionSnapshot(kv.Key, Redact(kv.Value.Name), Redact(kv.Value.State)))
+            .Select(kv =>
+            {
+                var e = kv.Value;
+                var m = e.Metadata;
+                return new SessionSnapshot(
+                    kv.Key,
+                    Redact(e.Name) ?? string.Empty,
+                    Redact(e.State) ?? string.Empty,
+                    Redact(m.Host),
+                    Redact(m.Username),
+                    m.Port,
+                    Redact(m.AuthMethod),
+                    Redact(m.HostFingerprint));
+            })
             .ToList();
     }
 
-    private static string Redact(string value)
+    private static string? Redact(string? value)
     {
         if (string.IsNullOrEmpty(value)) return value;
         return value.Replace('\n', ' ').Replace('\r', ' ');
