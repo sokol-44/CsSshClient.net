@@ -52,7 +52,7 @@ Source work item: `20261213-1204-diagnostics-crashdump-observability`. **This pr
 - [x] Manual smoke recorded (bundle export contents/redaction; close-watchdog exit 10 + dump artifact) or explicit skip reason. **Skipped (no interactive GUI smoke in this session); automated coverage: bundle export/config-snapshot redaction tests pass, harness/watchdog exit-code tests pass, close watchdog wired to configured timeout/exit 10.**
 - [x] Update `docs/changelog.md` + bump `Directory.Build.props` to `0.2.13`.
 - [x] Record final verification outcomes here and in `plan.md`.
-- [ ] Tag last task commit `v0.2.13` after green verification.
+- [x] Tag last task commit `v0.2.13` after green verification (`d1b7a58`).
 
 ## Deferred (explicit, not this version)
 

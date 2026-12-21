@@ -3,7 +3,7 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
-## 0.2.13 (complete)
+## 0.2.13 (complete, tagged `v0.2.13` @ d1b7a58)
 
 - Diagnostics/observability 1204 closure (work item 20261213-1204): reconciled 1204 project status (0.2.6 baseline delivered; remaining gaps/deferred tracked).
 - Usage docs aligned with 0.2.6 diagnostics contract (--crash-dump modes, --dump-dir, exit codes 10/11, config precedence/paths, bundle export, privacy/native-dump notes).
