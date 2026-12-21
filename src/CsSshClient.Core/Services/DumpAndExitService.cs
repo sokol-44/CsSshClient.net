@@ -126,9 +126,11 @@ public sealed class DumpAndExitService : IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         Directory.CreateDirectory(directory);
+        DiagnosticsFileSecurity.TryRestrictToOwner(directory, isDirectory: true);
         var path = NextDumpPath(directory);
         var text = BuildDump(reason, stage, report);
         File.WriteAllText(path, text, Encoding.UTF8);
+        DiagnosticsFileSecurity.TryRestrictToOwner(path, isDirectory: false);
         return path;
     }
 
@@ -174,7 +176,9 @@ public sealed class DumpAndExitService : IDisposable
             var latest = Path.Combine(target, "dump-latest.txt");
             var temp = latest + ".tmp";
             File.Copy(path, temp, overwrite: true);
+            DiagnosticsFileSecurity.TryRestrictToOwner(temp, isDirectory: false);
             File.Move(temp, latest, overwrite: true);
+            DiagnosticsFileSecurity.TryRestrictToOwner(latest, isDirectory: false);
 
             try
             {

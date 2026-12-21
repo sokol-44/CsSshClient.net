@@ -176,6 +176,43 @@ public sealed class DumpAndExitServiceTests : IDisposable
     private static string NewTempDirectory()
         => Path.Combine(Path.GetTempPath(), "lsc-dump-test-" + Guid.NewGuid().ToString("N"));
 
+    /// <summary>0.2.12/1206: dump files and dirs must be owner-only on Unix.</summary>
+    [Fact]
+    [System.Runtime.Versioning.SupportedOSPlatform("linux")]
+    [System.Runtime.Versioning.SupportedOSPlatform("macos")]
+    [System.Runtime.Versioning.SupportedOSPlatform("freebsd")]
+    public void WriteDump_RestrictsUnixPermissions()
+    {
+        if (OperatingSystem.IsWindows()) return;
+
+        var dir = NewTempDirectory();
+        try
+        {
+            var path = DumpAndExitService.TriggerAndWriteNow("signal", "perm-check", directory: dir, console: TextWriter.Null);
+            var latest = Path.Combine(dir, "dump-latest.txt");
+            Assert.True(File.Exists(path));
+            Assert.True(File.Exists(latest));
+
+            AssertUnixMode(dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            AssertUnixMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            AssertUnixMode(latest, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+        finally
+        {
+            Cleanup(dir);
+        }
+    }
+
+    private static void AssertUnixMode(string path, UnixFileMode expected)
+    {
+#pragma warning disable CA1416 // Guarded by OS check in caller; attributes declare Unix support.
+        var actual = File.GetUnixFileMode(path);
+#pragma warning restore CA1416
+        // Exact check on permission bits (ignore setuid/setgid/sticky which aren't expected).
+        var permissionMask = (UnixFileMode)0x1FF;
+        Assert.Equal(expected & permissionMask, actual & permissionMask);
+    }
+
     /// <summary>Best-effort temp cleanup (files may still be open on Windows).</summary>
     private static void Cleanup(string directory)
     {

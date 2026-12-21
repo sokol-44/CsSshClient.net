@@ -56,11 +56,13 @@ public sealed class LogFileSink : IDisposable
         if (!string.IsNullOrEmpty(directory))
         {
             Directory.CreateDirectory(directory);
+            DiagnosticsFileSecurity.TryRestrictToOwner(directory, isDirectory: true);
         }
 
         // FileShare.Read lets a tail/editor read the file while the app writes;
         // FileShare.ReadWrite additionally allows the trace bridge writer.
         var stream = new FileStream(Path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
+        DiagnosticsFileSecurity.TryRestrictToOwner(Path, isDirectory: false);
         _bytesWritten = stream.Length;
         Writer = TextWriter.Synchronized(new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true });
         _sink = Write;
@@ -122,6 +124,7 @@ public sealed class LogFileSink : IDisposable
         catch { /* best effort */ }
 
         var stream = new FileStream(Path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite);
+        DiagnosticsFileSecurity.TryRestrictToOwner(Path, isDirectory: false);
         _bytesWritten = 0;
         Writer = TextWriter.Synchronized(new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true });
     }

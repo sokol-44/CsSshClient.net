@@ -40,13 +40,17 @@ public static class DiagnosticBundleService
     /// <summary>Legacy/simple creator kept for compatibility.</summary>
     public static void Create(string path, IEnumerable<(string Name, string Content)> entries)
     {
-        using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
-        foreach (var (name, content) in entries)
+        using (var zip = ZipFile.Open(path, ZipArchiveMode.Create))
         {
-            var entry = zip.CreateEntry(name);
-            using var w = new StreamWriter(entry.Open());
-            w.Write(content);
+            foreach (var (name, content) in entries)
+            {
+                var entry = zip.CreateEntry(name);
+                using var w = new StreamWriter(entry.Open());
+                w.Write(content);
+            }
         }
+
+        DiagnosticsFileSecurity.TryRestrictToOwner(path, isDirectory: false);
     }
 
     public static ExportResult Export(string outputPath, ExportOptions options)
@@ -106,6 +110,7 @@ public static class DiagnosticBundleService
             AddTextEntry(zip, manifestEntries, "manifest.json", manifestJson, addToManifest: false);
         }
 
+        DiagnosticsFileSecurity.TryRestrictToOwner(outputPath, isDirectory: false);
         var finalManifest = JsonSerializer.Serialize(new { formatVersion = FormatVersion, output = NormalizePathForManifest(outputPath), entries = manifestEntries }, ManifestJsonOptions);
         return new ExportResult(outputPath, finalManifest);
     }
