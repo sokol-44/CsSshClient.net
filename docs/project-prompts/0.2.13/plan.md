@@ -92,5 +92,6 @@ Manual smoke (record): Diagnostics UI export bundle; inspect zip for manifest/sn
 
 ## Outcome / source refs
 
-- Outcome: pending (plan created).
+- Outcome: complete (T0-T6). Version 0.2.13 bumped, tests/build green, tag pending on final task commit.
+- Verification (2026-12-21, local, Windows): dotnet build CsSshClient.slnx -c Debug PASS (0 warnings, 0 errors). dotnet test tests/CsSshClient.Core.Tests/CsSshClient.Core.Tests.csproj -c Debug PASS (194 passed). dotnet test tests/CsSshClient.Ssh.Tests/CsSshClient.Ssh.Tests.csproj -c Debug PASS (152 passed, 4 skipped). dotnet test tests/CsSshClient.Desktop.Tests/CsSshClient.Desktop.Tests.csproj -c Debug PASS (146 passed). Manual GUI smoke skipped (no interactive session); automated bundle/harness/watchdog coverage present.
 - Source refs: `docs/projects/20261213-1204-diagnostics-crashdump-observability/README.md`, `plan.md`, `todo.md`, `research/questions-index.md`; `CsSshClient.net/docs/project-prompts/0.2.6-diagnostics-crashdump-observability.md`.

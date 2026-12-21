@@ -45,13 +45,13 @@ Source work item: `20261213-1204-diagnostics-crashdump-observability`. **This pr
 
 ## T6 - Verification + release hygiene
 
-- [ ] `dotnet build CsSshClient.slnx -c Debug` clean.
-- [ ] `dotnet test tests/CsSshClient.Core.Tests/CsSshClient.Core.Tests.csproj -c Debug` passing.
-- [ ] `dotnet test tests/CsSshClient.Desktop.Tests/CsSshClient.Desktop.Tests.csproj -c Debug` passing.
-- [ ] `dotnet test tests/CsSshClient.Ssh.Tests/CsSshClient.Ssh.Tests.csproj -c Debug` passing (sanity/if touched).
-- [ ] Manual smoke recorded (bundle export contents/redaction; close-watchdog exit 10 + dump artifact) or explicit skip reason.
-- [ ] Update `docs/changelog.md` + bump `Directory.Build.props` to `0.2.13`.
-- [ ] Record final verification outcomes here and in `plan.md`.
+- [x] `dotnet build CsSshClient.slnx -c Debug` clean.
+- [x] `dotnet test tests/CsSshClient.Core.Tests/CsSshClient.Core.Tests.csproj -c Debug` passing (194 passed, 0 failed).
+- [x] `dotnet test tests/CsSshClient.Desktop.Tests/CsSshClient.Desktop.Tests.csproj -c Debug` passing (146 passed, 0 failed).
+- [x] `dotnet test tests/CsSshClient.Ssh.Tests/CsSshClient.Ssh.Tests.csproj -c Debug` passing (152 passed, 4 skipped, 0 failed).
+- [x] Manual smoke recorded (bundle export contents/redaction; close-watchdog exit 10 + dump artifact) or explicit skip reason. **Skipped (no interactive GUI smoke in this session); automated coverage: bundle export/config-snapshot redaction tests pass, harness/watchdog exit-code tests pass, close watchdog wired to configured timeout/exit 10.**
+- [x] Update `docs/changelog.md` + bump `Directory.Build.props` to `0.2.13`.
+- [x] Record final verification outcomes here and in `plan.md`.
 - [ ] Tag last task commit `v0.2.13` after green verification.
 
 ## Deferred (explicit, not this version)

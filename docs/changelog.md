@@ -3,6 +3,14 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.13 (complete)
+
+- Diagnostics/observability 1204 closure (work item 20261213-1204): reconciled 1204 project status (0.2.6 baseline delivered; remaining gaps/deferred tracked).
+- Usage docs aligned with 0.2.6 diagnostics contract (--crash-dump modes, --dump-dir, exit codes 10/11, config precedence/paths, bundle export, privacy/native-dump notes).
+- Diagnostic bundle enriched with safe session metadata (anonymized host/user, port, auth/fingerprint) and sanitized config-snapshot.json (secrets excluded by policy, paths normalized).
+- Close watchdog now uses configured diagnostics.watchdogTimeoutSeconds (startup + close phases; 0 disables) with stage-aware dump and watchdog exit code 10.
+- Verification: dotnet build CsSshClient.slnx -c Debug PASS; tests PASS (Core 194, Ssh 152 passed/4 skipped, Desktop 145 passed/0 failed).
+
 ## 0.2.12 (complete)
 
 - Linux test parity / cross-platform reliability closure (work item 1206): hardened diagnostic dump/log/bundle file creation to owner-only permissions on Unix (`0600`, dirs `0700`) in `DumpAndExitService`/`LogFileSink`/`DiagnosticBundleService`; added focused Core permission test.
