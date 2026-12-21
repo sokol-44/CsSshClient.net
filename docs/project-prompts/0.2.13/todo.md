@@ -21,8 +21,8 @@ Source work item: `20261213-1204-diagnostics-crashdump-observability`. **This pr
 
 ## T2 - Usage/docs drift fix
 
-- [ ] Update `CsSshClient.net/docs/usage.md` diagnostics section to match shipped contract (modes, `--dump-dir`, exit codes, config precedence/schema/paths, bundle export UI/contents, native-dump warning, SIGUSR1/named event, privacy/redaction).
-- [ ] State clearly: native = external/readiness/opt-in; managed text dump implemented.
+- [x] Update `CsSshClient.net/docs/usage.md` diagnostics section to match shipped contract (modes, `--dump-dir`, exit codes, config precedence/schema/paths, bundle export UI/contents, native-dump warning, SIGUSR1/named event, privacy/redaction).
+- [x] State clearly: native = external/readiness/opt-in; managed text dump implemented.
 
 ## T3 - Bundle session metadata
 

@@ -44,8 +44,9 @@ CsSshClient [options] [user@]host
   --no-tabs        single connection: hide tab strip; disconnect returns to the form
   --foreground     attach to the launching console; implies -v (0.1.40)
   --log-file[=<path>]  append a persistent session log (0.1.40)
-  --crash-dump     write a state dump on unhandled crash (diagnostics only)
-  --watchdog-timeout=<1-3600 s>  dump + exit if the process overruns the deadline
+  --crash-dump[=off|managed|native|managed+native]  crash dump mode (default: managed when bare)
+  --dump-dir <path>              override diagnostics dump directory
+  --watchdog-timeout=<1-3600 s>  dump + exit on deadline (exit 10; 0 disables)
   --test-crash=<ui|bg|task>  dev only: force a crash to verify the dump path
 ```
 
@@ -80,22 +81,28 @@ CsSshClient [options] [user@]host
 - `-v / -vv / -vvv` — debug verbosity (stderr + diagnostics window).
 - `-V` — print version and exit.
 - `--no-tabs` — single-connection mode (long-only; 0.1.36).
-- `--watchdog-timeout=<1-3600 s>` — dump current state and exit when the
-  process overruns the deadline (0.1.38); invalid values exit 2. Diagnostic
-  only — never stored in `sessions.json`.
-- `--crash-dump` — write the same state dump on an unhandled exception before
-  the process terminates (0.1.38).
-- `--foreground` — attach to the launching console and keep it open for
+- `--watchdog-timeout=<1-3600 s>` - dump current state and exit when the
+  process overruns the configured deadline (exit code `10`). `0`/absent disables.
+  Currently applied as a startup watchdog; close-phase watchdog parity is tracked
+  by 1204 closure (0.2.13). Invalid values exit `2`. Diagnostic only - never
+  stored in `sessions.json`.
+- `--crash-dump[=off|managed|native|managed+native]` - crash-dump mode.
+  `managed` writes a managed text dump on the fatal crash path (implemented).
+  `native` is external/readiness/opt-in (WER/procdump/createdump or platform
+  tooling); no in-process MiniDumpWriteDump helper is implemented. `managed+native`
+  enables both. `--crash-dump` (bare) means `managed`.
+- `--dump-dir <path>` - override diagnostics dump directory for this run.
+- `--foreground` - attach to the launching console and keep it open for
   diagnostics; implies `-v` (level 1). Console output is Windows-only; see
   the diagnostics section below (0.1.40).
-- `--log-file[=<path>]` — append a persistent session log (0.1.40); bare
+- `--log-file[=<path>]` - append a persistent session log (0.1.40); bare
   `--log-file` writes `tools/.dumps/session-<timestamp>-<pid>.log` in a repo
   checkout (installed builds: `%LOCALAPPDATA%\CsSshClient\dumps`).
-- `--test-crash=<ui|bg|task>` — **dev/diagnostic only**: force a synthetic
+- `--test-crash=<ui|bg|task>` - **dev/diagnostic only**: force a synthetic
   crash to verify the dump path (0.1.40); implies `--crash-dump` and
   `--log-file`, never persisted.
 
-#### Hang / crash diagnostics (0.1.38)
+#### Hang / crash diagnostics (0.1.38, 0.2.6)
 
 A running instance can be asked to dump its state and exit **before** any
 force-kill:
@@ -106,13 +113,26 @@ force-kill:
 - Unix: `kill -USR1 <pid>`; the handler only flags the request, the dump is
   written off the signal handler and the process then shuts down.
 
-Dumps go to gitignored `tools/.dumps/dump-<timestamp>-<pid>.txt`; one
-`dump: <path>` line is printed to stdout. See the next section for the full
-field list and locations. SIGKILL/SIGSTOP cannot be caught; the same
-bounded signal → wait → verify-exit → force-kill order is used by `dev.ps1
-build` and `dev.ps1 rig`.
+Dump/log location precedence (0.2.6):
+- config override (`diagnostics.dumpDirectory` / `diagnostics.logDirectory`, or
+  `--dump-dir` for dump dir) > dev/repo `tools/.dumps` (when repo root is
+  detected) > OS user-state dir (`%LOCALAPPDATA%\CsSshClient\dumps|logs` on
+  Windows; `$XDG_STATE_HOME/CsSshClient/...` or `~/.local/state/CsSshClient/...`
+  on Linux). Packaged/end-user builds never use `tools/.dumps`.
 
-#### Crash diagnostics: dumps, log, `--test-crash` (0.1.40)
+Config (0.2.6, same schema): dev reads `tools/tools-config.json` +
+`tools/tools-config.local.json`; production reads
+`%LOCALAPPDATA%\CsSshClient\tools-config.json`. Precedence: CLI args > env vars
+> local config > context config > built-in safe defaults. Diagnostics keys live
+under `diagnostics` (`logDirectory`, `dumpDirectory`, log/dump limits & retention,
+`ringBufferLines`, `exportDefaultIncludeNativeDumps`, `watchdogTimeoutSeconds`,
+`crashDumpMode`).
+
+Every dump is also copied byte-for-byte to `dump-latest.txt`.
+SIGKILL/SIGSTOP cannot be caught; the same bounded signal -> wait -> verify-exit
+-> force-kill order is used by `dev.ps1 build` and `dev.ps1 rig`.
+
+#### Crash diagnostics: dumps, log, bundle, `--test-crash` (0.1.40, 0.2.6)
 
 The GUI is a Windows-subsystem (`WinExe`) binary, so a shell does not wait for
 it and its `stdout`/`stderr` are invisible by default. Run it through
@@ -132,10 +152,6 @@ Start-Process -FilePath $exe -ArgumentList "--foreground","--test-crash=bg" -Wai
   diagnostic event to a file, even with diagnostics off:
   `<utc:O> debug<level>: <message>`, one flushed line per event. The same file
   receives Avalonia `Trace` output.
-- Dump location: `tools/.dumps` in a repo checkout,
-  `%LOCALAPPDATA%\CsSshClient\dumps` for installed builds,
-  `$XDG_STATE_HOME/CsSshClient/dumps` (or `~/.local/state/...`) on Unix.
-  Every dump is also copied byte-for-byte to `dump-latest.txt`.
 - Dump contents: reason, `stage=` (last UI action such as `tabs.select:...`,
   `connect.start:user@host:port`, `terminal.attach`), exception type/message
   and stack, inner exceptions, pid, version, RID/OS/architecture, uptime,
@@ -146,14 +162,26 @@ Start-Process -FilePath $exe -ArgumentList "--foreground","--test-crash=bg" -Wai
   (`task`, at most one dump per 10 s; the rest are counted), Avalonia
   dispatcher exceptions (`ui`, marked handled so the session survives) and
   process exit (a log marker). Native faults (access violations in Skia,
-  graphics drivers) never reach managed handlers — see the native capture
+  graphics drivers) never reach managed handlers - see the native capture
   recipes below.
+
+**Diagnostic bundle export (0.2.6):** Diagnostics window (**Ctrl+Shift+D** /
+**?** button) -> **Export Diagnostic Bundle...** (or "Open diagnostics folder").
+The zip contains `manifest.json` (v1, hashes/sizes/timestamps, effective safe
+diagnostics config), `snapshot.json` (safe runtime/session state), `ring-buffer-tail.log`,
+`logs/*`, and `dumps/dump-*.txt`. Native dumps (`.dmp`/`coredump*`) are included
+only when explicitly opted in and carry a sensitive-memory warning. Text entries
+are re-sanitized on export; host/user identifiers are anonymized in manifest/snapshot.
+
+**Privacy:** never include passwords/passphrases/private keys/agent material/SSH
+channel payloads/terminal buffer contents. Native memory dumps may contain
+process-memory secrets; opt-in only and share only with trusted parties.
 
 Verify each hook end-to-end (dev only; every run writes one dump + one log):
 
 ```powershell
 $exe = "src/CsSshClient.Desktop/bin/Debug/net10.0/CsSshClient.Desktop.exe"
-# UI thread: dump is written, the app keeps running — close the window.
+# UI thread: dump is written, the app keeps running - close the window.
 Start-Process -FilePath $exe -ArgumentList "--foreground","--test-crash=ui"
 # Background thread: dump is written, then the process terminates.
 Start-Process -FilePath $exe -ArgumentList "--foreground","--test-crash=bg" -Wait -PassThru
@@ -190,8 +218,9 @@ the gitignored dump directory; nothing is uploaded.
 
 - `0` - success, `-V`, or `-h`/`--help` (usage printed, no GUI started).
 - `2` - usage error (unsupported switch, trailing arguments, invalid
-  `--test-crash`/`--log-file`/`--watchdog-timeout` value).
-
+  `--test-crash`/`--log-file`/`--watchdog-timeout`/`--crash-dump`/`--dump-dir` value).
+- `10` - watchdog timeout (diagnostic mode).
+- `11` - crash/dump-triggered fatal path.
 ## Connecting
 
 The start screen is the Quick Connect form:
