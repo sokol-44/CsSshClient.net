@@ -15,9 +15,9 @@ Source work item: `20261213-1204-diagnostics-crashdump-observability`. **This pr
 
 ## T1 - Reconcile 1204 project docs (workspace)
 
-- [ ] Update `docs/projects/20261213-1204-diagnostics-crashdump-observability/README.md` to reflect 0.2.6 baseline + remaining gaps.
-- [ ] Update `docs/projects/20261213-1204-diagnostics-crashdump-observability/plan.md` (delivered vs remaining/deferred).
-- [ ] Update `docs/projects/20261213-1204-diagnostics-crashdump-observability/todo.md` (check delivered, keep real remaining gaps).
+- [x] Update `docs/projects/20261213-1204-diagnostics-crashdump-observability/README.md` to reflect 0.2.6 baseline + remaining gaps.
+- [x] Update `docs/projects/20261213-1204-diagnostics-crashdump-observability/plan.md` (delivered vs remaining/deferred).
+- [x] Update `docs/projects/20261213-1204-diagnostics-crashdump-observability/todo.md` (check delivered, keep real remaining gaps).
 
 ## T2 - Usage/docs drift fix
 
