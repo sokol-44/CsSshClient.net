@@ -3,6 +3,12 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.12 (complete)
+
+- Linux test parity / cross-platform reliability closure (work item 1206): hardened diagnostic dump/log/bundle file creation to owner-only permissions on Unix (`0600`, dirs `0700`) in `DumpAndExitService`/`LogFileSink`/`DiagnosticBundleService`; added focused Core permission test.
+- Fixed stale `tools/XtermEscapeSequenceRunner` reference after Terminal extraction: repointed project to sibling `XtermSharp.Net.Avalonia`, updated namespaces/API (`ViewportY`/`TranslateLineToString`) and fixture path; runner builds and executes (`76/76` coverage, no errors/crashes).
+- Verification (Debian rig `pwshdotnet@192.168.0.12`, .NET 10.0.404, `c7ded9a`+): `linux-env-diagnostics.sh` PASS; `linux-smoke.sh` PASS (29 passed, 1 skipped); Core 192 passed; Ssh 155 passed/1 skipped; Desktop 146 passed; TRX skip-audit PASS (only allowlisted Windows-only `Open_PipeBusy_TimesOutCleanly` skip); manual Unix mode check: dump dir `700`, dump/latest files `600`.
+
 ## 0.2.10 (complete, tagged `v0.2.10` @ cf4296c)
 
 - Work item 20260610 follow-up (Avalonia/dependency maintenance): bump Avalonia packages to 12.2.2 (Desktop, Fonts.Inter, Themes.Fluent, Headless.XUnit; RigProbe Headless/Themes.Fluent 12.1.6 -> 12.2.2).
