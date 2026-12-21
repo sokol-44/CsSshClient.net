@@ -1,6 +1,6 @@
 using System.Text;
-using CsSshClient.Terminal.Bridge;
-using XtermSharp;
+using XtermSharp.Net;
+using XtermSharp.Net.Avalonia.Bridge;
 
 // .NET port of xterm.js test/fixtures/escape_sequence_files/run_tests3.py.
 // Runs every .in/.text pair and prints pass/error + coverage, mirroring the
@@ -60,13 +60,14 @@ foreach (var inFile in inFiles)
         var actual = new string[bridge.Terminal.Rows];
         lock (bridge.AcquireLock())
         {
-            var disp = bridge.Terminal.Buffer.YDisp;
+            var disp = bridge.Terminal.Buffer.ViewportY;
+            var total = bridge.Terminal.Buffer.ScrollbackCount + bridge.Terminal.Buffer.Rows;
             for (var y = 0; y < bridge.Terminal.Rows; y++)
             {
                 var idx = disp + y;
-                actual[y] = (idx < bridge.Terminal.Buffer.Lines.Length
-                    ? bridge.Terminal.Buffer.Lines[idx].TranslateToString(true).ToString()
-                    : string.Empty) ?? string.Empty;
+                actual[y] = idx < total
+                    ? bridge.Terminal.Buffer.TranslateLineToString(idx, trimRight: true)
+                    : string.Empty;
             }
         }
 
