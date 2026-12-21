@@ -83,8 +83,7 @@ CsSshClient [options] [user@]host
 - `--no-tabs` — single-connection mode (long-only; 0.1.36).
 - `--watchdog-timeout=<1-3600 s>` - dump current state and exit when the
   process overruns the configured deadline (exit code `10`). `0`/absent disables.
-  Currently applied as a startup watchdog; close-phase watchdog parity is tracked
-  by 1204 closure (0.2.13). Invalid values exit `2`. Diagnostic only - never
+  Applies to startup and close phases (same configured value). Invalid values exit `2`. Diagnostic only - never
   stored in `sessions.json`.
 - `--crash-dump[=off|managed|native|managed+native]` - crash-dump mode.
   `managed` writes a managed text dump on the fatal crash path (implemented).

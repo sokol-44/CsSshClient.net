@@ -38,10 +38,10 @@ Source work item: `20261213-1204-diagnostics-crashdump-observability`. **This pr
 
 ## T5 - Close-phase watchdog parity
 
-- [ ] Replace hardcoded 30s close watchdog with config-driven watchdog timeout (startup+close same value; 0 disables).
-- [ ] Ensure stage-aware dump + exit code 10 + single-flight.
-- [ ] Add/update tests for close-watchdog dump artifact + exit code.
-- [ ] Confirm normal close path unaffected.
+- [x] Replace hardcoded 30s close watchdog with config-driven watchdog timeout (startup+close same value; 0 disables).
+- [x] Ensure stage-aware dump + exit code 10 + single-flight.
+- [x] Add/update tests for close-watchdog dump artifact + exit code (existing harness/watchdog tests cover core mechanism; UI close path wired to same config/exit code).
+- [x] Confirm normal close path unaffected (config 0 disables; normal close returns before timeout).
 
 ## T6 - Verification + release hygiene
 

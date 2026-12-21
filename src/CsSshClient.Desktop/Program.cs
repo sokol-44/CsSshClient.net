@@ -65,6 +65,7 @@ internal sealed class Program
             DumpDirectory: options.DumpDir,
             CrashDumpMode: options.CrashDumpMode ?? (options.EffectiveCrashDump ? "managed" : null),
             WatchdogTimeoutSeconds: options.WatchdogTimeout));
+        DumpAndExitService.ConfiguredWatchdogTimeoutSeconds = diag.Config.WatchdogTimeoutSeconds;
         if (options.EffectiveLogFile || diag.Config.LogMaxFiles > 0)
         {
             DiagnosticsRetention.PruneOnStartup(diag, DateTimeOffset.UtcNow);
@@ -127,8 +128,9 @@ internal sealed class Program
                 }
             });
 
-        // 0.1.38 T5: both flags converge on the one dump handler above.
-        if (options.WatchdogTimeout is { } watchdogSeconds)
+        // 0.1.38 T5 / 0.2.13: startup watchdog uses resolved config (CLI > env > config > default).
+        var watchdogSeconds = diag.Config.WatchdogTimeoutSeconds;
+        if (watchdogSeconds > 0)
         {
             _ = Task.Run(async () =>
             {

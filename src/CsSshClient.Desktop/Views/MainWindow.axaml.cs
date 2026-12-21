@@ -94,21 +94,26 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Diagnostic watchdog: if app shutdown hangs after X (e.g. SSH dispose deadlock),
-    /// force a dump after 30s so the log-locked process leaves forensic evidence.
+    /// Diagnostic watchdog: if app shutdown hangs after close (e.g. SSH dispose deadlock),
+    /// force a dump after configured watchdog timeout so the process leaves forensic evidence.
+    /// Uses 0.2.6 diagnostics config (watchdogTimeoutSeconds; 0 disables).
     /// </summary>
     protected override void OnClosed(EventArgs e)
     {
         base.OnClosed(e);
         RuntimeStage.Set("window.closed");
+        var timeoutSeconds = DumpAndExitService.ConfiguredWatchdogTimeoutSeconds;
+        if (timeoutSeconds <= 0) return;
         _ = Task.Run(async () =>
         {
             try
             {
-                await Task.Delay(TimeSpan.FromSeconds(30)).ConfigureAwait(false);
+                await Task.Delay(TimeSpan.FromSeconds(timeoutSeconds)).ConfigureAwait(false);
                 RuntimeStage.Set("close.watchdog.timeout");
-                DebugLog.Emit(DiagnosticLevel.Basic, "close watchdog: process still alive 30s after window close; forcing dump");
+                DebugLog.Emit(DiagnosticLevel.Basic, $"close watchdog: process still alive {timeoutSeconds}s after window close; forcing dump");
+                DumpAndExitService.LastExitCode = DumpAndExitService.WatchdogExitCode;
                 DumpAndExitService.TriggerAndWriteNow("close-watchdog", RuntimeStage.Current);
+                Environment.Exit(DumpAndExitService.WatchdogExitCode);
             }
             catch (Exception ex)
             {

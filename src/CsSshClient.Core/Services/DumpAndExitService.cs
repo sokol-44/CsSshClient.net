@@ -31,6 +31,7 @@ public sealed class DumpAndExitService : IDisposable
     private readonly string? _configuredDumpDirectory;
     public static int LastExitCode { get; set; }
     public static string? ConfiguredDumpDirectory { get; set; }
+    public static int ConfiguredWatchdogTimeoutSeconds { get; set; }
     private readonly EventWaitHandle? _windowsEvent;
     private readonly PosixSignalRegistration? _posixRegistration;
     private readonly Task _consumer;
