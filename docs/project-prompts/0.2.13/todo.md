@@ -32,9 +32,9 @@ Source work item: `20261213-1204-diagnostics-crashdump-observability`. **This pr
 
 ## T4 - Stripped config snapshot in bundle
 
-- [ ] Add stripped config snapshot entry (secrets removed, paths normalized; effective diagnostics config + safe app/session subset).
-- [ ] Include entry in manifest (hash/size/timestamp).
-- [ ] Add canary/no-leak tests (password/passphrase/token/private key/agent material/channel payload/terminal buffer absent).
+- [x] Add stripped config snapshot entry (secrets removed, paths normalized; effective diagnostics config + safe app/session subset).
+- [x] Include entry in manifest (hash/size/timestamp).
+- [x] Add canary/no-leak tests (password/passphrase/token/private key/agent material/channel payload/terminal buffer absent).
 
 ## T5 - Close-phase watchdog parity
 

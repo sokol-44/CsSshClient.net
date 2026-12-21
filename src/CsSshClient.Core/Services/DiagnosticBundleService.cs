@@ -66,6 +66,9 @@ public static class DiagnosticBundleService
             var snapshot = BuildSnapshot(diag, options);
             AddJsonEntry(zip, manifestEntries, "snapshot.json", snapshot);
 
+            var configSnapshot = BuildConfigSnapshot(diag);
+            AddJsonEntry(zip, manifestEntries, "config-snapshot.json", configSnapshot);
+
             var tail = string.Join(Environment.NewLine, DebugLog.Tail(diag?.Config.RingBufferLines ?? 1000));
             AddTextEntry(zip, manifestEntries, "ring-buffer-tail.log", SanitizeText(tail));
 
@@ -147,6 +150,50 @@ public static class DiagnosticBundleService
         };
     }
 
+    private static object BuildConfigSnapshot(DiagnosticsResolvedConfig? diag)
+    {
+        return new
+        {
+            capturedUtc = DateTimeOffset.UtcNow.ToString("O"),
+            note = "Sanitized config snapshot. Secrets/passwords/passphrases/keys/tokens are excluded by policy; paths normalized.",
+            diagnostics = diag is null ? null : new
+            {
+                contextConfigPath = NormalizePathForManifest(diag.ContextConfigPath),
+                localConfigPath = NormalizePathForManifest(diag.LocalConfigPath),
+                isDevRepo = diag.IsDevRepo,
+                logDirectory = NormalizePathForManifest(diag.LogDirectory),
+                dumpDirectory = NormalizePathForManifest(diag.DumpDirectory),
+                effective = new
+                {
+                    diag.Config.LogDirectory,
+                    diag.Config.DumpDirectory,
+                    diag.Config.LogMaxFileBytes,
+                    diag.Config.LogMaxFiles,
+                    diag.Config.LogMaxTotalBytes,
+                    diag.Config.LogRetentionDays,
+                    diag.Config.DumpTextMaxFiles,
+                    diag.Config.DumpTextRetentionDays,
+                    diag.Config.NativeDumpMaxFiles,
+                    diag.Config.NativeDumpRetentionDays,
+                    diag.Config.RingBufferLines,
+                    diag.Config.ExportDefaultIncludeNativeDumps,
+                    diag.Config.WatchdogTimeoutSeconds,
+                    diag.Config.CrashDumpMode,
+                }
+            },
+            privacy = new
+            {
+                passwordsIncluded = false,
+                passphrasesIncluded = false,
+                privateKeysIncluded = false,
+                agentMaterialIncluded = false,
+                sshPayloadsIncluded = false,
+                terminalBufferIncluded = false,
+                hostUserIdentifiersAnonymized = true,
+            }
+        };
+    }
+
     private static void AddLogs(ZipArchive zip, List<object> manifestEntries, string logDir)
     {
         if (string.IsNullOrWhiteSpace(logDir) || !Directory.Exists(logDir)) return;
@@ -187,7 +234,7 @@ public static class DiagnosticBundleService
     private static void AddJsonEntry(ZipArchive zip, List<object> manifestEntries, string name, object value)
     {
         var json = JsonSerializer.Serialize(value, ManifestJsonOptions);
-        AddTextEntry(zip, manifestEntries, name, json);
+        AddTextEntry(zip, manifestEntries, name, SanitizeText(json));
     }
 
     private static void AddTextEntry(ZipArchive zip, List<object> manifestEntries, string name, string content, bool addToManifest = true)

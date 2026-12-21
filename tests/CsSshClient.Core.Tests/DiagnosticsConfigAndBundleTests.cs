@@ -168,6 +168,42 @@ public sealed class DiagnosticsConfigAndBundleTests
         }
     }
 
+    [Fact]
+    public void BundleExport_IncludesConfigSnapshotWithoutSecrets()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "cssh-diag-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var output = Path.Combine(dir, "bundle.zip");
+            var result = DiagnosticBundleService.Export(output, new DiagnosticBundleService.ExportOptions
+            {
+                DumpDirectory = dir,
+                LogDirectory = dir,
+                Sessions = new[] { new DiagnosticBundleService.SessionDiagnosticSnapshot(1, "sess", "connected", "host.example", "alice", 22, "publickey") },
+                Diagnostics = DiagnosticsConfigLoader.Load(new DiagnosticsConfigOverrides(DumpDirectory: dir, LogDirectory: dir)),
+                RuntimeStage = "test"
+            });
+
+            using var zip = System.IO.Compression.ZipFile.OpenRead(result.BundlePath);
+            var config = ReadEntry(zip, "config-snapshot.json");
+            Assert.Contains("Sanitized config snapshot", config);
+            Assert.Contains("CrashDumpMode", config, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("passwordsIncluded", config, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("passphrasesIncluded", config, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("privateKeysIncluded", config, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("host.example", config);
+            Assert.DoesNotContain("alice", config);
+
+            var manifest = ReadEntry(zip, "manifest.json");
+            Assert.Contains("config-snapshot.json", manifest);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { }
+        }
+    }
+
     private static async Task<(int ExitCode, string Output)> RunHarnessAsync(string harnessProject, string mode, string dumpDir)
     {
         var psi = new System.Diagnostics.ProcessStartInfo("dotnet")
