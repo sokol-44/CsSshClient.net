@@ -3,6 +3,12 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.14 (complete)
+
+- CI/CD arm64 builds (work item `docs/project-prompts/0.2.14-*`): added native Linux arm64 (`ubuntu-24.04-arm`) to CI build/test matrix in `.github/workflows/ci.yml`.
+- Release workflow: added `linux-arm64` self-contained Debug publish/package matrix entry on `ubuntu-24.04-arm` in `.github/workflows/release.yml` (keeps existing `linux-x64`/`win-x64`).
+- Verification: local `dotnet build CsSshClient.slnx -c Debug` PASS (0 warnings, 0 errors). GitHub Actions CI run 51016477584 (`ci/arm64-builds`) executed arm64 job; arm64/linux jobs failed on pre-existing master format gate (`FileTransferService.cs` whitespace) and windows on pre-existing CA2027 analyzer issue (same failures observed on master baseline), no arm64-specific regression from workflow change.
+
 ## 0.2.13 (complete, tagged `v0.2.13` @ d1b7a58)
 
 - Diagnostics/observability 1204 closure (work item 20261213-1204): reconciled 1204 project status (0.2.6 baseline delivered; remaining gaps/deferred tracked).
