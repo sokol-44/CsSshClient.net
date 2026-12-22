@@ -3,6 +3,14 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.16 (complete)
+
+- Upgrade: bumped XtermSharp.Net.Avalonia dependency from [0.2.9] to [0.2.19] (complete NuGet set: Core/Skia/Avalonia/Fonts.Universal 0.2.19).
+- Font selection (Option B): default font is Universal (based on DejaVu/Noto) (XtermSharp universal pack, no local font storage). Quick Connect offers universal entry + installed system fonts by name (PuTTY-like picker); profile stores font name/sentinel only.
+- Font validation/status: (i) tooltip shows universal font-pack metadata (source/license/version/modified/RFN note) from XtermSharp.Net.Fonts.Universal.LibraryInfo. Missing/unresolvable selected fonts show (!) and block Connect/Save (no silent fallback). Legacy stored font names remain selectable only when installed on system.
+- About/Information popup redesigned: top generic app info, bottom component details/links. Components include CsSshClient.net, XtermSharp.Net, XtermSharp.Net.Skia, XtermSharp.Net.Avalonia, XtermSharp.Net.Fonts.Universal (LibraryInfo metadata), SSH.NET, Avalonia, SkiaSharp.
+- Verification: dotnet format CsSshClient.slnx --verify-no-changes PASS; dotnet build CsSshClient.slnx -c Debug PASS (0 warnings, 0 errors); dotnet test CsSshClient.slnx -c Debug --no-build PASS (Core 194, Ssh 152 passed/4 skipped, Desktop 146 passed/0 failed).
+
 ## 0.2.15 (complete)
 
 - CI/release fixes (work item `docs/project-prompts/0.2.15-*`): fixed CA2027 in `TerminalViewModel.ConnectAsync` by awaiting viewport readiness with `WaitAsync(TimeSpan)` timeout (prevents Task.Delay timer leak).
