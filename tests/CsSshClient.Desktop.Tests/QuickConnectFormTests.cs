@@ -43,24 +43,28 @@ public sealed class QuickConnectFormTests
     private static ComboBox FontCombo(QuickConnectView view)
         => view.GetVisualDescendants().OfType<ComboBox>().Single();
 
-    /// <summary>Startup shows real values (22 / 14 / Inconsolata) and no error text.</summary>
+    /// <summary>Startup shows real values (22 / 14 / Universal) and no error text.</summary>
     [AvaloniaFact]
     public void Startup_ShowsDefaults()
     {
-        var vm = new QuickConnectViewModel(new FakeStorage());
-        var (window, view) = Show(vm);
+        var original = CsSshClient.Desktop.Services.TerminalFontService.SystemFontsProvider;
+        CsSshClient.Desktop.Services.TerminalFontService.SystemFontsProvider = () => ["Consolas"];
+        try
+        {
+            var vm = new QuickConnectViewModel(new FakeStorage());
+            var (window, view) = Show(vm);
 
-        var numerics = Numerics(view);
-        Assert.Equal(2, numerics.Length);
-        Assert.Equal(22m, numerics[0].Value);
-        Assert.Equal(14m, numerics[1].Value);
-        // What the user actually sees: the text box must render the value, not blank.
-        Assert.Equal("22", numerics[0].Text);
-        Assert.Equal("14", numerics[1].Text);
-        var combo = FontCombo(view);
-        Assert.Equal("Inconsolata", combo.SelectedItem);
-        Assert.Equal("Inconsolata", combo.SelectionBoxItem);
-        Assert.Null(vm.ErrorMessage);
+            var numerics = Numerics(view);
+            Assert.Equal(2, numerics.Length);
+            Assert.Equal(22m, numerics[0].Value);
+            Assert.Equal(14m, numerics[1].Value);
+            // What the user actually sees: the text box must render the value, not blank.
+            Assert.Equal("22", numerics[0].Text);
+            Assert.Equal("14", numerics[1].Text);
+            var combo = FontCombo(view);
+            Assert.Equal("Universal (based on DejaVu/Noto)", combo.SelectedItem);
+            Assert.Equal("Universal (based on DejaVu/Noto)", combo.SelectionBoxItem);
+            Assert.Null(vm.ErrorMessage);
 
         // No eager validation: editing fields (even invalid ones) never surfaces an error.
         vm.Host = string.Empty;
@@ -68,7 +72,12 @@ public sealed class QuickConnectFormTests
         RunDispatcher();
         Assert.Null(vm.ErrorMessage);
 
-        window.Close();
+            window.Close();
+        }
+        finally
+        {
+            CsSshClient.Desktop.Services.TerminalFontService.SystemFontsProvider = original;
+        }
     }
 
     /// <summary>The combo stretches across the <c>*</c> column; no fixed width, no placeholder hack.</summary>
@@ -139,35 +148,46 @@ public sealed class QuickConnectFormTests
     [AvaloniaFact]
     public void SelectedProfile_BackfillsMissingValues()
     {
-        var storage = new FakeStorage();
-        var sparse = new SessionProfile
+        var original = CsSshClient.Desktop.Services.TerminalFontService.SystemFontsProvider;
+        CsSshClient.Desktop.Services.TerminalFontService.SystemFontsProvider = () => ["Consolas"];
+        try
         {
-            Name = "sparse",
-            Host = "rig",
-            Username = "u",
-            Port = 0,
-            FontSize = 0,
-            FontFamily = "Courier New",
-            Compression = string.Empty
-        };
-        storage.Profiles.Add(sparse);
+            var storage = new FakeStorage();
+            var sparse = new SessionProfile
+            {
+                Name = "sparse",
+                Host = "rig",
+                Username = "u",
+                Port = 0,
+                FontSize = 0,
+                FontFamily = "Courier New",
+                Compression = string.Empty
+            };
+            storage.Profiles.Add(sparse);
 
-        var vm = new QuickConnectViewModel(storage);
-        var (window, view) = Show(vm);
+            var vm = new QuickConnectViewModel(storage);
+            var (window, view) = Show(vm);
 
-        vm.SelectedProfile = sparse;
-        RunDispatcher();
+            vm.SelectedProfile = sparse;
+            RunDispatcher();
 
-        var numerics = Numerics(view);
-        Assert.Equal(22, vm.Port);
-        Assert.Equal(14.0, vm.FontSize);
-        Assert.Equal("Inconsolata", vm.FontFamily);
-        Assert.Equal("zlib@openssh.com", vm.Compression);
-        Assert.Equal(22m, numerics[0].Value);
-        Assert.Equal(14m, numerics[1].Value);
-        Assert.Equal("Inconsolata", FontCombo(view).SelectedItem);
-        Assert.Same(sparse, storage.Profiles.Single()); // untouched persisted record
+            var numerics = Numerics(view);
+            Assert.Equal(22, vm.Port);
+            Assert.Equal(14.0, vm.FontSize);
+            // 0.2.16: missing legacy font is preserved (no silent remap) and marked missing.
+            Assert.Equal("Courier New", vm.FontFamily);
+            Assert.Equal("⚠", vm.FontStatusGlyph);
+            Assert.Equal("zlib@openssh.com", vm.Compression);
+            Assert.Equal(22m, numerics[0].Value);
+            Assert.Equal(14m, numerics[1].Value);
+            Assert.Equal("Courier New", FontCombo(view).SelectedItem);
+            Assert.Same(sparse, storage.Profiles.Single()); // untouched persisted record
 
-        window.Close();
+            window.Close();
+        }
+        finally
+        {
+            CsSshClient.Desktop.Services.TerminalFontService.SystemFontsProvider = original;
+        }
     }
 }

@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CsSshClient.Core.Interfaces;
 using CsSshClient.Core.Models;
-using XtermSharp.Net.Avalonia.Fonts;
+using CsSshClient.Desktop.Services;
 
 namespace CsSshClient.Desktop.ViewModels;
 
@@ -62,14 +62,27 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     /// </summary>
     [ObservableProperty] private double? _fontSize = DefaultFontSize;
 
-    /// <summary>Default bundled terminal face; every non-bundled legacy value normalizes to it.</summary>
-    private const string DefaultFontFamily = "Inconsolata";
+    /// <summary>Default font selection: XtermSharp universal pack (DejaVu/Noto), no local font storage.</summary>
+    private const string DefaultFontFamily = TerminalFontService.UniversalFontName;
 
-    /// <summary>Form: terminal font face (0.1.37/0.1.39: bundled Inconsolata default, no system entry).</summary>
-    [ObservableProperty] private string _fontFamily = DefaultFontFamily;
+    /// <summary>Form: terminal font face (0.2.16: universal default + installed system fonts).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FontStatusGlyph))]
+    [NotifyPropertyChangedFor(nameof(FontStatusToolTip))]
+    [NotifyPropertyChangedFor(nameof(IsFontStatusVisible))]
+    private string _fontFamily = DefaultFontFamily;
 
-    /// <summary>Font faces offered in the form (the bundled catalog; 0.1.39 has no system entry).</summary>
-    public IReadOnlyList<string> FontFamilies { get; } = FontCatalog.BundledFamilies;
+    /// <summary>Font faces offered in the form (universal first, then installed system fonts).</summary>
+    public ObservableCollection<string> FontFamilies { get; } = new(TerminalFontService.GetAvailableFonts());
+
+    /// <summary>Status glyph near font name: (i) for universal, (!) for missing/unresolvable.</summary>
+    public string FontStatusGlyph => TerminalFontService.GetStatusGlyph(FontFamily);
+
+    /// <summary>Tooltip describing selected font source/license or missing-font problem.</summary>
+    public string FontStatusToolTip => TerminalFontService.GetStatusToolTip(FontFamily);
+
+    /// <summary>True when the font status glyph should be shown.</summary>
+    public bool IsFontStatusVisible => TerminalFontService.IsStatusVisible(FontFamily);
 
     /// <summary>
     /// 0.1.36: compression preference from the Advanced options popup. New
@@ -178,7 +191,9 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
         IdentityFiles = value.IdentityFiles;
         IdentitiesOnly = value.IdentitiesOnly;
         FontSize = NormalizeFontSize(value.FontSize);
-        FontFamily = NormalizeFontFamily(value.FontFamily);
+        var font = NormalizeFontFamily(value.FontFamily);
+        EnsureFontOptionPresent(font);
+        FontFamily = font;
         Compression = NormalizeCompression(value.Compression);
         KeepAliveInterval = NormalizeKeepAlive(value.KeepAliveInterval);
         Ciphers = value.Ciphers;
@@ -299,7 +314,7 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     /// <summary>
     /// Validates the user-editable arguments. Returns the message to show, or
     /// null when the form may be used. Called only from the explicit Connect and
-    /// Save commands (0.1.39) — never from property changes.
+    /// Save commands (0.1.39) - never from property changes.
     /// </summary>
     private string? ValidateForm()
     {
@@ -310,37 +325,55 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
 
         if (Port is null)
         {
-            return "Port is required (1–65535).";
+            return "Port is required (1-65535).";
         }
 
         if (Port is < 1 or > 65535)
         {
-            return "Port must be 1–65535.";
+            return "Port must be 1-65535.";
         }
 
         if (FontSize is null)
         {
-            return "Font size is required (10–28).";
+            return "Font size is required (10-28).";
         }
 
         if (FontSize is < 10 or > 28)
         {
-            return "Font size must be 10–28.";
+            return "Font size must be 10-28.";
+        }
+
+        if (TerminalFontService.Validate(FontFamily) is { } fontError)
+        {
+            return fontError;
         }
 
         return null;
     }
 
     /// <summary>
-    /// Maps a persisted family to a combo entry. 0.1.39: anything that is not one
-    /// of the bundled faces (legacy system chains, empty, unknown) collapses to
-    /// the default bundled Inconsolata so the combo never shows an unselectable
-    /// value.
+    /// Maps a persisted font value to a form value. 0.2.16: keeps legacy/system names so
+    /// missing fonts are visible and blocked (no silent remap); empty maps to universal default.
     /// </summary>
     private static string NormalizeFontFamily(string? family)
-        => FontCatalog.BundledFamilies.Contains(family, StringComparer.OrdinalIgnoreCase)
-            ? family!
-            : DefaultFontFamily;
+        => TerminalFontService.NormalizeStoredValue(family);
+
+    /// <summary>Ensures a missing/legacy font value is visible in the combo so status can be shown.</summary>
+    private void EnsureFontOptionPresent(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+
+        if (FontFamilies.Contains(value, StringComparer.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var insertAt = FontFamilies.Count > 0 && TerminalFontService.IsUniversal(FontFamilies[0]) ? 1 : 0;
+        FontFamilies.Insert(insertAt, value);
+    }
 
     /// <summary>Stored port inside the valid range, otherwise the default.</summary>
     private static int? NormalizePort(int? port) => port is >= 1 and <= 65535 ? port : DefaultPort;

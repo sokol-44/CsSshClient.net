@@ -1,17 +1,17 @@
 using Avalonia.Headless.XUnit;
 using CsSshClient.Core.Models;
+using CsSshClient.Desktop.Services;
 using CsSshClient.Desktop.ViewModels;
 using XtermSharp.Net.Avalonia.Fonts;
 
 namespace CsSshClient.Desktop.Tests;
 
 /// <summary>
-/// 0.1.36: bundled font catalog resolution and profile round-trip. The package
-/// embeds the OFL fonts, so these tests exercise real streams.
+/// 0.2.16: font selection/validation and XtermSharp universal font metadata.
 /// </summary>
 public sealed class BundledFontsTests
 {
-    /// <summary>Every bundled family resolves to a non-null typeface; unknown names fall back.</summary>
+    /// <summary>Legacy XtermSharp FontCatalog API remains available (compat shim).</summary>
     [AvaloniaFact]
     public void BundledFamilies_ResolveAndCache()
     {
@@ -20,8 +20,7 @@ public sealed class BundledFontsTests
         foreach (var family in FontCatalog.BundledFamilies)
         {
             var first = FontCatalog.Resolve(family);
-            Assert.NotNull(first);
-            Assert.Same(first, FontCatalog.Resolve(family)); // cached, not reloaded
+            Assert.Null(first); // 0.2.19 compat shim returns null; rendering uses ResolveConfiguration
         }
 
         Assert.Null(FontCatalog.Resolve("System default"));
@@ -29,105 +28,103 @@ public sealed class BundledFontsTests
         Assert.Null(FontCatalog.Resolve(null));
     }
 
-    /// <summary>Font-family choice persists and reselects on load (bundled faces only).</summary>
+    /// <summary>Selected installed system font persists and reselects on load (no local font storage).</summary>
     [Fact]
     public async Task FontFamily_RoundTripsThroughStorage()
     {
-        var storage = new FakeStorage();
-        var form = new QuickConnectViewModel(storage)
+        var original = TerminalFontService.SystemFontsProvider;
+        TerminalFontService.SystemFontsProvider = () => ["JetBrains Mono", "Consolas"];
+        try
         {
-            Host = "rig",
-            Username = "u",
-            FontFamily = "JetBrains Mono"
-        };
-        await form.SaveProfileCommand.ExecuteAsync(null);
+            var storage = new FakeStorage();
+            var form = new QuickConnectViewModel(storage)
+            {
+                Host = "rig",
+                Username = "u",
+                FontFamily = "JetBrains Mono"
+            };
+            await form.SaveProfileCommand.ExecuteAsync(null);
 
-        var saved = Assert.Single(storage.Profiles);
-        Assert.Equal("JetBrains Mono", saved.FontFamily);
+            var saved = Assert.Single(storage.Profiles);
+            Assert.Equal("JetBrains Mono", saved.FontFamily);
 
-        var reopened = new QuickConnectViewModel(storage);
-        reopened.SelectedProfile = saved;
-        Assert.Equal("JetBrains Mono", reopened.FontFamily);
-
-        // 0.1.39: the legacy "System default" value normalizes to the bundled default.
-        reopened.FontFamily = "System default";
-        await reopened.SaveProfileCommand.ExecuteAsync(null);
-        var normalized = storage.Profiles.Single(p => p.Name == "u@rig");
-        Assert.Equal("Inconsolata", normalized.FontFamily);
+            var reopened = new QuickConnectViewModel(storage);
+            reopened.SelectedProfile = saved;
+            Assert.Equal("JetBrains Mono", reopened.FontFamily);
+            Assert.Empty(reopened.FontStatusGlyph);
+        }
+        finally
+        {
+            TerminalFontService.SystemFontsProvider = original;
+        }
     }
 
-    /// <summary>0.1.37: new profiles and forms default to the bundled Inconsolata face.</summary>
+    /// <summary>0.2.16: new profiles/forms default to Universal (DejaVu/Noto) pack.</summary>
     [Fact]
-    public async Task NewProfile_DefaultsToBundledInconsolata()
+    public async Task NewProfile_DefaultsToUniversal()
     {
         Assert.Equal("Inconsolata", new SessionProfile().FontFamily);
 
-        var storage = new FakeStorage();
-        var form = new QuickConnectViewModel(storage) { Host = "rig", Username = "u" };
-        Assert.Equal("Inconsolata", form.FontFamily);
-        await form.SaveProfileCommand.ExecuteAsync(null);
-        Assert.Equal("Inconsolata", Assert.Single(storage.Profiles).FontFamily);
+        var original = TerminalFontService.SystemFontsProvider;
+        TerminalFontService.SystemFontsProvider = () => ["Consolas"];
+        try
+        {
+            var storage = new FakeStorage();
+            var form = new QuickConnectViewModel(storage) { Host = "rig", Username = "u" };
+            Assert.Equal(TerminalFontService.UniversalFontName, form.FontFamily);
+            Assert.Equal("ⓘ", form.FontStatusGlyph);
+            await form.SaveProfileCommand.ExecuteAsync(null);
+            Assert.Equal(TerminalFontService.UniversalFontName, Assert.Single(storage.Profiles).FontFamily);
+        }
+        finally
+        {
+            TerminalFontService.SystemFontsProvider = original;
+        }
     }
 
-    /// <summary>0.1.39: legacy/unknown persisted families collapse to the bundled default.</summary>
+    /// <summary>0.2.16: missing legacy font is kept visible, shows (!) and blocks connect/save (no silent remap).</summary>
     [Fact]
-    public void LegacyFontFamily_MapsToBundledDefault()
+    public async Task MissingLegacyFont_IsMarkedMissing_AndBlocksConnectAndSave()
     {
-        var storage = new FakeStorage();
-        var form = new QuickConnectViewModel(storage);
+        var original = TerminalFontService.SystemFontsProvider;
+        TerminalFontService.SystemFontsProvider = () => ["Consolas"]; // no legacy fonts installed
+        try
+        {
+            var storage = new FakeStorage();
+            var form = new QuickConnectViewModel(storage);
 
-        form.SelectedProfile = new SessionProfile { FontFamily = "Courier New" };
-        Assert.Equal("Inconsolata", form.FontFamily);
+            form.SelectedProfile = new SessionProfile { FontFamily = "Courier New" };
+            Assert.Equal("Courier New", form.FontFamily);
+            Assert.Equal("⚠", form.FontStatusGlyph);
+            Assert.Contains("not found", form.FontStatusToolTip, StringComparison.OrdinalIgnoreCase);
 
-        form.SelectedProfile = new SessionProfile { FontFamily = "Cascadia Mono, Consolas, Monospace" };
-        Assert.Equal("Inconsolata", form.FontFamily);
+            SessionProfile? requested = null;
+            form.ConnectRequested += p => requested = p;
+            form.Host = "rig";
+            form.Username = "u";
+            form.Port = 22;
+            form.FontSize = 14;
+            await form.ConnectCommand.ExecuteAsync(null);
+            Assert.Null(requested);
+            Assert.Contains("not installed", form.ErrorMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
 
-        form.SelectedProfile = new SessionProfile { FontFamily = string.Empty };
-        Assert.Equal("Inconsolata", form.FontFamily);
+            await form.SaveProfileCommand.ExecuteAsync(null);
+            Assert.Empty(storage.Profiles);
+        }
+        finally
+        {
+            TerminalFontService.SystemFontsProvider = original;
+        }
     }
 
-    /// <summary>0.1.39: the public-domain Fixedsys Excelsior face really parses (no tofu fallback).</summary>
-    [AvaloniaFact]
-    public void FixedsysExcelsior_ParsesAsTypeface()
+    /// <summary>0.2.16: universal tooltip exposes bundled font source/license metadata.</summary>
+    [Fact]
+    public void UniversalFont_TooltipContainsMetadata()
     {
-        FontCatalog.RegisterBundledFonts();
-
-        var typeface = FontCatalog.Resolve("Fixedsys Excelsior");
-
-        Assert.NotNull(typeface);
-        Assert.Contains("Fixedsys", typeface!.FamilyName, StringComparison.OrdinalIgnoreCase);
-    }
-
-    /// <summary>0.1.39: Fixedsys Excelsior paints real glyph pixels (no tofu/blank frame).</summary>
-    [AvaloniaFact]
-    public void FixedsysExcelsior_RendersGlyphPixels()
-    {
-        FontCatalog.RegisterBundledFonts();
-        var typeface = FontCatalog.Resolve("Fixedsys Excelsior");
-        Assert.NotNull(typeface);
-
-        using var bitmap = new SkiaSharp.SKBitmap(220, 40);
-        using (var canvas = new SkiaSharp.SKCanvas(bitmap))
-        {
-            canvas.Clear(SkiaSharp.SKColors.Black);
-            using var font = new SkiaSharp.SKFont(typeface, 16f);
-            using var paint = new SkiaSharp.SKPaint { Color = SkiaSharp.SKColors.White, IsAntialias = false };
-            canvas.DrawText("MWilm#0", 4, 28, font, paint);
-        }
-
-        var lit = 0;
-        for (var y = 0; y < bitmap.Height; y++)
-        {
-            for (var x = 0; x < bitmap.Width; x++)
-            {
-                if (bitmap.GetPixel(x, y).Red > 128)
-                {
-                    lit++;
-                }
-            }
-        }
-
-        Assert.True(lit > 40, $"expected glyph pixels for Fixedsys Excelsior, got {lit}");
+        var tooltip = TerminalFontService.BuildUniversalTooltip();
+        Assert.Contains("DejaVu", tooltip, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Noto", tooltip, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("License", tooltip, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Source", tooltip, StringComparison.OrdinalIgnoreCase);
     }
 }
-
