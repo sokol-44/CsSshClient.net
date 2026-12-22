@@ -1,5 +1,12 @@
 namespace CsSshClient.Desktop.ViewModels;
 
+using System.Reflection;
+using System.Text;
+using XtermSharp.Net.Avalonia.Controls;
+using XtermSharp.Net.Fonts.Universal;
+using Renci.SshNet;
+using SkiaSharp;
+
 /// <summary>
 /// 0.1.36: one read-only key/value row in the Information/About dialog.
 /// </summary>
@@ -9,11 +16,20 @@ namespace CsSshClient.Desktop.ViewModels;
 public sealed record AboutField(string Label, string Value, bool IsLink = false);
 
 /// <summary>
-/// 0.1.36: Information/About state. Static fields come from README/git metadata;
-/// build fields come from the MSBuild-generated <c>BuildInfo.g.cs</c>. Any value
-/// that cannot be read is omitted entirely — no placeholders are displayed.
+/// 0.2.16: component/library metadata shown in About dialog.
 /// </summary>
-public sealed class AboutViewModel
+/// <param name="Name">Component display name.</param>
+/// <param name="Summary">Short version/license summary.</param>
+/// <param name="Details">Full metadata details.</param>
+/// <param name="Url">Primary URL.</param>
+public sealed record AboutComponent(string Name, string Summary, string Details, string? Url = null);
+
+/// <summary>
+/// 0.1.36/0.2.16: Information/About state. Static fields come from README/git metadata;
+/// build fields come from the MSBuild-generated <c>BuildInfo.g.cs</c>. Bottom section shows
+/// component/library metadata (XtermSharp LibraryInfo pattern + app/dependency metadata).
+/// </summary>
+public sealed class AboutViewModel : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
 {
     /// <summary>Application name (README title).</summary>
     public const string AppName = "C#sshClient.net";
@@ -30,13 +46,30 @@ public sealed class AboutViewModel
     /// <summary>Fields to display, in order; unreadable values are absent.</summary>
     public IReadOnlyList<AboutField> Fields { get; }
 
+    /// <summary>Component/library entries (bottom section).</summary>
+    public IReadOnlyList<AboutComponent> Components { get; }
+
+    private AboutComponent? _selectedComponent;
+    /// <summary>Selected component whose details are shown.</summary>
+    public AboutComponent? SelectedComponent
+    {
+        get => _selectedComponent;
+        set
+        {
+            if (SetProperty(ref _selectedComponent, value))
+            {
+                OnPropertyChanged(nameof(SelectedComponentDetails));
+            }
+        }
+    }
+
+    /// <summary>Details text for the selected component.</summary>
+    public string SelectedComponentDetails => SelectedComponent?.Details ?? "Select a component to view details.";
+
     /// <summary>
     /// Builds the field list. Optional metadata parameters are a test seam for
     /// the "omit unreadable" rule; production uses the generated constants.
     /// </summary>
-    /// <param name="versionTag">Release tag (e.g. <c>v0.1.36</c>).</param>
-    /// <param name="buildNumber">Build number from MSBuild/CI.</param>
-    /// <param name="buildDate">Build timestamp (UTC ISO).</param>
     public AboutViewModel(
         string? versionTag = BuildInfo.VersionTag,
         string? buildNumber = BuildInfo.BuildNumber,
@@ -55,6 +88,9 @@ public sealed class AboutViewModel
         Add(fields, "Build", build);
         Add(fields, "Source", GitHubUrl, isLink: true);
         Fields = fields;
+
+        Components = BuildComponents(versionTag, buildNumber, buildDate);
+        _selectedComponent = Components.Count > 0 ? Components[0] : null;
     }
 
     /// <summary>Adds a field only when its value is readable.</summary>
@@ -63,6 +99,85 @@ public sealed class AboutViewModel
         if (!string.IsNullOrWhiteSpace(value))
         {
             fields.Add(new AboutField(label, value!, isLink));
+        }
+    }
+
+    private static IReadOnlyList<AboutComponent> BuildComponents(string? versionTag, string? buildNumber, string? buildDate)
+    {
+        return
+        [
+            BuildAppComponent(versionTag, buildNumber, buildDate),
+            BuildXtermComponent("XtermSharp.Net", () => XtermSharp.Net.LibraryInfo.Get().ToJson(true), () => XtermSharp.Net.LibraryInfo.Get().Version, () => XtermSharp.Net.LibraryInfo.Get().License, () => XtermSharp.Net.LibraryInfo.Get().RepositoryUrl),
+            BuildXtermComponent("XtermSharp.Net.Skia", () => XtermSharp.Net.Skia.LibraryInfo.Get().ToJson(true), () => XtermSharp.Net.Skia.LibraryInfo.Get().Version, () => XtermSharp.Net.Skia.LibraryInfo.Get().License, () => XtermSharp.Net.Skia.LibraryInfo.Get().RepositoryUrl),
+            BuildXtermComponent("XtermSharp.Net.Avalonia", () => XtermSharp.Net.Avalonia.LibraryInfo.Get().ToJson(true), () => XtermSharp.Net.Avalonia.LibraryInfo.Get().Version, () => XtermSharp.Net.Avalonia.LibraryInfo.Get().License, () => XtermSharp.Net.Avalonia.LibraryInfo.Get().RepositoryUrl),
+            BuildXtermComponent("XtermSharp.Net.Fonts.Universal", () => LibraryInfo.Get().ToJson(true), () => LibraryInfo.Get().Version, () => LibraryInfo.Get().License, () => LibraryInfo.Get().RepositoryUrl),
+            BuildAssemblyComponent("SSH.NET", typeof(SshClient).Assembly, "https://github.com/sshnet/SSH.NET", "MIT"),
+            BuildAssemblyComponent("Avalonia", typeof(Avalonia.Application).Assembly, "https://github.com/AvaloniaUI/Avalonia", "MIT"),
+            BuildAssemblyComponent("SkiaSharp", typeof(SKCanvas).Assembly, "https://github.com/mono/SkiaSharp", "MIT"),
+        ];
+    }
+
+    private static AboutComponent BuildAppComponent(string? versionTag, string? buildNumber, string? buildDate)
+    {
+        var asm = typeof(AboutViewModel).Assembly;
+        var infoVersion = asm.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? versionTag ?? string.Empty;
+        var asmVersion = asm.GetName().Version?.ToString() ?? string.Empty;
+        var framework = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription;
+        var sb = new StringBuilder();
+        sb.AppendLine("PackageId: CsSshClient.net");
+        sb.AppendLine($"Version: {versionTag ?? infoVersion}");
+        sb.AppendLine($"InformationalVersion: {infoVersion}");
+        sb.AppendLine($"AssemblyVersion: {asmVersion}");
+        sb.AppendLine($"BuildNumber: {buildNumber ?? string.Empty}");
+        sb.AppendLine($"BuildDate: {buildDate ?? string.Empty}");
+        sb.AppendLine("License: (see repository)");
+        sb.AppendLine($"RepositoryUrl: {GitHubUrl}");
+        sb.AppendLine($"FrameworkDescription: {framework}");
+        sb.AppendLine($"Description: {Description}");
+        sb.AppendLine($"Authors: {Author}");
+        return new AboutComponent("CsSshClient.net", $"{versionTag ?? infoVersion} (see repository)", sb.ToString().TrimEnd(), GitHubUrl);
+    }
+
+    private static AboutComponent BuildXtermComponent(string name, Func<string> details, Func<string> version, Func<string> license, Func<string> url)
+    {
+        try
+        {
+            return new AboutComponent(name, $"{version()} ({license()})", details(), url());
+        }
+        catch (Exception ex)
+        {
+            return new AboutComponent(name, "metadata unavailable", $"{name}: metadata unavailable: {ex.Message}");
+        }
+    }
+
+    private static AboutComponent BuildAssemblyComponent(string name, Assembly assembly, string url, string licenseFallback)
+    {
+        try
+        {
+            var infoVersion = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? string.Empty;
+            var asmVersion = assembly.GetName().Version?.ToString() ?? string.Empty;
+            var product = assembly.GetCustomAttribute<AssemblyProductAttribute>()?.Product ?? name;
+            var company = assembly.GetCustomAttribute<AssemblyCompanyAttribute>()?.Company ?? string.Empty;
+            var copyright = assembly.GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright ?? string.Empty;
+            var description = assembly.GetCustomAttribute<AssemblyDescriptionAttribute>()?.Description ?? string.Empty;
+            var version = infoVersion.Length > 0 ? infoVersion : asmVersion;
+            var sb = new StringBuilder();
+            sb.AppendLine($"Name: {name}");
+            sb.AppendLine($"Product: {product}");
+            sb.AppendLine($"Version: {version}");
+            sb.AppendLine($"InformationalVersion: {infoVersion}");
+            sb.AppendLine($"AssemblyVersion: {asmVersion}");
+            sb.AppendLine($"License: {licenseFallback}");
+            sb.AppendLine($"Url: {url}");
+            if (!string.IsNullOrWhiteSpace(company)) sb.AppendLine($"Company: {company}");
+            if (!string.IsNullOrWhiteSpace(copyright)) sb.AppendLine($"Copyright: {copyright}");
+            if (!string.IsNullOrWhiteSpace(description)) sb.AppendLine($"Description: {description}");
+            sb.AppendLine($"Assembly: {assembly.GetName().Name}");
+            return new AboutComponent(name, $"{version} ({licenseFallback})", sb.ToString().TrimEnd(), url);
+        }
+        catch (Exception ex)
+        {
+            return new AboutComponent(name, "metadata unavailable", $"{name}: metadata unavailable: {ex.Message}");
         }
     }
 }

@@ -42,6 +42,24 @@ public sealed class AboutViewModelTests
         Assert.Equal("1234", Field(vm, "Build").Value);
     }
 
+    /// <summary>0.2.16: component list exposes app and key dependencies with details.</summary>
+    [Fact]
+    public void Components_IncludeRequiredLibraries()
+    {
+        var vm = new AboutViewModel();
+
+        Assert.Contains(vm.Components, c => c.Name == "CsSshClient.net" && c.Details.Contains("PackageId: CsSshClient.net"));
+        Assert.Contains(vm.Components, c => c.Name == "XtermSharp.Net" && c.Details.Contains("\"packageId\""));
+        Assert.Contains(vm.Components, c => c.Name == "XtermSharp.Net.Skia");
+        Assert.Contains(vm.Components, c => c.Name == "XtermSharp.Net.Avalonia");
+        Assert.Contains(vm.Components, c => c.Name == "XtermSharp.Net.Fonts.Universal" && c.Details.Contains("fonts"));
+        Assert.Contains(vm.Components, c => c.Name == "SSH.NET");
+        Assert.Contains(vm.Components, c => c.Name == "Avalonia");
+        Assert.Contains(vm.Components, c => c.Name == "SkiaSharp");
+        Assert.NotNull(vm.SelectedComponent);
+        Assert.NotEmpty(vm.SelectedComponentDetails);
+    }
+
     /// <summary>Finds a field by label.</summary>
     private static AboutField Field(AboutViewModel vm, string label)
         => Assert.Single(vm.Fields, f => f.Label == label);

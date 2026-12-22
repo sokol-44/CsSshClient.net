@@ -6,8 +6,7 @@ using CsSshClient.Desktop.ViewModels;
 namespace CsSshClient.Desktop.Views;
 
 /// <summary>
-/// 0.1.36: Information/About window. Shows only fields present in the VM and
-/// delegates URL opening to Avalonia's platform launcher.
+/// 0.1.36/0.2.16: Information/About window. Top: generic app info. Bottom: component details/links.
 /// </summary>
 public partial class AboutWindow : Window
 {
@@ -25,6 +24,17 @@ public partial class AboutWindow : Window
     private async void OnLink(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { DataContext: AboutField { IsLink: true, Value: { } url } }
+            && Uri.TryCreate(url, UriKind.Absolute, out var uri)
+            && TopLevel.GetTopLevel(this)?.Launcher is { } launcher)
+        {
+            await launcher.LaunchUriAsync(uri);
+        }
+    }
+
+    /// <summary>Opens selected component URL in the system browser.</summary>
+    private async void OnComponentLink(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is AboutViewModel { SelectedComponent.Url: { } url }
             && Uri.TryCreate(url, UriKind.Absolute, out var uri)
             && TopLevel.GetTopLevel(this)?.Launcher is { } launcher)
         {
