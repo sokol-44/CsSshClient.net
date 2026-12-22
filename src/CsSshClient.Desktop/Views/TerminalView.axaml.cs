@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Threading;
+using CsSshClient.Desktop.Services;
 using CsSshClient.Desktop.ViewModels;
 using XtermSharp.Net.Avalonia.Controls;
 
@@ -106,7 +107,7 @@ public partial class TerminalView : UserControl
         }
         else if (e.PropertyName == nameof(TerminalViewModel.FontFamily) && _control is { } fontControl)
         {
-            fontControl.FontFamily = vm.FontFamily;
+            fontControl.FontFamily = TerminalFontService.ToTerminalFontFamily(vm.FontFamily);
         }
         else if (e.PropertyName == nameof(TerminalViewModel.IsSearchVisible))
         {
@@ -167,7 +168,7 @@ public partial class TerminalView : UserControl
             _control = new TerminalControl(vm.Bridge)
             {
                 FontSize = TerminalViewModel.PointsToDips(vm.ZoomFontSize),
-                FontFamily = vm.FontFamily
+                FontFamily = TerminalFontService.ToTerminalFontFamily(vm.FontFamily)
             };
             // 0.1.6: control raises intent, VM owns state (MVVM seam).
             _control.SearchRequested += () => vm.ToggleSearchCommand.Execute(null);
