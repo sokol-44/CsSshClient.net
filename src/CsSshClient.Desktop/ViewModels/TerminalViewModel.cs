@@ -290,7 +290,14 @@ public sealed partial class TerminalViewModel : TabItemViewModel
             var viewportReady = _bundle.InitialViewportReady;
             if (viewportReady is { IsCompleted: false })
             {
-                await Task.WhenAny(viewportReady, Task.Delay(TimeSpan.FromMilliseconds(300)));
+                try
+                {
+                    await viewportReady.WaitAsync(TimeSpan.FromMilliseconds(300)).ConfigureAwait(false);
+                }
+                catch (TimeoutException)
+                {
+                    // No real viewport arrived in time; proceed with current bridge size.
+                }
             }
 
             var cols = (uint)Math.Max(2, _bundle.Bridge.Terminal.Cols);
