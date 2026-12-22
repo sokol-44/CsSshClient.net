@@ -66,11 +66,11 @@ public sealed class QuickConnectFormTests
             Assert.Equal("Universal (based on DejaVu/Noto)", combo.SelectionBoxItem);
             Assert.Null(vm.ErrorMessage);
 
-        // No eager validation: editing fields (even invalid ones) never surfaces an error.
-        vm.Host = string.Empty;
-        vm.Port = 0;
-        RunDispatcher();
-        Assert.Null(vm.ErrorMessage);
+            // No eager validation: editing fields (even invalid ones) never surfaces an error.
+            vm.Host = string.Empty;
+            vm.Port = 0;
+            RunDispatcher();
+            Assert.Null(vm.ErrorMessage);
 
             window.Close();
         }

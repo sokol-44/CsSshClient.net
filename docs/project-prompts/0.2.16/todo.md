@@ -7,7 +7,14 @@ Scope: this version only (XtermSharp.Net.Avalonia 0.2.19 upgrade + font selectio
 - [ ] T2 - Implement font model/validation: universal default (`Universal (based on DejaVu/Noto)`), system font picker source, no local font storage, missing-font `(!)` status, universal `(i)` metadata tooltip, block Connect when selected font is missing/unresolvable.
 - [x] T3 - Update Quick Connect UI wiring for font picker + status icon/tooltip; persist selected font name/sentinel only. (commit 1045e37)
 - [ ] T4 - Redesign About/Information popup: generic top info + component details/links (CsSshClient.net, XtermSharp packages, SSH.NET, Avalonia, SkiaSharp) using `LibraryInfo` metadata where available.
-- [ ] T5 - Add/update tests; run format/build/tests/manual smoke; record results.
+- [x] T5 - Add/update tests; run format/build/tests/manual smoke; record results. (commit pending)
+
+## Evidence
+
+- dotnet format CsSshClient.slnx --verify-no-changes PASS (after format fix).
+- dotnet build CsSshClient.slnx -c Debug PASS (0 warnings, 0 errors).
+- dotnet test CsSshClient.slnx -c Debug --no-build PASS (Core 194 passed, Ssh 152 passed/4 skipped, Desktop 146 passed/0 failed).
+- Manual smoke: not run in this headless session (font picker/About UI changes).
 - [ ] T6 - Bump version/changelog/docs; final verification; tag `v0.2.16`.
 
 ## Evidence
