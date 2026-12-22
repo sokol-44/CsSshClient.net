@@ -3,6 +3,14 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.15 (complete)
+
+- CI/release fixes (work item `docs/project-prompts/0.2.15-*`): fixed CA2027 in `TerminalViewModel.ConnectAsync` by awaiting viewport readiness with `WaitAsync(TimeSpan)` timeout (prevents Task.Delay timer leak).
+- Fixed Linux `dotnet format --verify-no-changes` whitespace failure in `FileTransferService` ctor comment placement.
+- Updated GitHub Actions `actions/cache` pin from v4.3.0 to v6.1.0 (Node 24 compatible) in ci/release/vuln-audit workflows.
+- Tests: updated `AboutViewModelTests` version assertion to match `v<semver>` pattern (no hardcoded version).
+- Verification: `dotnet format CsSshClient.slnx --verify-no-changes` PASS; `dotnet build CsSshClient.slnx -c Debug` PASS (0 warnings, 0 errors); tests PASS (Core 194, Ssh 152 passed/4 skipped, Desktop 146 passed/0 failed).
+
 ## 0.2.14 (complete)
 
 - CI/CD arm64 builds (work item `docs/project-prompts/0.2.14-*`): added native Linux arm64 (`ubuntu-24.04-arm`) to CI build/test matrix in `.github/workflows/ci.yml`.
