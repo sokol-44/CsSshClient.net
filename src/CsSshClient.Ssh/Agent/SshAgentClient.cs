@@ -172,36 +172,46 @@ public sealed class SshAgentClient : IDisposable
         request.WriteString(data);
         request.WriteUInt32(flags);
 
-        // Level 2: algorithm + size only — data contains the session id (not a
+        // Level 2: algorithm + size only - data contains the session id (not a
         // secret, but noise); the signature itself is never logged.
         DebugLog.Emit(DiagnosticLevel.Detailed,
             $"agent: sign request {algorithm} ({identity.Fingerprint}), {data.Length} bytes, flags 0x{flags:x2}");
 
-        var reply = _connection.Request(request.ToArray());
-        var reader = new BlobReader(reply);
-        var type = reader.ReadByte();
-        if (type == Failure)
+        var requestBytes = request.ToArray();
+        byte[]? reply = null;
+        try
         {
-            // Agent refused (key removed, confirmation denied, locked agent).
-            throw new SshAgentException($"agent refused to sign with {identity.Fingerprint} (key removed, locked, or confirmation denied)");
-        }
-        if (type != SignResponse)
-        {
-            throw new SshAgentException($"unexpected agent reply type {type} to sign request");
-        }
+            reply = _connection.Request(requestBytes);
+            var reader = new BlobReader(reply);
+            var type = reader.ReadByte();
+            if (type == Failure)
+            {
+                // Agent refused (key removed, confirmation denied, locked agent).
+                throw new SshAgentException($"agent refused to sign with {identity.Fingerprint} (key removed, locked, or confirmation denied)");
+            }
+            if (type != SignResponse)
+            {
+                throw new SshAgentException($"unexpected agent reply type {type} to sign request");
+            }
 
-        var signature = reader.ReadString();
+            var signature = reader.ReadString();
 
-        // Old agents ignore the SHA-2 flags and return an ssh-rsa (SHA-1)
-        // signature. Pass it through — the server will reject it and we try
-        // the next algorithm/key; never silently rewrite the request.
-        var returnedAlg = AgentIdentity.ReadLeadingString(signature);
-        if (returnedAlg != algorithm)
-        {
-            DebugLog.Emit(DiagnosticLevel.Basic,
-                $"agent returned '{returnedAlg}' signature for '{algorithm}' request (old agent?); server may reject it");
+            // Old agents ignore the SHA-2 flags and return an ssh-rsa (SHA-1)
+            // signature. Pass it through - the server will reject it and we try
+            // the next algorithm/key; never silently rewrite the request.
+            var returnedAlg = AgentIdentity.ReadLeadingString(signature);
+            if (returnedAlg != algorithm)
+            {
+                DebugLog.Emit(DiagnosticLevel.Basic,
+                    $"agent returned '{returnedAlg}' signature for '{algorithm}' request (old agent?); server may reject it");
+            }
+            return signature;
         }
-        return signature;
+        finally
+        {
+            ZeroOwnedBuffer(requestBytes);
+            ZeroOwnedBuffer(reply);
+        }
     }
 
     /// <summary>Logs an identity listing summary (level 1 count, level 2 per-key public fingerprints).</summary>
@@ -217,6 +227,15 @@ public sealed class SshAgentClient : IDisposable
                 : identity.Comment;
             DebugLog.Emit(DiagnosticLevel.Detailed,
                 $"agent identity {identity.KeyType} {identity.Fingerprint} '{comment}'");
+        }
+    }
+
+    /// <summary>Best-effort zeroing of owned sensitive byte buffers (0.2.17 T3). No-op for null/empty.</summary>
+    internal static void ZeroOwnedBuffer(byte[]? buffer)
+    {
+        if (buffer is { Length: > 0 })
+        {
+            CryptographicOperations.ZeroMemory(buffer);
         }
     }
 

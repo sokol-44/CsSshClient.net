@@ -20,12 +20,13 @@ Mirrors `plan.md`. One commit per `Tx` (`Milestone 0.2.17 - T[X] <short comment>
 
 ## Phase B - Code hardening
 
-- [ ] **T3** Secret-buffer zeroization
-  - [ ] Audit secret holders: key-file passphrase path, password prompt handoff, keyboard-interactive answers, agent sign payloads/`BlobReader`, key-file bytes, `_readBuffer`.
-  - [ ] Zero owned `byte[]`/`char[]` buffers via `CryptographicOperations.ZeroMemory` / `Array.Clear` (or `MemoryMarshal.AsBytes` for `char[]`) in `finally`/`Dispose`.
-  - [ ] Document the SSH.NET boundary (what we cannot zero and why); cite `#1840` residual (open, no fix indicated) and "cannot zero string/GC/swap/dump/SSH.NET internals".
-  - [ ] Add tests where observable (buffer cleared after dispose / exception path); no GC/stack overclaim.
-  - [ ] SSH.NET teardown: `SshNetSession.DisposeAsync` already disposes `SshClient` before `ShellStream` with no pre-`Disconnect()` (#1851). Keep invariant; add regression test for concurrent close/dispose; confirm owned credential-object disposal.
+- [x] **T3** Secret-buffer zeroization
+  - [x] Audit secret holders: key-file passphrase path, password prompt handoff, keyboard-interactive answers, agent sign payloads/`BlobReader`, key-file bytes, `_readBuffer`.
+  - [x] Zero owned `byte[]`/`char[]` buffers via `CryptographicOperations.ZeroMemory` / `Array.Clear` (or `MemoryMarshal.AsBytes` for `char[]`) in `finally`/`Dispose`.
+  - [x] Document the SSH.NET boundary (what we cannot zero and why); cite `#1840` residual (open, no fix indicated) and "cannot zero string/GC/swap/dump/SSH.NET internals".
+  - [x] Add tests where observable (buffer cleared after dispose / exception path); no GC/stack overclaim.
+  - [x] SSH.NET teardown: `SshNetSession.DisposeAsync` already disposes `SshClient` before `ShellStream` with no pre-`Disconnect()` (#1851). Keep invariant; add regression test for concurrent close/dispose; confirm owned credential-object disposal.
+  - Note: zeroed owned agent sign request/reply buffers (`SshAgentClient.Sign` + `ZeroOwnedBuffer`); no owned key/passphrase byte buffers found in src. String/SSH.NET internals remain residual (#1840).
 
 - [ ] **T4** Local path safety
   - [ ] Add key-material ignore patterns to `.gitignore` (`*.pem`, `*.ppk`, `id_rsa*`, `*.key`, `.env.*`, ...).
@@ -75,3 +76,4 @@ Mirrors `plan.md`. One commit per `Tx` (`Milestone 0.2.17 - T[X] <short comment>
   - [ ] Update `docs/changelog.md` with the `0.2.17` entry.
   - [ ] Bump `Directory.Build.props` to `0.2.17`.
   - [ ] Tag `v0.2.17` on the last task commit after green verification; record tag + hash in changelog.
+

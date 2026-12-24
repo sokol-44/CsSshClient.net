@@ -115,6 +115,18 @@ public sealed class AgentProtocolTests : IDisposable
         Assert.Equal(Cat(U32(1), [11]), stream.Written.ToArray());
     }
 
+    /// <summary>0.2.17 T3: owned sensitive buffers are zeroed (best-effort boundary).</summary>
+    [Fact]
+    public void ZeroOwnedBuffer_ClearsBytes()
+    {
+        var buf = new byte[] { 1, 2, 3, 4, 5 };
+        SshAgentClient.ZeroOwnedBuffer(buf);
+        Assert.All(buf, b => Assert.Equal(0, b));
+
+        SshAgentClient.ZeroOwnedBuffer(Array.Empty<byte>());
+        SshAgentClient.ZeroOwnedBuffer(null);
+    }
+
     /// <summary>Happy: reply arriving in 1-byte chunks (partial reads) still parses.</summary>
     [Fact]
     public void Request_PartialReads_Handled()
