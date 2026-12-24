@@ -13,10 +13,10 @@ Mirrors `plan.md`. One commit per `Tx` (`Milestone 0.2.17 - T[X] <short comment>
   - [x] Abuse cases next to use cases; owners and out-of-scope handoffs noted.
   - [x] Write `docs/security/threat-model.md` and link it from `docs/README.md`.
 
-- [ ] **T2** Security checklist walk
-  - [ ] Walk the full checklist (auth, authz, input, data protection/privacy, headers/CORS where applicable, dependencies/supply chain, LLM n/a, error handling).
-  - [ ] Record findings with id/severity/evidence/decision (fix now or defer + reason) in `docs/project-prompts/0.2.17/security-checklist-findings.md`.
-  - [ ] Confirm T3-T6 scope against findings; move unrelated items to their owning project.
+- [x] **T2** Security checklist walk
+  - [x] Walk the full checklist (auth, authz, input, data protection/privacy, headers/CORS where applicable, dependencies/supply chain, LLM n/a, error handling).
+  - [x] Record findings with id/severity/evidence/decision (fix now or defer + reason) in `docs/project-prompts/0.2.17/security-checklist-findings.md`.
+  - [x] Confirm T3-T6 scope against findings; move unrelated items to their owning project.
 
 ## Phase B - Code hardening
 
