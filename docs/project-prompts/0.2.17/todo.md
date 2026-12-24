@@ -1,0 +1,77 @@
+# 0.2.17 - Security hardening pass - todo
+
+Source work item: user request (2026-12-23) - security-hardening pass.
+**This source work item is the only scope of this version (no unrelated fixes/features).**
+
+Mirrors `plan.md`. One commit per `Tx` (`Milestone 0.2.17 - T[X] <short comment>`).
+
+## Phase A - Baseline and model
+
+- [ ] **T1** Threat model doc
+  - [ ] Inventory trust boundaries and assets (CLI, ssh_config, profile JSON, known_hosts, terminal escapes, remote paths, agent socket, ProxyJump hops, diagnostics output, picked files, server host keys).
+  - [ ] STRIDE table per boundary with existing controls and residual risks.
+  - [ ] Abuse cases next to use cases; owners and out-of-scope handoffs noted.
+  - [ ] Write `docs/security/threat-model.md` and link it from `docs/README.md`.
+
+- [ ] **T2** Security checklist walk
+  - [ ] Walk the full checklist (auth, authz, input, data protection/privacy, headers/CORS where applicable, dependencies/supply chain, LLM n/a, error handling).
+  - [ ] Record findings with id/severity/evidence/decision (fix now or defer + reason) in `docs/project-prompts/0.2.17/security-checklist-findings.md`.
+  - [ ] Confirm T3-T6 scope against findings; move unrelated items to their owning project.
+
+## Phase B - Code hardening
+
+- [ ] **T3** Secret-buffer zeroization
+  - [ ] Audit secret holders: key-file passphrase path, password prompt handoff, keyboard-interactive answers, agent sign payloads/`BlobReader`, key-file bytes, `_readBuffer`.
+  - [ ] Zero owned `byte[]`/`char[]` buffers via `CryptographicOperations.ZeroMemory` / `Array.Clear` (or `MemoryMarshal.AsBytes` for `char[]`) in `finally`/`Dispose`.
+  - [ ] Document the SSH.NET boundary (what we cannot zero and why); cite `#1840` residual (open, no fix indicated) and "cannot zero string/GC/swap/dump/SSH.NET internals".
+  - [ ] Add tests where observable (buffer cleared after dispose / exception path); no GC/stack overclaim.
+  - [ ] SSH.NET teardown: `SshNetSession.DisposeAsync` already disposes `SshClient` before `ShellStream` with no pre-`Disconnect()` (#1851). Keep invariant; add regression test for concurrent close/dispose; confirm owned credential-object disposal.
+
+- [ ] **T4** Local path safety
+  - [ ] Add key-material ignore patterns to `.gitignore` (`*.pem`, `*.ppk`, `id_rsa*`, `*.key`, `.env.*`, ...).
+  - [ ] Canonicalize derived local paths; refuse paths outside the allowlisted root, at the root itself, or failing symlink/overwrite checks before delete/overwrite.
+  - [ ] Keep Unix `0600`/`0700` diagnostics permissions; add permission tests where missing.
+
+- [ ] **T5** Defaults and defense-in-depth
+  - [ ] URI scheme allowlist (`https`/`http` only, or stricter) before `LaunchUriAsync` in About/links (`Views/AboutWindow.axaml.cs` currently launches any absolute URI; fix + test).
+  - [ ] Verify TOFU rejects changed/unknown keys without callback; CLI rejects `StrictHostKeyChecking=no`.
+  - [ ] Verify OSC 52 defaults (`write=false`, `read=true`) and caps through the profile -> session path.
+  - [ ] Threat-model review: `AllowOsc52Read=true` default as potential clipboard-exfil surface (OSC 52 `?`) - do not flip silently; record decision.
+  - [ ] Redaction test: secrets never reach `DebugLog` at any level.
+  - [ ] Note: Avalonia 12.2.2 in repo already includes #21936/#20230 fix (backported 12.1.x); no Avalonia upgrade for this gap.
+
+- [ ] **T6** Analyzer security rules
+  - [ ] Review CA crypto (`CA5350`, `CA5351`, `CA5358`, ...) and dispose rules; fix or suppress with justification.
+  - [ ] Evaluate `BannedSymbols` additions for weak crypto/unsafe APIs; add only with a comment.
+  - [ ] Confirm no blanket `NoWarn`/`#pragma` without justification.
+
+## Phase C - Supply-chain gates
+
+- [ ] **T7** Security gate wiring
+  - [ ] Add `check-security` aggregate (`audit` + optional gitleaks/OSV wrappers that skip when absent) with docs in `docs/development/dev-commands.md`.
+  - [ ] Pin gitleaks v8.30.1 wrapper (`gitleaks git`/`gitleaks dir --redact`, skip when absent); add `.gitleaks.toml`/`.gitleaksignore` only if needed (no secret values in baseline).
+  - [ ] OSV-Scanner v2 wrapper: `osv-scanner scan source -r .` (verified CLI shape), skip when absent; record local `--help`/version when run. Note limitation: supported .NET lockfiles are `deps.json`/`packages.config`/`packages.lock.json` only (no lockfile in repo => no NuGet coverage from OSV).
+  - [ ] Decide lock-file mode (`RestorePackagesWithLockFile`): enable only with green restore/CI, else record deferral in the version docs (measure NU1004 RID churn with explicit `RuntimeIdentifiers`).
+
+- [ ] **T8** Advisory triage
+  - [ ] Run `dev.ps1 audit`; triage every finding by reachability (runtime/build/test/deploy).
+  - [ ] Confirm SSH.NET 2026.0.1 advisory status (CVE-2026-150233 fixed in 2026.0.1) and document no forced upgrade.
+  - [ ] Reconcile/document restore-time `NuGetAudit` moderate+ vs audit High/Critical gate (policy, not silent drift).
+  - [ ] Fix available findings within declared ranges; no forced remediation; deferrals get reason + review date.
+  - [ ] Record the triage table in the version folder.
+
+## Phase D - Verification and closure
+
+- [ ] **T9** Verification evidence
+  - [ ] `pwsh -NoProfile -File tools/dev.ps1 check` PASS.
+  - [ ] `pwsh -NoProfile -File tools/dev.ps1 audit` PASS (or triaged).
+  - [ ] `dotnet build CsSshClient.slnx -c Debug`, `dotnet test CsSshClient.slnx -c Debug --no-build`, `dotnet format CsSshClient.slnx --verify-no-changes` PASS.
+  - [ ] gitleaks/OSV results recorded (or skipped with reason).
+  - [ ] Linux rig permission check recorded when available (no host/IP in repo).
+  - [ ] Evidence summary written in the version folder.
+
+- [ ] **T10** Docs and release
+  - [ ] Update `README.md`, `AGENTS.md` current state, `docs/README.md`.
+  - [ ] Update `docs/changelog.md` with the `0.2.17` entry.
+  - [ ] Bump `Directory.Build.props` to `0.2.17`.
+  - [ ] Tag `v0.2.17` on the last task commit after green verification; record tag + hash in changelog.
