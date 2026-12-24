@@ -2,11 +2,11 @@
 # Aggregate: NuGet audit + optional gitleaks/OSV-Scanner (skip when absent).
 . (Join-Path $PSScriptRoot '_common.ps1')
 
-function Get-ToolVersionLine([string]$name, [string[]]$args) {
+function Get-ToolVersionLine([string]$name, [string[]]$toolArgs) {
     try {
-        $out = & $name @args 2>&1 | Select-Object -First 1
+        $out = & $name @toolArgs 2>&1 | Select-Object -First 1
         if ($LASTEXITCODE -eq 0 -and $out) { return [string]$out }
-    } catch { }
+    } catch { return $null }
     return $null
 }
 
@@ -76,3 +76,4 @@ function Invoke-DevCheckSecurity {
     Write-Output "ARTIFACT: $($reportPath.Substring($repoRoot.Length + 1))"
     exit $overall
 }
+
