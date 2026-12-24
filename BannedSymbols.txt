@@ -2,3 +2,4 @@
 # Format: https://github.com/dotnet/roslyn-analyzers/blob/main/src/Microsoft.CodeAnalysis.BannedApiAnalyzers/BannedApiAnalyzers.Help.md
 M:System.Environment.GetEnvironmentVariables;Do not dump unfiltered environment variables into logs or diagnostics.
 P:Renci.SshNet.Logging.SshNetLoggingConfiguration.WiresharkKeyLogFilePath;Do not enable SSH.NET Wireshark key logging in product code.
+T:System.Security.SecureString;Do not use SecureString (DE0001; unencrypted on modern .NET). Use explicit secret-handling boundaries.

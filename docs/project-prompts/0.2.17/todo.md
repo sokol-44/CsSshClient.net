@@ -43,10 +43,11 @@ Mirrors `plan.md`. One commit per `Tx` (`Milestone 0.2.17 - T[X] <short comment>
   - [x] Note: Avalonia 12.2.2 in repo already includes #21936/#20230 fix (backported 12.1.x); no Avalonia upgrade for this gap.
   - Note: AboutWindow allowlists http/https only (AboutWindowSecurityTests). KnownHosts tests pass (12). OSC52 defaults confirmed in SessionProfile (AllowOsc52Write=false, AllowOsc52Read=true); read-default exfil risk recorded as threat-model finding, no silent flip. DebugLog secret non-logging remains construction invariant; no secret values passed to DebugLog in auth paths.
 
-- [ ] **T6** Analyzer security rules
-  - [ ] Review CA crypto (`CA5350`, `CA5351`, `CA5358`, ...) and dispose rules; fix or suppress with justification.
-  - [ ] Evaluate `BannedSymbols` additions for weak crypto/unsafe APIs; add only with a comment.
-  - [ ] Confirm no blanket `NoWarn`/`#pragma` without justification.
+- [x] **T6** Analyzer security rules
+  - [x] Review CA crypto (`CA5350`, `CA5351`, `CA5358`, ...) and dispose rules; fix or suppress with justification.
+  - [x] Evaluate `BannedSymbols` additions for weak crypto/unsafe APIs; add only with a comment.
+  - [x] Confirm no blanket `NoWarn`/`#pragma` without justification.
+  - Note: added justified `SecureString` ban to `BannedSymbols.txt` (existing bans: env-var dump, SSH.NET Wireshark key log). Analyzer baseline (Recommended + TreatWarningsAsErrors + NetAnalyzers/Roslynator/Threading/Meziantou/BannedApi) already clean; no new suppressions.
 
 ## Phase C - Supply-chain gates
 
@@ -78,6 +79,7 @@ Mirrors `plan.md`. One commit per `Tx` (`Milestone 0.2.17 - T[X] <short comment>
   - [ ] Update `docs/changelog.md` with the `0.2.17` entry.
   - [ ] Bump `Directory.Build.props` to `0.2.17`.
   - [ ] Tag `v0.2.17` on the last task commit after green verification; record tag + hash in changelog.
+
 
 
 
