@@ -7,11 +7,11 @@ Mirrors `plan.md`. One commit per `Tx` (`Milestone 0.2.17 - T[X] <short comment>
 
 ## Phase A - Baseline and model
 
-- [ ] **T1** Threat model doc
-  - [ ] Inventory trust boundaries and assets (CLI, ssh_config, profile JSON, known_hosts, terminal escapes, remote paths, agent socket, ProxyJump hops, diagnostics output, picked files, server host keys).
-  - [ ] STRIDE table per boundary with existing controls and residual risks.
-  - [ ] Abuse cases next to use cases; owners and out-of-scope handoffs noted.
-  - [ ] Write `docs/security/threat-model.md` and link it from `docs/README.md`.
+- [x] **T1** Threat model doc
+  - [x] Inventory trust boundaries and assets (CLI, ssh_config, profile JSON, known_hosts, terminal escapes, remote paths, agent socket, ProxyJump hops, diagnostics output, picked files, server host keys).
+  - [x] STRIDE table per boundary with existing controls and residual risks.
+  - [x] Abuse cases next to use cases; owners and out-of-scope handoffs noted.
+  - [x] Write `docs/security/threat-model.md` and link it from `docs/README.md`.
 
 - [ ] **T2** Security checklist walk
   - [ ] Walk the full checklist (auth, authz, input, data protection/privacy, headers/CORS where applicable, dependencies/supply chain, LLM n/a, error handling).

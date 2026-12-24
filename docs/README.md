@@ -29,6 +29,7 @@
     (command reference), [`dev-linux.md`](development/dev-linux.md)
     (Linux/WSL setup and `linux-parity` usage), and project rules
     (`build-and-test.md`, `architecture.md`, `threading.md`, `documentation.md`, `git-workflow.md`).
+  - [`security/`](security/) - threat model and security notes.
   - [`skills/`, `notes/`](.) - reserved for custom skills / notes.
 
 ## For users
@@ -46,6 +47,8 @@
   identity, version, license, where used, key APIs, quirks, and onboarding
   checklist for new references (SSH.NET, XtermSharp, Avalonia, SharpFuzz, toolchain)
   + DeepWiki repo index.
+- [`security/threat-model.md`](security/threat-model.md) - trust boundaries,
+  assets, STRIDE summary, residual risks.
 - [`project-prompts/<version>/`](project-prompts/) - versioned specification
   sets (governing: `project-prompts/0.1.0/`; PATCH sets like
   `project-prompts/0.1.1/` hold only plan.md/todo.md linking to the base set).
