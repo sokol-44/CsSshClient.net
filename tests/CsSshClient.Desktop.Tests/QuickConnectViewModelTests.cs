@@ -1,6 +1,7 @@
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using CsSshClient.Core.Models;
+using CsSshClient.Desktop.Services;
 using CsSshClient.Desktop.ViewModels;
 
 namespace CsSshClient.Desktop.Tests;
@@ -97,7 +98,14 @@ public sealed class QuickConnectViewModelTests
     {
         var storage = new FakeStorage();
         var old = DateTimeOffset.UtcNow.AddDays(-3);
-        storage.Profiles.Add(new SessionProfile { Name = "rig", Host = "h", Username = "u", LastUsedUtc = old });
+        storage.Profiles.Add(new SessionProfile
+        {
+            Name = "rig",
+            Host = "h",
+            Username = "u",
+            FontFamily = TerminalFontService.UniversalFontName,
+            LastUsedUtc = old
+        });
 
         var vm = new QuickConnectViewModel(storage);
         RunDispatcher();
