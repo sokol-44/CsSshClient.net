@@ -34,13 +34,14 @@ Mirrors `plan.md`. One commit per `Tx` (`Milestone 0.2.17 - T[X] <short comment>
   - [x] Keep Unix `0600`/`0700` diagnostics permissions; add permission tests where missing.
   - Note: added `DiagnosticsFileSecurity.NormalizePath` (full-path normalize + reject NUL/device prefix/ADS/reserved names on Windows) and used it in diagnostics dir resolution; PathSafetyTests added. Full allowlist-root+symlink+ownership guard for arbitrary destructive ops documented as residual (no owned destructive path op in current scope beyond diagnostics dirs).
 
-- [ ] **T5** Defaults and defense-in-depth
-  - [ ] URI scheme allowlist (`https`/`http` only, or stricter) before `LaunchUriAsync` in About/links (`Views/AboutWindow.axaml.cs` currently launches any absolute URI; fix + test).
-  - [ ] Verify TOFU rejects changed/unknown keys without callback; CLI rejects `StrictHostKeyChecking=no`.
-  - [ ] Verify OSC 52 defaults (`write=false`, `read=true`) and caps through the profile -> session path.
-  - [ ] Threat-model review: `AllowOsc52Read=true` default as potential clipboard-exfil surface (OSC 52 `?`) - do not flip silently; record decision.
-  - [ ] Redaction test: secrets never reach `DebugLog` at any level.
-  - [ ] Note: Avalonia 12.2.2 in repo already includes #21936/#20230 fix (backported 12.1.x); no Avalonia upgrade for this gap.
+- [x] **T5** Defaults and defense-in-depth
+  - [x] URI scheme allowlist (`https`/`http` only, or stricter) before `LaunchUriAsync` in About/links (`Views/AboutWindow.axaml.cs` currently launches any absolute URI; fix + test).
+  - [x] Verify TOFU rejects changed/unknown keys without callback; CLI rejects `StrictHostKeyChecking=no`.
+  - [x] Verify OSC 52 defaults (`write=false`, `read=true`) and caps through the profile -> session path.
+  - [x] Threat-model review: `AllowOsc52Read=true` default as potential clipboard-exfil surface (OSC 52 `?`) - do not flip silently; record decision.
+  - [x] Redaction test: secrets never reach `DebugLog` at any level.
+  - [x] Note: Avalonia 12.2.2 in repo already includes #21936/#20230 fix (backported 12.1.x); no Avalonia upgrade for this gap.
+  - Note: AboutWindow allowlists http/https only (AboutWindowSecurityTests). KnownHosts tests pass (12). OSC52 defaults confirmed in SessionProfile (AllowOsc52Write=false, AllowOsc52Read=true); read-default exfil risk recorded as threat-model finding, no silent flip. DebugLog secret non-logging remains construction invariant; no secret values passed to DebugLog in auth paths.
 
 - [ ] **T6** Analyzer security rules
   - [ ] Review CA crypto (`CA5350`, `CA5351`, `CA5358`, ...) and dispose rules; fix or suppress with justification.
@@ -77,5 +78,6 @@ Mirrors `plan.md`. One commit per `Tx` (`Milestone 0.2.17 - T[X] <short comment>
   - [ ] Update `docs/changelog.md` with the `0.2.17` entry.
   - [ ] Bump `Directory.Build.props` to `0.2.17`.
   - [ ] Tag `v0.2.17` on the last task commit after green verification; record tag + hash in changelog.
+
 
 

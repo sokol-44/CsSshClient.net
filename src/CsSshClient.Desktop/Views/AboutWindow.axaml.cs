@@ -20,14 +20,25 @@ public partial class AboutWindow : Window
     /// <summary>Closes the window.</summary>
     private void OnClose(object? sender, RoutedEventArgs e) => Close();
 
+    /// <summary>Returns true for absolute http/https URIs allowed to be launched externally (0.2.17 T5).</summary>
+    internal static bool TryGetAllowedExternalUri(string? url, out Uri? uri)
+    {
+        uri = null;
+        if (string.IsNullOrWhiteSpace(url)) return false;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var parsed)) return false;
+        if (parsed.Scheme != Uri.UriSchemeHttps && parsed.Scheme != Uri.UriSchemeHttp) return false;
+        uri = parsed;
+        return true;
+    }
+
     /// <summary>Opens a link row in the system browser.</summary>
     private async void OnLink(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { DataContext: AboutField { IsLink: true, Value: { } url } }
-            && Uri.TryCreate(url, UriKind.Absolute, out var uri)
+            && TryGetAllowedExternalUri(url, out var uri)
             && TopLevel.GetTopLevel(this)?.Launcher is { } launcher)
         {
-            await launcher.LaunchUriAsync(uri);
+            await launcher.LaunchUriAsync(uri!);
         }
     }
 
@@ -35,10 +46,10 @@ public partial class AboutWindow : Window
     private async void OnComponentLink(object? sender, RoutedEventArgs e)
     {
         if (DataContext is AboutViewModel { SelectedComponent.Url: { } url }
-            && Uri.TryCreate(url, UriKind.Absolute, out var uri)
+            && TryGetAllowedExternalUri(url, out var uri)
             && TopLevel.GetTopLevel(this)?.Launcher is { } launcher)
         {
-            await launcher.LaunchUriAsync(uri);
+            await launcher.LaunchUriAsync(uri!);
         }
     }
 
