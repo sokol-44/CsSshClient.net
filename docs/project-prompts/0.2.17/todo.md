@@ -68,19 +68,21 @@ Mirrors `plan.md`. One commit per `Tx` (`Milestone 0.2.17 - T[X] <short comment>
 
 ## Phase D - Verification and closure
 
-- [ ] **T9** Verification evidence
-  - [ ] `pwsh -NoProfile -File tools/dev.ps1 check` PASS.
-  - [ ] `pwsh -NoProfile -File tools/dev.ps1 audit` PASS (or triaged).
-  - [ ] `dotnet build CsSshClient.slnx -c Debug`, `dotnet test CsSshClient.slnx -c Debug --no-build`, `dotnet format CsSshClient.slnx --verify-no-changes` PASS.
-  - [ ] gitleaks/OSV results recorded (or skipped with reason).
-  - [ ] Linux rig permission check recorded when available (no host/IP in repo).
-  - [ ] Evidence summary written in the version folder.
+- [x] **T9** Verification evidence
+  - [x] `pwsh -NoProfile -File tools/dev.ps1 check` PASS.
+  - [x] `pwsh -NoProfile -File tools/dev.ps1 audit` PASS (or triaged).
+  - [x] `dotnet build CsSshClient.slnx -c Debug`, `dotnet test CsSshClient.slnx -c Debug --no-build`, `dotnet format CsSshClient.slnx --verify-no-changes` PASS.
+  - [x] gitleaks/OSV results recorded (or skipped with reason).
+  - [x] Linux rig permission check recorded when available (no host/IP in repo).
+  - [x] Evidence summary written in the version folder.
+  - Evidence: `docs/project-prompts/0.2.17/verification-evidence.md`.
 
 - [ ] **T10** Docs and release
   - [ ] Update `README.md`, `AGENTS.md` current state, `docs/README.md`.
   - [ ] Update `docs/changelog.md` with the `0.2.17` entry.
   - [ ] Bump `Directory.Build.props` to `0.2.17`.
   - [ ] Tag `v0.2.17` on the last task commit after green verification; record tag + hash in changelog.
+
 
 
 
