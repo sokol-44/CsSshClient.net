@@ -64,6 +64,7 @@ cases only; the full switch set, defaults and conflicts are in this document.
 | `format` | `dotnet format --verify-no-changes` gate (check only) | `-Severity` | none |
 | `lint` | PSScriptAnalyzer gate with justified suppressions | `-Path`, `-Severity`, `-Settings`, `-List`, `-SaveTo`/`-OutputPath` | `-List` with scan/report switches; findings = exit 2 |
 | `audit` | Dependency vulnerability audit + consolidated agent report | `-ReportDir`, `-SaveTo`/`-OutputPath`, `-List` | `-List` with audit switches; High/Critical = exit 2 |
+| `check-security` | Security gate: NuGet audit + optional gitleaks/OSV (skip when absent) | none | optional tools missing => SKIP, not failure |
 | `conformance` | xterm escape-sequence coverage report (ANSI stripped) | `-Config`, `-Filter`, `-Strict`, `-SaveTo`/`-OutputPath`, `-List` | `-List` with run switches; `-Strict` fails below 100% |
 | `rig` | Manual-only live LAN RigProbe (50 scenarios) | `-Scenario`, `-Config`, `-DebugLevel`, `-IdentityFile`, `-IdentityAgent`, `-IdentitiesOnly`, `-List` | `-List` read-only; `-IdentitiesOnly` requires `-IdentityFile`; never a gate |
 | `agent-env` | Read-only cross-platform environment gatherer | `-Format`, `-SaveTo`/`-OutputPath`, `-List` | `-List` with output switches; never installs or builds |
@@ -715,5 +716,6 @@ Example:
   pwsh -NoProfile -File tools/glyph-audit.ps1 -Configuration Debug -Filter "FullyQualifiedName~GlyphHarnessSmokeTests"
 
 Artifacts: rtifacts/glyph-harness/ (gitignored).
+
 
 

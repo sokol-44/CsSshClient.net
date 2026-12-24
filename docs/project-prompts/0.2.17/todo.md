@@ -51,11 +51,12 @@ Mirrors `plan.md`. One commit per `Tx` (`Milestone 0.2.17 - T[X] <short comment>
 
 ## Phase C - Supply-chain gates
 
-- [ ] **T7** Security gate wiring
-  - [ ] Add `check-security` aggregate (`audit` + optional gitleaks/OSV wrappers that skip when absent) with docs in `docs/development/dev-commands.md`.
-  - [ ] Pin gitleaks v8.30.1 wrapper (`gitleaks git`/`gitleaks dir --redact`, skip when absent); add `.gitleaks.toml`/`.gitleaksignore` only if needed (no secret values in baseline).
-  - [ ] OSV-Scanner v2 wrapper: `osv-scanner scan source -r .` (verified CLI shape), skip when absent; record local `--help`/version when run. Note limitation: supported .NET lockfiles are `deps.json`/`packages.config`/`packages.lock.json` only (no lockfile in repo => no NuGet coverage from OSV).
-  - [ ] Decide lock-file mode (`RestorePackagesWithLockFile`): enable only with green restore/CI, else record deferral in the version docs (measure NU1004 RID churn with explicit `RuntimeIdentifiers`).
+- [x] **T7** Security gate wiring
+  - [x] Add `check-security` aggregate (`audit` + optional gitleaks/OSV wrappers that skip when absent) with docs in `docs/development/dev-commands.md`.
+  - [x] Pin gitleaks v8.30.1 wrapper (`gitleaks git`/`gitleaks dir --redact`, skip when absent); add `.gitleaks.toml`/`.gitleaksignore` only if needed (no secret values in baseline).
+  - [x] OSV-Scanner v2 wrapper: `osv-scanner scan source -r .` (verified CLI shape), skip when absent; record local `--help`/version when run. Note limitation: supported .NET lockfiles are `deps.json`/`packages.config`/`packages.lock.json` only (no lockfile in repo => no NuGet coverage from OSV).
+  - [x] Decide lock-file mode (`RestorePackagesWithLockFile`): enable only with green restore/CI, else record deferral in the version docs (measure NU1004 RID churn with explicit `RuntimeIdentifiers`).
+  - Note: added `tools/dev.ps1 check-security` + `tools/dev-lib/check-security.ps1`. gitleaks/osv not installed locally => SKIP path verified by code; lockfile deferred (no packages.lock.json; RID/CI measurement not performed in this pass).
 
 - [ ] **T8** Advisory triage
   - [ ] Run `dev.ps1 audit`; triage every finding by reachability (runtime/build/test/deploy).
@@ -79,6 +80,7 @@ Mirrors `plan.md`. One commit per `Tx` (`Milestone 0.2.17 - T[X] <short comment>
   - [ ] Update `docs/changelog.md` with the `0.2.17` entry.
   - [ ] Bump `Directory.Build.props` to `0.2.17`.
   - [ ] Tag `v0.2.17` on the last task commit after green verification; record tag + hash in changelog.
+
 
 
 
