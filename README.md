@@ -100,5 +100,6 @@ The libFuzzer engine auto-downloads to gitignored `tools/.fuzz/`.
 - `docs/changelog.md` - version history: what versions contained what changes, with references to the other docs.
 - `docs/references.md` - external references & dependencies quick index (+ DeepWiki MCP repo index).
 - `docs/development/dev-commands.md` - `dev.ps1` / `just` command line, switches, examples and help.
+- `docs/security/threat-model.md` - trust boundaries, STRIDE summary, residual risks.
 - `docs/project-prompts/<version>-<slug>.md` - versioned build-prompt specs (moved from `docs/0.1.*.md`; governing sets under `docs/project-prompts/0.1.0/`).
 - `AGENTS.md` + `docs/development/` - project rules and dev workflow.

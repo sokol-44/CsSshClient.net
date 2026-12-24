@@ -819,3 +819,6 @@ references the versioned spec / task log that produced it.
   password auth, native OpenSSH/.ppk key loading (SSH.NET 2026.0.1 parses .ppk
   v2/v3 itself; no custom adapter).
 
+
+
+

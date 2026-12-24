@@ -77,11 +77,12 @@ Mirrors `plan.md`. One commit per `Tx` (`Milestone 0.2.17 - T[X] <short comment>
   - [x] Evidence summary written in the version folder.
   - Evidence: `docs/project-prompts/0.2.17/verification-evidence.md`.
 
-- [ ] **T10** Docs and release
-  - [ ] Update `README.md`, `AGENTS.md` current state, `docs/README.md`.
-  - [ ] Update `docs/changelog.md` with the `0.2.17` entry.
-  - [ ] Bump `Directory.Build.props` to `0.2.17`.
-  - [ ] Tag `v0.2.17` on the last task commit after green verification; record tag + hash in changelog.
+- [x] **T10** Docs and release
+  - [x] Update `README.md`, `AGENTS.md` current state, `docs/README.md`.
+  - [x] Update `docs/changelog.md` with the `0.2.17` entry.
+  - [x] Bump `Directory.Build.props` to `0.2.17`.
+  - [x] Tag `v0.2.17` on the last task commit after green verification; record tag + hash in changelog.
+
 
 
 
