@@ -528,3 +528,18 @@ docs/project-knowledge.md
 docs/project-prompts/lorem_ipsum_test.sh
 
 
+
+# 0.2.17 security: local key/secret material (never commit)
+.env
+.env.*
+*.pem
+*.ppk
+*.key
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+id_ecdsa
+id_ecdsa.*
+*.pfx
+*.p12

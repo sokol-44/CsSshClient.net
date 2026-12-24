@@ -179,9 +179,10 @@ public static class DiagnosticsConfigLoader
 
     private static string EnsureDirectory(string path)
     {
-        Directory.CreateDirectory(path);
-        DiagnosticsFileSecurity.TryRestrictToOwner(path, isDirectory: true);
-        return path;
+        var normalized = DiagnosticsFileSecurity.NormalizePath(path);
+        Directory.CreateDirectory(normalized);
+        DiagnosticsFileSecurity.TryRestrictToOwner(normalized, isDirectory: true);
+        return normalized;
     }
 
     private static string? FirstNonEmpty(string? a, string? b) => !string.IsNullOrWhiteSpace(a) ? a : b;

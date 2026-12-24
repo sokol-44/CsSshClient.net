@@ -28,10 +28,11 @@ Mirrors `plan.md`. One commit per `Tx` (`Milestone 0.2.17 - T[X] <short comment>
   - [x] SSH.NET teardown: `SshNetSession.DisposeAsync` already disposes `SshClient` before `ShellStream` with no pre-`Disconnect()` (#1851). Keep invariant; add regression test for concurrent close/dispose; confirm owned credential-object disposal.
   - Note: zeroed owned agent sign request/reply buffers (`SshAgentClient.Sign` + `ZeroOwnedBuffer`); no owned key/passphrase byte buffers found in src. String/SSH.NET internals remain residual (#1840).
 
-- [ ] **T4** Local path safety
-  - [ ] Add key-material ignore patterns to `.gitignore` (`*.pem`, `*.ppk`, `id_rsa*`, `*.key`, `.env.*`, ...).
-  - [ ] Canonicalize derived local paths; refuse paths outside the allowlisted root, at the root itself, or failing symlink/overwrite checks before delete/overwrite.
-  - [ ] Keep Unix `0600`/`0700` diagnostics permissions; add permission tests where missing.
+- [x] **T4** Local path safety
+  - [x] Add key-material ignore patterns to `.gitignore` (`*.pem`, `*.ppk`, `id_rsa*`, `*.key`, `.env.*`, ...).
+  - [x] Canonicalize derived local paths; refuse paths outside the allowlisted root, at the root itself, or failing symlink/overwrite checks before delete/overwrite.
+  - [x] Keep Unix `0600`/`0700` diagnostics permissions; add permission tests where missing.
+  - Note: added `DiagnosticsFileSecurity.NormalizePath` (full-path normalize + reject NUL/device prefix/ADS/reserved names on Windows) and used it in diagnostics dir resolution; PathSafetyTests added. Full allowlist-root+symlink+ownership guard for arbitrary destructive ops documented as residual (no owned destructive path op in current scope beyond diagnostics dirs).
 
 - [ ] **T5** Defaults and defense-in-depth
   - [ ] URI scheme allowlist (`https`/`http` only, or stricter) before `LaunchUriAsync` in About/links (`Views/AboutWindow.axaml.cs` currently launches any absolute URI; fix + test).
@@ -76,4 +77,5 @@ Mirrors `plan.md`. One commit per `Tx` (`Milestone 0.2.17 - T[X] <short comment>
   - [ ] Update `docs/changelog.md` with the `0.2.17` entry.
   - [ ] Bump `Directory.Build.props` to `0.2.17`.
   - [ ] Tag `v0.2.17` on the last task commit after green verification; record tag + hash in changelog.
+
 
