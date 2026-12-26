@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using CsSshClient.Core.Services;
 using CsSshClient.Desktop.Services;
@@ -60,12 +61,29 @@ public partial class MainWindow : Window
     /// <summary>Shows or hides the tab strip according to the CLI mode switch.</summary>
     private void ApplyTabStripVisibility(MainWindowViewModel vm)
     {
-        // The strip is the first Border of the root DockPanel; locate it once.
-        _tabStrip ??= (Content as DockPanel)?.Children.OfType<Border>().FirstOrDefault();
+        // 0.2.28: named lookup replaces the fragile positional first-Border query.
+        _tabStrip ??= this.FindControl<Border>("TabStripBorder");
         if (_tabStrip is not null)
         {
             _tabStrip.IsVisible = vm.ShowTabs;
         }
+    }
+
+    /// <summary>Applies the selected theme preference from the Settings gear (0.2.28).</summary>
+    private void OnThemeMenuClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem { Tag: string tag })
+        {
+            return;
+        }
+
+        var preference = tag switch
+        {
+            "Light" => AppThemePreference.Light,
+            "Dark" => AppThemePreference.Dark,
+            _ => AppThemePreference.System
+        };
+        App.ApplyTheme(preference);
     }
 
     /// <summary>Shows (or re-focuses) the single diagnostics window.</summary>

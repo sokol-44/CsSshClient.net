@@ -4,80 +4,210 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:CsSshClient.Desktop.ViewModels"
              xmlns:core="using:CsSshClient.Core.Models"
-             mc:Ignorable="d" d:DesignWidth="675" d:DesignHeight="640"
+             mc:Ignorable="d" d:DesignWidth="960" d:DesignHeight="620"
              x:Class="CsSshClient.Desktop.Views.QuickConnectView"
-             x:DataType="vm:QuickConnectViewModel">
+             x:DataType="vm:QuickConnectViewModel"
+             Background="{DynamicResource AppSurfaceBrush}">
 
-    <Grid ColumnDefinitions="260,*" HorizontalAlignment="Stretch"
-          VerticalAlignment="Stretch" Margin="16">
+    <Grid ColumnDefinitions="260,*" Margin="16">
 
-        <!-- Left: saved sessions (docs/prompt/0.1.0/04 §3). -->
-        <DockPanel Grid.Column="0" Margin="0,0,16,0">
-            <TextBlock DockPanel.Dock="Top" Text="Saved Sessions" FontWeight="SemiBold" Margin="0,0,0,8" />
-            <ListBox ItemsSource="{Binding SavedProfiles}" SelectedItem="{Binding SelectedProfile}"
-                     DoubleTapped="OnProfileDoubleTapped">
-                <ListBox.ItemTemplate>
-                    <DataTemplate DataType="{x:Type core:SessionProfile}">
-                        <StackPanel>
-                            <TextBlock Text="{Binding Name}" />
-                            <TextBlock Text="{Binding Username}" FontSize="11" Opacity="0.6" />
+        <!-- Left sidebar: Saved Sessions -->
+        <Border Grid.Column="0" Classes="card" Padding="0" Margin="0,0,16,0">
+            <DockPanel>
+                <Border DockPanel.Dock="Top"
+                        Padding="12,10"
+                        BorderBrush="{DynamicResource SubtleBorderBrush}"
+                        BorderThickness="0,0,0,1">
+                    <StackPanel Spacing="8">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="SAVED SESSIONS" Classes="section-title" />
+                            <TextBlock Text="Double-click or press Enter to connect"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource MutedTextBrush}" />
                         </StackPanel>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-                <ListBox.ContextMenu>
-                    <ContextMenu>
-                        <MenuItem Header="Delete"
-                                  Command="{Binding $parent[UserControl].((vm:QuickConnectViewModel)DataContext).DeleteProfileCommand}"
-                                  CommandParameter="{Binding $parent[ContextMenu].((ListBox)DataContext).SelectedItem}" />
-                    </ContextMenu>
-                </ListBox.ContextMenu>
-            </ListBox>
-        </DockPanel>
-
-        <!-- Right: connection form. -->
-        <StackPanel Grid.Column="1" Spacing="10" IsEnabled="{Binding !IsConnecting}">
-            <TextBlock Text="Session" FontWeight="SemiBold" />
-            <TextBox PlaceholderText="Session name (optional)" Text="{Binding SessionName}" />
-
-            <TextBlock Text="Destination" FontWeight="SemiBold" Margin="0,6,0,0" />
-            <Grid ColumnDefinitions="*,120" >
-                <TextBox Grid.Column="0" PlaceholderText="Host name (or IP address)" Text="{Binding Host}" Margin="0,0,8,0" />
-                <NumericUpDown Grid.Column="1" Minimum="1" Maximum="65535" Value="{Binding Port}" FormatString="0" />
-            </Grid>
-
-            <TextBlock Text="Authentication" FontWeight="SemiBold" Margin="0,6,0,0" />
-            <TextBox PlaceholderText="Username" Text="{Binding Username}" />
-
-            <Grid ColumnDefinitions="*,Auto">
-                <TextBox Grid.Column="0" PlaceholderText="Private key file (.ppk / OpenSSH, optional)"
-                         Text="{Binding PrivateKeyPath}" Margin="0,0,8,0" />
-                <Button Grid.Column="1" Click="OnBrowseKey">Browse…</Button>
-            </Grid>
-
-            <TextBlock Text="Font" FontWeight="SemiBold" Margin="0,6,0,0" />
-            <Grid ColumnDefinitions="*,Auto,120">
-                <ComboBox Grid.Column="0" HorizontalAlignment="Stretch" ItemsSource="{Binding FontFamilies}"
-                          SelectedItem="{Binding FontFamily}" Margin="0,0,8,0" />
-                <Border Grid.Column="1" Width="28" Height="28" Margin="0,0,8,0"
-                        IsVisible="{Binding IsFontStatusVisible}"
-                        ToolTip.Tip="{Binding FontStatusToolTip}"
-                        Background="Transparent">
-                    <TextBlock Text="{Binding FontStatusGlyph}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center"
-                               FontSize="16" />
+                        <TextBox x:Name="SessionFilterBox"
+                                 FontSize="12"
+                                 PlaceholderText="Filter sessions (Ctrl+F)"
+                                 Text="{Binding SessionFilter, Mode=TwoWay}" />
+                    </StackPanel>
                 </Border>
-                <NumericUpDown Grid.Column="2" Minimum="10" Maximum="28" Value="{Binding FontSize}" FormatString="0" HorizontalAlignment="Stretch" />
-            </Grid>
 
-            <Button Content="Advanced options…" HorizontalAlignment="Left" Click="OnAdvancedOptions" />
+                <ListBox x:Name="SavedSessionsList"
+                         ItemsSource="{Binding FilteredProfiles}"
+                         SelectedItem="{Binding SelectedProfile}"
+                         DoubleTapped="OnProfileDoubleTapped"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Padding="4">
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem">
+                            <Setter Property="CornerRadius" Value="4" />
+                            <Setter Property="Padding" Value="10,7" />
+                            <Setter Property="Margin" Value="0,1" />
+                        </Style>
+                    </ListBox.Styles>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type core:SessionProfile}">
+                            <StackPanel Spacing="1">
+                                <TextBlock Text="{Binding Name}"
+                                           FontWeight="SemiBold"
+                                           FontSize="12.5"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock FontSize="11"
+                                           Foreground="{DynamicResource MutedTextBrush}"
+                                           TextTrimming="CharacterEllipsis">
+                                    <Run Text="{Binding Username}" /><Run Text="@" /><Run Text="{Binding Host}" /><Run Text=":" /><Run Text="{Binding Port}" />
+                                </TextBlock>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                    <ListBox.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Delete"
+                                      Command="{Binding $parent[UserControl].((vm:QuickConnectViewModel)DataContext).DeleteProfileCommand}"
+                                      CommandParameter="{Binding $parent[ContextMenu].((ListBox)DataContext).SelectedItem}" />
+                        </ContextMenu>
+                    </ListBox.ContextMenu>
+                </ListBox>
+            </DockPanel>
+        </Border>
 
-            <TextBlock Text="{Binding ErrorMessage}" Foreground="#F48771" TextWrapping="Wrap"
-                       IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <!-- Right pane: Connection form -->
+        <DockPanel Grid.Column="1" IsEnabled="{Binding !IsConnecting}">
+            <!-- Bottom-anchored footer bar -->
+            <Border DockPanel.Dock="Bottom"
+                    BorderBrush="{DynamicResource SubtleBorderBrush}"
+                    BorderThickness="0,1,0,0"
+                    Margin="0,12,0,0"
+                    Padding="0,12,0,0">
+                <DockPanel MaxWidth="620" HorizontalAlignment="Left" Width="620">
+                    <Button DockPanel.Dock="Left"
+                            Content="Advanced options…"
+                            Click="OnAdvancedOptions" />
+                    <StackPanel DockPanel.Dock="Right"
+                                Orientation="Horizontal"
+                                Spacing="8"
+                                HorizontalAlignment="Right">
+                        <Button Content="Save Session" Command="{Binding SaveProfileCommand}" />
+                        <Button Classes="accent"
+                                IsDefault="True"
+                                MinWidth="96"
+                                HorizontalContentAlignment="Center"
+                                Content="Connect"
+                                Command="{Binding ConnectCommand}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
 
-            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,10,0,0">
-                <Button Command="{Binding SaveProfileCommand}">Save Session</Button>
-                <Button Classes="accent" IsDefault="True" Command="{Binding ConnectCommand}">Connect</Button>
-            </StackPanel>
-        </StackPanel>
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                          VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="12" MaxWidth="620" HorizontalAlignment="Left">
+
+                    <!-- Destination & Session -->
+                    <Border Classes="card">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="DESTINATION" Classes="section-title" />
+
+                            <Grid ColumnDefinitions="*,110">
+                                <StackPanel Grid.Column="0" Spacing="4" Margin="0,0,10,0">
+                                    <TextBlock Text="Host name or IP address" Classes="field-label" />
+                                    <TextBox PlaceholderText="e.g. 192.168.0.12 or server.example.com"
+                                             Text="{Binding Host}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Spacing="4">
+                                    <TextBlock Text="Port" Classes="field-label" />
+                                    <NumericUpDown Minimum="1" Maximum="65535"
+                                                   Value="{Binding Port}"
+                                                   FormatString="0"
+                                                   HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                            </Grid>
+
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Session name (optional)" Classes="field-label" />
+                                <TextBox PlaceholderText="Display label for Saved Sessions"
+                                         Text="{Binding SessionName}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Authentication -->
+                    <Border Classes="card">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="AUTHENTICATION" Classes="section-title" />
+
+                            <StackPanel Spacing="4" MaxWidth="320" HorizontalAlignment="Left">
+                                <TextBlock Text="Username" Classes="field-label" />
+                                <TextBox Width="320"
+                                         PlaceholderText="SSH user"
+                                         Text="{Binding Username}" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="Private key file (optional)" Classes="field-label" />
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBox Grid.Column="0"
+                                             PlaceholderText=".ppk / OpenSSH private key path"
+                                             Text="{Binding PrivateKeyPath}"
+                                             Margin="0,0,8,0" />
+                                    <Button Grid.Column="1" Content="Browse…" Click="OnBrowseKey" />
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Font -->
+                    <Border Classes="card">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="TERMINAL FONT" Classes="section-title" />
+
+                            <Grid ColumnDefinitions="*,Auto,100">
+                                <StackPanel Grid.Column="0" Spacing="4" Margin="0,0,8,0">
+                                    <TextBlock Text="Font family" Classes="field-label" />
+                                    <ComboBox HorizontalAlignment="Stretch"
+                                              ItemsSource="{Binding FontFamilies}"
+                                              SelectedItem="{Binding FontFamily}" />
+                                </StackPanel>
+
+                                <Border Grid.Column="1"
+                                        Width="28" Height="32"
+                                        VerticalAlignment="Bottom"
+                                        Margin="0,0,8,0"
+                                        IsVisible="{Binding IsFontStatusVisible}"
+                                        ToolTip.Tip="{Binding FontStatusToolTip}"
+                                        Background="Transparent">
+                                    <TextBlock Text="{Binding FontStatusGlyph}"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource MutedTextBrush}"
+                                               FontSize="15" />
+                                </Border>
+
+                                <StackPanel Grid.Column="2" Spacing="4">
+                                    <TextBlock Text="Size (pt)" Classes="field-label" />
+                                    <NumericUpDown Minimum="10" Maximum="28"
+                                                   Value="{Binding FontSize}"
+                                                   FormatString="0"
+                                                   HorizontalAlignment="Stretch" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Validation / connection error banner -->
+                    <Border Classes="danger-banner"
+                            BorderThickness="3,0,0,0"
+                            CornerRadius="4"
+                            Padding="12,8"
+                            IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <TextBlock Text="{Binding ErrorMessage}"
+                                   Foreground="{DynamicResource DangerBannerForegroundBrush}"
+                                   FontSize="12.5"
+                                   TextWrapping="Wrap" />
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
     </Grid>
 </UserControl>
+

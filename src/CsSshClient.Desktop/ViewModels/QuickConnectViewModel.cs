@@ -157,6 +157,12 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     /// <summary>Saved profiles, most recently used first.</summary>
     public ObservableCollection<SessionProfile> SavedProfiles { get; } = new();
 
+    /// <summary>Filtered profiles displayed by the sidebar (0.2.28).</summary>
+    public ObservableCollection<SessionProfile> FilteredProfiles { get; } = new();
+
+    /// <summary>Sidebar filter text (0.2.28).</summary>
+    [ObservableProperty] private string _sessionFilter = string.Empty;
+
     /// <summary>List selection; populates the form on change.</summary>
     [ObservableProperty] private SessionProfile? _selectedProfile;
 
@@ -224,11 +230,31 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
             {
                 SavedProfiles.Add(p);
             }
+            RefreshFilteredProfiles();
         }
         catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException)
         {
             // Corrupt/locked storage must not kill the startup form; show inline.
             ErrorMessage = $"Could not load saved sessions: {ex.Message}";
+        }
+    }
+
+    partial void OnSessionFilterChanged(string value) => RefreshFilteredProfiles();
+
+    /// <summary>Rebuilds the sidebar list from saved profiles and the current filter (0.2.28).</summary>
+    private void RefreshFilteredProfiles()
+    {
+        var filter = SessionFilter?.Trim();
+        FilteredProfiles.Clear();
+        foreach (var profile in SavedProfiles)
+        {
+            if (string.IsNullOrEmpty(filter)
+                || profile.Name.Contains(filter, StringComparison.OrdinalIgnoreCase)
+                || profile.Host.Contains(filter, StringComparison.OrdinalIgnoreCase)
+                || profile.Username.Contains(filter, StringComparison.OrdinalIgnoreCase))
+            {
+                FilteredProfiles.Add(profile);
+            }
         }
     }
 

@@ -8,6 +8,7 @@
         x:Class="CsSshClient.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Width="1024" Height="680" MinWidth="640" MinHeight="400"
+        Background="{DynamicResource AppSurfaceBrush}"
         Title="CsSshClient">
 
     <Window.DataTemplates>
@@ -28,54 +29,109 @@
     </Window.KeyBindings>
 
     <DockPanel>
-        <!-- Flat tab strip (docs/prompt/0.1.0/04 §3): header + close per tab, + button at the end.
-             0.1.39: explicit light foreground - the strip background is dark, but the Fluent
-             light theme's default button foreground is near-black, which made the "+" (and the
-             strip icons) almost invisible. -->
-        <Border DockPanel.Dock="Top" Height="34" Background="#252526" TextElement.Foreground="#D4D4D4">
+        <!-- Must remain the FIRST Border inside root DockPanel for no-tabs visibility lookup. -->
+        <Border x:Name="TabStripBorder"
+                DockPanel.Dock="Top"
+                Height="36"
+                Background="{DynamicResource ChromeBackgroundBrush}"
+                BorderBrush="{DynamicResource SubtleBorderBrush}"
+                BorderThickness="0,0,0,1"
+                TextElement.Foreground="{DynamicResource PrimaryTextBrush}">
             <DockPanel>
-                <!-- 0.1.39: the "+" glyph is wrapped in a Viewbox so it stays optically
-                     centred in the 34x34 tab-strip button at any DPI; the small bottom
-                     margin compensates the glyph's visual centre. -->
-                <Button DockPanel.Dock="Right" Width="34" Height="34" Padding="0"
-                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                        CornerRadius="0" Background="Transparent" Foreground="#D4D4D4"
-                        Command="{Binding NewConnectionTabCommand}" ToolTip.Tip="New connection (Ctrl+Shift+T)">
-                    <Viewbox Stretch="Uniform">
-                        <TextBlock Text="+" FontSize="38" Padding="0" Margin="0,0,0,5" />
-                    </Viewbox>
-                </Button>
-                <Button DockPanel.Dock="Right" Width="34" Height="34" Padding="0"
-                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                        CornerRadius="0" Background="Transparent" Foreground="#D4D4D4" FontSize="24"
-                        Command="{Binding OpenDiagnosticsCommand}" ToolTip.Tip="Diagnostics (Ctrl+Shift+D)">⚕</Button>
-                <Button DockPanel.Dock="Right" Width="34" Height="34" Padding="0"
-                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                        CornerRadius="0" Background="Transparent" Foreground="#D4D4D4" FontSize="20"
-                        Command="{Binding OpenAboutCommand}" ToolTip.Tip="Information / About">🛈</Button>
-                <ListBox ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab}"
-                         Background="Transparent" BorderThickness="0"
+                <!-- Right-aligned chrome action buttons -->
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Rectangle Width="1" Margin="2,8" Fill="{DynamicResource SubtleBorderBrush}" />
+                    <Button Classes="chrome-icon" Width="36" Height="35"
+                            ToolTip.Tip="Settings (theme, Known Hosts, OSC 52)">
+                        <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <MenuItem Header="Theme: System" Tag="System" Click="OnThemeMenuClick" />
+                                <MenuItem Header="Theme: Light" Tag="Light" Click="OnThemeMenuClick" />
+                                <MenuItem Header="Theme: Dark" Tag="Dark" Click="OnThemeMenuClick" />
+                                <Separator />
+                                <MenuItem Header="Known Hosts and OSC 52 are configured per connection (Advanced options / session profile)." IsEnabled="False" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                        <PathIcon Width="15" Height="15"
+                                  Data="M19.14,12.94 C19.18,12.64 19.2,12.33 19.2,12 C19.2,11.68 19.18,11.36 19.13,11.06 L21.16,9.48 C21.34,9.34 21.39,9.07 21.28,8.87 L19.36,5.55 C19.24,5.33 18.99,5.26 18.77,5.33 L16.38,6.29 C15.88,5.91 15.35,5.59 14.76,5.35 L14.4,2.81 C14.36,2.57 14.16,2.4 13.92,2.4 H10.08 C9.84,2.4 9.65,2.57 9.61,2.81 L9.25,5.35 C8.66,5.59 8.12,5.92 7.63,6.29 L5.24,5.33 C5.02,5.25 4.77,5.33 4.65,5.55 L2.74,8.87 C2.62,9.08 2.66,9.34 2.86,9.48 L4.89,11.06 C4.84,11.36 4.8,11.69 4.8,12 C4.8,12.31 4.82,12.64 4.87,12.94 L2.84,14.52 C2.66,14.66 2.61,14.93 2.72,15.13 L4.64,18.45 C4.76,18.67 5.01,18.74 5.23,18.67 L7.62,17.71 C8.12,18.09 8.65,18.41 9.24,18.65 L9.6,21.19 C9.65,21.43 9.84,21.6 10.08,21.6 H13.92 C14.16,21.6 14.36,21.43 14.39,21.19 L14.75,18.65 C15.34,18.41 15.88,18.09 16.37,17.71 L18.76,18.67 C18.98,18.75 19.23,18.67 19.35,18.45 L21.27,15.13 C21.39,14.91 21.34,14.66 21.15,14.52 L19.14,12.94 Z M12,15.6 C10.01,15.6 8.4,13.99 8.4,12 C8.4,10.01 10.01,8.4 12,8.4 C13.99,8.4 15.6,10.01 15.6,12 C15.6,13.99 13.99,15.6 12,15.6 Z" />
+                    </Button>
+                    <Button Classes="chrome-icon" Width="36" Height="35"
+                            Command="{Binding OpenAboutCommand}"
+                            ToolTip.Tip="Information / About">
+                        <PathIcon Width="15" Height="15"
+                                  Data="M11,7 H13 V9 H11 Z M11,11 H13 V17 H11 Z M12,2 C6.48,2 2,6.48 2,12 C2,17.52 6.48,22 12,22 C17.52,22 22,17.52 22,12 C22,6.48 17.52,2 12,2 Z M12,20 C7.59,20 4,16.41 4,12 C4,7.59 7.59,4 12,4 C16.41,4 20,7.59 20,12 C20,16.41 16.41,20 12,20 Z" />
+                    </Button>
+                    <Button Classes="chrome-icon" Width="36" Height="35"
+                            Command="{Binding OpenDiagnosticsCommand}"
+                            ToolTip.Tip="Diagnostics (Ctrl+Shift+D)">
+                        <Path Width="15" Height="15" Stretch="Uniform"
+                              Stroke="{Binding $parent[Button].Foreground}"
+                              StrokeThickness="1.8"
+                              StrokeLineCap="Round"
+                              StrokeJoin="Round"
+                              Data="M2,12 L6.5,12 L9.5,4 L14.5,20 L17.5,12 L22,12" />
+                    </Button>
+                    <Button Classes="chrome-icon" Width="36" Height="35"
+                            Command="{Binding NewConnectionTabCommand}"
+                            ToolTip.Tip="New connection (Ctrl+Shift+T)">
+                        <PathIcon Width="14" Height="14"
+                                  Data="M11,11 V4 H13 V11 H20 V13 H13 V20 H11 V13 H4 V11 Z" />
+                    </Button>
+                </StackPanel>
+
+                <!-- Horizontal tab strip -->
+                <ListBox Classes="tab-strip"
+                         ItemsSource="{Binding Tabs}"
+                         SelectedItem="{Binding SelectedTab}"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Padding="4,0,0,0"
                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
                          ScrollViewer.VerticalScrollBarVisibility="Disabled">
                     <ListBox.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal" />
+                            <StackPanel Orientation="Horizontal" Spacing="2" />
                         </ItemsPanelTemplate>
                     </ListBox.ItemsPanel>
                     <ListBox.Styles>
                         <Style Selector="ListBoxItem">
-                            <Setter Property="Padding" Value="10,4" />
-                            <Setter Property="Margin" Value="0" />
-                            <Setter Property="MinHeight" Value="30" />
+                            <Setter Property="Margin" Value="0,4,0,0" />
+                            <Setter Property="Padding" Value="12,0,6,0" />
+                            <Setter Property="MinHeight" Value="31" />
+                            <Setter Property="CornerRadius" Value="5,5,0,0" />
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderBrush" Value="Transparent" />
+                            <Setter Property="BorderThickness" Value="0,0,0,2" />
+                            <Setter Property="Foreground" Value="{DynamicResource TabInactiveForegroundBrush}" />
+                            <Setter Property="VerticalContentAlignment" Value="Center" />
+                        </Style>
+                        <Style Selector="ListBoxItem:pointerover">
+                            <Setter Property="Background" Value="{DynamicResource TabHoverBackgroundBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                        </Style>
+                        <Style Selector="ListBoxItem:selected">
+                            <Setter Property="Background" Value="{DynamicResource TabActiveBackgroundBrush}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
                         </Style>
                     </ListBox.Styles>
                     <ListBox.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:TabItemViewModel}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" MaxWidth="180" TextTrimming="CharacterEllipsis" />
-                                <Button Padding="2,0" FontSize="11" Background="Transparent"
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Title}"
+                                           FontSize="12.5"
+                                           VerticalAlignment="Center"
+                                           MaxWidth="190"
+                                           TextTrimming="CharacterEllipsis" />
+                                <Button Classes="icon-subtle"
+                                        Width="20" Height="20" Padding="0"
                                         Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CloseTabCommand}"
-                                        CommandParameter="{Binding}" ToolTip.Tip="Close tab (Ctrl+Shift+W)">✕</Button>
+                                        CommandParameter="{Binding}"
+                                        ToolTip.Tip="Close tab (Ctrl+Shift+W)">
+                                    <PathIcon Width="9" Height="9"
+                                              Data="M19,6.41 L17.59,5 L12,10.59 L6.41,5 L5,6.41 L10.59,12 L5,17.59 L6.41,19 L12,13.41 L17.59,19 L19,17.59 L13.41,12 Z" />
+                                </Button>
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -83,7 +139,8 @@
             </DockPanel>
         </Border>
 
-        <!-- Active tab content via DataTemplates above. -->
+        <!-- Active tab content -->
         <ContentControl Content="{Binding SelectedTab}" />
     </DockPanel>
 </Window>
+
