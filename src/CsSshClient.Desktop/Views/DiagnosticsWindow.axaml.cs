@@ -1,5 +1,7 @@
 using Avalonia.Controls;
+using Avalonia.Data.Converters;
 using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CsSshClient.Core.Services;
@@ -19,6 +21,28 @@ public partial class DiagnosticsWindow : Window
 {
     private DiagnosticsViewModel? _vm;
 
+    /// <summary>Severity tinting for log lines (0.2.28).</summary>
+    public static readonly IValueConverter SeverityBrushConverter =
+        new FuncValueConverter<string, IBrush>(line =>
+        {
+            if (line is null)
+            {
+                return Brushes.Transparent;
+            }
+
+            if (line.Contains(": [error]", StringComparison.OrdinalIgnoreCase) || line.Contains(" error", StringComparison.OrdinalIgnoreCase))
+            {
+                return new SolidColorBrush(Color.Parse("#18F48771"));
+            }
+
+            if (line.Contains(": [warn]", StringComparison.OrdinalIgnoreCase) || line.Contains(" warn", StringComparison.OrdinalIgnoreCase))
+            {
+                return new SolidColorBrush(Color.Parse("#18CCA700"));
+            }
+
+            return Brushes.Transparent;
+        });
+
     /// <summary>Design-time / XAML constructor.</summary>
     public DiagnosticsWindow()
     {
@@ -35,11 +59,11 @@ public partial class DiagnosticsWindow : Window
         var list = this.FindControl<ListBox>("LogList")!;
         // Auto-scroll: after each batched flush the collection changes; post the
         // scroll so layout has measured the new items first.
-        vm.Lines.CollectionChanged += (_, _) =>
+        vm.FilteredLines.CollectionChanged += (_, _) =>
         {
-            if (vm.AutoScroll && vm.Lines.Count > 0)
+            if (vm.AutoScroll && vm.FilteredLines.Count > 0)
             {
-                Dispatcher.UIThread.Post(() => list.ScrollIntoView(vm.Lines[^1]), DispatcherPriority.Background);
+                Dispatcher.UIThread.Post(() => list.ScrollIntoView(vm.FilteredLines[^1]), DispatcherPriority.Background);
             }
         };
 
@@ -81,16 +105,27 @@ public partial class DiagnosticsWindow : Window
         if (string.IsNullOrWhiteSpace(path)) return;
 
         // Native dumps opt-in with explicit warning (default No).
-        var includeNative = false;
-        if (diag.Config.ExportDefaultIncludeNativeDumps)
+        var includeNative = await ConfirmIncludeNativeDumpsAsync(diag.Config.ExportDefaultIncludeNativeDumps);
+        if (includeNative is null)
         {
-            // still confirm; default only preselects in future UI
+            _vm.StatusText = "Export cancelled.";
+            return;
         }
+
+        await _vm.ExportBundleAsync(path, includeNative.Value);
+    }
+
+    private async Task<bool?> ConfirmIncludeNativeDumpsAsync(bool defaultIncludeNativeDumps)
+    {
+        var tcs = new TaskCompletionSource<bool?>();
+        var noBtn = new Button { Name = "NoBtn", Content = "No (recommended)", MinWidth = 140, IsDefault = !defaultIncludeNativeDumps };
+        var yesBtn = new Button { Name = "YesBtn", Content = "Include native dumps", MinWidth = 140, IsDefault = defaultIncludeNativeDumps };
+        var cancelBtn = new Button { Name = "CancelBtn", Content = "Cancel", MinWidth = 80, IsCancel = true };
         var confirm = new Window
         {
             Title = "Include native dumps?",
-            Width = 560,
-            Height = 190,
+            Width = 580,
+            Height = 210,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Content = new StackPanel
             {
@@ -98,32 +133,27 @@ public partial class DiagnosticsWindow : Window
                 Spacing = 12,
                 Children =
                 {
-                    new TextBlock { Text = "Include native memory dumps (.dmp/core) if present? Native dumps may contain secrets from process memory. Default is No.", TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                    new TextBlock
+                    {
+                        Text = "Include native memory dumps (.dmp/core) if present? Native dumps may contain secrets from process memory. Default is No.",
+                        TextWrapping = Avalonia.Media.TextWrapping.Wrap
+                    },
                     new StackPanel
                     {
                         Orientation = Avalonia.Layout.Orientation.Horizontal,
                         Spacing = 8,
-                        Children =
-                        {
-                            new Button { Name = "NoBtn", Content = "No (recommended)", IsDefault = true },
-                            new Button { Name = "YesBtn", Content = "Include native dumps" }
-                        }
+                        HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                        Children = { cancelBtn, noBtn, yesBtn }
                     }
                 }
             }
         };
-        var tcs = new TaskCompletionSource<bool>();
-        confirm.Opened += (_, _) =>
-        {
-            var panel = (StackPanel)((StackPanel)confirm.Content!).Children[1];
-            ((Button)panel.Children[0]).Click += (_, _) => { tcs.TrySetResult(false); confirm.Close(); };
-            ((Button)panel.Children[1]).Click += (_, _) => { tcs.TrySetResult(true); confirm.Close(); };
-        };
-        confirm.Closed += (_, _) => tcs.TrySetResult(false);
+        noBtn.Click += (_, _) => { tcs.TrySetResult(false); confirm.Close(); };
+        yesBtn.Click += (_, _) => { tcs.TrySetResult(true); confirm.Close(); };
+        cancelBtn.Click += (_, _) => { tcs.TrySetResult(null); confirm.Close(); };
+        confirm.Closed += (_, _) => tcs.TrySetResult(null);
         await confirm.ShowDialog(this);
-        includeNative = await tcs.Task;
-
-        await _vm.ExportBundleAsync(path, includeNative);
+        return await tcs.Task;
     }
 
     /// <summary>XAML loader hook (source-generated partial).</summary>

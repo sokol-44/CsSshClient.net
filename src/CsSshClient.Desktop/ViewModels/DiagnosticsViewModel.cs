@@ -36,6 +36,12 @@ public sealed partial class DiagnosticsViewModel : ObservableObject, IDisposable
     /// <summary>Visible log lines, oldest first (bound: <see cref="MaxLines"/>).</summary>
     public ObservableCollection<string> Lines { get; } = new();
 
+    /// <summary>Filtered view of log lines (0.2.28).</summary>
+    public ObservableCollection<string> FilteredLines { get; } = new();
+
+    /// <summary>Case-insensitive text filter for log lines (0.2.28).</summary>
+    [ObservableProperty] private string _filterText = string.Empty;
+
     /// <summary>Verbosity selector items shown in the window (index = level).</summary>
     public IReadOnlyList<string> LevelNames { get; } = ["Off", "1 — Basic", "2 — Detailed", "3 — Trace"];
 
@@ -178,6 +184,31 @@ public sealed partial class DiagnosticsViewModel : ObservableObject, IDisposable
             _pending.Clear();
         }
         Lines.Clear();
+        FilteredLines.Clear();
+    }
+
+    partial void OnFilterTextChanged(string value) => RebuildFilteredLines();
+
+    private bool MatchesFilter(string line)
+    {
+        if (string.IsNullOrWhiteSpace(FilterText))
+        {
+            return true;
+        }
+
+        return line.Contains(FilterText, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void RebuildFilteredLines()
+    {
+        FilteredLines.Clear();
+        foreach (var line in Lines)
+        {
+            if (MatchesFilter(line))
+            {
+                FilteredLines.Add(line);
+            }
+        }
     }
 
     /// <summary>0.2.6: exports a diagnostic bundle (zip) to the selected path.</summary>
@@ -264,12 +295,23 @@ public sealed partial class DiagnosticsViewModel : ObservableObject, IDisposable
         foreach (var line in batch)
         {
             Lines.Add(line);
+            if (MatchesFilter(line))
+            {
+                FilteredLines.Add(line);
+            }
         }
 
         // Ring trim: drop from the front so the newest lines always survive.
+        var trimmed = false;
         while (Lines.Count > MaxLines)
         {
             Lines.RemoveAt(0);
+            trimmed = true;
+        }
+
+        if (trimmed)
+        {
+            RebuildFilteredLines();
         }
     }
 
@@ -285,3 +327,6 @@ public sealed partial class DiagnosticsViewModel : ObservableObject, IDisposable
         DebugLog.RemoveSink(_sink);
     }
 }
+
+
+

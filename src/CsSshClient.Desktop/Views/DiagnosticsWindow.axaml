@@ -1,55 +1,86 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:CsSshClient.Desktop.ViewModels"
+        xmlns:views="using:CsSshClient.Desktop.Views"
         x:Class="CsSshClient.Desktop.Views.DiagnosticsWindow"
         x:DataType="vm:DiagnosticsViewModel"
-        Width="760" Height="480" MinWidth="420" MinHeight="240"
+        Width="860" Height="520" MinWidth="520" MinHeight="300"
+        Background="{DynamicResource AppSurfaceBrush}"
         Title="CsSshClient — Diagnostics">
 
     <DockPanel>
-        <!-- Toolbar: verbosity selector (mirrors -v/-vv/-vvv), Clear, auto-scroll. -->
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="8">
-            <TextBlock Text="Level:" VerticalAlignment="Center" />
-            <ComboBox Width="140" ItemsSource="{Binding LevelNames}"
-                      SelectedIndex="{Binding SelectedLevel}" />
-            <Button Content="Clear" Command="{Binding ClearCommand}" />
-            <CheckBox Content="Auto-scroll" IsChecked="{Binding AutoScroll}" VerticalAlignment="Center" />
-            <Button Name="ExportBundleButton" Content="Export Diagnostic Bundle..." />
-            <Button Content="Open diagnostics folder" Command="{Binding OpenDiagnosticsFolderCommand}" />
-            <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="420" />
-        </StackPanel>
+        <!-- Toolbar -->
+        <Border DockPanel.Dock="Top"
+                Background="{DynamicResource ChromeBackgroundBrush}"
+                BorderBrush="{DynamicResource SubtleBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="10,8">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                    <Button Name="ExportBundleButton" Content="Export Bundle…" />
+                    <Button Content="Open Folder" Command="{Binding OpenDiagnosticsFolderCommand}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock Text="Filter:" VerticalAlignment="Center" Classes="field-label" />
+                    <TextBox Width="220" PlaceholderText="Search log..." Text="{Binding FilterText, Mode=TwoWay}" />
+                    <TextBlock Text="Level:" VerticalAlignment="Center" Classes="field-label" />
+                    <ComboBox Width="140" ItemsSource="{Binding LevelNames}" SelectedIndex="{Binding SelectedLevel}" />
+                    <Button Content="Clear" Command="{Binding ClearCommand}" />
+                    <CheckBox Content="Auto-scroll" IsChecked="{Binding AutoScroll}" VerticalAlignment="Center" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
 
-        <TabControl>
-            <!-- Tab 1: existing read-only log (PuTTY Event Log equivalent). -->
+        <!-- Bottom status bar -->
+        <Border DockPanel.Dock="Bottom"
+                Background="{DynamicResource ChromeBackgroundBrush}"
+                BorderBrush="{DynamicResource SubtleBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="10,4">
+            <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{DynamicResource MutedTextBrush}" TextTrimming="CharacterEllipsis" />
+        </Border>
+
+        <TabControl Margin="8">
+            <!-- Tab 1: log -->
             <TabItem Header="Log">
-                <ListBox Name="LogList" ItemsSource="{Binding Lines}"
-                         FontFamily="Consolas,Menlo,monospace" FontSize="12"
-                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                         Margin="8,0,8,8">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding}" TextWrapping="NoWrap" />
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Margin="0,0,0,6" FontSize="11" Foreground="{DynamicResource MutedTextBrush}"
+                               Text="Native .dmp dumps are opt-in during export and may contain secrets from process memory." />
+                    <ListBox Name="LogList" ItemsSource="{Binding FilteredLines}"
+                             FontFamily="{StaticResource AppMonoFont}" FontSize="11.5"
+                             ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="2,1" Background="{Binding Converter={x:Static views:DiagnosticsWindow.SeverityBrushConverter}}">
+                                    <TextBlock Text="{Binding}" TextWrapping="NoWrap" />
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
             </TabItem>
 
-            <!-- Tab 2: configured-only connection settings; hidden without a terminal. -->
+            <!-- Tab 2: configured connection settings; hidden without a terminal. -->
             <TabItem Header="Connection" IsVisible="{Binding HasConnectionInfo}">
-                <ListBox ItemsSource="{Binding ConnectionFields}" Margin="8,0,8,8"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate DataType="{x:Type vm:ConnectionField}">
-                            <Grid ColumnDefinitions="180,*">
-                                <TextBlock Grid.Column="0" Text="{Binding Label}" FontWeight="SemiBold"
-                                           VerticalAlignment="Top" />
-                                <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap"
-                                           VerticalAlignment="Top" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="8" Margin="4">
+                        <TextBlock Text="CONNECTION SUMMARY" Classes="section-title" />
+                        <Border Classes="card" Padding="0">
+                            <ListBox ItemsSource="{Binding ConnectionFields}" Background="Transparent" BorderThickness="0">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:ConnectionField}">
+                                        <Grid ColumnDefinitions="180,*" Margin="8,4">
+                                            <TextBlock Grid.Column="0" Text="{Binding Label}" FontWeight="SemiBold" VerticalAlignment="Top" />
+                                            <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" VerticalAlignment="Top" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
         </TabControl>
     </DockPanel>
 </Window>
+
