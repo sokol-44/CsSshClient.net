@@ -25,6 +25,10 @@ public partial class SecretPromptDialog : Window
         this.FindControl<TextBlock>("PromptText")!.Text = prompt;
         var input = this.FindControl<TextBox>("Input")!;
         input.PasswordChar = isSecret ? '●' : '\0';
+        if (isSecret)
+        {
+            input.Classes.Add("revealPasswordButton");
+        }
         input.AttachedToVisualTree += (_, _) => input.Focus();
 
         // Esc cancels (returns null result).

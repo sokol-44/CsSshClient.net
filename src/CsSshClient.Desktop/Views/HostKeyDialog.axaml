@@ -1,25 +1,32 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="CsSshClient.Desktop.Views.HostKeyDialog"
-        Width="520" SizeToContent="Height" CanResize="False"
-        WindowStartupLocation="CenterOwner" Title="Host key verification">
-    <StackPanel Margin="16" Spacing="12">
-        <Border x:Name="WarningBanner" Background="#3A1D1D" Padding="10" CornerRadius="4" IsVisible="False">
-            <TextBlock Foreground="#F48771" TextWrapping="Wrap" FontWeight="SemiBold"
+        Width="560" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource AppSurfaceBrush}"
+        Title="Host key verification">
+    <StackPanel Margin="18" Spacing="12">
+        <Border x:Name="WarningBanner" Classes="danger-banner" BorderThickness="3,0,0,0" CornerRadius="4" Padding="10" IsVisible="False">
+            <TextBlock Classes="danger-text" TextWrapping="Wrap" FontWeight="SemiBold"
                        Text="WARNING: the host key has CHANGED since you last connected. This may indicate a man-in-the-middle attack. Only continue if you know the key was legitimately replaced." />
         </Border>
-        <TextBlock x:Name="HeaderText" TextWrapping="Wrap" />
-        <Border Background="#1E1E1E" Padding="10" CornerRadius="4">
-            <StackPanel Spacing="4">
-                <TextBlock x:Name="AlgorithmText" FontFamily="Consolas" FontSize="12" />
-                <TextBlock x:Name="FingerprintText" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" />
-                <TextBlock x:Name="PreviousText" FontFamily="Consolas" FontSize="11" Opacity="0.6" TextWrapping="Wrap" IsVisible="False" />
+
+        <TextBlock x:Name="HeaderText" TextWrapping="Wrap" FontSize="13" />
+
+        <Border Classes="card" Padding="12">
+            <StackPanel Spacing="8">
+                <TextBlock Text="FINGERPRINT" Classes="section-title" />
+                <SelectableTextBlock x:Name="AlgorithmText" FontFamily="{StaticResource AppMonoFont}" FontSize="12" />
+                <SelectableTextBlock x:Name="FingerprintText" FontFamily="{StaticResource AppMonoFont}" FontSize="12" TextWrapping="Wrap" />
+                <SelectableTextBlock x:Name="PreviousText" FontFamily="{StaticResource AppMonoFont}" FontSize="11"
+                                     Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" IsVisible="False" />
             </StackPanel>
         </Border>
+
         <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-            <Button x:Name="RejectButton" Click="OnReject">Reject</Button>
-            <Button x:Name="OnceButton" Click="OnOnce">Accept once</Button>
-            <Button x:Name="SaveButton" Classes="accent" Click="OnSave">Accept and save</Button>
+            <Button x:Name="RejectButton" IsCancel="True" MinWidth="90" HorizontalContentAlignment="Center" Click="OnReject">Reject</Button>
+            <Button x:Name="OnceButton" MinWidth="110" HorizontalContentAlignment="Center" Click="OnOnce">Accept once</Button>
+            <Button x:Name="SaveButton" Classes="accent" MinWidth="130" HorizontalContentAlignment="Center" Click="OnSave">Accept and save</Button>
         </StackPanel>
     </StackPanel>
 </Window>

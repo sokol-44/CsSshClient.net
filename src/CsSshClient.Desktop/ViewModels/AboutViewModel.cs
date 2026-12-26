@@ -107,10 +107,10 @@ public sealed class AboutViewModel : CommunityToolkit.Mvvm.ComponentModel.Observ
         return
         [
             BuildAppComponent(versionTag, buildNumber, buildDate),
-            BuildXtermComponent("XtermSharp.Net", () => XtermSharp.Net.LibraryInfo.Get().ToJson(true), () => XtermSharp.Net.LibraryInfo.Get().Version, () => XtermSharp.Net.LibraryInfo.Get().License, () => XtermSharp.Net.LibraryInfo.Get().RepositoryUrl),
-            BuildXtermComponent("XtermSharp.Net.Skia", () => XtermSharp.Net.Skia.LibraryInfo.Get().ToJson(true), () => XtermSharp.Net.Skia.LibraryInfo.Get().Version, () => XtermSharp.Net.Skia.LibraryInfo.Get().License, () => XtermSharp.Net.Skia.LibraryInfo.Get().RepositoryUrl),
-            BuildXtermComponent("XtermSharp.Net.Avalonia", () => XtermSharp.Net.Avalonia.LibraryInfo.Get().ToJson(true), () => XtermSharp.Net.Avalonia.LibraryInfo.Get().Version, () => XtermSharp.Net.Avalonia.LibraryInfo.Get().License, () => XtermSharp.Net.Avalonia.LibraryInfo.Get().RepositoryUrl),
-            BuildXtermComponent("XtermSharp.Net.Fonts.Universal", () => LibraryInfo.Get().ToJson(true), () => LibraryInfo.Get().Version, () => LibraryInfo.Get().License, () => LibraryInfo.Get().RepositoryUrl),
+            BuildXtermComponent("XtermSharp.Net", () => XtermSharp.Net.LibraryInfo.Get()),
+            BuildXtermComponent("XtermSharp.Net.Skia", () => XtermSharp.Net.Skia.LibraryInfo.Get()),
+            BuildXtermComponent("XtermSharp.Net.Avalonia", () => XtermSharp.Net.Avalonia.LibraryInfo.Get()),
+            BuildXtermComponent("XtermSharp.Net.Fonts.Universal", () => LibraryInfo.Get()),
             BuildAssemblyComponent("SSH.NET", typeof(SshClient).Assembly, "https://github.com/sshnet/SSH.NET", "MIT"),
             BuildAssemblyComponent("Avalonia", typeof(Avalonia.Application).Assembly, "https://github.com/AvaloniaUI/Avalonia", "MIT"),
             BuildAssemblyComponent("SkiaSharp", typeof(SKCanvas).Assembly, "https://github.com/mono/SkiaSharp", "MIT"),
@@ -138,16 +138,79 @@ public sealed class AboutViewModel : CommunityToolkit.Mvvm.ComponentModel.Observ
         return new AboutComponent("CsSshClient.net", $"{versionTag ?? infoVersion} (see repository)", sb.ToString().TrimEnd(), GitHubUrl);
     }
 
-    private static AboutComponent BuildXtermComponent(string name, Func<string> details, Func<string> version, Func<string> license, Func<string> url)
+    private static AboutComponent BuildXtermComponent(string name, Func<object> getInfo)
     {
         try
         {
-            return new AboutComponent(name, $"{version()} ({license()})", details(), url());
+            var info = getInfo();
+            var version = Prop(info, "Version");
+            var license = Prop(info, "License");
+            var url = Prop(info, "RepositoryUrl");
+            return new AboutComponent(name, $"{version} ({license})", FormatKeyValues(info), url);
         }
         catch (Exception ex)
         {
             return new AboutComponent(name, "metadata unavailable", $"{name}: metadata unavailable: {ex.Message}");
         }
+    }
+
+    private static string Prop(object info, string name)
+    {
+        var value = info.GetType().GetProperty(name)?.GetValue(info);
+        return value?.ToString() ?? string.Empty;
+    }
+
+    private static string FormatKeyValues(object info)
+    {
+        var sb = new StringBuilder();
+        foreach (var property in info.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            var value = property.GetValue(info);
+            if (value is null)
+            {
+                continue;
+            }
+
+            if (value is string s)
+            {
+                if (string.IsNullOrWhiteSpace(s))
+                {
+                    continue;
+                }
+
+                sb.AppendLine($"{property.Name}: {s}");
+                continue;
+            }
+
+            if (value is System.Collections.IEnumerable enumerable and not string)
+            {
+                var items = new List<string>();
+                foreach (var item in enumerable)
+                {
+                    if (item is null)
+                    {
+                        continue;
+                    }
+
+                    var text = item.ToString();
+                    if (!string.IsNullOrWhiteSpace(text))
+                    {
+                        items.Add(text);
+                    }
+                }
+
+                if (items.Count > 0)
+                {
+                    sb.AppendLine($"{property.Name}: {string.Join(", ", items)}");
+                }
+
+                continue;
+            }
+
+            sb.AppendLine($"{property.Name}: {value}");
+        }
+
+        return sb.ToString().TrimEnd();
     }
 
     private static AboutComponent BuildAssemblyComponent(string name, Assembly assembly, string url, string licenseFallback)
