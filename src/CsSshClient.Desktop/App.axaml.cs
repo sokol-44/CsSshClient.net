@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Styling;
 using CsSshClient.Core.CommandLine;
 using CsSshClient.Core.Interfaces;
 using CsSshClient.Core.Services;
@@ -11,6 +12,14 @@ using Microsoft.Extensions.DependencyInjection;
 using XtermSharp.Net.Avalonia.Fonts;
 
 namespace CsSshClient.Desktop;
+
+/// <summary>Manual theme override on top of the OS Light/Dark setting.</summary>
+public enum AppThemePreference
+{
+    System,
+    Light,
+    Dark
+}
 
 /// <summary>
 /// Avalonia application + composition root (docs/prompt/0.1.0/00): builds the DI container
@@ -27,6 +36,29 @@ public partial class App : Application
     /// pre-filled (and when complete, auto-connecting) first tab.
     /// </summary>
     public static CommandLineOptions? StartupOptions { get; set; }
+
+    /// <summary>Current manual theme preference (0.2.28).</summary>
+    public static AppThemePreference ThemePreference { get; private set; } = AppThemePreference.System;
+
+    /// <summary>
+    /// Applies a Light/Dark/System theme preference (0.2.28). System maps to
+    /// <see cref="ThemeVariant.Default"/> so Avalonia follows the OS setting.
+    /// </summary>
+    public static void ApplyTheme(AppThemePreference preference)
+    {
+        ThemePreference = preference;
+        if (Current is not App app)
+        {
+            return;
+        }
+
+        app.RequestedThemeVariant = preference switch
+        {
+            AppThemePreference.Light => ThemeVariant.Light,
+            AppThemePreference.Dark => ThemeVariant.Dark,
+            _ => ThemeVariant.Default
+        };
+    }
 
     /// <summary>Loads the XAML-defined styles and resources.</summary>
     public override void Initialize()
