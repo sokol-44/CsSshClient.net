@@ -7,65 +7,129 @@
              mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
              x:Class="CsSshClient.Desktop.Views.TerminalView"
              x:DataType="vm:TerminalViewModel"
-             Background="#0C0C0C">
+             Background="{DynamicResource TerminalBackgroundBrush}">
 
     <DockPanel>
-        <!-- 0.1.6 search bar (Ctrl+Shift+F): term entry, prev/next, match status, close. -->
-        <Border DockPanel.Dock="Top" Background="#252526" Padding="8,4"
+        <!-- 0.1.6 search bar (Ctrl+Shift+F) -->
+        <Border DockPanel.Dock="Top"
+                Background="{DynamicResource ChromeBackgroundBrush}"
+                BorderBrush="{DynamicResource SubtleBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="8,5"
                 IsVisible="{Binding IsSearchVisible}">
             <DockPanel>
-                <Button DockPanel.Dock="Right" Padding="6,1" FontSize="11" Margin="4,0,0,0"
-                        Command="{Binding CloseSearchCommand}" ToolTip.Tip="Close (Esc)">✕</Button>
-                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="11" Opacity="0.85"
-                           Margin="8,0" Text="{Binding SearchStatus}" />
-                <Button DockPanel.Dock="Right" Padding="6,1" FontSize="11" Margin="4,0,0,0"
-                        Command="{Binding SearchNextCommand}" ToolTip.Tip="Next (Enter)">↓</Button>
-                <Button DockPanel.Dock="Right" Padding="6,1" FontSize="11" Margin="4,0,0,0"
-                        Command="{Binding SearchPreviousCommand}" ToolTip.Tip="Previous (Shift+Enter)">↑</Button>
-                <TextBox x:Name="SearchBox" FontSize="12" PlaceholderText="Find in scrollback…"
+                <Button DockPanel.Dock="Right" Classes="icon-subtle"
+                        Width="26" Height="26" Margin="4,0,0,0"
+                        Command="{Binding CloseSearchCommand}"
+                        ToolTip.Tip="Close (Esc)">
+                    <PathIcon Width="10" Height="10"
+                              Data="M19,6.41 L17.59,5 L12,10.59 L6.41,5 L5,6.41 L10.59,12 L5,17.59 L6.41,19 L12,13.41 L17.59,19 L19,17.59 L13.41,12 Z" />
+                </Button>
+                <Button DockPanel.Dock="Right" Classes="icon-subtle"
+                        Width="26" Height="26" Margin="2,0,0,0"
+                        Command="{Binding SearchNextCommand}"
+                        ToolTip.Tip="Next (Enter)">
+                    <PathIcon Width="11" Height="11"
+                              Data="M7.41,8.59 L12,13.17 L16.59,8.59 L18,10 L12,16 L6,10 Z" />
+                </Button>
+                <Button DockPanel.Dock="Right" Classes="icon-subtle"
+                        Width="26" Height="26" Margin="2,0,0,0"
+                        Command="{Binding SearchPreviousCommand}"
+                        ToolTip.Tip="Previous (Shift+Enter)">
+                    <PathIcon Width="11" Height="11"
+                              Data="M7.41,15.41 L12,10.83 L16.59,15.41 L18,14 L12,8 L6,14 Z" />
+                </Button>
+                <TextBlock DockPanel.Dock="Right"
+                           VerticalAlignment="Center"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource MutedTextBrush}"
+                           Margin="10,0"
+                           Text="{Binding SearchStatus}" />
+                <TextBox x:Name="SearchBox"
+                         FontSize="12"
+                         MaxWidth="360"
+                         HorizontalAlignment="Left"
+                         MinWidth="220"
+                         PlaceholderText="Find in scrollback…"
                          Text="{Binding SearchText, Mode=TwoWay}"
                          KeyDown="OnSearchBoxKeyDown" />
             </DockPanel>
         </Border>
 
-        <!-- Disconnected banner (docs/prompt/0.1.0/04 §3): reason + Reconnect. -->
-        <Border DockPanel.Dock="Top" Background="#3A1D1D" Padding="8,6"
+        <!-- Disconnected banner with left accent stripe -->
+        <Border DockPanel.Dock="Top"
+                Classes="danger-banner"
+                BorderThickness="3,0,0,1"
+                Padding="12,7"
                 IsVisible="{Binding DisconnectReason, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
             <DockPanel>
-                <!-- 0.1.6: Cancel during auto-reconnect; manual Reconnect otherwise. -->
-                <Button DockPanel.Dock="Right" Command="{Binding CancelReconnectCommand}"
-                        IsVisible="{Binding IsReconnecting}">Cancel</Button>
-                <Button DockPanel.Dock="Right" Command="{Binding ReconnectCommand}"
-                        IsEnabled="{Binding !IsBusy}"
-                        IsVisible="{Binding !IsReconnecting}">Reconnect</Button>
-                <TextBlock Text="{Binding DisconnectReason}" VerticalAlignment="Center"
-                           TextWrapping="Wrap" Foreground="#F48771" Margin="0,0,8,0" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button Command="{Binding CancelReconnectCommand}"
+                            Padding="10,3" FontSize="12"
+                            IsVisible="{Binding IsReconnecting}"
+                            Content="Cancel" />
+                    <Button Classes="accent"
+                            Command="{Binding ReconnectCommand}"
+                            Padding="10,3" FontSize="12"
+                            IsEnabled="{Binding !IsBusy}"
+                            IsVisible="{Binding !IsReconnecting}"
+                            Content="Reconnect" />
+                </StackPanel>
+                <TextBlock Text="{Binding DisconnectReason}"
+                           VerticalAlignment="Center"
+                           TextWrapping="Wrap"
+                           FontSize="12.5"
+                           FontWeight="Medium"
+                           Foreground="{DynamicResource DangerBannerForegroundBrush}"
+                           Margin="0,0,12,0" />
             </DockPanel>
         </Border>
 
-        <!-- Status bar: user@host:port, Disconnect button, connection state dot. -->
-        <Border DockPanel.Dock="Bottom" Background="#252526" Padding="8,3">
+        <!-- Status bar -->
+        <Border DockPanel.Dock="Bottom"
+                Background="{DynamicResource ChromeBackgroundBrush}"
+                BorderBrush="{DynamicResource SubtleBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="10,3"
+                MinHeight="28">
             <DockPanel>
-                <Ellipse DockPanel.Dock="Right" Width="8" Height="8" VerticalAlignment="Center"
-                         Fill="{Binding IsConnected, Converter={x:Static views:TerminalView.StatusBrushConverter}}" />
-                <Button DockPanel.Dock="Right" Padding="8,1" FontSize="11" Margin="8,0"
-                        Command="{Binding Transfer.TogglePanelCommand}"
-                        ToolTip.Tip="SFTP / SCP transfer panel">SFTP</Button>
-                <Button DockPanel.Dock="Right" Padding="8,1" FontSize="11" Margin="8,0"
-                        Command="{Binding DisconnectCommand}"
-                        IsEnabled="{Binding IsConnected}">Disconnect</Button>
-                <!-- 0.1.6: current font size (zoom indicator). -->
-                <TextBlock DockPanel.Dock="Right" FontSize="11" VerticalAlignment="Center" Opacity="0.7"
-                           Margin="8,0" Text="{Binding FontSizeDisplay}" />
-                <TextBlock FontSize="11" VerticalAlignment="Center" Opacity="0.85">
-                    <Run Text="{Binding Profile.Username}" /><Run Text="@" /><Run Text="{Binding Profile.Host}" /><Run Text=":" /><Run Text="{Binding Profile.Port}" />
-                </TextBlock>
+                <!-- Right: zoom indicator, actions -->
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <TextBlock FontSize="11"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource MutedTextBrush}"
+                               Margin="0,0,4,0"
+                               Text="{Binding FontSizeDisplay}" />
+                    <Rectangle Width="1" Height="14" Fill="{DynamicResource SubtleBorderBrush}" />
+                    <Button Classes="status-action"
+                            Command="{Binding DisconnectCommand}"
+                            IsVisible="{Binding IsConnected}"
+                            Content="Disconnect" />
+                    <Button Classes="status-action"
+                            Command="{Binding Transfer.TogglePanelCommand}"
+                            ToolTip.Tip="SFTP / SCP transfer panel"
+                            Content="SFTP" />
+                </StackPanel>
+
+                <!-- Left: status dot + endpoint -->
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Ellipse x:Name="StatusDot" Width="8" Height="8" VerticalAlignment="Center"
+                             Fill="{Binding IsConnected, Converter={x:Static views:TerminalView.StatusBrushConverter}}" />
+                    <TextBlock FontSize="11.5"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource PrimaryTextBrush}"
+                               FontFamily="{StaticResource AppMonoFont}">
+                        <Run Text="{Binding Profile.Username}" /><Run Text="@" /><Run Text="{Binding Profile.Host}" /><Run Text=":" /><Run Text="{Binding Profile.Port}" />
+                    </TextBlock>
+                </StackPanel>
             </DockPanel>
         </Border>
 
-        <!-- 0.1.35: flat SFTP/SCP panel. Not a browser — one directory, explicit
-             local/remote names, and six actions. All commands live in the VM. -->
-        <Border DockPanel.Dock="Bottom" Background="#1E1E1E" BorderBrush="#333333" BorderThickness="0,1,0,0"
+        <!-- 0.1.35 SFTP/SCP panel: layout unchanged (theme brushes only) -->
+        <Border DockPanel.Dock="Bottom"
+                Background="{DynamicResource ElevatedSurfaceBrush}"
+                BorderBrush="{DynamicResource SubtleBorderBrush}"
+                BorderThickness="0,1,0,0"
                 Padding="8" MinHeight="230" MaxHeight="330"
                 IsVisible="{Binding Transfer.IsPanelVisible}">
             <DockPanel>
@@ -124,18 +188,21 @@
             </DockPanel>
         </Border>
 
-        <!-- Terminal surface; created in code-behind (needs the bridge instance).
-             Right-click context menu per docs/prompt/0.1.0/04 §3 (handlers live in code-behind:
-             clipboard access needs the control, not the VM). -->
-        <Panel x:Name="TerminalHost" Margin="4">
-            <Panel.ContextMenu>
-                <ContextMenu>
-                    <MenuItem Header="Copy (Ctrl+Shift+C)" Click="OnMenuCopy" />
-                    <MenuItem Header="Paste (Ctrl+Shift+V)" Click="OnMenuPaste" />
-                    <Separator />
-                    <MenuItem Header="Clear Scrollback" Click="OnMenuClearScrollback" />
-                </ContextMenu>
-            </Panel.ContextMenu>
-        </Panel>
+        <!-- Terminal surface: follows active theme (0.2.28 D5 = B). -->
+        <Border Background="{DynamicResource TerminalBackgroundBrush}">
+            <Panel x:Name="TerminalHost"
+                   Background="{DynamicResource TerminalBackgroundBrush}"
+                   Margin="4">
+                <Panel.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Copy (Ctrl+Shift+C)" Click="OnMenuCopy" />
+                        <MenuItem Header="Paste (Ctrl+Shift+V)" Click="OnMenuPaste" />
+                        <Separator />
+                        <MenuItem Header="Clear Scrollback" Click="OnMenuClearScrollback" />
+                    </ContextMenu>
+                </Panel.ContextMenu>
+            </Panel>
+        </Border>
     </DockPanel>
 </UserControl>
+

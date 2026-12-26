@@ -1,13 +1,17 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
 using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using CsSshClient.Desktop.Services;
 using CsSshClient.Desktop.ViewModels;
+using XtermSharp.Net.Avalonia.Bridge;
 using XtermSharp.Net.Avalonia.Controls;
 
 namespace CsSshClient.Desktop.Views;
@@ -19,18 +23,39 @@ namespace CsSshClient.Desktop.Views;
 /// </summary>
 public partial class TerminalView : UserControl
 {
-    private TerminalControl? _control;
+    private static readonly ISolidColorBrush ConnectedDarkBrush = new SolidColorBrush(Color.Parse("#4EC94E"));
+    private static readonly ISolidColorBrush ConnectedLightBrush = new SolidColorBrush(Color.Parse("#107C10"));
+    private static readonly ISolidColorBrush DisconnectedBrush = new SolidColorBrush(Color.Parse("#6E6E6E"));
 
-    /// <summary>Green/grey status dot converter for the status bar.</summary>
+    private TerminalControl? _control;
+    private TerminalBridge? _clipboardBridge;
+    private Action<string>? _clipboardWriteHandler;
+    private Action<string>? _clipboardQueryHandler;
+
+    /// <summary>Green/grey status dot converter for the status bar (theme-aware, 0.2.28).</summary>
     public static readonly IValueConverter StatusBrushConverter =
         new FuncValueConverter<bool, IBrush>(connected =>
-            connected ? new SolidColorBrush(Color.Parse("#4EC94E")) : new SolidColorBrush(Color.Parse("#6E6E6E")));
+        {
+            if (!connected)
+            {
+                return DisconnectedBrush;
+            }
+
+            return Application.Current?.ActualThemeVariant == ThemeVariant.Light
+                ? ConnectedLightBrush
+                : ConnectedDarkBrush;
+        });
 
     /// <summary>Loads the XAML layout.</summary>
     public TerminalView()
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
+        ActualThemeVariantChanged += (_, _) =>
+        {
+            SyncTerminalThemeColors();
+            UpdateStatusDot();
+        };
     }
 
     /// <summary>XAML loader hook.</summary>
@@ -82,6 +107,7 @@ public partial class TerminalView : UserControl
         }
 
         RebuildControl();
+        UpdateStatusDot();
     }
 
     private TerminalViewModel? _subscribedVm;
@@ -120,6 +146,10 @@ public partial class TerminalView : UserControl
             {
                 _control?.Focus(); // Esc/close returns typing to the session
             }
+        }
+        else if (e.PropertyName == nameof(TerminalViewModel.IsConnected))
+        {
+            UpdateStatusDot();
         }
     }
 
@@ -160,6 +190,7 @@ public partial class TerminalView : UserControl
             return;
         }
 
+        DetachClipboardHandlers();
         host.Children.Clear();
         _control = null;
 
@@ -187,14 +218,80 @@ public partial class TerminalView : UserControl
             // thread; clipboard APIs are UI-thread-only, so post to the dispatcher.
             // No VM state: clipboard I/O is a view concern (like Copy/Paste menu).
             var bridge = vm.Bridge;
-            bridge.ClipboardWriteRequested += text =>
-                Dispatcher.UIThread.Post(() => _ = Osc52WriteAsync(text));
-            bridge.ClipboardQueryRequested += selection =>
-                Dispatcher.UIThread.Post(() => _ = Osc52QueryAsync(bridge, selection));
+            _clipboardBridge = bridge;
+            _clipboardWriteHandler = text => Dispatcher.UIThread.Post(() => _ = Osc52WriteAsync(text));
+            _clipboardQueryHandler = selection => Dispatcher.UIThread.Post(() => _ = Osc52QueryAsync(bridge, selection));
+            bridge.ClipboardWriteRequested += _clipboardWriteHandler;
+            bridge.ClipboardQueryRequested += _clipboardQueryHandler;
+
+            // 0.2.28 (D5 = B): keep engine default fg/bg aligned with the active theme.
+            SyncTerminalThemeColors();
 
             // Focus so keystrokes reach the terminal immediately (docs/prompt/0.1.0/04 §3).
             _control.AttachedToVisualTree += (_, _) => _control.Focus();
         }
+    }
+
+    private void DetachClipboardHandlers()
+    {
+        if (_clipboardBridge is null)
+        {
+            return;
+        }
+
+        if (_clipboardWriteHandler is not null)
+        {
+            _clipboardBridge.ClipboardWriteRequested -= _clipboardWriteHandler;
+        }
+
+        if (_clipboardQueryHandler is not null)
+        {
+            _clipboardBridge.ClipboardQueryRequested -= _clipboardQueryHandler;
+        }
+
+        _clipboardBridge = null;
+        _clipboardWriteHandler = null;
+        _clipboardQueryHandler = null;
+    }
+
+    private void UpdateStatusDot()
+    {
+        if (this.FindControl<Ellipse>("StatusDot") is not { } dot || DataContext is not TerminalViewModel vm)
+        {
+            return;
+        }
+
+        if (!vm.IsConnected)
+        {
+            dot.Fill = DisconnectedBrush;
+            return;
+        }
+
+        dot.Fill = ActualThemeVariant == ThemeVariant.Light ? ConnectedLightBrush : ConnectedDarkBrush;
+    }
+
+    /// <summary>
+    /// Syncs the terminal engine default foreground/background with the active app theme (0.2.28 D5 = B).
+    /// Uses OSC 10/11 through the public parser path so the engine's own color context stays readable.
+    /// </summary>
+    private void SyncTerminalThemeColors()
+    {
+        if (DataContext is not TerminalViewModel vm)
+        {
+            return;
+        }
+
+        var isLight = ActualThemeVariant == ThemeVariant.Light;
+        var fg = isLight ? "#1A1A1E" : "#BBBBBB";
+        var bg = isLight ? "#FFFFFF" : "#000000";
+
+        // Serialize with the bridge/transport path; never await while holding the lock.
+        lock (vm.Bridge.AcquireLock())
+        {
+            vm.Bridge.Terminal.Feed($"\u001b]10;{fg}\u0007\u001b]11;{bg}\u0007");
+        }
+
+        vm.Bridge.MarkDirty();
     }
 
     /// <summary>
@@ -219,7 +316,7 @@ public partial class TerminalView : UserControl
     /// remote via the bridge. Empty/unavailable clipboard → empty payload so
     /// waiting apps don't hang. UI thread only.
     /// </summary>
-    private async Task Osc52QueryAsync(XtermSharp.Net.Avalonia.Bridge.TerminalBridge bridge, string selection)
+    private async Task Osc52QueryAsync(TerminalBridge bridge, string selection)
     {
         string? text = null;
         if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
@@ -232,3 +329,9 @@ public partial class TerminalView : UserControl
         bridge.SendClipboardQueryResponse(selection, text);
     }
 }
+
+
+
+
+
+
