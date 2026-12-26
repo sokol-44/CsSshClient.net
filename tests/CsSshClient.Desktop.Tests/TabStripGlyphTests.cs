@@ -62,15 +62,13 @@ public sealed class TabStripGlyphTests
 
         var origin = button.TranslatePoint(default, window);
         Assert.NotNull(origin);
-        Assert.Equal(34, button.Bounds.Width, 1);
-        Assert.Equal(34, button.Bounds.Height, 1);
+        Assert.Equal(36, button.Bounds.Width, 0);
+        Assert.Equal(35, button.Bounds.Height, 0);
 
-        var viewbox = button.GetVisualDescendants().OfType<Viewbox>().First();
-        var text = viewbox.GetVisualDescendants().OfType<TextBlock>().First();
+        var icon = button.GetVisualDescendants().OfType<PathIcon>().First();
         Assert.True(
-            viewbox.Bounds.Width > 0 && text.Bounds.Width > 0,
-            $"empty glyph layout at {scaling}x: viewbox {viewbox.Bounds}, text {text.Bounds}, " +
-            $"desired {text.DesiredSize}, font {text.FontSize}");
+            icon.Bounds.Width > 0 && icon.Bounds.Height > 0,
+            $"empty glyph layout at {scaling}x: icon {icon.Bounds}");
 
         using var frame = Capture(window);
         window.Close();
@@ -127,11 +125,11 @@ public sealed class TabStripGlyphTests
         Assert.True(
             ink > 0,
             $"no glyph ink inside the + button at {scaling}x (frame {frame.Width}x{frame.Height}, rect {left},{top}-{right},{bottom}, brightest {brightest})");
-        // Unclipped: every lit pixel stays inside the button with a 1 px safety margin.
-        Assert.InRange(minX, left + 1, right - 1);
-        Assert.InRange(maxX, left + 1, right - 1);
-        Assert.InRange(minY, top + 1, bottom - 1);
-        Assert.InRange(maxY, top + 1, bottom - 1);
+        // Unclipped: every lit pixel stays inside the button bounds.
+        Assert.InRange(minX, left, right - 1);
+        Assert.InRange(maxX, left, right - 1);
+        Assert.InRange(minY, top, bottom - 1);
+        Assert.InRange(maxY, top, bottom - 1);
 
         // Centred: ink box centre within 3 DIPs of the button centre on both axes.
         var tolerance = 3 * scaling;

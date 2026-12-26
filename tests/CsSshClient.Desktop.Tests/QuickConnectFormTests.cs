@@ -80,7 +80,7 @@ public sealed class QuickConnectFormTests
         }
     }
 
-    /// <summary>The combo stretches across the <c>*</c> column; no fixed width, no placeholder hack.</summary>
+    /// <summary>The combo stretches across the font-family column; no fixed width, no placeholder hack.</summary>
     [AvaloniaFact]
     public void FontCombo_FillsStarColumn()
     {
@@ -88,14 +88,15 @@ public sealed class QuickConnectFormTests
         var (window, view) = Show(vm);
 
         var combo = FontCombo(view);
-        var grid = Assert.IsType<Grid>(combo.Parent);
+        var host = Assert.IsType<StackPanel>(combo.Parent);
+        var grid = Assert.IsType<Grid>(host.Parent);
         var columnWidth = grid.ColumnDefinitions[0].ActualWidth;
 
         Assert.Equal(HorizontalAlignment.Stretch, combo.HorizontalAlignment);
         Assert.True(double.IsNaN(combo.Width), "combo must not pin a fixed Width");
         Assert.True(string.IsNullOrEmpty(combo.PlaceholderText), "placeholder must not stand in for a value");
         Assert.True(columnWidth > 100, $"star column measured {columnWidth}");
-        var expected = columnWidth - combo.Margin.Left - combo.Margin.Right;
+        var expected = columnWidth - host.Margin.Left - host.Margin.Right;
         Assert.True(
             combo.Bounds.Width >= expected - 1,
             $"combo width {combo.Bounds.Width} does not fill column {columnWidth} (minus margins {expected})");

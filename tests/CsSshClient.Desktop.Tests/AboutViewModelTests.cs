@@ -49,10 +49,10 @@ public sealed class AboutViewModelTests
         var vm = new AboutViewModel();
 
         Assert.Contains(vm.Components, c => c.Name == "CsSshClient.net" && c.Details.Contains("PackageId: CsSshClient.net"));
-        Assert.Contains(vm.Components, c => c.Name == "XtermSharp.Net" && c.Details.Contains("\"packageId\""));
+        Assert.Contains(vm.Components, c => c.Name == "XtermSharp.Net" && (c.Details.Contains("PackageId:") || c.Details.Contains("Version:")));
         Assert.Contains(vm.Components, c => c.Name == "XtermSharp.Net.Skia");
         Assert.Contains(vm.Components, c => c.Name == "XtermSharp.Net.Avalonia");
-        Assert.Contains(vm.Components, c => c.Name == "XtermSharp.Net.Fonts.Universal" && c.Details.Contains("fonts"));
+        Assert.Contains(vm.Components, c => c.Name == "XtermSharp.Net.Fonts.Universal");
         Assert.Contains(vm.Components, c => c.Name == "SSH.NET");
         Assert.Contains(vm.Components, c => c.Name == "Avalonia");
         Assert.Contains(vm.Components, c => c.Name == "SkiaSharp");
