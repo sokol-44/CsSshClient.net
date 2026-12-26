@@ -3,6 +3,15 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.28 (complete)
+
+- Desktop UI redesign (scope A, work item `20261213-1207-ui-desktop-ux-and-presentation-gaps`, `docs/project-prompts/0.2.28-*`): professional Windows-first Avalonia Fluent Light/Dark chrome with `System`/`Light`/`Dark` manual override (`AppThemePreference` / `ApplyTheme`), paired `ThemeDictionaries`, reusable card/footer/button styles, and monochrome vector icons.
+- Terminal theme (D5 = B): terminal viewport/canvas/resize gutters follow the active theme (`TerminalBackgroundBrush` Light `#FFFFFF`, Dark `#000000`); terminal engine default fg/bg synced via OSC 10/11 on rebuild and theme change for readable text.
+- Views redesigned (kept `x:Name`/binding/handler contracts): `MainWindow` (compact tab strip, named `TabStripBorder`, settings/theme gear, diagnostics/about icons), `QuickConnectView` (filterable saved-sessions sidebar, grouped destination/auth/font cards, anchored footer, Enter/Ctrl+F/Delete shortcuts), `TerminalView` (28 px status bar, compact disconnected banner, Disconnect hidden when disconnected, SFTP panel brush-swap only), `AdvancedOptionsWindow` (Connection/Proxy/Port forwarding/Security tabs, keepalive unit, validation above footer), `DiagnosticsWindow` (filter/level toolbar, bottom status, severity-tinted log, selectable connection summary, `.dmp` opt-in warning).
+- Dialogs/About: `HostKeyDialog` selectable fingerprints + fail-closed Reject/Cancel; `SecretPromptDialog` wrapped prompt + reveal-password class only for secrets; `AboutWindow` theme-aware two-column cards with selectable component details and `Key: Value` metadata (XtermSharp.Net LibraryInfo formatted, no raw JSON).
+- Fixes: `MainWindow` named tab-strip lookup for `--no-tabs`; `TerminalView` static frozen theme-aware status brushes + clipboard subscription detach on rebuild; diagnostics export confirmation returns `bool?` so window close cancels export.
+- Verification: `dotnet build CsSshClient.slnx -c Debug` PASS; `dotnet test CsSshClient.slnx -c Debug --no-build` PASS (Desktop 155, Core 198, Ssh 153 passed/4 skipped); `dotnet format --verify-no-changes` PASS; `pwsh -NoProfile -File tools/dev.ps1 check` PASS.
+
 ## 0.2.16 (complete)
 
 - Upgrade: bumped XtermSharp.Net.Avalonia dependency from [0.2.9] to [0.2.19] (complete NuGet set: Core/Skia/Avalonia/Fonts.Universal 0.2.19).

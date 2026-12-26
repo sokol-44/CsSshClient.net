@@ -1,0 +1,207 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:CsSshClient.Desktop.ViewModels"
+             xmlns:views="using:CsSshClient.Desktop.Views"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
+             x:Class="CsSshClient.Desktop.Views.TerminalView"
+             x:DataType="vm:TerminalViewModel"
+             Background="{DynamicResource TerminalBackgroundBrush}">
+
+    <DockPanel>
+        <!-- 0.1.6 search bar (Ctrl+Shift+F) -->
+        <Border DockPanel.Dock="Top"
+                Background="{DynamicResource ChromeBackgroundBrush}"
+                BorderBrush="{DynamicResource SubtleBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="8,5"
+                IsVisible="{Binding IsSearchVisible}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="icon-subtle"
+                        Width="26" Height="26" Margin="4,0,0,0"
+                        Command="{Binding CloseSearchCommand}"
+                        ToolTip.Tip="Close (Esc)">
+                    <PathIcon Width="10" Height="10"
+                              Data="M19,6.41 L17.59,5 L12,10.59 L6.41,5 L5,6.41 L10.59,12 L5,17.59 L6.41,19 L12,13.41 L17.59,19 L19,17.59 L13.41,12 Z" />
+                </Button>
+                <Button DockPanel.Dock="Right" Classes="icon-subtle"
+                        Width="26" Height="26" Margin="2,0,0,0"
+                        Command="{Binding SearchNextCommand}"
+                        ToolTip.Tip="Next (Enter)">
+                    <PathIcon Width="11" Height="11"
+                              Data="M7.41,8.59 L12,13.17 L16.59,8.59 L18,10 L12,16 L6,10 Z" />
+                </Button>
+                <Button DockPanel.Dock="Right" Classes="icon-subtle"
+                        Width="26" Height="26" Margin="2,0,0,0"
+                        Command="{Binding SearchPreviousCommand}"
+                        ToolTip.Tip="Previous (Shift+Enter)">
+                    <PathIcon Width="11" Height="11"
+                              Data="M7.41,15.41 L12,10.83 L16.59,15.41 L18,14 L12,8 L6,14 Z" />
+                </Button>
+                <TextBlock DockPanel.Dock="Right"
+                           VerticalAlignment="Center"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource MutedTextBrush}"
+                           Margin="10,0"
+                           Text="{Binding SearchStatus}" />
+                <TextBox x:Name="SearchBox"
+                         FontSize="12"
+                         MaxWidth="360"
+                         HorizontalAlignment="Left"
+                         MinWidth="220"
+                         PlaceholderText="Find in scrollback…"
+                         Text="{Binding SearchText, Mode=TwoWay}"
+                         KeyDown="OnSearchBoxKeyDown" />
+            </DockPanel>
+        </Border>
+
+        <!-- Disconnected banner with left accent stripe -->
+        <Border DockPanel.Dock="Top"
+                Classes="danger-banner"
+                BorderThickness="3,0,0,1"
+                Padding="12,7"
+                IsVisible="{Binding DisconnectReason, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button Command="{Binding CancelReconnectCommand}"
+                            Padding="10,3" FontSize="12"
+                            IsVisible="{Binding IsReconnecting}"
+                            Content="Cancel" />
+                    <Button Classes="accent"
+                            Command="{Binding ReconnectCommand}"
+                            Padding="10,3" FontSize="12"
+                            IsEnabled="{Binding !IsBusy}"
+                            IsVisible="{Binding !IsReconnecting}"
+                            Content="Reconnect" />
+                </StackPanel>
+                <TextBlock Text="{Binding DisconnectReason}"
+                           VerticalAlignment="Center"
+                           TextWrapping="Wrap"
+                           FontSize="12.5"
+                           FontWeight="Medium"
+                           Foreground="{DynamicResource DangerBannerForegroundBrush}"
+                           Margin="0,0,12,0" />
+            </DockPanel>
+        </Border>
+
+        <!-- Status bar -->
+        <Border DockPanel.Dock="Bottom"
+                Background="{DynamicResource ChromeBackgroundBrush}"
+                BorderBrush="{DynamicResource SubtleBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="10,3"
+                MinHeight="28">
+            <DockPanel>
+                <!-- Right: zoom indicator, actions -->
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <TextBlock FontSize="11"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource MutedTextBrush}"
+                               Margin="0,0,4,0"
+                               Text="{Binding FontSizeDisplay}" />
+                    <Rectangle Width="1" Height="14" Fill="{DynamicResource SubtleBorderBrush}" />
+                    <Button Classes="status-action"
+                            Command="{Binding DisconnectCommand}"
+                            IsVisible="{Binding IsConnected}"
+                            Content="Disconnect" />
+                    <Button Classes="status-action"
+                            Command="{Binding Transfer.TogglePanelCommand}"
+                            ToolTip.Tip="SFTP / SCP transfer panel"
+                            Content="SFTP" />
+                </StackPanel>
+
+                <!-- Left: status dot + endpoint -->
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Ellipse Width="8" Height="8" VerticalAlignment="Center"
+                             Fill="{Binding IsConnected, Converter={x:Static views:TerminalView.StatusBrushConverter}}" />
+                    <TextBlock FontSize="11.5"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource PrimaryTextBrush}"
+                               FontFamily="{StaticResource AppMonoFont}">
+                        <Run Text="{Binding Profile.Username}" /><Run Text="@" /><Run Text="{Binding Profile.Host}" /><Run Text=":" /><Run Text="{Binding Profile.Port}" />
+                    </TextBlock>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- 0.1.35 SFTP/SCP panel: layout unchanged (theme brushes only) -->
+        <Border DockPanel.Dock="Bottom"
+                Background="{DynamicResource ElevatedSurfaceBrush}"
+                BorderBrush="{DynamicResource SubtleBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="8" MinHeight="230" MaxHeight="330"
+                IsVisible="{Binding Transfer.IsPanelVisible}">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <Button DockPanel.Dock="Right" Margin="6,0,0,0" Padding="10,2"
+                            Command="{Binding Transfer.ListDirectoryCommand}">List</Button>
+                    <Button DockPanel.Dock="Right" Margin="6,0,0,0" Padding="10,2"
+                            Command="{Binding Transfer.CancelCommand}">Cancel</Button>
+                    <TextBox FontSize="12" PlaceholderText="Remote directory (.)"
+                             Text="{Binding Transfer.RemotePath, Mode=TwoWay}" />
+                </DockPanel>
+
+                <ListBox DockPanel.Dock="Top" Height="96" FontSize="12"
+                         ItemsSource="{Binding Transfer.Entries}"
+                         SelectedItem="{Binding Transfer.SelectedEntry, Mode=TwoWay}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock>
+                                <Run Text="{Binding Name}" />
+                                <Run Text="  " />
+                                <Run Text="{Binding Length}" />
+                                <Run Text=" bytes" />
+                            </TextBlock>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="11" Margin="8,0"
+                               MaxWidth="360" TextTrimming="CharacterEllipsis" Text="{Binding Transfer.Status}" />
+                    <ProgressBar Minimum="0" Maximum="{Binding Transfer.ProgressTotal}"
+                                 Value="{Binding Transfer.ProgressBytes}" Height="10" />
+                </DockPanel>
+
+                <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" Margin="0,6,0,0">
+                    <TextBox Grid.Row="0" Grid.Column="0" Margin="0,0,6,4" FontSize="12"
+                             PlaceholderText="Local file path" Text="{Binding Transfer.LocalPath, Mode=TwoWay}" />
+                    <TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,6,4" FontSize="12"
+                             PlaceholderText="Remote file name" Text="{Binding Transfer.RemoteFileName, Mode=TwoWay}" />
+                    <TextBox Grid.Row="0" Grid.Column="2" Margin="0,0,6,4" FontSize="12"
+                             PlaceholderText="New folder name" Text="{Binding Transfer.NewFolderName, Mode=TwoWay}" />
+
+                    <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" Spacing="4">
+                        <Button Padding="8,2" Command="{Binding Transfer.UploadCommand}">SFTP Upload</Button>
+                        <Button Padding="8,2" Command="{Binding Transfer.DownloadCommand}">SFTP Download</Button>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                        <Button Padding="8,2" Command="{Binding Transfer.ScpUploadCommand}">SCP Upload</Button>
+                        <Button Padding="8,2" Command="{Binding Transfer.ScpDownloadCommand}">SCP Download</Button>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                        <Button Padding="8,2" Command="{Binding Transfer.CreateDirectoryCommand}">New Folder</Button>
+                        <Button Padding="8,2" Command="{Binding Transfer.DeleteCommand}">Delete</Button>
+                    </StackPanel>
+                </Grid>
+            </DockPanel>
+        </Border>
+
+        <!-- Terminal surface: pinned pure #000000 in both Light and Dark themes -->
+        <Border Background="{DynamicResource TerminalBackgroundBrush}">
+            <Panel x:Name="TerminalHost"
+                   Background="{DynamicResource TerminalBackgroundBrush}"
+                   Margin="4">
+                <Panel.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Copy (Ctrl+Shift+C)" Click="OnMenuCopy" />
+                        <MenuItem Header="Paste (Ctrl+Shift+V)" Click="OnMenuPaste" />
+                        <Separator />
+                        <MenuItem Header="Clear Scrollback" Click="OnMenuClearScrollback" />
+                    </ContextMenu>
+                </Panel.ContextMenu>
+            </Panel>
+        </Border>
+    </DockPanel>
+</UserControl>

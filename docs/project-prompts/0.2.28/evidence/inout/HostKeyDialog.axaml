@@ -1,0 +1,70 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="CsSshClient.Desktop.Views.HostKeyDialog"
+        Width="540" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource AppSurfaceBrush}"
+        Title="Host key verification">
+
+    <DockPanel>
+        <!-- Fail-closed footer bar -->
+        <Border DockPanel.Dock="Bottom" Classes="footer-bar">
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                <Button x:Name="RejectButton" IsCancel="True" Click="OnReject" Content="Reject" />
+                <Button x:Name="OnceButton" Click="OnOnce" Content="Accept once" />
+                <Button x:Name="SaveButton" Classes="accent" Click="OnSave" Content="Accept and save" />
+            </StackPanel>
+        </Border>
+
+        <StackPanel Margin="20" Spacing="12">
+            <!-- Key mismatch banner -->
+            <Border x:Name="WarningBanner"
+                    Classes="danger-banner"
+                    BorderThickness="3,0,0,0"
+                    CornerRadius="4"
+                    Padding="12,10"
+                    IsVisible="False">
+                <Grid ColumnDefinitions="Auto,*">
+                    <PathIcon Grid.Column="0"
+                              Width="18" Height="18"
+                              Margin="0,1,10,0"
+                              VerticalAlignment="Top"
+                              Foreground="{DynamicResource DangerAccentBrush}"
+                              Data="M12,5.99 L19.53,19 H4.47 L12,5.99 M12,2 L1,21 H23 L12,2 Z M13,16 H11 V18 H13 Z M13,10 H11 V14 H13 Z" />
+                    <TextBlock Grid.Column="1"
+                               Foreground="{DynamicResource DangerBannerForegroundBrush}"
+                               TextWrapping="Wrap"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               Text="WARNING: the host key has CHANGED since you last connected. This may indicate a man-in-the-middle attack. Only continue if you know the key was legitimately replaced." />
+                </Grid>
+            </Border>
+
+            <TextBlock x:Name="HeaderText"
+                       FontSize="13.5"
+                       FontWeight="Medium"
+                       TextWrapping="Wrap" />
+
+            <!-- Copyable fingerprint card -->
+            <Border Classes="well" Padding="12,10">
+                <StackPanel Spacing="6">
+                    <TextBlock x:Name="AlgorithmText"
+                               FontFamily="{StaticResource AppMonoFont}"
+                               FontSize="12"
+                               Foreground="{DynamicResource MutedTextBrush}" />
+                    <SelectableTextBlock x:Name="FingerprintText"
+                                         FontFamily="{StaticResource AppMonoFont}"
+                                         FontSize="12.5"
+                                         FontWeight="SemiBold"
+                                         TextWrapping="Wrap" />
+                    <SelectableTextBlock x:Name="PreviousText"
+                                         FontFamily="{StaticResource AppMonoFont}"
+                                         FontSize="11.5"
+                                         Foreground="{DynamicResource MutedTextBrush}"
+                                         TextWrapping="Wrap"
+                                         IsVisible="False" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </DockPanel>
+</Window>

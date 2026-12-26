@@ -1,0 +1,132 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:CsSshClient.Desktop.ViewModels"
+        x:Class="CsSshClient.Desktop.Views.DiagnosticsWindow"
+        x:DataType="vm:DiagnosticsViewModel"
+        Width="880" Height="540" MinWidth="600" MinHeight="320"
+        Background="{DynamicResource AppSurfaceBrush}"
+        Title="CsSshClient — Diagnostics">
+
+    <DockPanel>
+        <!-- Top toolbar: left log controls, right bundle/folder actions (prevents clipping) -->
+        <Border DockPanel.Dock="Top"
+                Background="{DynamicResource ChromeBackgroundBrush}"
+                BorderBrush="{DynamicResource SubtleBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="10,7">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button Name="ExportBundleButton"
+                            Classes="accent"
+                            Padding="10,4"
+                            Content="Export Bundle…" />
+                    <Button Command="{Binding OpenDiagnosticsFolderCommand}"
+                            Padding="8,4"
+                            ToolTip.Tip="Open diagnostics folder">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <PathIcon Width="14" Height="14"
+                                      Data="M10,4 H4 C2.9,4 2.01,4.9 2.01,6 L2,18 C2,19.1 2.9,20 4,20 H20 C21.1,20 22,19.1 22,18 V8 C22,6.9 21.1,6 20,6 H12 L10,4 Z" />
+                            <TextBlock Text="Open Folder" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <TextBlock Text="Level:"
+                               VerticalAlignment="Center"
+                               FontSize="12"
+                               Foreground="{DynamicResource MutedTextBrush}" />
+                    <ComboBox Width="132"
+                              ItemsSource="{Binding LevelNames}"
+                              SelectedIndex="{Binding SelectedLevel}" />
+                    <Button Content="Clear"
+                            Padding="10,4"
+                            Command="{Binding ClearCommand}" />
+                    <CheckBox Content="Auto-scroll"
+                              IsChecked="{Binding AutoScroll}"
+                              VerticalAlignment="Center"
+                              Margin="4,0,0,0" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Bottom status bar for export/folder feedback -->
+        <Border DockPanel.Dock="Bottom"
+                Background="{DynamicResource ChromeBackgroundBrush}"
+                BorderBrush="{DynamicResource SubtleBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="12,4"
+                MinHeight="24">
+            <TextBlock Text="{Binding StatusText}"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource MutedTextBrush}"
+                       VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" />
+        </Border>
+
+        <!-- Content tabs -->
+        <TabControl Margin="10,6,10,10">
+            <!-- Tab 1: Live read-only Event Log -->
+            <TabItem Header="Log">
+                <Border Classes="well" Margin="0,6,0,0" Padding="2">
+                    <ListBox Name="LogList"
+                             ItemsSource="{Binding Lines}"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             FontFamily="{StaticResource AppMonoFont}"
+                             FontSize="12"
+                             ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem">
+                                <Setter Property="Padding" Value="8,2" />
+                                <Setter Property="MinHeight" Value="19" />
+                            </Style>
+                        </ListBox.Styles>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" TextWrapping="NoWrap" />
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
+            </TabItem>
+
+            <!-- Tab 2: Configured connection info (hidden when no terminal tab is selected) -->
+            <TabItem Header="Connection" IsVisible="{Binding HasConnectionInfo}">
+                <Border Classes="card" Margin="0,6,0,0" Padding="0">
+                    <ListBox ItemsSource="{Binding ConnectionFields}"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             Padding="4"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.Styles>
+                            <Style Selector="ListBoxItem">
+                                <Setter Property="Padding" Value="12,6" />
+                                <Setter Property="MinHeight" Value="26" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            </Style>
+                        </ListBox.Styles>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:ConnectionField}">
+                                <Grid ColumnDefinitions="190,*">
+                                    <TextBlock Grid.Column="0"
+                                               Text="{Binding Label}"
+                                               FontSize="12"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource MutedTextBrush}"
+                                               VerticalAlignment="Top" />
+                                    <SelectableTextBlock Grid.Column="1"
+                                                         Text="{Binding Value}"
+                                                         FontSize="12"
+                                                         FontFamily="{StaticResource AppMonoFont}"
+                                                         TextWrapping="Wrap"
+                                                         VerticalAlignment="Top" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Border>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>
