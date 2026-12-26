@@ -56,425 +56,44 @@ public static class CommandLineParser
     {
         ArgumentNullException.ThrowIfNull(args);
 
-        // 0.1.40 T1: -h/--help short-circuits EVERYTHING (even a bad switch or a
-        // bad value after it) so `CsSshClient --help -Z` still prints usage and
-        // exits 0. `--` ends switch scanning, so a literal host named "--help"
-        // stays addressable after it.
+        if (IsHelpRequested(args))
+        {
+            options = new CommandLineOptions { ShowHelp = true };
+            error = null;
+            return true;
+        }
+
+        var state = new ParseState();
+        if (!state.ParseArgs(args, out error))
+        {
+            options = default!;
+            return false;
+        }
+
+        return state.TryBuild(out options, out error);
+    }
+
+    /// <summary>
+    /// -h/--help short-circuits EVERYTHING (even a bad switch or a bad value after it)
+    /// so `CsSshClient --help -Z` still prints usage and exits 0. `--` ends switch
+    /// scanning, so a literal host named "--help" stays addressable after it.
+    /// </summary>
+    private static bool IsHelpRequested(string[] args)
+    {
         foreach (var candidate in args)
         {
-            if (candidate == "--") break;
+            if (candidate == "--")
+            {
+                return false;
+            }
+
             if (candidate is "-h" or "--help")
             {
-                options = new CommandLineOptions { ShowHelp = true };
-                error = null;
                 return true;
             }
         }
 
-        options = new CommandLineOptions();
-        error = null;
-
-        string? host = null, user = null, identity = null;
-        // 0.1.33: repeated -i accumulates in offer order (OpenSSH IdentityFile parity).
-        var identities = new List<string>();
-        var port = 22;
-        var verbosity = 0;
-        var showVersion = false;
-        var noTabs = false;
-        var ciphers = new List<string>();
-        // Explicit-flag tracking implements the precedence rule (flags > -o).
-        bool flagUser = false, flagPort = false, flagCipher = false;
-        // -o accumulations applied only where no explicit flag exists.
-        string? optHost = null, optUser = null;
-        int? optPort = null;
-        List<string>? optCiphers = null;
-        // 0.1.33: algorithm preference lists (no explicit-flag counterpart; later -o wins).
-        List<string>? optKex = null, optMacs = null, optHostKeys = null;
-        // IdentityAgent: sentinel distinguishes "not given" from explicit default.
-        string? optIdentityAgent = null;
-        var identityAgentSet = false;
-        string? optAnswerback = null;
-        var answerbackSet = false;
-        string? optProxyJump = null;
-        var proxyJumpSet = false;
-        // 0.1.33: IdentitiesOnly=yes limits auth to configured -i paths (no agent sweep).
-        bool? optIdentitiesOnly = null;
-        string? optCompression = null;
-        var compressionSet = false;
-        // 0.1.6: keepalive / connect-timeout overrides (null = profile default).
-        int? optKeepAlive = null, optConnectTimeout = null;
-        // 0.1.34: forwarding specs accumulate in declaration order; -g is a
-        // boolean bind-policy flag, ExitOnForwardFailure a transport policy.
-        var localForwards = new List<ForwardSpec>();
-        var remoteForwards = new List<ForwardSpec>();
-        var dynamicForwards = new List<ForwardSpec>();
-        var gatewayPorts = false;
-        bool? optExitOnForwardFailure = null;
-        // 0.1.34 T3: proxy metadata (password is NEVER accepted here — argv is
-        // world-readable; it is prompted at connect time instead).
-        string? optProxy = null, optProxyHost = null, optProxyUser = null;
-        int? optProxyPort = null;
-        var endOfSwitches = false;
-        // 0.1.38 T5: bounded self-dump and crash-dump are process diagnostics,
-        // never part of SessionProfile (so never persisted to sessions.json).
-        int? watchdogTimeout = null;
-        var crashDump = false;
-        // 0.1.40 T1: foreground console mode, persistent log, and the dev-only
-        // synthetic crash selector. Same rule: process diagnostics only.
-        var foreground = false;
-        string? logFile = null;
-        TestCrashKind? testCrash = null;
-        // 0.2.6: diagnostics mode overrides.
-        string? crashDumpMode = null;
-        string? dumpDir = null;
-
-        for (var i = 0; i < args.Length; i++)
-        {
-            var arg = args[i];
-
-            // After `--` or the positional host, only the host itself may remain.
-            if (endOfSwitches || !arg.StartsWith('-') || arg == "-")
-            {
-                if (host is not null)
-                {
-                    // Only one positional target is allowed; extra args would be
-                    // a remote command in OpenSSH — not supported here.
-                    error = endOfSwitches
-                        ? $"unexpected argument '{arg}' after '--' (one host only)"
-                        : $"unexpected argument '{arg}' after host (remote commands are not supported; see Temporary-todo/CsSshClient.net-todo/todo-command-line.md)";
-                    return false;
-                }
-
-                // Positional [user@]host — OpenSSH target syntax.
-                var at = arg.LastIndexOf('@');
-                if (at >= 0)
-                {
-                    host = arg[(at + 1)..];
-                    // Positional user beats -o User but not explicit -l.
-                    if (!flagUser)
-                    {
-                        user = arg[..at];
-                    }
-                    if (string.IsNullOrEmpty(user) && !flagUser)
-                    {
-                        error = "empty username in user@host";
-                        return false;
-                    }
-                }
-                else
-                {
-                    host = arg;
-                }
-
-                if (string.IsNullOrWhiteSpace(host))
-                {
-                    error = "empty host";
-                    return false;
-                }
-                continue;
-            }
-
-            if (arg == "--")
-            {
-                endOfSwitches = true;
-                continue;
-            }
-
-            // Recognized-but-unimplemented spec switches: explicit failure.
-            if (UnsupportedSwitches.TryGetValue(arg, out var reason))
-            {
-                error = $"{arg} is not supported: {reason} (see Temporary-todo/CsSshClient.net-todo/todo-command-line.md)";
-                return false;
-            }
-
-            switch (arg)
-            {
-                case "-V":
-                    showVersion = true;
-                    continue;
-
-                case "--no-tabs":
-                    // 0.1.36: boolean mode switch; repetition is idempotent.
-                    noTabs = true;
-                    continue;
-
-                case "--crash-dump":
-                    // 0.1.38 T5 / 0.2.6: dump state on an unhandled crash.
-                    crashDump = true;
-                    crashDumpMode ??= "managed";
-                    continue;
-
-                case "--dump-dir":
-                    if (i + 1 >= args.Length)
-                    {
-                        error = "--dump-dir requires a path";
-                        return false;
-                    }
-                    dumpDir = args[++i];
-                    if (string.IsNullOrWhiteSpace(dumpDir))
-                    {
-                        error = "--dump-dir requires a non-empty path";
-                        return false;
-                    }
-                    continue;
-
-                case "--foreground":
-                    // 0.1.40 T1: attach console + imply dump/log/verbosity.
-                    foreground = true;
-                    continue;
-
-                case "--log-file":
-                    // Bare form: resolve the timestamped default at startup.
-                    logFile = CommandLineOptions.DefaultLogFileMarker;
-                    continue;
-
-                case "-v":
-                case "-vv":
-                case "-vvv":
-                    // OpenSSH-style stacked verbosity; max wins.
-                    verbosity = Math.Max(verbosity, arg.Length - 1);
-                    continue;
-
-                case "-l":
-                case "-p":
-                case "-i":
-                case "-c":
-                case "-o":
-                case "-L":
-                case "-R":
-                case "-D":
-                    // Value-taking switches: consume the next argument.
-                    if (i + 1 >= args.Length)
-                    {
-                        error = $"{arg} requires a value";
-                        return false;
-                    }
-                    var value = args[++i];
-                    switch (arg)
-                    {
-                        case "-l":
-                            if (string.IsNullOrWhiteSpace(value)) { error = "-l requires a non-empty username"; return false; }
-                            user = value;
-                            flagUser = true;
-                            break;
-                        case "-p":
-                            if (!TryParsePort(value, out var p)) { error = $"invalid port '{value}' (must be 1-65535)"; return false; }
-                            port = p;
-                            flagPort = true;
-                            break;
-                        case "-i":
-                            if (string.IsNullOrWhiteSpace(value)) { error = "-i requires a key file path"; return false; }
-                            // 0.1.33: accumulate, do not overwrite (last-wins was 0.1.3 behavior).
-                            identities.Add(value);
-                            identity ??= value; // first path keeps the legacy single-key field/UI hint
-                            break;
-                        case "-c":
-                            if (!TryParseCipherList(value, out var cs, out var cipherError)) { error = $"-c: {cipherError}"; return false; }
-                            ciphers = cs;
-                            flagCipher = true;
-                            break;
-                        // 0.1.34: forward specs are validated here (no I/O) and
-                        // executed later by the Ssh layer after authentication.
-                        case "-L":
-                            if (!ForwardSpecParser.TryParse(value, ForwardKind.Local, out var local, out var localError))
-                            {
-                                error = $"-L: {localError}";
-                                return false;
-                            }
-                            localForwards.Add(local);
-                            break;
-                        case "-R":
-                            if (!ForwardSpecParser.TryParse(value, ForwardKind.Remote, out var remote, out var remoteError))
-                            {
-                                error = $"-R: {remoteError}";
-                                return false;
-                            }
-                            remoteForwards.Add(remote);
-                            break;
-                        case "-D":
-                            if (!ForwardSpecParser.TryParse(value, ForwardKind.Dynamic, out var dynamic, out var dynamicError))
-                            {
-                                error = $"-D: {dynamicError}";
-                                return false;
-                            }
-                            dynamicForwards.Add(dynamic);
-                            break;
-                        case "-o":
-                            if (!ApplyOption(value, ref optHost, ref optUser, ref optPort, ref optCiphers,
-                                    ref optKex, ref optMacs, ref optHostKeys,
-                                    ref identity, ref identities, ref optIdentitiesOnly,
-                                    ref optIdentityAgent, ref identityAgentSet, ref optAnswerback, ref answerbackSet, ref optProxyJump, ref proxyJumpSet, ref optCompression, ref compressionSet, ref optKeepAlive, ref optConnectTimeout, ref optExitOnForwardFailure, ref optProxy, ref optProxyHost, ref optProxyPort, ref optProxyUser, out var optError))
-                            {
-                                error = $"-o {value}: {optError}";
-                                return false;
-                            }
-                            break;
-                    }
-                    continue;
-
-                case "-g":
-                    // Gateway ports: allow non-loopback binds. Server policy can
-                    // still refuse; the Ssh layer reports that via diagnostics.
-                    gatewayPorts = true;
-                    continue;
-
-                default:
-                    if (arg.StartsWith("--dump-dir=", StringComparison.Ordinal))
-                    {
-                        var dumpText = arg["--dump-dir=".Length..];
-                        if (string.IsNullOrWhiteSpace(dumpText))
-                        {
-                            error = "--dump-dir requires a non-empty path";
-                            return false;
-                        }
-                        dumpDir = dumpText;
-                        continue;
-                    }
-                    if (arg.StartsWith("--crash-dump=", StringComparison.Ordinal))
-                    {
-                        var mode = arg["--crash-dump=".Length..];
-                        var normalized = mode.Trim().ToLowerInvariant();
-                        if (normalized is not ("off" or "managed" or "native" or "managed+native" or "native+managed" or "both"))
-                        {
-                            error = $"invalid --crash-dump '{mode}' (off|managed|native|managed+native)";
-                            return false;
-                        }
-                        crashDump = normalized != "off";
-                        crashDumpMode = normalized switch { "native+managed" => "managed+native", "both" => "managed+native", _ => normalized };
-                        continue;
-                    }
-                    if (arg.StartsWith("--log-file=", StringComparison.Ordinal))
-                    {
-                        // 0.1.40 T1: explicit path. Empty is an error, not "off".
-                        var logText = arg["--log-file=".Length..];
-                        if (logText.Length == 0)
-                        {
-                            error = "--log-file requires a non-empty path";
-                            return false;
-                        }
-                        logFile = logText;
-                        continue;
-                    }
-                    if (arg.StartsWith("--test-crash=", StringComparison.Ordinal))
-                    {
-                        // 0.1.40 T1: dev-only synthetic crash source.
-                        var crashText = arg["--test-crash=".Length..];
-                        if (crashText.Equals("ui", StringComparison.OrdinalIgnoreCase))
-                        {
-                            testCrash = TestCrashKind.Ui;
-                        }
-                        else if (crashText.Equals("bg", StringComparison.OrdinalIgnoreCase))
-                        {
-                            testCrash = TestCrashKind.Background;
-                        }
-                        else if (crashText.Equals("task", StringComparison.OrdinalIgnoreCase))
-                        {
-                            testCrash = TestCrashKind.Task;
-                        }
-                        else
-                        {
-                            error = $"invalid --test-crash '{crashText}' (ui|bg|task)";
-                            return false;
-                        }
-                        continue;
-                    }
-                    if (arg == "--test-crash")
-                    {
-                        // Missing '=' is the same class of error as a bad value.
-                        error = "invalid --test-crash '' (ui|bg|task)";
-                        return false;
-                    }
-                    if (arg.StartsWith("--watchdog-timeout=", StringComparison.Ordinal))
-                    {
-                        var watchdogText = arg["--watchdog-timeout=".Length..];
-                        if (!int.TryParse(watchdogText, System.Globalization.NumberStyles.None,
-                                System.Globalization.CultureInfo.InvariantCulture, out var watchdog)
-                            || watchdog is < 1 or > 3600)
-                        {
-                            error = $"invalid --watchdog-timeout '{watchdogText}' (seconds, 1-3600)";
-                            return false;
-                        }
-                        watchdogTimeout = watchdog;
-                        continue;
-                    }
-                    error = $"unknown switch '{arg}' (see Temporary-todo/CsSshClient.net-todo/todo-command-line.md for supported switches)";
-                    return false;
-            }
-        }
-
-        // Precedence merge: explicit flags > positional/-o > defaults.
-        host ??= optHost;
-        user ??= optUser;
-        if (!flagPort && optPort is { } op)
-        {
-            port = op;
-        }
-        if (!flagCipher && optCiphers is { } oc)
-        {
-            ciphers = oc;
-        }
-
-        // 0.1.34 T3: proxy consistency gate. Fail here (exit 2) rather than
-        // letting SSH.NET throw mid-connect or silently ignore half a config.
-        var proxyType = optProxy ?? "none";
-        if (!string.Equals(proxyType, "none", StringComparison.Ordinal))
-        {
-            if (string.IsNullOrWhiteSpace(optProxyHost))
-            {
-                error = "ProxyHost is required when Proxy is enabled";
-                return false;
-            }
-            if (optProxyPort is null)
-            {
-                error = "ProxyPort is required when Proxy is enabled";
-                return false;
-            }
-        }
-        else if (optProxyHost is not null || optProxyPort is not null || optProxyUser is not null)
-        {
-            error = "ProxyHost/ProxyPort/ProxyUser require -o Proxy=Socks4|Socks5|Http";
-            return false;
-        }
-
-        options = new CommandLineOptions
-        {
-            Host = host,
-            Username = user,
-            Port = port,
-            IdentityFile = identity,
-            IdentityFiles = identities,
-            IdentitiesOnly = optIdentitiesOnly,
-            Ciphers = ciphers,
-            KexAlgorithms = optKex ?? [],
-            MACs = optMacs ?? [],
-            HostKeyAlgorithms = optHostKeys ?? [],
-            IdentityAgent = identityAgentSet ? optIdentityAgent : null,
-            KeepAliveInterval = optKeepAlive,
-            Answerback = answerbackSet ? optAnswerback : null,
-            ProxyJump = proxyJumpSet ? optProxyJump : null,
-            Compression = compressionSet ? optCompression : null,
-            ConnectTimeout = optConnectTimeout,
-            LocalForwards = localForwards,
-            RemoteForwards = remoteForwards,
-            DynamicForwards = dynamicForwards,
-            GatewayPorts = gatewayPorts,
-            ExitOnForwardFailure = optExitOnForwardFailure,
-            Proxy = proxyType,
-            ProxyHost = optProxyHost,
-            ProxyPort = optProxyPort,
-            ProxyUser = optProxyUser,
-            Verbosity = verbosity,
-            ShowVersion = showVersion,
-            NoTabs = noTabs,
-            WatchdogTimeout = watchdogTimeout,
-            CrashDump = crashDump,
-            CrashDumpMode = crashDumpMode,
-            DumpDir = dumpDir,
-            Foreground = foreground,
-            LogFile = logFile,
-            TestCrash = testCrash,
-        };
-        return true;
+        return false;
     }
 
     /// <summary>Strict port parse: digits only, 1–65535 (no whitespace/signs).</summary>
@@ -507,219 +126,637 @@ public static class CommandLineParser
             }
             names.Add(part);
         }
+
         if (names.Count == 0)
         {
             error = $"empty {label} list";
             return false;
         }
+
         return true;
     }
 
-    /// <summary>
-    /// Applies one ssh_config-style <c>Key=Value</c> (or <c>Key Value</c>) pair.
-    /// Whitelist-only: unknown keys fail (explicit beats silent). Later -o
-    /// values overwrite earlier ones (deterministic precedence, spec note 3).
-    /// </summary>
-    private static bool ApplyOption(string pair, ref string? host, ref string? user, ref int? port,
-        ref List<string>? ciphers, ref List<string>? kex, ref List<string>? macs, ref List<string>? hostKeys,
-        ref string? identity, ref List<string> identities, ref bool? identitiesOnly,
-        ref string? identityAgent, ref bool identityAgentSet,
-        ref string? answerback, ref bool answerbackSet,
-        ref string? proxyJump, ref bool proxyJumpSet,
-        ref string? compression, ref bool compressionSet,
-        ref int? keepAlive, ref int? connectTimeout, ref bool? exitOnForwardFailure,
-        ref string? proxy, ref string? proxyHost, ref int? proxyPort, ref string? proxyUser,
-        out string? error)
+    /// <summary>Mutable parse state for a single TryParse invocation.</summary>
+    private sealed class ParseState
     {
-        error = null;
-        var sep = pair.IndexOf('=');
-        if (sep < 0)
+        private string? _host;
+        private string? _user;
+        private string? _identity;
+        private readonly List<string> _identities = [];
+        private int _port = 22;
+        private int _verbosity;
+        private bool _showVersion;
+        private bool _noTabs;
+        private List<string> _ciphers = [];
+        private bool _flagUser;
+        private bool _flagPort;
+        private bool _flagCipher;
+        private string? _optHost;
+        private string? _optUser;
+        private int? _optPort;
+        private List<string>? _optCiphers;
+        private List<string>? _optKex;
+        private List<string>? _optMacs;
+        private List<string>? _optHostKeys;
+        private string? _optIdentityAgent;
+        private bool _identityAgentSet;
+        private string? _optAnswerback;
+        private bool _answerbackSet;
+        private string? _optProxyJump;
+        private bool _proxyJumpSet;
+        private bool? _optIdentitiesOnly;
+        private string? _optCompression;
+        private bool _compressionSet;
+        private int? _optKeepAlive;
+        private int? _optConnectTimeout;
+        private readonly List<ForwardSpec> _localForwards = [];
+        private readonly List<ForwardSpec> _remoteForwards = [];
+        private readonly List<ForwardSpec> _dynamicForwards = [];
+        private bool _gatewayPorts;
+        private bool? _optExitOnForwardFailure;
+        private string? _optProxy;
+        private string? _optProxyHost;
+        private string? _optProxyUser;
+        private int? _optProxyPort;
+        private bool _endOfSwitches;
+        private int? _watchdogTimeout;
+        private bool _crashDump;
+        private string? _crashDumpMode;
+        private string? _dumpDir;
+        private bool _foreground;
+        private string? _logFile;
+        private TestCrashKind? _testCrash;
+
+        public bool ParseArgs(string[] args, out string? error)
         {
-            // ssh_config also allows "Key Value" spacing inside one -o argument.
-            sep = pair.IndexOf(' ');
+            error = null;
+            for (var i = 0; i < args.Length; i++)
+            {
+                var arg = args[i];
+                if (_endOfSwitches || !arg.StartsWith('-') || arg == "-")
+                {
+                    if (!TrySetPositionalHost(arg, out error))
+                    {
+                        return false;
+                    }
+                    continue;
+                }
+
+                if (arg == "--")
+                {
+                    _endOfSwitches = true;
+                    continue;
+                }
+
+                if (UnsupportedSwitches.TryGetValue(arg, out var reason))
+                {
+                    error = $"{arg} is not supported: {reason} (see Temporary-todo/CsSshClient.net-todo/todo-command-line.md)";
+                    return false;
+                }
+
+                if (!TryHandleSwitch(args, ref i, arg, out error))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
-        if (sep <= 0 || sep == pair.Length - 1)
+
+        private bool TrySetPositionalHost(string arg, out string? error)
         {
-            error = "expected Key=Value";
+            error = null;
+            if (_host is not null)
+            {
+                // Only one positional target is allowed; extra args would be
+                // a remote command in OpenSSH — not supported here.
+                error = _endOfSwitches
+                    ? $"unexpected argument '{arg}' after '--' (one host only)"
+                    : $"unexpected argument '{arg}' after host (remote commands are not supported; see Temporary-todo/CsSshClient.net-todo/todo-command-line.md)";
+                return false;
+            }
+
+            // Positional [user@]host — OpenSSH target syntax.
+            var at = arg.LastIndexOf('@');
+            if (at >= 0)
+            {
+                _host = arg[(at + 1)..];
+                // Positional user beats -o User but not explicit -l.
+                if (!_flagUser)
+                {
+                    _user = arg[..at];
+                }
+                if (string.IsNullOrEmpty(_user) && !_flagUser)
+                {
+                    error = "empty username in user@host";
+                    return false;
+                }
+            }
+            else
+            {
+                _host = arg;
+            }
+
+            if (string.IsNullOrWhiteSpace(_host))
+            {
+                error = "empty host";
+                return false;
+            }
+
+            return true;
+        }
+
+        private bool TryHandleSwitch(string[] args, ref int index, string arg, out string? error)
+        {
+            error = null;
+            switch (arg)
+            {
+                case "-V":
+                    _showVersion = true;
+                    return true;
+                case "--no-tabs":
+                    // 0.1.36: boolean mode switch; repetition is idempotent.
+                    _noTabs = true;
+                    return true;
+                case "--crash-dump":
+                    // 0.1.38 T5 / 0.2.6: dump state on an unhandled crash.
+                    _crashDump = true;
+                    _crashDumpMode ??= "managed";
+                    return true;
+                case "--foreground":
+                    // 0.1.40 T1: attach console + imply dump/log/verbosity.
+                    _foreground = true;
+                    return true;
+                case "--log-file":
+                    // Bare form: resolve the timestamped default at startup.
+                    _logFile = CommandLineOptions.DefaultLogFileMarker;
+                    return true;
+                case "-v":
+                case "-vv":
+                case "-vvv":
+                    // OpenSSH-style stacked verbosity; max wins.
+                    _verbosity = Math.Max(_verbosity, arg.Length - 1);
+                    return true;
+                case "-g":
+                    // Gateway ports: allow non-loopback binds. Server policy can
+                    // still refuse; the Ssh layer reports that via diagnostics.
+                    _gatewayPorts = true;
+                    return true;
+                case "-l":
+                case "-p":
+                case "-i":
+                case "-c":
+                case "-o":
+                case "-L":
+                case "-R":
+                case "-D":
+                case "--dump-dir":
+                    return TryHandleValueSwitch(args, ref index, arg, out error);
+                default:
+                    return TryHandleLongOption(arg, out error);
+            }
+        }
+
+        private bool TryHandleValueSwitch(string[] args, ref int index, string arg, out string? error)
+        {
+            error = null;
+            if (index + 1 >= args.Length)
+            {
+                error = $"{arg} requires a {(arg == "--dump-dir" ? "path" : "value")}";
+                return false;
+            }
+
+            var value = args[++index];
+            switch (arg)
+            {
+                case "-l":
+                    if (string.IsNullOrWhiteSpace(value)) { error = "-l requires a non-empty username"; return false; }
+                    _user = value;
+                    _flagUser = true;
+                    return true;
+                case "-p":
+                    if (!TryParsePort(value, out var p)) { error = $"invalid port '{value}' (must be 1-65535)"; return false; }
+                    _port = p;
+                    _flagPort = true;
+                    return true;
+                case "-i":
+                    if (string.IsNullOrWhiteSpace(value)) { error = "-i requires a key file path"; return false; }
+                    // 0.1.33: accumulate, do not overwrite (last-wins was 0.1.3 behavior).
+                    _identities.Add(value);
+                    _identity ??= value; // first path keeps the legacy single-key field/UI hint
+                    return true;
+                case "-c":
+                    if (!TryParseCipherList(value, out var cs, out var cipherError)) { error = $"-c: {cipherError}"; return false; }
+                    _ciphers = cs;
+                    _flagCipher = true;
+                    return true;
+                case "-L":
+                    if (!ForwardSpecParser.TryParse(value, ForwardKind.Local, out var local, out var localError))
+                    {
+                        error = $"-L: {localError}";
+                        return false;
+                    }
+                    _localForwards.Add(local);
+                    return true;
+                case "-R":
+                    if (!ForwardSpecParser.TryParse(value, ForwardKind.Remote, out var remote, out var remoteError))
+                    {
+                        error = $"-R: {remoteError}";
+                        return false;
+                    }
+                    _remoteForwards.Add(remote);
+                    return true;
+                case "-D":
+                    if (!ForwardSpecParser.TryParse(value, ForwardKind.Dynamic, out var dynamic, out var dynamicError))
+                    {
+                        error = $"-D: {dynamicError}";
+                        return false;
+                    }
+                    _dynamicForwards.Add(dynamic);
+                    return true;
+                case "-o":
+                    if (!ApplyOption(value, out var optError))
+                    {
+                        error = $"-o {value}: {optError}";
+                        return false;
+                    }
+                    return true;
+                case "--dump-dir":
+                    if (string.IsNullOrWhiteSpace(value))
+                    {
+                        error = "--dump-dir requires a non-empty path";
+                        return false;
+                    }
+                    _dumpDir = value;
+                    return true;
+                default:
+                    error = $"unknown switch '{arg}' (see Temporary-todo/CsSshClient.net-todo/todo-command-line.md for supported switches)";
+                    return false;
+            }
+        }
+
+        private bool TryHandleLongOption(string arg, out string? error)
+        {
+            error = null;
+            if (arg.StartsWith("--dump-dir=", StringComparison.Ordinal))
+            {
+                var dumpText = arg["--dump-dir=".Length..];
+                if (string.IsNullOrWhiteSpace(dumpText))
+                {
+                    error = "--dump-dir requires a non-empty path";
+                    return false;
+                }
+                _dumpDir = dumpText;
+                return true;
+            }
+
+            if (arg.StartsWith("--crash-dump=", StringComparison.Ordinal))
+            {
+                var mode = arg["--crash-dump=".Length..];
+                var normalized = mode.Trim().ToLowerInvariant();
+                if (normalized is not ("off" or "managed" or "native" or "managed+native" or "native+managed" or "both"))
+                {
+                    error = $"invalid --crash-dump '{mode}' (off|managed|native|managed+native)";
+                    return false;
+                }
+                _crashDump = normalized != "off";
+                _crashDumpMode = normalized switch { "native+managed" => "managed+native", "both" => "managed+native", _ => normalized };
+                return true;
+            }
+
+            if (arg.StartsWith("--log-file=", StringComparison.Ordinal))
+            {
+                // 0.1.40 T1: explicit path. Empty is an error, not "off".
+                var logText = arg["--log-file=".Length..];
+                if (logText.Length == 0)
+                {
+                    error = "--log-file requires a non-empty path";
+                    return false;
+                }
+                _logFile = logText;
+                return true;
+            }
+
+            if (arg.StartsWith("--test-crash=", StringComparison.Ordinal))
+            {
+                // 0.1.40 T1: dev-only synthetic crash source.
+                var crashText = arg["--test-crash=".Length..];
+                if (crashText.Equals("ui", StringComparison.OrdinalIgnoreCase))
+                {
+                    _testCrash = TestCrashKind.Ui;
+                }
+                else if (crashText.Equals("bg", StringComparison.OrdinalIgnoreCase))
+                {
+                    _testCrash = TestCrashKind.Background;
+                }
+                else if (crashText.Equals("task", StringComparison.OrdinalIgnoreCase))
+                {
+                    _testCrash = TestCrashKind.Task;
+                }
+                else
+                {
+                    error = $"invalid --test-crash '{crashText}' (ui|bg|task)";
+                    return false;
+                }
+                return true;
+            }
+
+            if (arg == "--test-crash")
+            {
+                // Missing '=' is the same class of error as a bad value.
+                error = "invalid --test-crash '' (ui|bg|task)";
+                return false;
+            }
+
+            if (arg.StartsWith("--watchdog-timeout=", StringComparison.Ordinal))
+            {
+                var watchdogText = arg["--watchdog-timeout=".Length..];
+                if (!int.TryParse(watchdogText, System.Globalization.NumberStyles.None,
+                        System.Globalization.CultureInfo.InvariantCulture, out var watchdog)
+                    || watchdog is < 1 or > 3600)
+                {
+                    error = $"invalid --watchdog-timeout '{watchdogText}' (seconds, 1-3600)";
+                    return false;
+                }
+                _watchdogTimeout = watchdog;
+                return true;
+            }
+
+            error = $"unknown switch '{arg}' (see Temporary-todo/CsSshClient.net-todo/todo-command-line.md for supported switches)";
             return false;
         }
 
-        var key = pair[..sep].Trim();
-        var value = pair[(sep + 1)..].Trim();
-
-        if (!SupportedOptionKeys.Contains(key))
+        /// <summary>
+        /// Applies one ssh_config-style <c>Key=Value</c> (or <c>Key Value</c>) pair.
+        /// Whitelist-only: unknown keys fail (explicit beats silent). Later -o
+        /// values overwrite earlier ones (deterministic precedence, spec note 3).
+        /// </summary>
+        private bool ApplyOption(string pair, out string? error)
         {
-            error = $"unsupported option key '{key}' (see Temporary-todo/CsSshClient.net-todo/todo-command-line.md)";
-            return false;
+            error = null;
+            var sep = pair.IndexOf('=');
+            if (sep < 0)
+            {
+                // ssh_config also allows "Key Value" spacing inside one -o argument.
+                sep = pair.IndexOf(' ');
+            }
+            if (sep <= 0 || sep == pair.Length - 1)
+            {
+                error = "expected Key=Value";
+                return false;
+            }
+
+            var key = pair[..sep].Trim();
+            var value = pair[(sep + 1)..].Trim();
+
+            if (!SupportedOptionKeys.Contains(key))
+            {
+                error = $"unsupported option key '{key}' (see Temporary-todo/CsSshClient.net-todo/todo-command-line.md)";
+                return false;
+            }
+
+            switch (key.ToLowerInvariant())
+            {
+                case "hostname":
+                    if (value.Length == 0) { error = "empty HostName"; return false; }
+                    _optHost = value;
+                    return true;
+                case "user":
+                    if (value.Length == 0) { error = "empty User"; return false; }
+                    _optUser = value;
+                    return true;
+                case "port":
+                    if (!TryParsePort(value, out var p)) { error = $"invalid port '{value}'"; return false; }
+                    _optPort = p;
+                    return true;
+                case "identityfile":
+                    // OpenSSH allows repeated IdentityFile lines; accumulate like -i.
+                    if (value.Length == 0) { error = "empty IdentityFile"; return false; }
+                    _identities.Add(value);
+                    _identity ??= value;
+                    return true;
+                case "identitiesonly":
+                    // TOFU-adjacent auth policy: yes = only configured keys, no = agent sweep too.
+                    if (value.Equals("yes", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _optIdentitiesOnly = true;
+                    }
+                    else if (value.Equals("no", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _optIdentitiesOnly = false;
+                    }
+                    else
+                    {
+                        error = "invalid IdentitiesOnly (yes|no)";
+                        return false;
+                    }
+                    return true;
+                case "cipher":
+                case "ciphers":
+                    if (!TryParseCipherList(value, out var cs, out var ce)) { error = ce; return false; }
+                    _optCiphers = cs;
+                    return true;
+                case "kexalgorithms":
+                    if (!TryParseAlgorithmList(value, "key exchange", out var kexList, out var kexErr)) { error = kexErr; return false; }
+                    _optKex = kexList;
+                    return true;
+                case "macs":
+                    if (!TryParseAlgorithmList(value, "MAC", out var ma, out var me)) { error = me; return false; }
+                    _optMacs = ma;
+                    return true;
+                case "hostkeyalgorithms":
+                    if (!TryParseAlgorithmList(value, "host key", out var hka, out var hke)) { error = hke; return false; }
+                    _optHostKeys = hka;
+                    return true;
+                case "identityagent":
+                    // OpenSSH IdentityAgent semantics (0.1.4): none = disabled,
+                    // SSH_AUTH_SOCK = default env resolution (mapped to null),
+                    // anything else = explicit endpoint path. Empty rejected.
+                    if (value.Length == 0) { error = "empty IdentityAgent"; return false; }
+                    _identityAgentSet = true;
+                    _optIdentityAgent = value.Equals("SSH_AUTH_SOCK", StringComparison.OrdinalIgnoreCase) ? null : value;
+                    return true;
+                case "answerback":
+                    _answerbackSet = true;
+                    _optAnswerback = value;
+                    return true;
+                case "proxyjump":
+                    _proxyJumpSet = true;
+                    _optProxyJump = value;
+                    return true;
+                case "proxy":
+                    // Canonicalize to SSH.NET's spelling so JSON/CLI agree.
+                    if (value.Equals("none", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _optProxy = "none";
+                    }
+                    else if (value.Equals("socks4", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _optProxy = "socks4";
+                    }
+                    else if (value.Equals("socks5", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _optProxy = "socks5";
+                    }
+                    else if (value.Equals("http", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _optProxy = "http";
+                    }
+                    else
+                    {
+                        error = "invalid Proxy (None|Socks4|Socks5|Http)";
+                        return false;
+                    }
+                    return true;
+                case "proxyhost":
+                    if (string.IsNullOrWhiteSpace(value)) { error = "empty ProxyHost"; return false; }
+                    _optProxyHost = value;
+                    return true;
+                case "proxyport":
+                    if (!TryParsePort(value, out var pp)) { error = $"invalid ProxyPort '{value}'"; return false; }
+                    _optProxyPort = pp;
+                    return true;
+                case "proxyuser":
+                    if (string.IsNullOrWhiteSpace(value)) { error = "empty ProxyUser"; return false; }
+                    _optProxyUser = value;
+                    return true;
+                case "exitonforwardfailure":
+                    // 0.1.34: abort the connection when a requested forward cannot start.
+                    if (value.Equals("yes", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _optExitOnForwardFailure = true;
+                    }
+                    else if (value.Equals("no", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _optExitOnForwardFailure = false;
+                    }
+                    else
+                    {
+                        error = "invalid ExitOnForwardFailure (yes|no)";
+                        return false;
+                    }
+                    return true;
+                case "keepalive":
+                    // 0.1.6: seconds; 0 disables keepalives. Strict digits, 0–3600.
+                    if (!int.TryParse(value, System.Globalization.NumberStyles.None,
+                            System.Globalization.CultureInfo.InvariantCulture, out var ka) || ka is < 0 or > 3600)
+                    {
+                        error = $"invalid KeepAlive '{value}' (seconds, 0-3600; 0 = off)";
+                        return false;
+                    }
+                    _optKeepAlive = ka;
+                    return true;
+                case "connecttimeout":
+                    // 0.1.6: seconds; strict digits, 1–3600 (0 would fail instantly).
+                    if (!int.TryParse(value, System.Globalization.NumberStyles.None,
+                            System.Globalization.CultureInfo.InvariantCulture, out var ct) || ct is < 1 or > 3600)
+                    {
+                        error = $"invalid ConnectTimeout '{value}' (seconds, 1-3600)";
+                        return false;
+                    }
+                    _optConnectTimeout = ct;
+                    return true;
+                case "compression":
+                    if (!value.Equals("none", StringComparison.OrdinalIgnoreCase) &&
+                        !value.Equals("zlib@openssh.com", StringComparison.OrdinalIgnoreCase) &&
+                        !value.Equals("zlib", StringComparison.OrdinalIgnoreCase))
+                    {
+                        error = "invalid Compression (none | zlib@openssh.com | zlib)";
+                        return false;
+                    }
+                    _compressionSet = true;
+                    if (value.Equals("none", StringComparison.OrdinalIgnoreCase)) _optCompression = "none";
+                    else if (value.Equals("zlib@openssh.com", StringComparison.OrdinalIgnoreCase)) _optCompression = "zlib@openssh.com";
+                    else _optCompression = "zlib";
+                    return true;
+                case "stricthostkeychecking":
+                    // TOFU is the only host-key policy. 'no' would silently trust
+                    // unknown keys — a security regression, so reject explicitly.
+                    if (value.Equals("ask", StringComparison.OrdinalIgnoreCase)
+                        || value.Equals("accept-new", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true; // both map to the existing TOFU prompt behavior
+                    }
+                    error = "only StrictHostKeyChecking=ask|accept-new supported (TOFU policy; 'no' would disable host-key verification)";
+                    return false;
+                default:
+                    error = $"unsupported option key '{key}'";
+                    return false;
+            }
         }
 
-        switch (key.ToLowerInvariant())
+        public bool TryBuild(out CommandLineOptions options, out string? error)
         {
-            case "hostname":
-                if (value.Length == 0) { error = "empty HostName"; return false; }
-                host = value;
-                return true;
-            case "user":
-                if (value.Length == 0) { error = "empty User"; return false; }
-                user = value;
-                return true;
-            case "port":
-                if (!TryParsePort(value, out var p)) { error = $"invalid port '{value}'"; return false; }
-                port = p;
-                return true;
-            case "identityfile":
-                // OpenSSH allows repeated IdentityFile lines; accumulate like -i.
-                if (value.Length == 0) { error = "empty IdentityFile"; return false; }
-                identities.Add(value);
-                identity ??= value;
-                return true;
-            case "identitiesonly":
-                // TOFU-adjacent auth policy: yes = only configured keys, no = agent sweep too.
-                if (value.Equals("yes", StringComparison.OrdinalIgnoreCase))
+            error = null;
+            options = default!;
+
+            // Precedence merge: explicit flags > positional/-o > defaults.
+            var host = _host ?? _optHost;
+            var user = _user ?? _optUser;
+            var port = _flagPort ? _port : (_optPort ?? _port);
+            var ciphers = _flagCipher ? _ciphers : (_optCiphers ?? _ciphers);
+
+            // 0.1.34 T3: proxy consistency gate. Fail here (exit 2) rather than
+            // letting SSH.NET throw mid-connect or silently ignore half a config.
+            var proxyType = _optProxy ?? "none";
+            if (!string.Equals(proxyType, "none", StringComparison.Ordinal))
+            {
+                if (string.IsNullOrWhiteSpace(_optProxyHost))
                 {
-                    identitiesOnly = true;
-                }
-                else if (value.Equals("no", StringComparison.OrdinalIgnoreCase))
-                {
-                    identitiesOnly = false;
-                }
-                else
-                {
-                    error = "invalid IdentitiesOnly (yes|no)";
+                    error = "ProxyHost is required when Proxy is enabled";
                     return false;
                 }
-                return true;
-            case "cipher":
-            case "ciphers":
-                if (!TryParseCipherList(value, out var cs, out var ce)) { error = ce; return false; }
-                ciphers = cs;
-                return true;
-            case "kexalgorithms":
-                if (!TryParseAlgorithmList(value, "key exchange", out var kexList, out var kexErr)) { error = kexErr; return false; }
-                kex = kexList;
-                return true;
-            case "macs":
-                if (!TryParseAlgorithmList(value, "MAC", out var ma, out var me)) { error = me; return false; }
-                macs = ma;
-                return true;
-            case "hostkeyalgorithms":
-                if (!TryParseAlgorithmList(value, "host key", out var hka, out var hke)) { error = hke; return false; }
-                hostKeys = hka;
-                return true;
-            case "identityagent":
-                // OpenSSH IdentityAgent semantics (0.1.4): none = disabled,
-                // SSH_AUTH_SOCK = default env resolution (mapped to null),
-                // anything else = explicit endpoint path. Empty rejected.
-                if (value.Length == 0) { error = "empty IdentityAgent"; return false; }
-                identityAgentSet = true;
-                identityAgent = value.Equals("SSH_AUTH_SOCK", StringComparison.OrdinalIgnoreCase) ? null : value;
-                return true;
-            case "answerback":
-                answerbackSet = true;
-                answerback = value;
-                return true;
-            case "proxyjump":
-                proxyJumpSet = true;
-                proxyJump = value;
-                return true;
-            case "proxy":
-                // Canonicalize to SSH.NET's spelling so JSON/CLI agree.
-                if (value.Equals("none", StringComparison.OrdinalIgnoreCase))
+                if (_optProxyPort is null)
                 {
-                    proxy = "none";
-                }
-                else if (value.Equals("socks4", StringComparison.OrdinalIgnoreCase))
-                {
-                    proxy = "socks4";
-                }
-                else if (value.Equals("socks5", StringComparison.OrdinalIgnoreCase))
-                {
-                    proxy = "socks5";
-                }
-                else if (value.Equals("http", StringComparison.OrdinalIgnoreCase))
-                {
-                    proxy = "http";
-                }
-                else
-                {
-                    error = "invalid Proxy (None|Socks4|Socks5|Http)";
+                    error = "ProxyPort is required when Proxy is enabled";
                     return false;
                 }
-                return true;
-            case "proxyhost":
-                if (string.IsNullOrWhiteSpace(value)) { error = "empty ProxyHost"; return false; }
-                proxyHost = value;
-                return true;
-            case "proxyport":
-                if (!TryParsePort(value, out var pp)) { error = $"invalid ProxyPort '{value}'"; return false; }
-                proxyPort = pp;
-                return true;
-            case "proxyuser":
-                if (string.IsNullOrWhiteSpace(value)) { error = "empty ProxyUser"; return false; }
-                proxyUser = value;
-                return true;
-            case "exitonforwardfailure":
-                // 0.1.34: abort the connection when a requested forward cannot start.
-                if (value.Equals("yes", StringComparison.OrdinalIgnoreCase))
-                {
-                    exitOnForwardFailure = true;
-                }
-                else if (value.Equals("no", StringComparison.OrdinalIgnoreCase))
-                {
-                    exitOnForwardFailure = false;
-                }
-                else
-                {
-                    error = "invalid ExitOnForwardFailure (yes|no)";
-                    return false;
-                }
-                return true;
-            case "keepalive":
-                // 0.1.6: seconds; 0 disables keepalives. Strict digits, 0–3600.
-                if (!int.TryParse(value, System.Globalization.NumberStyles.None,
-                        System.Globalization.CultureInfo.InvariantCulture, out var ka) || ka is < 0 or > 3600)
-                {
-                    error = $"invalid KeepAlive '{value}' (seconds, 0-3600; 0 = off)";
-                    return false;
-                }
-                keepAlive = ka;
-                return true;
-            case "connecttimeout":
-                // 0.1.6: seconds; strict digits, 1–3600 (0 would fail instantly).
-                if (!int.TryParse(value, System.Globalization.NumberStyles.None,
-                        System.Globalization.CultureInfo.InvariantCulture, out var ct) || ct is < 1 or > 3600)
-                {
-                    error = $"invalid ConnectTimeout '{value}' (seconds, 1-3600)";
-                    return false;
-                }
-                connectTimeout = ct;
-                return true;
-            case "compression":
-                if (!value.Equals("none", StringComparison.OrdinalIgnoreCase) &&
-                    !value.Equals("zlib@openssh.com", StringComparison.OrdinalIgnoreCase) &&
-                    !value.Equals("zlib", StringComparison.OrdinalIgnoreCase))
-                {
-                    error = "invalid Compression (none | zlib@openssh.com | zlib)";
-                    return false;
-                }
-                compressionSet = true;
-                if (value.Equals("none", StringComparison.OrdinalIgnoreCase)) compression = "none";
-                else if (value.Equals("zlib@openssh.com", StringComparison.OrdinalIgnoreCase)) compression = "zlib@openssh.com";
-                else compression = "zlib";
-                return true;
-            case "stricthostkeychecking":
-                // TOFU is the only host-key policy. 'no' would silently trust
-                // unknown keys — a security regression, so reject explicitly.
-                if (value.Equals("ask", StringComparison.OrdinalIgnoreCase)
-                    || value.Equals("accept-new", StringComparison.OrdinalIgnoreCase))
-                {
-                    return true; // both map to the existing TOFU prompt behavior
-                }
-                error = "only StrictHostKeyChecking=ask|accept-new supported (TOFU policy; 'no' would disable host-key verification)";
+            }
+            else if (_optProxyHost is not null || _optProxyPort is not null || _optProxyUser is not null)
+            {
+                error = "ProxyHost/ProxyPort/ProxyUser require -o Proxy=Socks4|Socks5|Http";
                 return false;
-            default:
-                error = $"unsupported option key '{key}'";
-                return false;
+            }
+
+            options = new CommandLineOptions
+            {
+                Host = host,
+                Username = user,
+                Port = port,
+                IdentityFile = _identity,
+                IdentityFiles = _identities,
+                IdentitiesOnly = _optIdentitiesOnly,
+                Ciphers = ciphers,
+                KexAlgorithms = _optKex ?? [],
+                MACs = _optMacs ?? [],
+                HostKeyAlgorithms = _optHostKeys ?? [],
+                IdentityAgent = _identityAgentSet ? _optIdentityAgent : null,
+                KeepAliveInterval = _optKeepAlive,
+                Answerback = _answerbackSet ? _optAnswerback : null,
+                ProxyJump = _proxyJumpSet ? _optProxyJump : null,
+                Compression = _compressionSet ? _optCompression : null,
+                ConnectTimeout = _optConnectTimeout,
+                LocalForwards = _localForwards,
+                RemoteForwards = _remoteForwards,
+                DynamicForwards = _dynamicForwards,
+                GatewayPorts = _gatewayPorts,
+                ExitOnForwardFailure = _optExitOnForwardFailure,
+                Proxy = proxyType,
+                ProxyHost = _optProxyHost,
+                ProxyPort = _optProxyPort,
+                ProxyUser = _optProxyUser,
+                Verbosity = _verbosity,
+                ShowVersion = _showVersion,
+                NoTabs = _noTabs,
+                WatchdogTimeout = _watchdogTimeout,
+                CrashDump = _crashDump,
+                CrashDumpMode = _crashDumpMode,
+                DumpDir = _dumpDir,
+                Foreground = _foreground,
+                LogFile = _logFile,
+                TestCrash = _testCrash,
+            };
+            return true;
         }
     }
 
@@ -758,4 +795,3 @@ public static class CommandLineParser
         Unsupported switches fail with an error; see Temporary-todo/CsSshClient.net-todo/todo-command-line.md.
         """;
 }
-
