@@ -19,3 +19,4 @@
 - Desktop tests updated to match the intentional 0.2.28 redesign: tab-strip chrome button metrics/glyph structure (`TabStripGlyphTests`) and Quick Connect font-row layout (`QuickConnectFormTests`); About metadata assertions updated for `Key: Value` formatting (`AboutViewModelTests`).
 - D5 = B: terminal viewport follows active theme (`TerminalBackgroundBrush` Light `#FFFFFF`, Dark `#000000`); terminal engine default fg/bg is synchronized via OSC 10/11 on rebuild and theme change.
 
+
