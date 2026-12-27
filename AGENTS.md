@@ -25,7 +25,9 @@ Lightweight PuTTY-inspired SSH client. .NET 10 (`net10.0`), Avalonia 12, SkiaSha
 - `docs/development/documentation.md` — docs/comment rules.
 - `docs/development/git-workflow.md` — commit/tag convention.
 - `docs/development/dev-commands.md` — `tools/dev.ps1` / `just` command reference.
+- `docs/development/refactoring-guardrails.md` — safe refactor rules and report-first guardrails.
 - `docs/references.md` — external references & dependencies.
+
 
 
 

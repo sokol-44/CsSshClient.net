@@ -5,7 +5,8 @@ Scope rule: this source work item/slice is the only scope of this version (no un
 
 - [x] T1 Baseline + version docs.
 - [x] T2 CS-05 Desktop small cleanups (behavior-preserving).
-- [ ] T3 CS-06 guardrails (architecture tests, quality-report script, docs).
+- [x] T3 CS-06 guardrails (architecture tests, quality-report script, docs).
 - [ ] T4 Full verification + bump/changelog/tag v0.2.34.
+
 
 
