@@ -3,6 +3,12 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.31 (complete)
+
+- Refactoring/clean-code CS-02 only (`docs/project-prompts/0.2.31-*`): behavior-preserving cleanup of Core spec/config parsers. `ForwardSpecParser.TryParse` split into `TryParseDynamicSpec`/`TryParseEndpointSpec`/`TryValidateBindAndListenPort`; `ProxyJumpParser.TryParse` split into `TryParseHop`/`TrySplitUser`/`TryParseHostPort`; `SshConfigParser.Parse` simplified with `Block.ToEntry`/`FlushCurrent`/`ApplyDirective`. Parsing/validation/error messages preserved.
+- Verification: `dotnet build CsSshClient.slnx -c Debug` PASS; `dotnet test CsSshClient.slnx -c Debug --no-build` PASS (Core 198, Desktop 155, Ssh 153 passed/4 skipped Unix-only, 0 failed); `dotnet format --verify-no-changes` PASS; `dev.ps1 check` PASS.
+- Lizard (`-C 10 -L 60`): targeted parser hotspots removed (no warnings for the three files).
+
 ## 0.2.30 (complete)
 
 - Refactoring/clean-code CS-01 follow-up only (`docs/project-prompts/0.2.30-*`): behavior-preserving decomposition of `ParseState.ApplyOption` in `CommandLineParser.cs`. Added `TrySplitOption`/`TryApplyOptionValue` dispatch and small key-group handlers (`TrySetNonEmpty`, `TryApplyPortOption`, `TryApplyIdentityFileOption`, `TryApplyYesNoOption`, `TryApplyIdentityAgentOption`, `TryApplyProxyOption`, `TryApplyProxyPortOption`, `TryApplyIntRangeOption`, `TryApplyCompressionOption`, `TryApplyStrictHostKeyCheckingOption`); parsing/validation/error messages preserved.

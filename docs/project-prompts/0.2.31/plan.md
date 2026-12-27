@@ -18,4 +18,5 @@ Behavior-preserving cleanup of `ForwardSpecParser`, `ProxyJumpSpecParser`, `SshC
 
 ## Outcome
 
-- TBD.
+- Completed (2026-12-27, CS-02 only). Core parser decomposition done with preserved behavior; build/tests/format/dev.ps1 check PASS; lizard target hotspots cleared.
+
