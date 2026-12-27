@@ -3,6 +3,12 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.33 (complete)
+
+- Refactoring/clean-code CS-04 only (docs/project-prompts/0.2.33-*): behavior-preserving decomposition of SshNetSession.DisposeCoreAsync. Extracted CancelReadCts, StopForwarding, DisposeSshTransportAsync/Core, AwaitReadLoopAsync, DisposeRemainingResources while preserving teardown order/idempotency and best-effort error handling.
+- Verification: build/tests/format/dev.ps1 check PASS.
+- Lizard: DisposeCoreAsync hotspot removed (was CCN 19); remaining SshNetSession warnings are ConnectAsync CCN 15 and OpenShellAndStartReadLoopAsync CCN 10.
+
 ## 0.2.32 (complete)
 
 - Refactoring/clean-code CS-03 only (docs/project-prompts/0.2.32-*): behavior-preserving extraction in SshNetSession.ConnectAsync. Extracted OpenShellAndStartReadLoopAsync (post-auth negotiation, forwarding start, viewport/PTY setup, shell stream/read loop startup) while preserving connect/cancel/timeout/dispose ordering.
