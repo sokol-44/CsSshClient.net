@@ -28,63 +28,107 @@ public static class SshConfigParser
         public Dictionary<string, string> Kv { get; } = new(StringComparer.OrdinalIgnoreCase);
         public List<string> Unsupported { get; } = new();
         public List<string> Ids { get; } = new();
-        public void Reset() { Patterns.Clear(); Kv.Clear(); Unsupported.Clear(); Ids.Clear(); }
+
+        public void Reset()
+        {
+            Patterns.Clear();
+            Kv.Clear();
+            Unsupported.Clear();
+            Ids.Clear();
+        }
+
+        public HostEntry ToEntry()
+        {
+            return new HostEntry
+            {
+                Pattern = string.Join(" ", Patterns),
+                HostName = Kv.TryGetValue("hostname", out var h) ? h : null,
+                Port = Kv.TryGetValue("port", out var p) && int.TryParse(p, out var pi) ? pi : null,
+                User = Kv.TryGetValue("user", out var u) ? u : null,
+                IdentityFiles = Ids.Count > 0 ? Ids.ToArray() : [],
+                IdentityAgent = Kv.TryGetValue("identityagent", out var a) ? a : null,
+                Unsupported = Unsupported.ToArray(),
+            };
+        }
     }
 
     public static IReadOnlyList<HostEntry> Parse(string text)
     {
         var result = new List<HostEntry>();
-        var cur = new Block();
-        bool inHost = false;
-        void Flush()
-        {
-            if (!inHost) return;
-            result.Add(new HostEntry
-            {
-                Pattern = string.Join(" ", cur.Patterns),
-                HostName = cur.Kv.TryGetValue("hostname", out var h) ? h : null,
-                Port = cur.Kv.TryGetValue("port", out var p) && int.TryParse(p, out var pi) ? pi : null,
-                User = cur.Kv.TryGetValue("user", out var u) ? u : null,
-                IdentityFiles = cur.Ids.Count > 0 ? cur.Ids.ToArray() : [],
-                IdentityAgent = cur.Kv.TryGetValue("identityagent", out var a) ? a : null,
-                Unsupported = cur.Unsupported.ToArray(),
-            });
-            cur.Reset();
-            inHost = false;
-        }
+        var current = new Block();
+        var inHost = false;
 
         foreach (var rawLine in (text ?? string.Empty).Split('\n'))
         {
             var line = rawLine.Trim();
-            if (line.Length == 0 || line.StartsWith('#')) continue;
+            if (line.Length == 0 || line.StartsWith('#'))
+            {
+                continue;
+            }
+
             var parts = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length == 0) continue;
+            if (parts.Length == 0)
+            {
+                continue;
+            }
+
             var key = parts[0];
             var value = parts.Length > 1 ? string.Join(" ", parts.Skip(1)) : string.Empty;
 
             if (key.Equals("Host", StringComparison.OrdinalIgnoreCase))
             {
-                Flush();
+                FlushCurrent(result, current, inHost);
                 inHost = true;
-                cur.Patterns.AddRange(parts.Skip(1));
+                current.Reset();
+                current.Patterns.AddRange(parts.Skip(1));
                 continue;
             }
-            if (!inHost) continue;
 
-            switch (key.ToLowerInvariant())
+            if (!inHost)
             {
-                case "hostname": cur.Kv["hostname"] = value; break;
-                case "port": cur.Kv["port"] = value; break;
-                case "user": cur.Kv["user"] = value; break;
-                case "identityfile": cur.Ids.Add(value); break;
-                case "identityagent": cur.Kv["identityagent"] = value; break;
-                default:
-                    cur.Unsupported.Add(key);
-                    break;
+                continue;
             }
+
+            ApplyDirective(current, key, value);
         }
-        Flush();
+
+        FlushCurrent(result, current, inHost);
         return result;
+    }
+
+    private static void FlushCurrent(List<HostEntry> result, Block current, bool inHost)
+    {
+        if (!inHost)
+        {
+            return;
+        }
+
+        result.Add(current.ToEntry());
+    }
+
+    private static void ApplyDirective(Block block, string key, string value)
+    {
+        switch (key.ToLowerInvariant())
+        {
+            case "hostname":
+                block.Kv["hostname"] = value;
+                break;
+            case "port":
+                block.Kv["port"] = value;
+                break;
+            case "user":
+                block.Kv["user"] = value;
+                break;
+            case "identityfile":
+                block.Ids.Add(value);
+                break;
+            case "identityagent":
+                block.Kv["identityagent"] = value;
+                break;
+            default:
+                block.Unsupported.Add(key);
+                break;
+        }
     }
 
     public static IReadOnlyList<HostEntry> ParseFile(string? path = null)

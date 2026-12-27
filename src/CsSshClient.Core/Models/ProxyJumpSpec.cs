@@ -55,61 +55,104 @@ public static class ProxyJumpParser
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var part in parts)
         {
-            if (part.Length == 0)
+            if (!TryParseHop(part, out var hop, out error))
             {
-                error = "empty ProxyJump hop";
                 return false;
             }
 
-            string? user = null;
-            var remainder = part;
-            var at = part.LastIndexOf('@');
-            if (at >= 0)
+            if (!seen.Add(hop.Host))
             {
-                if (at == 0 || at == part.Length - 1)
-                {
-                    error = $"invalid ProxyJump hop '{part}' (empty user or host)";
-                    return false;
-                }
-                user = part[..at];
-                remainder = part[(at + 1)..];
+                error = $"ProxyJump loop: host '{hop.Host}' appears more than once";
+                return false;
             }
 
-            var host = remainder;
-            var port = 22;
-            var colon = remainder.LastIndexOf(':');
-            if (colon >= 0)
-            {
-                // IPv6 literals are unsupported here (colon ambiguity), same
-                // explicit rejection as the forward-spec parser (0.1.34 T1).
-                if (remainder.Contains('[') || remainder.Contains(']') || remainder.Count(c => c == ':') > 1)
-                {
-                    error = $"ambiguous ProxyJump host '{remainder}' (IPv6 is not supported)";
-                    return false;
-                }
-                host = remainder[..colon];
-                var portText = remainder[(colon + 1)..];
-                if (!int.TryParse(portText, System.Globalization.NumberStyles.None,
-                        System.Globalization.CultureInfo.InvariantCulture, out port) || port is < 1 or > 65535)
-                {
-                    error = $"invalid ProxyJump port '{portText}' (must be 1-65535)";
-                    return false;
-                }
-            }
-            if (string.IsNullOrWhiteSpace(host))
-            {
-                error = $"empty ProxyJump host in '{part}'";
-                return false;
-            }
-            if (!seen.Add(host))
-            {
-                error = $"ProxyJump loop: host '{host}' appears more than once";
-                return false;
-            }
-            parsed.Add(new JumpHop { Username = user, Host = host, Port = port });
+            parsed.Add(hop);
         }
 
         hops = parsed;
+        return true;
+    }
+
+    private static bool TryParseHop(string part, out JumpHop hop, out string? error)
+    {
+        hop = new JumpHop();
+        error = null;
+        if (part.Length == 0)
+        {
+            error = "empty ProxyJump hop";
+            return false;
+        }
+
+        if (!TrySplitUser(part, out var user, out var remainder, out error))
+        {
+            return false;
+        }
+
+        if (!TryParseHostPort(remainder, out var host, out var port, out error))
+        {
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(host))
+        {
+            error = $"empty ProxyJump host in '{part}'";
+            return false;
+        }
+
+        hop = new JumpHop { Username = user, Host = host, Port = port };
+        return true;
+    }
+
+    private static bool TrySplitUser(string part, out string? user, out string remainder, out string? error)
+    {
+        user = null;
+        remainder = part;
+        error = null;
+        var at = part.LastIndexOf('@');
+        if (at < 0)
+        {
+            return true;
+        }
+
+        if (at == 0 || at == part.Length - 1)
+        {
+            error = $"invalid ProxyJump hop '{part}' (empty user or host)";
+            return false;
+        }
+
+        user = part[..at];
+        remainder = part[(at + 1)..];
+        return true;
+    }
+
+    private static bool TryParseHostPort(string remainder, out string host, out int port, out string? error)
+    {
+        host = remainder;
+        port = 22;
+        error = null;
+        var colon = remainder.LastIndexOf(':');
+        if (colon < 0)
+        {
+            return true;
+        }
+
+        // IPv6 literals are unsupported here (colon ambiguity), same
+        // explicit rejection as the forward-spec parser (0.1.34 T1).
+        if (remainder.Contains('[') || remainder.Contains(']') || remainder.Count(c => c == ':') > 1)
+        {
+            error = $"ambiguous ProxyJump host '{remainder}' (IPv6 is not supported)";
+            return false;
+        }
+
+        host = remainder[..colon];
+        var portText = remainder[(colon + 1)..];
+        if (!int.TryParse(portText, System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out port) || port is < 1 or > 65535)
+        {
+            error = $"invalid ProxyJump port '{portText}' (must be 1-65535)";
+            return false;
+        }
+
         return true;
     }
 }

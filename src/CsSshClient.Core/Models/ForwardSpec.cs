@@ -76,72 +76,94 @@ public static class ForwardSpecParser
         }
 
         var parts = spec.Split(':');
-        string bind;
-        string listenPortText;
-        string destinationHost = string.Empty;
-        string destinationPortText = string.Empty;
+        return kind == ForwardKind.Dynamic
+            ? TryParseDynamicSpec(spec, parts, out forward, out error)
+            : TryParseEndpointSpec(spec, kind, parts, out forward, out error);
+    }
 
-        if (kind == ForwardKind.Dynamic)
+    private static bool TryParseDynamicSpec(string spec, string[] parts, out ForwardSpec forward, out string? error)
+    {
+        forward = new ForwardSpec();
+        error = null;
+
+        // -D takes [bind:]port only; extra fields would be a silent truncation.
+        if (parts.Length is < 1 or > 2)
         {
-            // -D takes [bind:]port only; extra fields would be a silent truncation.
-            if (parts.Length is < 1 or > 2)
-            {
-                error = $"invalid dynamic forward '{spec}' (expected [bind:]port)";
-                return false;
-            }
-            bind = parts.Length == 2 ? parts[0] : string.Empty;
-            listenPortText = parts.Length == 2 ? parts[1] : parts[0];
-        }
-        else
-        {
-            // Three fields = implicit loopback bind; four = explicit bind first.
-            if (parts.Length is not (3 or 4))
-            {
-                error = $"invalid forward '{spec}' (expected [bind:]port:host:hostport)";
-                return false;
-            }
-            bind = parts.Length == 4 ? parts[0] : string.Empty;
-            listenPortText = parts.Length == 4 ? parts[1] : parts[0];
-            destinationHost = parts[^2];
-            destinationPortText = parts[^1];
+            error = $"invalid dynamic forward '{spec}' (expected [bind:]port)";
+            return false;
         }
 
-        // Reject ambiguous binds before touching ports: ':' means an unsupported
-        // IPv6 literal, digits alone could be mistaken for the listen port.
+        var bind = parts.Length == 2 ? parts[0] : string.Empty;
+        var listenPortText = parts.Length == 2 ? parts[1] : parts[0];
+        if (!TryValidateBindAndListenPort(bind, listenPortText, out var listenPort, out error))
+        {
+            return false;
+        }
+
+        forward = new ForwardSpec { Kind = ForwardKind.Dynamic, BindHost = bind, BoundPort = listenPort };
+        return true;
+    }
+
+    private static bool TryParseEndpointSpec(string spec, ForwardKind kind, string[] parts, out ForwardSpec forward, out string? error)
+    {
+        forward = new ForwardSpec();
+        error = null;
+
+        // Three fields = implicit loopback bind; four = explicit bind first.
+        if (parts.Length is not (3 or 4))
+        {
+            error = $"invalid forward '{spec}' (expected [bind:]port:host:hostport)";
+            return false;
+        }
+
+        var bind = parts.Length == 4 ? parts[0] : string.Empty;
+        var listenPortText = parts.Length == 4 ? parts[1] : parts[0];
+        var destinationHost = parts[^2];
+        var destinationPortText = parts[^1];
+
+        if (!TryValidateBindAndListenPort(bind, listenPortText, out var listenPort, out error))
+        {
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(destinationHost))
+        {
+            error = $"empty destination host in '{spec}'";
+            return false;
+        }
+
+        // A destination port of 0 has no useful meaning for a fixed tunnel.
+        if (!TryParsePort(destinationPortText, out var destinationPort) || destinationPort == 0)
+        {
+            error = $"invalid destination port '{destinationPortText}' (must be 1-65535)";
+            return false;
+        }
+
+        forward = new ForwardSpec
+        {
+            Kind = kind,
+            BindHost = bind,
+            BoundPort = listenPort,
+            DestinationHost = destinationHost,
+            DestinationPort = destinationPort,
+        };
+        return true;
+    }
+
+    private static bool TryValidateBindAndListenPort(string bind, string listenPortText, out int listenPort, out string? error)
+    {
+        listenPort = 0;
         if (!ValidateBind(bind, out error))
         {
             return false;
         }
-        if (!TryParsePort(listenPortText, out var listenPort))
+
+        if (!TryParsePort(listenPortText, out listenPort))
         {
             error = $"invalid listen port '{listenPortText}' (must be 0-65535)";
             return false;
         }
-        if (kind != ForwardKind.Dynamic)
-        {
-            if (string.IsNullOrWhiteSpace(destinationHost))
-            {
-                error = $"empty destination host in '{spec}'";
-                return false;
-            }
-            // A destination port of 0 has no useful meaning for a fixed tunnel.
-            if (!TryParsePort(destinationPortText, out var destinationPort) || destinationPort == 0)
-            {
-                error = $"invalid destination port '{destinationPortText}' (must be 1-65535)";
-                return false;
-            }
-            forward = new ForwardSpec
-            {
-                Kind = kind,
-                BindHost = bind,
-                BoundPort = listenPort,
-                DestinationHost = destinationHost,
-                DestinationPort = destinationPort,
-            };
-            return true;
-        }
 
-        forward = new ForwardSpec { Kind = kind, BindHost = bind, BoundPort = listenPort };
         return true;
     }
 
