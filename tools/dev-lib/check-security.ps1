@@ -65,7 +65,7 @@ function Invoke-DevCheckSecurity {
         $opengrepReport = Join-Path $runDir 'opengrep.json'
         $opengrepCmd = if ($opengrep -is [System.Management.Automation.CommandInfo]) { $opengrep.Source } else { $opengrep.FullName }
         # opengrep is semgrep-compatible but does not accept --metrics.
-        & $opengrepCmd scan --config auto --json --output $opengrepReport src
+        & $opengrepCmd scan --config auto --taint-intrafile --json --output $opengrepReport src
         $ogCode = $LASTEXITCODE
         if ($ogCode -ne 0 -and -not (Test-Path -LiteralPath $opengrepReport)) {
             Write-Output "==> opengrep WARN (exit $ogCode, no report produced; config/network may be unavailable)"

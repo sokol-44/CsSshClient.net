@@ -10,7 +10,7 @@ Local/CI-friendly guardrails for detecting bad security choices during developme
 
 - **DevSkim** (`devskim analyze -I src ...`) - insecure API/pattern detection (secrets handling mistakes, weak crypto/TLS patterns, unsafe defaults etc.). Reviewed false positives are suppressed inline with `DevSkim: ignore DSxxxx - reason`.
 - **Semgrep** (`semgrep scan --config p/csharp --metrics=off src`, override via `SEMGREP_CONFIG`) - SAST rules for C# security issues.
-- **Opengrep** (`opengrep scan --config auto ...`) - semgrep-compatible open-source SAST engine.
+- **Opengrep** (`opengrep scan --config auto --taint-intrafile ...`) - semgrep-compatible open-source SAST engine.
 
 Primary tools fail the command when they report actionable findings (per tool exit code). Missing-tool/config-unavailable cases are reported; semgrep/opengrep warn when no report is produced (e.g. network/config unavailable).
 

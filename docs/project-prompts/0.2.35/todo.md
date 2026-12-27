@@ -5,6 +5,6 @@ Scope rule: this source work item/slice is the only scope of this version (no un
 
 - [x] T1 Baseline + version docs (build/test baseline green; devskim/semgrep/opengrep/gitleaks/osv available).
 - [x] T2 Integrate DevSkim/semgrep/opengrep dev-time security guardrails into check-security (reviewed DevSkim suppressions + gitleaks config).
-- [ ] T3 Verification + bump/changelog/tag v0.2.35.
+- [x] T3 Verification + bump/changelog/tag v0.2.35.
 
 

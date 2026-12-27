@@ -3,6 +3,14 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.35 (complete)
+
+- Security-hardening guardrails (dev-time bad-security-choice detection, primary) only (workspace `docs/projects/20261226-1622-refactoring-clean-code/` Phase 3 follow-up, version docs `docs/project-prompts/0.2.35-*`).
+- `tools/dev.ps1 check-security` extended: PRIMARY DevSkim (`devskim analyze -I src`) for insecure patterns/bad security choices (reviewed false positives suppressed inline with `DevSkim: ignore DSxxxx - reason`); PRIMARY Semgrep (`p/csharp`, configurable via `SEMGREP_CONFIG`) and Opengrep (`--config auto --taint-intrafile`) SAST scans for src/.
+- Secondary (kept): NuGet vulnerable-package audit, gitleaks secret scan (`.gitleaks.toml` allowlist for known test/docs/build-artifact false positives), OSV-Scanner source scan.
+- Added `docs/development/security-guardrails.md`; linked from AGENTS.md.
+- Verification: `dotnet build CsSshClient.slnx -c Debug` PASS; `dotnet test CsSshClient.slnx -c Debug --no-build` PASS (Core 200, Desktop 155, Ssh 153 passed/4 skipped Unix-only, 0 failed); `pwsh -NoProfile -File tools/dev.ps1 check-security` PASS (devskim/semgrep/opengrep/audit/gitleaks/osv-scanner all 0).
+
 ## 0.2.34 (complete)
 
 - Refactoring/clean-code CS-05+CS-06 only (docs/project-prompts/0.2.34-*, combined by explicit user request): small Desktop cleanups and lightweight refactor guardrails.
