@@ -156,15 +156,20 @@ pwsh -NoProfile -File tools/dev.ps1 linux-parity
 The report is written to `tools/.parity/runs/<stamp>-linux-parity.md`
 (gitignored); `-OutputPath <path>` overrides the destination. It contains:
 
-1. Detected host state: SDKs, runtimes, global .NET tools, git, dev-tool
-   availability (`pwsh`, `just`, `bun`, `pandoc`, `cargo`, `dotnet-*`), target
-   frameworks, NuGet package references, publish RIDs, test groups (15) and
-   fuzz targets.
-2. A redacted environment scan (proxy credentials stripped, `SSH_AUTH_SOCK`
-   value omitted) — use it to see which safe variables to recreate, never to
-   copy values blindly.
-3. Debian 13 root/user installation checklist, Fedora (`dnf`) quick checklist
-   and WSL notes.
+1. Detected host state: host OS, SDKs, runtimes, global .NET tools, git,
+   dev-tool availability (`pwsh`, `just`, `bun`, `pandoc`, `cargo`, `uv`,
+   `dotnet-*`, `devskim`, `semgrep`, `opengrep`, `gitleaks`, `osv-scanner`,
+   `lizard`, `jscpd`, `wine`, `gh`, `ssh`, `PSScriptAnalyzer`), target
+   frameworks, NuGet package references, publish RIDs, dev-command catalog,
+   test groups, fuzz targets/engine config and dev config presence.
+2. A redacted environment scan (URL credentials and proxy query tokens masked,
+   `SSH_AUTH_SOCK` value omitted) — use it to see which safe variables to
+   recreate, never to copy values blindly. Probe output is sanitized and the
+   report is UTF-8 without BOM or NUL bytes.
+3. Debian 13 root/user installation checklist (0.2.35 tooling:
+   `PSScriptAnalyzer`, `uv`/semgrep/opengrep/gitleaks/osv-scanner,
+   `lizard`/`jscpd`, native `libfuzzer-dotnet-debian` with wine fallback),
+   Fedora (`dnf`) quick checklist and WSL notes.
 
 Work through the root phase first, then the user phase; verify with
 `dotnet --info`, `pwsh --version`, `just --version` and the two gates above.

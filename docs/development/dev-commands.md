@@ -590,9 +590,9 @@ The hook itself stays at `tools/hooks/pre-commit` ->
 
 ### linux-parity
 
-linux-parity — collect Windows host state (SDKs/runtimes/global tools/git/env,
-tooling, RIDs, test groups, fuzz targets, NuGet refs) and emit a Debian 13 /
-Fedora build-test setup checklist.
+linux-parity — collect Windows host state (host OS, SDKs/runtimes/global tools/git/env,
+0.2.35 dev tooling, RIDs, dev commands, test groups, fuzz engine/config, NuGet refs)
+and emit a Debian 13 / Fedora build-test setup checklist.
 Switches: `-OutputPath <path>` (default tools/.parity/runs/<stamp>-linux-parity.md).
 Example: pwsh -NoProfile -File tools/dev.ps1 linux-parity
 Time: ~1-3 s. Output ends with `linux-parity-ok report=<path>`.
@@ -610,8 +610,10 @@ The collector itself is `tools/dev-lib/collect-linux-parity.ps1` (user-added
 helper, integrated in 0.1.28). With no `-OutputPath` it prints the report to
 stdout; through `dev.ps1` the report is written to a dated, gitignored
 `tools/.parity/runs/` file and its path is printed. `SSH_AUTH_SOCK` is never
-copied verbatim (Linux uses a Unix socket path, not a Windows pipe); proxy
-values are redacted.
+copied verbatim (Linux uses a Unix socket path, not a Windows pipe); URL credentials
+and proxy query tokens are redacted in both env values and probe output. Native
+UTF-16LE/NUL output (e.g. `wsl --version`) is decoded and stripped so the
+UTF-8 no-BOM report stays plain text.
 
 ### dump-capture
 
