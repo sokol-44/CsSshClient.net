@@ -3,6 +3,13 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.29 (complete)
+
+- Refactoring/clean-code CS-01 only (workspace `docs/projects/20261226-1622-refactoring-clean-code/`, version docs `docs/project-prompts/0.2.29-*`): behavior-preserving extraction in `CsSshClient.Core.CommandLine.CommandLineParser`. `TryParse` now orchestrates help-check + parse state + build; parsing moved into private `ParseState` (`ParseArgs` / `TrySetPositionalHost` / `TryHandleSwitch` / `TryHandleValueSwitch` / `TryHandleLongOption` / `TryBuild`). `ApplyOption` moved to `ParseState.ApplyOption(pair, out error)` removing the 27-ref-parameter smell; parsing/validation/error messages preserved.
+- Safety/verification: existing Core parser tests remained green; no CLI behavior/option semantic changes. `dotnet build CsSshClient.slnx -c Debug` PASS; `dotnet test CsSshClient.slnx -c Debug --no-build` PASS (Core 198, Desktop 155, Ssh 153 passed/4 skipped Unix-only, 0 failed); `dotnet format --verify-no-changes` PASS; `pwsh -NoProfile -File tools/dev.ps1 check` PASS.
+- Lizard delta (`-C 15 -L 80`): before `TryParse` CCN 108 / 359 NLOC and `ApplyOption` CCN 60 / 187 NLOC; after `TryParse` no longer a hotspot, remaining warnings `TryHandleSwitch` CCN 20, `TryHandleValueSwitch` CCN 21, `TryHandleLongOption` CCN 15, `ApplyOption` CCN 60 / 178 NLOC (2 params), `TryBuild` CCN 21.
+- Deferred (out of scope): further `ApplyOption` key-group decomposition; CS-02/CS-03 slices.
+
 ## 0.2.28 (complete)
 
 - Desktop UI redesign (scope A, work item `20261213-1207-ui-desktop-ux-and-presentation-gaps`, `docs/project-prompts/0.2.28-*`): professional Windows-first Avalonia Fluent Light/Dark chrome with `System`/`Light`/`Dark` manual override (`AppThemePreference` / `ApplyTheme`), paired `ThemeDictionaries`, reusable card/footer/button styles, and monochrome vector icons.

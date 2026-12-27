@@ -31,4 +31,5 @@ Scope rule: this source work item/slice is the only scope of this version (no un
 - [x] Capture after `lizard` metrics and record delta.
 - [x] Run full verification (`build`, `test`, `format --verify-no-changes`, `dev.ps1 check` or equivalent). `dev.ps1 check` PASS (lint/build/format/analyze/test all exit 0; verdict PASS).
 - [x] Update version docs with evidence/outcome/deferred notes.
+- [x] Bump version/changelog/docs for 0.2.29 (`Directory.Build.props`, `docs/changelog.md`, `AGENTS.md`).
 - [ ] Create tag `v0.2.29` on last verified task commit (when version work is completed). 

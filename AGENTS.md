@@ -11,7 +11,7 @@ Lightweight PuTTY-inspired SSH client. .NET 10 (`net10.0`), Avalonia 12, SkiaSha
 - ALWAYS create the release tag at the end of a version's work: once the last `Tx` is committed and final verification is green, tag that last task commit with a lightweight `v<Version>` tag. Tagging is part of completing the version - never leave a finished version untagged without an explicit user directive.
 
 ## Current state (verified)
-- `0.2.28` is the current version (`Directory.Build.props`); tag the last task commit as `v0.2.28` after green verification (per version workflow).
+- `0.2.29` is the current version (`Directory.Build.props`); tag the last task commit as `v0.2.29` after green verification (per version workflow).
 - Terminal engine/control is external: NuGet `XtermSharp.Net` / `XtermSharp.Net.Avalonia` (`[0.2.19]`). No in-repo `CsSshClient.Terminal` project; Desktop bridges `ISshSession -> ITerminalTransport` via `SshTerminalTransportAdapter`.
 
 ## Quick check
