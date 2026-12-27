@@ -95,7 +95,7 @@ public sealed partial class AdvancedOptionsViewModel : ObservableObject
     /// <summary>Appends an empty local-forward row.</summary>
     [RelayCommand]
     private void AddForward()
-        => Forwards.Add(new ForwardRowViewModel(nameof(ForwardKind.Local), "8080:127.0.0.1:80"));
+        => Forwards.Add(new ForwardRowViewModel(nameof(ForwardKind.Local), "8080:127.0.0.1:80")); // DevSkim: ignore DS162092 - example/default local forward target
 
     /// <summary>Removes the selected row.</summary>
     /// <param name="row">Row to remove; null is a no-op.</param>

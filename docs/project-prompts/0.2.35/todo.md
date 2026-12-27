@@ -4,6 +4,7 @@ Source: `docs/projects/20261226-1622-refactoring-clean-code/` Phase 3 security-h
 Scope rule: this source work item/slice is the only scope of this version (no unrelated fixes/features).
 
 - [x] T1 Baseline + version docs (build/test baseline green; devskim/semgrep/opengrep/gitleaks/osv available).
-- [ ] T2 Integrate DevSkim dev-time security guardrail into check-security (with reviewed suppressions).
+- [x] T2 Integrate DevSkim/semgrep/opengrep dev-time security guardrails into check-security (reviewed DevSkim suppressions + gitleaks config).
 - [ ] T3 Verification + bump/changelog/tag v0.2.35.
+
 

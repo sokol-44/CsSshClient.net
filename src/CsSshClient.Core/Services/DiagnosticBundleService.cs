@@ -244,7 +244,7 @@ public static class DiagnosticBundleService
         using (var stream = entry.Open())
             stream.Write(bytes, 0, bytes.Length);
         if (addToManifest)
-            manifestEntries.Add(new { path = name, size = bytes.LongLength, sha256 = Sha256(bytes), utc = DateTimeOffset.UtcNow.ToString("O") });
+            manifestEntries.Add(new { path = name, size = bytes.LongLength, sha256 = Sha256(bytes), utc = DateTimeOffset.UtcNow.ToString("O") }); // DevSkim: ignore DS197836 - hashes file bytes, not time value
     }
 
     private static void AddBinaryEntry(ZipArchive zip, List<object> manifestEntries, string name, byte[] bytes)
@@ -252,7 +252,7 @@ public static class DiagnosticBundleService
         var entry = zip.CreateEntry(name, CompressionLevel.Optimal);
         using (var stream = entry.Open())
             stream.Write(bytes, 0, bytes.Length);
-        manifestEntries.Add(new { path = name, size = bytes.LongLength, sha256 = Sha256(bytes), utc = DateTimeOffset.UtcNow.ToString("O"), native = true });
+        manifestEntries.Add(new { path = name, size = bytes.LongLength, sha256 = Sha256(bytes), utc = DateTimeOffset.UtcNow.ToString("O"), native = true }); // DevSkim: ignore DS197836 - hashes file bytes, not time value
     }
 
     private static string Sha256(byte[] bytes) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();

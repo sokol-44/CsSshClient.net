@@ -32,7 +32,7 @@ internal sealed class SshJumpForward : IJumpForward
     internal SshJumpForward(SshClient client, string host, uint port)
     {
         // Explicit loopback: Dns.GetHostAddresses("") is ambiguous; 127.0.0.1 is deterministic.
-        _port = new ForwardedPortLocal("127.0.0.1", 0, host, port);
+        _port = new ForwardedPortLocal("127.0.0.1", 0, host, port); // DevSkim: ignore DS162092 - intentional loopback bind for ProxyJump
         client.AddForwardedPort(_port);
     }
 
@@ -119,13 +119,13 @@ internal sealed class ProxyJumpConnector : IDisposable
                 var nextHost = i == hops.Count - 1 ? profile.Host : hops[i + 1].Host;
                 var nextPort = i == hops.Count - 1 ? profile.Port : hops[i + 1].Port;
                 _log(DiagnosticLevel.Detailed,
-                    $"ProxyJump hop {i + 1} local forward 127.0.0.1:0 -> {nextHost}:{nextPort}");
+                    $"ProxyJump hop {i + 1} local forward 127.0.0.1:0 -> {nextHost}:{nextPort}"); // DevSkim: ignore DS162092
 
                 var forward = _forwardFactory(client, nextHost, (uint)nextPort);
                 forward.Start();
                 _forwards.Add(forward);
 
-                connectHost = "127.0.0.1";
+                connectHost = "127.0.0.1"; // DevSkim: ignore DS162092 - intentional loopback target
                 connectPort = (int)forward.BoundPort;
             }
 
@@ -142,7 +142,7 @@ internal sealed class ProxyJumpConnector : IDisposable
                 RemoteForwards = [],
                 DynamicForwards = [],
             };
-            _log(DiagnosticLevel.Basic, $"ProxyJump target via 127.0.0.1:{connectPort}");
+            _log(DiagnosticLevel.Basic, $"ProxyJump target via 127.0.0.1:{connectPort}"); // DevSkim: ignore DS162092
             return targetProfile;
         }
         catch

@@ -119,7 +119,7 @@ internal sealed class ForwardedPortFactory : IForwardedPortFactory
         string bind;
         if (spec.BindHost.Length == 0)
         {
-            bind = gatewayPorts ? "0.0.0.0" : "127.0.0.1";
+            bind = gatewayPorts ? "0.0.0.0" : "127.0.0.1"; // DevSkim: ignore DS162092 - intentional loopback bind for SSH forwarding
         }
         else
         {

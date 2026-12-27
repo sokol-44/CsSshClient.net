@@ -94,7 +94,7 @@ public sealed class KnownHostsVerifier(ISessionStorage storage)
         {
             case HostKeyDecision.AcceptAndSave:
                 // Persist the new trust anchor (upsert by host+port) and refresh the cache.
-                var entry = new HostFingerprint(host, port, keyAlgorithm, sha256Fingerprint, DateTimeOffset.UtcNow);
+                var entry = new HostFingerprint(host, port, keyAlgorithm, sha256Fingerprint, DateTimeOffset.UtcNow); // DevSkim: ignore DS197836 - hashes key fingerprint bytes, not time value
                 await storage.SaveKnownHostAsync(entry).ConfigureAwait(false);
                 lock (_cacheLock)
                 {

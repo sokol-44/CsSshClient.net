@@ -158,6 +158,7 @@ try {
         'format'         { Invoke-DevFormat }
         'lint'           { Invoke-DevLint }
         'audit'          { Invoke-DevAudit }
+        'check-security' { Invoke-DevCheckSecurity }
         'conformance'    { Invoke-DevConformance }
         'rig'            { Invoke-DevRig }
         'agent-env'      { Invoke-DevAgentEnv }

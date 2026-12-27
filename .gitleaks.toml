@@ -1,0 +1,15 @@
+title = "CsSshClient gitleaks config"
+
+[extend]
+# use built-in default rules
+
+[allowlist]
+description = "Known false positives (test fixtures / docs examples / build artifacts)"
+paths = [
+  '''^tests/.*''',
+  '''^docs/project-prompts/.*''',
+  '''^src/.*/obj/.*''',
+  '''^src/.*/bin/.*''',
+  '''^tools/\.analysis/.*''',
+  '''^tools/\.fuzz/.*'''
+]
