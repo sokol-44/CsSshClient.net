@@ -3,6 +3,12 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.32 (complete)
+
+- Refactoring/clean-code CS-03 only (docs/project-prompts/0.2.32-*): behavior-preserving extraction in SshNetSession.ConnectAsync. Extracted OpenShellAndStartReadLoopAsync (post-auth negotiation, forwarding start, viewport/PTY setup, shell stream/read loop startup) while preserving connect/cancel/timeout/dispose ordering.
+- Verification: dotnet build CsSshClient.slnx -c Debug PASS; dotnet test CsSshClient.slnx -c Debug --no-build PASS (Core 198, Desktop 155, Ssh 153 passed/4 skipped Unix-only, 0 failed); dotnet format --verify-no-changes PASS; dev.ps1 check PASS.
+- Lizard: ConnectAsync reduced from 142 NLOC / CCN 24 to 91 NLOC / CCN 15; extracted OpenShellAndStartReadLoopAsync 55 NLOC / CCN 10. DisposeCoreAsync remains out of scope.
+
 ## 0.2.31 (complete)
 
 - Refactoring/clean-code CS-02 only (`docs/project-prompts/0.2.31-*`): behavior-preserving cleanup of Core spec/config parsers. `ForwardSpecParser.TryParse` split into `TryParseDynamicSpec`/`TryParseEndpointSpec`/`TryValidateBindAndListenPort`; `ProxyJumpParser.TryParse` split into `TryParseHop`/`TrySplitUser`/`TryParseHostPort`; `SshConfigParser.Parse` simplified with `Block.ToEntry`/`FlushCurrent`/`ApplyDirective`. Parsing/validation/error messages preserved.
