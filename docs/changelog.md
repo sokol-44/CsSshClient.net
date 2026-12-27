@@ -3,6 +3,13 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.34 (complete)
+
+- Refactoring/clean-code CS-05+CS-06 only (docs/project-prompts/0.2.34-*, combined by explicit user request): small Desktop cleanups and lightweight refactor guardrails.
+- CS-05: decomposed AdvancedOptionsViewModel.Apply into validation/forward-parse/apply helpers; extracted FileTransferViewModel.ExecuteAsync to remove duplicated try/catch/finally command handling (behavior preserved).
+- CS-06: added reflection-based Core architecture boundary tests (ArchitectureBoundaryTests), 	ools/quality-report.ps1 (lizard/jscpd report-first), and docs/development/refactoring-guardrails.md; linked guardrails from AGENTS.md.
+- Verification: dotnet build CsSshClient.slnx -c Debug PASS; dotnet test CsSshClient.slnx -c Debug --no-build PASS (Core 200, Desktop 155, Ssh 153 passed/4 skipped Unix-only, 0 failed); dotnet format --verify-no-changes PASS; dev.ps1 check PASS.
+
 ## 0.2.33 (complete)
 
 - Refactoring/clean-code CS-04 only (docs/project-prompts/0.2.33-*): behavior-preserving decomposition of SshNetSession.DisposeCoreAsync. Extracted CancelReadCts, StopForwarding, DisposeSshTransportAsync/Core, AwaitReadLoopAsync, DisposeRemainingResources while preserving teardown order/idempotency and best-effort error handling.
@@ -858,6 +865,7 @@ references the versioned spec / task log that produced it.
   read loop, resize), TOFU `KnownHostsVerifier`, keyboard-interactive + lazy
   password auth, native OpenSSH/.ppk key loading (SSH.NET 2026.0.1 parses .ppk
   v2/v3 itself; no custom adapter).
+
 
 
 

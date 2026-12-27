@@ -14,7 +14,7 @@
     <NuGetAuditMode>all</NuGetAuditMode>
     <NuGetAuditLevel>moderate</NuGetAuditLevel>
     <!-- Semantic Versioning (see docs/changelog.md "Current version"); versioned build-prompts live in docs/project-prompts/<Version>-<slug>.md, spec sets in docs/prompt/<Version>/. -->
-    <Version>0.2.33</Version>
+    <Version>0.2.34</Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -29,5 +29,6 @@
     <PackageReference Include="Meziantou.Analyzer" Version="3.0.359" PrivateAssets="all" />
   </ItemGroup>
 </Project>
+
 
 

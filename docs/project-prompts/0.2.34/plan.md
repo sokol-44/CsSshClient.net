@@ -18,4 +18,5 @@ Small, behavior-preserving Desktop cleanup plus lightweight refactor guardrails.
 
 ## Outcome
 
-- TBD.
+- Completed (2026-12-27, CS-05+CS-06 only, combined by explicit user request). Desktop cleanups + lightweight guardrails delivered. Build/tests/format/dev.ps1 check PASS.
+
