@@ -35,4 +35,8 @@ Behavior-preserving decomposition of `ParseState.ApplyOption` (currently CCN 60)
 
 ## Outcome
 
-- TBD (not started).
+- Completed (2026-12-27, CS-01 follow-up only).
+- `ParseState.ApplyOption` decomposed into `TrySplitOption` + `TryApplyOptionValue` dispatch + small handlers; option semantics/validation/messages preserved.
+- Verification: build/test/format PASS; `dev.ps1 check` PASS.
+- Lizard delta (`-C 15 -L 80`): before `ApplyOption` CCN 60 / 178 NLOC; after `ApplyOption` hotspot removed, remaining `TryApplyOptionValue` CCN 27 (dispatch), `TryHandleSwitch` CCN 20, `TryHandleValueSwitch` CCN 21, `TryHandleLongOption` CCN 15, `TryBuild` CCN 21.
+- Deferred (out of scope): CS-02, CS-03.

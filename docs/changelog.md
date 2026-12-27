@@ -3,6 +3,12 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.30 (complete)
+
+- Refactoring/clean-code CS-01 follow-up only (`docs/project-prompts/0.2.30-*`): behavior-preserving decomposition of `ParseState.ApplyOption` in `CommandLineParser.cs`. Added `TrySplitOption`/`TryApplyOptionValue` dispatch and small key-group handlers (`TrySetNonEmpty`, `TryApplyPortOption`, `TryApplyIdentityFileOption`, `TryApplyYesNoOption`, `TryApplyIdentityAgentOption`, `TryApplyProxyOption`, `TryApplyProxyPortOption`, `TryApplyIntRangeOption`, `TryApplyCompressionOption`, `TryApplyStrictHostKeyCheckingOption`); parsing/validation/error messages preserved.
+- Verification: `dotnet build CsSshClient.slnx -c Debug` PASS; `dotnet test CsSshClient.slnx -c Debug --no-build` PASS (Core 198, Desktop 155, Ssh 153 passed/4 skipped Unix-only, 0 failed); `dotnet format --verify-no-changes` PASS; `pwsh -NoProfile -File tools/dev.ps1 check` PASS.
+- Lizard delta (`-C 15 -L 80`): before `ApplyOption` CCN 60 / 178 NLOC; after `ApplyOption` no longer a hotspot, remaining warnings `TryHandleSwitch` CCN 20, `TryHandleValueSwitch` CCN 21, `TryHandleLongOption` CCN 15, `TryApplyOptionValue` CCN 27 (dispatch), `TryBuild` CCN 21.
+
 ## 0.2.29 (complete)
 
 - Refactoring/clean-code CS-01 only (workspace `docs/projects/20261226-1622-refactoring-clean-code/`, version docs `docs/project-prompts/0.2.29-*`): behavior-preserving extraction in `CsSshClient.Core.CommandLine.CommandLineParser`. `TryParse` now orchestrates help-check + parse state + build; parsing moved into private `ParseState` (`ParseArgs` / `TrySetPositionalHost` / `TryHandleSwitch` / `TryHandleValueSwitch` / `TryHandleLongOption` / `TryBuild`). `ApplyOption` moved to `ParseState.ApplyOption(pair, out error)` removing the 27-ref-parameter smell; parsing/validation/error messages preserved.
