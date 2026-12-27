@@ -3,6 +3,16 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.36 (complete)
+
+- Dev-tooling consolidation + Linux parity collector refresh only (session work item, version docs `docs/project-prompts/0.2.36-*`); no product (`src/`/`tests/`) changes.
+- Hardened `tools/dev-lib/collect-linux-parity.ps1`: 0.2.35 tooling inventory (devskim/semgrep/opengrep/gitleaks/osv-scanner/lizard/jscpd/wine/uv/dev commands/fuzz config), UTF-16LE/NUL probe decoding and control-char stripping, application-only version probes, non-zero-exit handling, namespace-aware TRX/XML XPath, guarded JSON reads, `-LiteralPath`, credential/proxy-token redaction with `SSH_AUTH_SOCK` omitted, UTF-8 no-BOM output; synced `docs/development/dev-linux.md` and `dev-commands.md`.
+- Sorted `$devCommands` and fallback help in `tools/dev.ps1`, `_common.ps1` switch maps, and the `Commands:` line/table/`### <command>` examples in `docs/development/dev-commands.md` alphabetically; added derived fallback help catalog.
+- Moved `tools/quality-report.ps1` and `tools/check-skipped-tests.ps1` into `tools/dev-lib/` as `Invoke-DevQualityReport` / `Invoke-DevCheckSkippedTest`; wired `quality-report` and `check-skipped-tests` into `dev.ps1`, `_common.ps1`, `justfile` and `docs/development/dev-commands.md`; default skip allowlist resolves to `tools/skip-allowlist.json`; added `test -ResultsDir` for TRX capture.
+- Retired legacy `tools/glyph-audit.ps1` duplicate (kept `tools/dev-lib/glyph-audit.ps1`) and fixed stale `### glyph-audit` help; updated `docs/development/refactoring-guardrails.md` and `docs/development/os-test-matrix.md`.
+- Wired `quality-report` and `check-skipped-tests` into `dev.ps1 check` as gates with soft-fail (SKIP, exit 0) when optional lizard/jscpd tools or TRX artifacts are unavailable; real findings/skip-policy violations still fail the gate.
+- Verification: `dev.ps1 lint` PASS (0 findings), `dev.ps1` / `-List` / per-command help PASS, `just --list` PASS, `dev.ps1 linux-parity` PASS (no NUL/BOM; Windows PowerShell 5.1 direct invocation clean; secret/proxy redaction verified), `dev.ps1 quality-report` and `check-skipped-tests` PASS (allowed/untracked/missing TRX cases), `dev.ps1 check` PASS (lint=0, build=0, format=0, analyze=0, quality-report=0, test=0, check-skipped-tests=0), `dev.ps1 check-security` PASS.
+
 ## 0.2.35 (complete)
 
 - Security-hardening guardrails (dev-time bad-security-choice detection, primary) only (workspace `docs/projects/20261226-1622-refactoring-clean-code/` Phase 3 follow-up, version docs `docs/project-prompts/0.2.35-*`).

@@ -72,5 +72,6 @@ Also verify: generated parity report has no NUL bytes and no BOM; synthetic `HTT
 
 ## Outcome / source references
 
-- Status: planning only; implementation not started (no code changes committed for `0.2.36`, no version bump, no tag).
+- Status: complete — T1-T5 committed, `Directory.Build.props` bumped to `0.2.36`, final verification green, tag `v0.2.36` created on the last task commit.
+- Verification outcomes (2026-12-27): `dev.ps1 lint` PASS (0 findings); `dev.ps1` general help shows all 22 commands alphabetically; `dev.ps1 -List`, per-command help (`glyph-audit`, `quality-report`, `check-skipped-tests`), `just --list` PASS; `dev.ps1 linux-parity` PASS (UTF-8 no-BOM, 0 NUL bytes; Windows PowerShell 5.1 direct collector invocation, synthetic secret/proxy redaction verified); `dev.ps1 quality-report` PASS (SKIP when lizard/jscpd missing); `dev.ps1 check-skipped-tests` PASS on real TRX and synthetic allowlisted/untracked/missing TRX cases; `dev.ps1 check-security` PASS; `dev.ps1 check` PASS with `lint=0, build=0, format=0, analyze=0, quality-report=0, test=0, check-skipped-tests=0` (Core 200, Desktop 155, Ssh 153 passed/4 skipped Unix-only, 0 failed).
 - Sources: user request in this session; `0.2.35` release (`16b6df6`, tag `v0.2.35`); `docs/development/dev-commands.md`; `docs/development/git-workflow.md`; `docs/agents/instructions/project-prompts-structure.md`.

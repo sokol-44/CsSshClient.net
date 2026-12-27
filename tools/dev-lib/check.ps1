@@ -20,10 +20,8 @@ function Invoke-DevCheck {
                 $results += 'check-skipped-tests=SKIP'
                 continue
             }
-            $stepArgs = @('-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $toolsDir 'dev.ps1'),$step)
-            foreach ($trx in ($trxFiles | Sort-Object Name)) {
-                $stepArgs += @('-TrxPath', $trx.FullName)
-            }
+            $trxList = (@($trxFiles | Sort-Object Name | ForEach-Object { $_.FullName }) -join ',')
+            $stepArgs = @('-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $toolsDir 'dev.ps1'),$step,'-TrxPath',$trxList)
             & pwsh @stepArgs
             $code = $LASTEXITCODE
             $results += "${step}=$code"
