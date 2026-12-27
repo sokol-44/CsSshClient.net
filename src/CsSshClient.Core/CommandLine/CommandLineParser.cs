@@ -494,6 +494,25 @@ public static class CommandLineParser
         private bool ApplyOption(string pair, out string? error)
         {
             error = null;
+            if (!TrySplitOption(pair, out var key, out var value, out error))
+            {
+                return false;
+            }
+
+            if (!SupportedOptionKeys.Contains(key))
+            {
+                error = $"unsupported option key '{key}' (see Temporary-todo/CsSshClient.net-todo/todo-command-line.md)";
+                return false;
+            }
+
+            return TryApplyOptionValue(key.ToLowerInvariant(), value, out error);
+        }
+
+        private static bool TrySplitOption(string pair, out string key, out string value, out string? error)
+        {
+            key = string.Empty;
+            value = string.Empty;
+            error = null;
             var sep = pair.IndexOf('=');
             if (sep < 0)
             {
@@ -506,51 +525,26 @@ public static class CommandLineParser
                 return false;
             }
 
-            var key = pair[..sep].Trim();
-            var value = pair[(sep + 1)..].Trim();
+            key = pair[..sep].Trim();
+            value = pair[(sep + 1)..].Trim();
+            return true;
+        }
 
-            if (!SupportedOptionKeys.Contains(key))
-            {
-                error = $"unsupported option key '{key}' (see Temporary-todo/CsSshClient.net-todo/todo-command-line.md)";
-                return false;
-            }
-
-            switch (key.ToLowerInvariant())
+        private bool TryApplyOptionValue(string key, string value, out string? error)
+        {
+            error = null;
+            switch (key)
             {
                 case "hostname":
-                    if (value.Length == 0) { error = "empty HostName"; return false; }
-                    _optHost = value;
-                    return true;
+                    return TrySetNonEmpty(value, "HostName", v => _optHost = v, out error);
                 case "user":
-                    if (value.Length == 0) { error = "empty User"; return false; }
-                    _optUser = value;
-                    return true;
+                    return TrySetNonEmpty(value, "User", v => _optUser = v, out error);
                 case "port":
-                    if (!TryParsePort(value, out var p)) { error = $"invalid port '{value}'"; return false; }
-                    _optPort = p;
-                    return true;
+                    return TryApplyPortOption(value, out error);
                 case "identityfile":
-                    // OpenSSH allows repeated IdentityFile lines; accumulate like -i.
-                    if (value.Length == 0) { error = "empty IdentityFile"; return false; }
-                    _identities.Add(value);
-                    _identity ??= value;
-                    return true;
+                    return TryApplyIdentityFileOption(value, out error);
                 case "identitiesonly":
-                    // TOFU-adjacent auth policy: yes = only configured keys, no = agent sweep too.
-                    if (value.Equals("yes", StringComparison.OrdinalIgnoreCase))
-                    {
-                        _optIdentitiesOnly = true;
-                    }
-                    else if (value.Equals("no", StringComparison.OrdinalIgnoreCase))
-                    {
-                        _optIdentitiesOnly = false;
-                    }
-                    else
-                    {
-                        error = "invalid IdentitiesOnly (yes|no)";
-                        return false;
-                    }
-                    return true;
+                    return TryApplyYesNoOption(value, "IdentitiesOnly", v => _optIdentitiesOnly = v, out error);
                 case "cipher":
                 case "ciphers":
                     if (!TryParseCipherList(value, out var cs, out var ce)) { error = ce; return false; }
@@ -569,13 +563,7 @@ public static class CommandLineParser
                     _optHostKeys = hka;
                     return true;
                 case "identityagent":
-                    // OpenSSH IdentityAgent semantics (0.1.4): none = disabled,
-                    // SSH_AUTH_SOCK = default env resolution (mapped to null),
-                    // anything else = explicit endpoint path. Empty rejected.
-                    if (value.Length == 0) { error = "empty IdentityAgent"; return false; }
-                    _identityAgentSet = true;
-                    _optIdentityAgent = value.Equals("SSH_AUTH_SOCK", StringComparison.OrdinalIgnoreCase) ? null : value;
-                    return true;
+                    return TryApplyIdentityAgentOption(value, out error);
                 case "answerback":
                     _answerbackSet = true;
                     _optAnswerback = value;
@@ -585,104 +573,162 @@ public static class CommandLineParser
                     _optProxyJump = value;
                     return true;
                 case "proxy":
-                    // Canonicalize to SSH.NET's spelling so JSON/CLI agree.
-                    if (value.Equals("none", StringComparison.OrdinalIgnoreCase))
-                    {
-                        _optProxy = "none";
-                    }
-                    else if (value.Equals("socks4", StringComparison.OrdinalIgnoreCase))
-                    {
-                        _optProxy = "socks4";
-                    }
-                    else if (value.Equals("socks5", StringComparison.OrdinalIgnoreCase))
-                    {
-                        _optProxy = "socks5";
-                    }
-                    else if (value.Equals("http", StringComparison.OrdinalIgnoreCase))
-                    {
-                        _optProxy = "http";
-                    }
-                    else
-                    {
-                        error = "invalid Proxy (None|Socks4|Socks5|Http)";
-                        return false;
-                    }
-                    return true;
+                    return TryApplyProxyOption(value, out error);
                 case "proxyhost":
-                    if (string.IsNullOrWhiteSpace(value)) { error = "empty ProxyHost"; return false; }
-                    _optProxyHost = value;
-                    return true;
+                    return TrySetNonEmpty(value, "ProxyHost", v => _optProxyHost = v, out error);
                 case "proxyport":
-                    if (!TryParsePort(value, out var pp)) { error = $"invalid ProxyPort '{value}'"; return false; }
-                    _optProxyPort = pp;
-                    return true;
+                    return TryApplyProxyPortOption(value, out error);
                 case "proxyuser":
-                    if (string.IsNullOrWhiteSpace(value)) { error = "empty ProxyUser"; return false; }
-                    _optProxyUser = value;
-                    return true;
+                    return TrySetNonEmpty(value, "ProxyUser", v => _optProxyUser = v, out error);
                 case "exitonforwardfailure":
-                    // 0.1.34: abort the connection when a requested forward cannot start.
-                    if (value.Equals("yes", StringComparison.OrdinalIgnoreCase))
-                    {
-                        _optExitOnForwardFailure = true;
-                    }
-                    else if (value.Equals("no", StringComparison.OrdinalIgnoreCase))
-                    {
-                        _optExitOnForwardFailure = false;
-                    }
-                    else
-                    {
-                        error = "invalid ExitOnForwardFailure (yes|no)";
-                        return false;
-                    }
-                    return true;
+                    return TryApplyYesNoOption(value, "ExitOnForwardFailure", v => _optExitOnForwardFailure = v, out error);
                 case "keepalive":
-                    // 0.1.6: seconds; 0 disables keepalives. Strict digits, 0–3600.
-                    if (!int.TryParse(value, System.Globalization.NumberStyles.None,
-                            System.Globalization.CultureInfo.InvariantCulture, out var ka) || ka is < 0 or > 3600)
-                    {
-                        error = $"invalid KeepAlive '{value}' (seconds, 0-3600; 0 = off)";
-                        return false;
-                    }
-                    _optKeepAlive = ka;
-                    return true;
+                    return TryApplyIntRangeOption(value, "KeepAlive", 0, 3600, "seconds, 0-3600; 0 = off", v => _optKeepAlive = v, out error);
                 case "connecttimeout":
-                    // 0.1.6: seconds; strict digits, 1–3600 (0 would fail instantly).
-                    if (!int.TryParse(value, System.Globalization.NumberStyles.None,
-                            System.Globalization.CultureInfo.InvariantCulture, out var ct) || ct is < 1 or > 3600)
-                    {
-                        error = $"invalid ConnectTimeout '{value}' (seconds, 1-3600)";
-                        return false;
-                    }
-                    _optConnectTimeout = ct;
-                    return true;
+                    return TryApplyIntRangeOption(value, "ConnectTimeout", 1, 3600, "seconds, 1-3600", v => _optConnectTimeout = v, out error);
                 case "compression":
-                    if (!value.Equals("none", StringComparison.OrdinalIgnoreCase) &&
-                        !value.Equals("zlib@openssh.com", StringComparison.OrdinalIgnoreCase) &&
-                        !value.Equals("zlib", StringComparison.OrdinalIgnoreCase))
-                    {
-                        error = "invalid Compression (none | zlib@openssh.com | zlib)";
-                        return false;
-                    }
-                    _compressionSet = true;
-                    if (value.Equals("none", StringComparison.OrdinalIgnoreCase)) _optCompression = "none";
-                    else if (value.Equals("zlib@openssh.com", StringComparison.OrdinalIgnoreCase)) _optCompression = "zlib@openssh.com";
-                    else _optCompression = "zlib";
-                    return true;
+                    return TryApplyCompressionOption(value, out error);
                 case "stricthostkeychecking":
-                    // TOFU is the only host-key policy. 'no' would silently trust
-                    // unknown keys — a security regression, so reject explicitly.
-                    if (value.Equals("ask", StringComparison.OrdinalIgnoreCase)
-                        || value.Equals("accept-new", StringComparison.OrdinalIgnoreCase))
-                    {
-                        return true; // both map to the existing TOFU prompt behavior
-                    }
-                    error = "only StrictHostKeyChecking=ask|accept-new supported (TOFU policy; 'no' would disable host-key verification)";
-                    return false;
+                    return TryApplyStrictHostKeyCheckingOption(value, out error);
                 default:
                     error = $"unsupported option key '{key}'";
                     return false;
             }
+        }
+
+        private static bool TrySetNonEmpty(string value, string label, Action<string> assign, out string? error)
+        {
+            error = null;
+            if (value.Length == 0) { error = $"empty {label}"; return false; }
+            assign(value);
+            return true;
+        }
+
+        private bool TryApplyPortOption(string value, out string? error)
+        {
+            error = null;
+            if (!TryParsePort(value, out var p)) { error = $"invalid port '{value}'"; return false; }
+            _optPort = p;
+            return true;
+        }
+
+        private bool TryApplyIdentityFileOption(string value, out string? error)
+        {
+            error = null;
+            // OpenSSH allows repeated IdentityFile lines; accumulate like -i.
+            if (value.Length == 0) { error = "empty IdentityFile"; return false; }
+            _identities.Add(value);
+            _identity ??= value;
+            return true;
+        }
+
+        private static bool TryApplyYesNoOption(string value, string label, Action<bool> assign, out string? error)
+        {
+            error = null;
+            if (value.Equals("yes", StringComparison.OrdinalIgnoreCase))
+            {
+                assign(true);
+                return true;
+            }
+            if (value.Equals("no", StringComparison.OrdinalIgnoreCase))
+            {
+                assign(false);
+                return true;
+            }
+            error = $"invalid {label} (yes|no)";
+            return false;
+        }
+
+        private bool TryApplyIdentityAgentOption(string value, out string? error)
+        {
+            error = null;
+            // OpenSSH IdentityAgent semantics (0.1.4): none = disabled,
+            // SSH_AUTH_SOCK = default env resolution (mapped to null),
+            // anything else = explicit endpoint path. Empty rejected.
+            if (value.Length == 0) { error = "empty IdentityAgent"; return false; }
+            _identityAgentSet = true;
+            _optIdentityAgent = value.Equals("SSH_AUTH_SOCK", StringComparison.OrdinalIgnoreCase) ? null : value;
+            return true;
+        }
+
+        private bool TryApplyProxyOption(string value, out string? error)
+        {
+            error = null;
+            // Canonicalize to SSH.NET's spelling so JSON/CLI agree.
+            if (value.Equals("none", StringComparison.OrdinalIgnoreCase))
+            {
+                _optProxy = "none";
+            }
+            else if (value.Equals("socks4", StringComparison.OrdinalIgnoreCase))
+            {
+                _optProxy = "socks4";
+            }
+            else if (value.Equals("socks5", StringComparison.OrdinalIgnoreCase))
+            {
+                _optProxy = "socks5";
+            }
+            else if (value.Equals("http", StringComparison.OrdinalIgnoreCase))
+            {
+                _optProxy = "http";
+            }
+            else
+            {
+                error = "invalid Proxy (None|Socks4|Socks5|Http)";
+                return false;
+            }
+            return true;
+        }
+
+        private bool TryApplyProxyPortOption(string value, out string? error)
+        {
+            error = null;
+            if (!TryParsePort(value, out var pp)) { error = $"invalid ProxyPort '{value}'"; return false; }
+            _optProxyPort = pp;
+            return true;
+        }
+
+        private static bool TryApplyIntRangeOption(string value, string label, int min, int max, string rangeText, Action<int> assign, out string? error)
+        {
+            error = null;
+            if (!int.TryParse(value, System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out var parsed) || parsed < min || parsed > max)
+            {
+                error = $"invalid {label} '{value}' ({rangeText})";
+                return false;
+            }
+            assign(parsed);
+            return true;
+        }
+
+        private bool TryApplyCompressionOption(string value, out string? error)
+        {
+            error = null;
+            if (!value.Equals("none", StringComparison.OrdinalIgnoreCase) &&
+                !value.Equals("zlib@openssh.com", StringComparison.OrdinalIgnoreCase) &&
+                !value.Equals("zlib", StringComparison.OrdinalIgnoreCase))
+            {
+                error = "invalid Compression (none | zlib@openssh.com | zlib)";
+                return false;
+            }
+            _compressionSet = true;
+            if (value.Equals("none", StringComparison.OrdinalIgnoreCase)) _optCompression = "none";
+            else if (value.Equals("zlib@openssh.com", StringComparison.OrdinalIgnoreCase)) _optCompression = "zlib@openssh.com";
+            else _optCompression = "zlib";
+            return true;
+        }
+
+        private static bool TryApplyStrictHostKeyCheckingOption(string value, out string? error)
+        {
+            error = null;
+            // TOFU is the only host-key policy. 'no' would silently trust
+            // unknown keys — a security regression, so reject explicitly.
+            if (value.Equals("ask", StringComparison.OrdinalIgnoreCase)
+                || value.Equals("accept-new", StringComparison.OrdinalIgnoreCase))
+            {
+                return true; // both map to the existing TOFU prompt behavior
+            }
+            error = "only StrictHostKeyChecking=ask|accept-new supported (TOFU policy; 'no' would disable host-key verification)";
+            return false;
         }
 
         public bool TryBuild(out CommandLineOptions options, out string? error)
