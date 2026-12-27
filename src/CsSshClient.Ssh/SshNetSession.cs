@@ -207,79 +207,7 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
                 throw;
             }
 
-            // Spec F (level 1): transport up + authenticated.
-            DebugLog.Emit(DiagnosticLevel.Basic,
-                $"{profile.Host}:{profile.Port} authenticated; opening shell");
-            ct.ThrowIfCancellationRequested();
-
-            // 0.1.33 (level 2): negotiated algorithm names from SSH.NET's
-            // ConnectionInfo. Nullable strings: AEAD ciphers have no separate MAC.
-            var negotiated = client.ConnectionInfo;
-            DebugLog.Emit(DiagnosticLevel.Detailed,
-                $"{profile.Host}:{profile.Port} negotiated: kex={negotiated.CurrentKeyExchangeAlgorithm ?? "-"}, " +
-                $"hostkey={negotiated.CurrentHostKeyAlgorithm ?? "-"}, " +
-                $"cipher={negotiated.CurrentClientEncryption ?? "-"}/{negotiated.CurrentServerEncryption ?? "-"}, " +
-                $"mac={negotiated.CurrentClientHmacAlgorithm ?? "-"}/{negotiated.CurrentServerHmacAlgorithm ?? "-"}");
-
-            // 0.1.34: forwards are attached and started after authentication,
-            // before the shell, so a failed forward is reported before any
-            // remote command runs. Ports are stopped in DisposeCoreAsync.
-            _forwarding = new ForwardingManager(new ForwardedPortFactory(),
-                (level, message) => DebugLog.Emit(level, message));
-            _forwarding.Start(client, profile);
-
-            // 0.2.1: wait briefly for a real arranged viewport (control -> bridge -> transport)
-            // before pty-req so TUI apps (mc/vim) start at the real size. Bounded to avoid hangs.
-            if (!HasViewport && _initialViewportWait > TimeSpan.Zero)
-            {
-                await WaitForInitialViewportAsync(ct).ConfigureAwait(false);
-            }
-
-            TerminalViewport startSize;
-            lock (_viewportLock)
-            {
-                startSize = _latestViewport is { IsValid: true } vp
-                    ? vp
-                    : new TerminalViewport(initialColumns > 0 ? initialColumns : 80, initialRows > 0 ? initialRows : 24, 0, 0);
-                _appliedViewport = startSize;
-            }
-
-            // xterm-256color matches the terminal emulator's capabilities.
-            var shellStream = client.CreateShellStream(
-                terminalName: "xterm-256color",
-                columns: startSize.Columns,
-                rows: startSize.Rows,
-                width: startSize.WidthPx,
-                height: startSize.HeightPx,
-                bufferSize: ShellBufferSize);
-            // Spec G (level 2): PTY/shell request parameters.
-            DebugLog.Emit(DiagnosticLevel.Detailed,
-                $"{profile.Host}:{profile.Port} shell + pty-req: TERM=xterm-256color {startSize.Columns}x{startSize.Rows}");
-
-            TerminalViewport? replaySize = null;
-            lock (_viewportLock)
-            {
-                _shellStream = shellStream;
-                if (_latestViewport is { IsValid: true } latest && !IsSameGridSize(latest, startSize))
-                {
-                    _appliedViewport = latest;
-                    replaySize = latest;
-                }
-            }
-
-            if (replaySize is { } replay)
-            {
-                DebugLog.Emit(DiagnosticLevel.Detailed, $"window-change replay: {replay.Columns}x{replay.Rows} ({replay.WidthPx}x{replay.HeightPx} px)");
-                SendWindowChangeSafe(shellStream, replay);
-            }
-
-            _readBuffer = ArrayPool<byte>.Shared.Rent(ReadBufferSize);
-            _readCts = new CancellationTokenSource();
-
-            // Dedicated background loop: ShellStream.Read blocks, so it must not
-            // run on the caller's (UI) thread or the thread pool via fake-async.
-            _readLoop = Task.Run(() => ReadLoopAsync(_readCts.Token), CancellationToken.None);
-            SessionDiagnosticsRegistry.Update(_diagId, $"connected {profile.Host}:{profile.Port}");
+            await OpenShellAndStartReadLoopAsync(client, profile, initialColumns, initialRows, ct).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
@@ -291,6 +219,83 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
             await DisposeCoreAsync().ConfigureAwait(false);
             throw;
         }
+    }
+
+    private async Task OpenShellAndStartReadLoopAsync(SshClient client, SessionProfile profile, uint initialColumns, uint initialRows, CancellationToken ct)
+    {
+        // Spec F (level 1): transport up + authenticated.
+        DebugLog.Emit(DiagnosticLevel.Basic,
+            $"{profile.Host}:{profile.Port} authenticated; opening shell");
+        ct.ThrowIfCancellationRequested();
+
+        // 0.1.33 (level 2): negotiated algorithm names from SSH.NET's
+        // ConnectionInfo. Nullable strings: AEAD ciphers have no separate MAC.
+        var negotiated = client.ConnectionInfo;
+        DebugLog.Emit(DiagnosticLevel.Detailed,
+            $"{profile.Host}:{profile.Port} negotiated: kex={negotiated.CurrentKeyExchangeAlgorithm ?? "-"}, " +
+            $"hostkey={negotiated.CurrentHostKeyAlgorithm ?? "-"}, " +
+            $"cipher={negotiated.CurrentClientEncryption ?? "-"}/{negotiated.CurrentServerEncryption ?? "-"}, " +
+            $"mac={negotiated.CurrentClientHmacAlgorithm ?? "-"}/{negotiated.CurrentServerHmacAlgorithm ?? "-"}");
+
+        // 0.1.34: forwards are attached and started after authentication,
+        // before the shell, so a failed forward is reported before any
+        // remote command runs. Ports are stopped in DisposeCoreAsync.
+        _forwarding = new ForwardingManager(new ForwardedPortFactory(),
+            (level, message) => DebugLog.Emit(level, message));
+        _forwarding.Start(client, profile);
+
+        // 0.2.1: wait briefly for a real arranged viewport (control -> bridge -> transport)
+        // before pty-req so TUI apps (mc/vim) start at the real size. Bounded to avoid hangs.
+        if (!HasViewport && _initialViewportWait > TimeSpan.Zero)
+        {
+            await WaitForInitialViewportAsync(ct).ConfigureAwait(false);
+        }
+
+        TerminalViewport startSize;
+        lock (_viewportLock)
+        {
+            startSize = _latestViewport is { IsValid: true } vp
+                ? vp
+                : new TerminalViewport(initialColumns > 0 ? initialColumns : 80, initialRows > 0 ? initialRows : 24, 0, 0);
+            _appliedViewport = startSize;
+        }
+
+        // xterm-256color matches the terminal emulator's capabilities.
+        var shellStream = client.CreateShellStream(
+            terminalName: "xterm-256color",
+            columns: startSize.Columns,
+            rows: startSize.Rows,
+            width: startSize.WidthPx,
+            height: startSize.HeightPx,
+            bufferSize: ShellBufferSize);
+        // Spec G (level 2): PTY/shell request parameters.
+        DebugLog.Emit(DiagnosticLevel.Detailed,
+            $"{profile.Host}:{profile.Port} shell + pty-req: TERM=xterm-256color {startSize.Columns}x{startSize.Rows}");
+
+        TerminalViewport? replaySize = null;
+        lock (_viewportLock)
+        {
+            _shellStream = shellStream;
+            if (_latestViewport is { IsValid: true } latest && !IsSameGridSize(latest, startSize))
+            {
+                _appliedViewport = latest;
+                replaySize = latest;
+            }
+        }
+
+        if (replaySize is { } replay)
+        {
+            DebugLog.Emit(DiagnosticLevel.Detailed, $"window-change replay: {replay.Columns}x{replay.Rows} ({replay.WidthPx}x{replay.HeightPx} px)");
+            SendWindowChangeSafe(shellStream, replay);
+        }
+
+        _readBuffer = ArrayPool<byte>.Shared.Rent(ReadBufferSize);
+        _readCts = new CancellationTokenSource();
+
+        // Dedicated background loop: ShellStream.Read blocks, so it must not
+        // run on the caller's (UI) thread or the thread pool via fake-async.
+        _readLoop = Task.Run(() => ReadLoopAsync(_readCts.Token), CancellationToken.None);
+        SessionDiagnosticsRegistry.Update(_diagId, $"connected {profile.Host}:{profile.Port}");
     }
 
     /// <inheritdoc/>
