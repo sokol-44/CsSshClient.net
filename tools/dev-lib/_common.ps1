@@ -383,24 +383,28 @@ function Write-DevError {
 # actually understands; conflicts are pairs that cannot produce a meaningful
 # run. Both are mirrored in docs/development/dev-commands.md (Switches table).
 $script:DevAllowedSwitches = @{
+    'agent-env'   = @('Format', 'List', 'SaveTo', 'OutputPath', 'NoRender')
+    analyze       = @('AnalyzeMode', 'Projects', 'List', 'NoRender')
+    audit         = @('ReportDir', 'List', 'SaveTo', 'OutputPath', 'NoRender')
+    bench         = @('Filter', 'Project', 'NoRender')
     build         = @('Config', 'Rid', 'List', 'NoRender')
+    check         = @('Config', 'Severity', 'NoRender')
+    'check-security'     = @('NoRender')
+    'check-skipped-tests' = @('TrxPath', 'AllowlistPath', 'NoRender')
+    clean         = @('SubTarget', 'CleanTarget', 'Target', 'OlderThanDays', 'List', 'Apply', 'DeleteRun', 'NoRender')
+    conformance   = @('Config', 'Filter', 'Strict', 'List', 'SaveTo', 'OutputPath', 'NoRender')
+    'dump-capture'  = @('DumpDir', 'DumpCount', 'Seconds', 'AppPath', 'AppArgs', 'DryRun', 'ApplyWer', 'RemoveWer', 'NoRender')
+    format        = @('Severity', 'NoRender')
     fuzz          = @('Target', 'Seconds', 'MaxLen', 'List', 'NoRender')
     'fuzz-repro'  = @('Target', 'InputFile', 'All', 'List', 'NoRender')
-    profile       = @('Mode', 'ProcessId', 'ProcessName', 'Seconds', 'List', 'NoRender')
-    bench         = @('Filter', 'Project', 'NoRender')
-    analyze       = @('AnalyzeMode', 'Projects', 'List', 'NoRender')
-    format        = @('Severity', 'NoRender')
-    lint          = @('Path', 'Severity', 'Settings', 'List', 'SaveTo', 'OutputPath', 'NoRender')
-    audit         = @('ReportDir', 'List', 'SaveTo', 'OutputPath', 'NoRender')
-    conformance   = @('Config', 'Filter', 'Strict', 'List', 'SaveTo', 'OutputPath', 'NoRender')
-    rig           = @('Scenario', 'Config', 'DebugLevel', 'IdentityFile', 'IdentityAgent', 'IdentitiesOnly', 'List', 'SaveTo', 'OutputPath', 'NoRender')
-    'agent-env'   = @('Format', 'List', 'SaveTo', 'OutputPath', 'NoRender')
-    clean         = @('SubTarget', 'CleanTarget', 'Target', 'OlderThanDays', 'List', 'Apply', 'DeleteRun', 'NoRender')
-    test          = @('All', 'Group', 'Test', 'ListGroups', 'List', 'SaveTo', 'OutputPath', 'NoRender')
-    'install-hooks' = @('NoRender')
-    'linux-parity'  = @('OutputPath', 'NoRender')
-    'dump-capture'  = @('DumpDir', 'DumpCount', 'Seconds', 'AppPath', 'AppArgs', 'DryRun', 'ApplyWer', 'RemoveWer', 'NoRender')
     'glyph-audit'   = @('Config', 'Filter', 'List', 'NoRender')
+    'install-hooks' = @('NoRender')
+    lint          = @('Path', 'Severity', 'Settings', 'List', 'SaveTo', 'OutputPath', 'NoRender')
+    'linux-parity'  = @('OutputPath', 'NoRender')
+    profile       = @('Mode', 'ProcessId', 'ProcessName', 'Seconds', 'List', 'NoRender')
+    'quality-report' = @('Path', 'CcnThreshold', 'LengthThreshold', 'NoRender')
+    rig           = @('Scenario', 'Config', 'DebugLevel', 'IdentityFile', 'IdentityAgent', 'IdentitiesOnly', 'List', 'SaveTo', 'OutputPath', 'NoRender')
+    test          = @('All', 'Group', 'Test', 'ListGroups', 'List', 'SaveTo', 'OutputPath', 'ResultsDir', 'NoRender')
 }
 
 $script:DevConflicts = @(
@@ -571,6 +575,8 @@ function Show-DevEnumeration {
     Write-Output 'analyze - modes Gate|Triage (analyze -List)'
     Write-Output 'lint    - PSScriptAnalyzer rules/suppressions (lint -List)'
     Write-Output 'test    - groups from tools/test-groups.json (test -ListGroups / test -List)'
+    Write-Output 'quality-report - lizard/jscpd thresholds (-CcnThreshold, -LengthThreshold; report-first)'
+    Write-Output 'check-skipped-tests - TRX skips vs tools/skip-allowlist.json (-TrxPath)'
     Write-Output 'clean   - dated run artifacts by target (clean -List)'
 }
 

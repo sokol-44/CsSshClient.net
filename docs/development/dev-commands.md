@@ -1,4 +1,4 @@
-# Developer commands (0.1.31)
+# Developer commands (0.2.36)
 
 `tools/dev.ps1` is the single source of truth for developer workflows. Humans may
 use the optional `just` wrapper (`just --list`) instead of calling PowerShell
@@ -12,7 +12,7 @@ terminal (plain text when redirected or with `-NoRender`). Linux setup:
 
 ## Command line
 
-Commands: `agent-env analyze audit bench build check check-security clean conformance dump-capture format fuzz fuzz-repro glyph-audit install-hooks lint linux-parity profile rig test`.
+Commands: `agent-env analyze audit bench build check check-security check-skipped-tests clean conformance dump-capture format fuzz fuzz-repro glyph-audit install-hooks lint linux-parity profile quality-report rig test`.
 Help for one command: `pwsh -NoProfile -File tools/dev.ps1 <command> help`.
 Full documentation: `docs/development/dev-commands.md`.
 Read-only catalogs: `pwsh -NoProfile -File tools/dev.ps1 -List`.
@@ -60,17 +60,21 @@ cases only; the full switch set, defaults and conflicts are in this document.
 | `audit` | Dependency vulnerability audit + consolidated agent report | `-ReportDir`, `-SaveTo`/`-OutputPath`, `-List` | `-List` with audit switches; High/Critical = exit 2 |
 | `bench` | BenchmarkDotNet campaign + agent report | `-Filter`, `-Project` | none |
 | `build` | Self-contained publish under `release/` + apphost `-V` check | `-Config`, `-Rid`, `-List` | `-List` with `-Config`/`-Rid` |
+| `check` | Local quality gate meta-command (lint/build/format/analyze/quality-report/test/check-skipped-tests) | `-Config`, `-Severity` | reports first failing step; optional tools/TRX => SKIP |
 | `check-security` | Security gate: NuGet audit + optional gitleaks/OSV (skip when absent) | none | optional tools missing => SKIP, not failure |
+| `check-skipped-tests` | Audit TRX skips against `tools/skip-allowlist.json` | `-TrxPath`, `-AllowlistPath` | `-TrxPath` required; untracked/expired/invalid skip = exit 1 |
 | `clean` | Dry-run/apply removal of dated run artifacts | `<target>`, `-OlderThanDays`, `-List`, `-Apply`, `-DeleteRun` | `-List`↔`-Apply`/`-DeleteRun`; `-DeleteRun`↔`-OlderThanDays`; `-Apply` needs a target |
 | `conformance` | xterm escape-sequence coverage report (ANSI stripped) | `-Config`, `-Filter`, `-Strict`, `-SaveTo`/`-OutputPath`, `-List` | `-List` with run switches; `-Strict` fails below 100% |
 | `dump-capture` | Native crash dump helper (procdump / WER LocalDumps) | `-DumpDir`, `-DumpCount`, `-Seconds`, `-AppPath`, `-AppArgs`, `-DryRun`, `-ApplyWer`, `-RemoveWer` | `-ApplyWer`↔`-RemoveWer`; `-DryRun`↔`-ApplyWer`/`-RemoveWer`; Windows-only |
 | `format` | `dotnet format --verify-no-changes` gate (check only) | `-Severity` | none |
 | `fuzz` | SharpFuzz/libFuzzer campaign + agent findings report | `-Target`, `-Seconds`, `-MaxLen`, `-List` | `-List` with `-Seconds`/`-MaxLen` |
 | `fuzz-repro` | Replay one finding or all five committed seeds | `-Target`, `-InputFile`, `-All`, `-List` | `-All`↔`-Target`/`-InputFile`; `-List` read-only |
+| `glyph-audit` | Run Desktop glyph harness smoke tests; write TRX/log artifacts | `-Config`, `-Filter`, `-List` | `-List` read-only |
 | `install-hooks` | Point `core.hooksPath` at `tools/hooks` | none | none |
 | `lint` | PSScriptAnalyzer gate with justified suppressions | `-Path`, `-Severity`, `-Settings`, `-List`, `-SaveTo`/`-OutputPath` | `-List` with scan/report switches; findings = exit 2 |
 | `linux-parity` | Windows host state + Debian/Fedora dev-env checklist | `-OutputPath` | none |
 | `profile` | dotnet-trace/counters/gcdump/dump capture + agent report | `-Mode`, `-ProcessId`, `-ProcessName`, `-Seconds`, `-List` | `-List` with capture switches |
+| `quality-report` | Report-only lizard/jscpd hotspot and duplication scan | `-Path`, `-CcnThreshold`, `-LengthThreshold` | optional tools absent => SKIP, never fails |
 | `rig` | Manual-only live LAN RigProbe (50 scenarios) | `-Scenario`, `-Config`, `-DebugLevel`, `-IdentityFile`, `-IdentityAgent`, `-IdentitiesOnly`, `-List` | `-List` read-only; `-IdentitiesOnly` requires `-IdentityFile`; never a gate |
 | `test` | Full suite, logical group, name filter or results display | `-All`, `-Group`, `-Test`, `-ListGroups`, `-SaveTo`/`-OutputPath`, `-NoRender` | `-ListGroups`↔run selectors; `-All`↔`-Group`/`-Test`; `-Group`↔`-Test` |
 
@@ -82,7 +86,7 @@ reason printed as `ERROR ...` (exit 2).
 
 | Switch | Default | Allowed / form | Commands | Description | Conflicts / constraints |
 |---|---|---|---|---|---|
-| `-Config` | `Debug` | `Debug\|Release\|Both` | build | Publish configuration; `Both` writes `release/debug` and `release/prod`. | `build -List` |
+| `-Config` | `Debug` | `Debug\|Release\|Both` | build, check | Publish configuration (`Both` writes `release/debug` and `release/prod`); `check` forwards it to `build`. | `build -List` |
 | `-Rid` | `win-x64` | RID string | build | Self-contained runtime identifier. | `build -List` |
 | `-Target` | `terminal` | `terminal\|cli\|json\|agent\|sshconfig\|all` | fuzz | Fuzz target registry entry; `all` = every enabled target. | unknown/disabled target errors; `-List` still filters |
 | `-Seconds` | `60` | int | fuzz, profile | Campaign duration / capture duration. | `fuzz -List`, `profile -List` |
@@ -101,8 +105,8 @@ reason printed as `ERROR ...` (exit 2).
 | `-Project` | `tools/Benchmarks/CsSshClient.Benchmarks.csproj` | repo-relative path | bench | Benchmark harness project. | none |
 | `-AnalyzeMode` | `Gate` | `Gate\|Triage` | analyze | Gate = warning/error only; Triage = hidden severity (diagnostics found). | `analyze -List` |
 | `-Projects` | `CsSshClient.Core,CsSshClient.Ssh,CsSshClient.Desktop` | comma-separated | analyze | Roslynator `--projects` scope. | `analyze -List` |
-| `-Severity` | `warn` | `info\|warn\|error` (format); `Error\|Warning\|Information\|All` (lint) | format, lint | `dotnet format --severity`; PSScriptAnalyzer severities (default = Error+Warning). | `format -List` n/a; `lint -List` |
-| `-Path` | empty (`tools`) | repo-relative dir or file | lint | PSScriptAnalyzer scan scope. | `lint -List` |
+| `-Severity` | `warn` | `info\|warn\|error` (format); `Error\|Warning\|Information\|All` (lint) | format, lint, check | `dotnet format --severity`; PSScriptAnalyzer severities (default = Error+Warning); `check` forwards it to `format`. | `format -List` n/a; `lint -List` |
+| `-Path` | empty (`tools` / `src`) | repo-relative dir or file | lint, quality-report | PSScriptAnalyzer scan scope (`tools`); lizard/jscpd scan path (`src`). | `lint -List` |
 | `-Settings` | empty (`tools/psscriptanalyzer-settings.psd1`) | path to `.psd1` | lint | Rule settings with documented suppressions. | `lint -List` |
 | `-Format` | `keyvalue` | `keyvalue\|json` | agent-env | Output shape; both emit identical keys. | `agent-env -List` |
 | `-ReportDir` | empty (dated run dir) | absolute or repo-relative path | audit | Directory for `audit-yyyy-MM-dd.md`; always passed explicitly to the child script. | `audit -List` |
@@ -117,6 +121,11 @@ reason printed as `ERROR ...` (exit 2).
 | `-ListGroups` | off | switch | test | List groups from `tools/test-groups.json` (no build). | `-All`, `-Group`, `-Test` |
 | `-SaveTo` | empty | absolute or repo-relative path | test, lint, audit, conformance, rig, agent-env | Save consolidated report; `-SaveTo .` uses the dated run dir. | command `-List` |
 | `-OutputPath` | empty | absolute or repo-relative path | linux-parity, test, lint, audit, conformance, rig, agent-env | Alias of `-SaveTo` for report paths. | command `-List` |
+| `-CcnThreshold` | `15` | int | quality-report | lizard cyclomatic-complexity warning threshold. | none |
+| `-LengthThreshold` | `80` | int | quality-report | lizard NLOC warning threshold. | none |
+| `-TrxPath` | empty | one or more `.trx` paths | check-skipped-tests | TRX result files to audit (required). | none |
+| `-AllowlistPath` | `tools/skip-allowlist.json` | path to JSON allowlist | check-skipped-tests | Allowlist with `namePattern`/`name`, `reason`, `workItem`, `expires`. | none |
+| `-ResultsDir` | empty | absolute or repo-relative path | test | Directory for TRX logger output (`test -All`); `check` supplies its run dir. | none |
 | `-Help` | off | switch | all | Show help (equivalent to no args / `<cmd> help`). | none |
 | `-NoRender` | off | switch | all | Force plain text instead of `Show-Markdown` on a TTY. | none |
 
@@ -143,6 +152,9 @@ gates — machine/IO/cache dependent. `-Seconds` dominates fuzz/profile.
 | `test` | `-Group core` | ~1 min | Build (~50 s) + group; `-All` ~2-3 min (Ssh timeout flake adds ~10 s). |
 | `install-hooks` | default | < 1 s | One `git config` write. |
 | `linux-parity` | default | ~1-3 s | Host probes (`dotnet --list-*`, `git`, csproj XML scan). |
+| `quality-report` | default | ~1-5 s | lizard/jscpd over `src` (SKIP when absent). |
+| `check-skipped-tests` | `-TrxPath <trx>` | < 1 s | TRX XML + allowlist check. |
+| `check` | default | ~3-5 min | All gate steps including quality-report and skip audit. |
 
 ## Examples
 
@@ -265,6 +277,40 @@ bounded, verifies exit, and only then force-kills as a recorded fallback — so
 holds the DLLs, `build` emits an actionable `ERROR` with the PID and the
 platform signal command; re-run after it exits. Manual kill + rerun remains an
 immediate workaround.
+
+### check
+
+check - local quality gate meta-command: lint, build, format, analyze,
+quality-report, test and check-skipped-tests in one run.
+Switches: `-Config Debug|Release|Both` (default Debug, forwarded to `build`),
+`-Severity` (forwarded to `format`). Stops reporting on the first failing step;
+optional tools or absent TRX artifacts are reported as SKIP (soft fail).
+Example: pwsh -NoProfile -File tools/dev.ps1 check
+
+```powershell
+pwsh -NoProfile -File tools/dev.ps1 check
+pwsh -NoProfile -File tools/dev.ps1 check -Config Release
+```
+
+`test -All` writes TRX files into `tools/.analysis/runs/<stamp>-check/trx/`,
+which `check-skipped-tests` audits against `tools/skip-allowlist.json`.
+The consolidated verdict is written to
+`tools/.analysis/runs/<stamp>-check/check-for-agent.md`.
+
+### check-skipped-tests
+
+check-skipped-tests - audit TRX `NotExecuted` results against
+`tools/skip-allowlist.json` (name/namePattern, reason, workItem, expires).
+Switches: `-TrxPath <path.trx>` (required, repeatable),
+`-AllowlistPath <path>` (default `tools/skip-allowlist.json`).
+Untracked, expired or invalid allowlist entries exit 1.
+Example: pwsh -NoProfile -File tools/dev.ps1 check-skipped-tests -TrxPath <path.trx>
+
+```powershell
+pwsh -NoProfile -File tools/dev.ps1 check-skipped-tests -TrxPath tools/.analysis/runs/<stamp>-check/trx/<file>.trx
+pwsh -NoProfile -File tools/dev.ps1 check-skipped-tests -TrxPath a.trx, b.trx -AllowlistPath tools/skip-allowlist.json
+just check-skipped-tests -- -TrxPath <path.trx>
+```
 
 ### clean
 
@@ -471,6 +517,25 @@ The standalone script `tools/dev-lib/fuzz-repro.ps1` keeps the same switches for
 direct triage; dev.ps1's front end only forwards arguments. Never pass a
 passphrase or secret as an input path.
 
+### glyph-audit
+
+glyph-audit - run Desktop glyph harness smoke tests (work item 1215) and store
+TRX/log artifacts under `artifacts/glyph-harness/` (gitignored).
+Switches: `-Config Debug|Release` (default Debug),
+`-Filter <xUnitFilter>` (default `FullyQualifiedName~GlyphHarnessSmokeTests`),
+`-List` (read-only).
+Example: pwsh -NoProfile -File tools/dev.ps1 glyph-audit
+
+```powershell
+pwsh -NoProfile -File tools/dev.ps1 glyph-audit
+pwsh -NoProfile -File tools/dev.ps1 glyph-audit -Config Release
+pwsh -NoProfile -File tools/dev.ps1 glyph-audit -List
+just glyph-audit
+```
+
+The implementation lives in `tools/dev-lib/glyph-audit.ps1`; the legacy
+standalone `tools/glyph-audit.ps1` duplicate was removed in 0.2.36.
+
 ### install-hooks
 
 install-hooks — set `git config core.hooksPath tools/hooks`.
@@ -569,6 +634,21 @@ only when `wine --version` is detected dynamically, otherwise the run emits an
 unsupported-on-Linux notice and keeps the `dotnet-trace`/SpeedScope evidence.
 `dotnet-dump` pauses the target; never use `dump`/`all` inside automated gates.
 
+### quality-report
+
+quality-report - report-only lizard (CCN/NLOC hotspots) + jscpd (C# duplicates)
+scan, implemented in `tools/dev-lib/quality-report.ps1` (0.2.34, wired into
+`dev.ps1` in 0.2.36).
+Switches: `-Path src`, `-CcnThreshold 15`, `-LengthThreshold 80`.
+Optional tools missing on PATH are reported as SKIP (never a gate failure).
+Example: pwsh -NoProfile -File tools/dev.ps1 quality-report
+
+```powershell
+pwsh -NoProfile -File tools/dev.ps1 quality-report
+pwsh -NoProfile -File tools/dev.ps1 quality-report -Path src -CcnThreshold 10 -LengthThreshold 60
+just quality-report
+```
+
 ### rig
 
 rig — manual-only wrapper over `tools/RigProbe` against the LAN sshd
@@ -664,6 +744,7 @@ summary to one consolidated file (parent directories are created).
 | agent-env | stdout, or `-SaveTo` path (`agent-env-for-agent.md` for `-SaveTo .`) |
 | test | `tools/.analysis/logs/test-<group>-<stamp>.log` (+ `-SaveTo` consolidated file) |
 | linux-parity | `tools/.parity/runs/<stamp>-linux-parity.md` |
+| check | `tools/.analysis/runs/<stamp>-check/check-for-agent.md` |
 
 Reports are printed to stdout and written via `Write-Report`, so they are
 paste-ready for a coding agent. All run directories are gitignored.
@@ -684,7 +765,8 @@ Recipes: `build`, `build-release`, `build-list`, `fuzz`, `fuzz-list`,
 `analyze`, `analyze-list`, `format`, `lint`, `lint-list`, `audit`, `audit-list`,
 `conformance`, `conformance-list`, `rig`, `rig-list`, `agent-env`, `clean`,
 `clean-apply`, `clean-list`, `test`, `test-group`, `test-one`, `test-groups`,
-`test-save`, `install-hooks`, `linux-parity`. Aliases: `b` = build,
+`test-save`, `install-hooks`, `linux-parity`, `glyph-audit`, `quality-report`,
+`check-skipped-tests`. Aliases: `b` = build,
 `t` = test, `f` = fuzz. Install with `winget install --id Casey.Just --exact`
 (1.59.0); on Linux see [`dev-linux.md`](dev-linux.md).
 
@@ -706,18 +788,6 @@ Recipes: `build`, `build-release`, `build-list`, `fuzz`, `fuzz-list`,
 - Conformance coverage is 76/76 today (the spec's 16/76 was the 0.1.8 baseline); `-Strict` passes at 100% only.
 - `rig` is manual-only and needs the LAN sshd; explicit `-IdentityAgent <path>` is overridden inside the three agent scenarios by their own `SSH_AUTH_SOCK`.
 - `agent-env` emits identical key names on Windows/Linux; missing tools are `absent`, never installed.
-
-### glyph-audit
-
-	ools/glyph-audit.ps1 - run Desktop glyph harness smoke tests (work item 1215) and write TRX/log artifacts.
-
-Status: standalone script (not wired into 	ools/dev.ps1 dispatcher yet).
-
-Example:
-  pwsh -NoProfile -File tools/glyph-audit.ps1
-  pwsh -NoProfile -File tools/glyph-audit.ps1 -Configuration Debug -Filter "FullyQualifiedName~GlyphHarnessSmokeTests"
-
-Artifacts: rtifacts/glyph-harness/ (gitignored).
 
 
 

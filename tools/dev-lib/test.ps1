@@ -47,6 +47,10 @@ function Invoke-DevTest {
             $manifestPath = Join-Path $toolsDir 'test-groups.json'
             $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
             $savePath = if ($SaveTo) { $SaveTo } elseif ($OutputPath) { $OutputPath } else { '' }
+            $resultsDir = if ($script:DevBoundParams.ContainsKey('ResultsDir') -and $ResultsDir) {
+                if ([System.IO.Path]::IsPathRooted($ResultsDir)) { $ResultsDir } else { Join-Path $repoRoot $ResultsDir }
+            }
+            else { '' }
 
             if ($ListGroups -or $List) {
                 # Read-only catalog: no build, no test run.
@@ -75,8 +79,10 @@ function Invoke-DevTest {
 
             if ($All) {
                 $log = Join-Path $logDir "test-all-$stamp.log"
+                $testArgs = @('test', (Join-Path $repoRoot 'CsSshClient.slnx'), '--no-build')
+                if ($resultsDir) { $testArgs += @('--results-directory', $resultsDir, '--logger', 'trx') }
                 $start = Get-Date
-                & dotnet test (Join-Path $repoRoot 'CsSshClient.slnx') --no-build 2>&1 | Tee-Object -FilePath $log
+                & dotnet @testArgs 2>&1 | Tee-Object -FilePath $log
                 $code = $LASTEXITCODE
                 $duration = [math]::Round(((Get-Date) - $start).TotalSeconds, 2)
                 $logText = if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Raw } else { '' }
@@ -86,7 +92,12 @@ function Invoke-DevTest {
                 $skipped = if ($m.Success) { [int]$m.Groups[3].Value } else { 0 }
                 $rows.Add([PSCustomObject]@{ Group = 'all'; Passed = $passed; Failed = $failed; Skipped = $skipped; Duration = $duration; Exit = $code })
                 $raw.Add("## all`n$logText")
-                Write-Output "TEST all exit=$code duration=${duration}s log=$($log.Substring($repoRoot.Length + 1))"
+                $trxRel = if ($resultsDir) {
+                    if ($resultsDir.StartsWith($repoRoot, [StringComparison]::OrdinalIgnoreCase)) { $resultsDir.Substring($repoRoot.Length + 1) } else { $resultsDir }
+                }
+                else { '' }
+                $trxNote = if ($trxRel) { " trx=$trxRel" } else { '' }
+                Write-Output "TEST all exit=$code duration=${duration}s log=$($log.Substring($repoRoot.Length + 1))$trxNote"
                 Write-DevTestResult -Rows $rows.ToArray() -Raw $raw.ToArray() -SavePath $savePath -NoRender:$NoRender
                 exit $code
             }

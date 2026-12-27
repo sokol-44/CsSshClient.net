@@ -4,19 +4,38 @@
 function Invoke-DevCheck {
     $stamp = Stamp
     $runDir = Join-Path $toolsDir ".analysis/runs/$stamp-check"
+    $trxDir = Join-Path $runDir 'trx'
     New-Item -ItemType Directory -Force -Path $runDir | Out-Null
 
-    $steps = @('lint','build','format','analyze','test')
+    $steps = @('lint','build','format','analyze','quality-report','test','check-skipped-tests')
     $results = @()
     $overall = 0
     foreach ($step in $steps) {
         Write-Output "==> $step"
+        if ($step -eq 'check-skipped-tests') {
+            # Soft fail when no TRX artifacts exist (e.g. test step unavailable).
+            $trxFiles = @(Get-ChildItem -LiteralPath $trxDir -Filter '*.trx' -File -ErrorAction SilentlyContinue)
+            if ($trxFiles.Count -eq 0) {
+                Write-Output 'SKIP check-skipped-tests reason=no TRX artifacts'
+                $results += 'check-skipped-tests=SKIP'
+                continue
+            }
+            $stepArgs = @('-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $toolsDir 'dev.ps1'),$step)
+            foreach ($trx in ($trxFiles | Sort-Object Name)) {
+                $stepArgs += @('-TrxPath', $trx.FullName)
+            }
+            & pwsh @stepArgs
+            $code = $LASTEXITCODE
+            $results += "${step}=$code"
+            if ($code -ne 0 -and $overall -eq 0) { $overall = $code }
+            continue
+        }
         $stepArgs = @('-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $toolsDir 'dev.ps1'),$step)
         switch ($step) {
             'build'   { $stepArgs += @('-Config', $Config) }
             'format'  { $stepArgs += @('-Severity', $Severity) }
             'analyze' { $stepArgs += @('-AnalyzeMode', 'Gate') }
-            'test'    { $stepArgs += @('-All') }
+            'test'    { $stepArgs += @('-All', '-ResultsDir', $trxDir) }
         }
         & pwsh @stepArgs
         $code = $LASTEXITCODE

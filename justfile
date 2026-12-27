@@ -150,6 +150,22 @@ linux-parity *args:
 dump-capture *args:
     pwsh -NoProfile -File {{dev}} dump-capture {{ if args == "help" { "help" } else { args } }}
 
+# Local quality gate meta-command (dev.ps1 check); append 'help' for switches.
+check *args:
+    pwsh -NoProfile -File {{dev}} check {{ if args == "help" { "help" } else { args } }}
+
+# Report-only lizard/jscpd hotspot and duplication scan (dev.ps1 quality-report); append 'help'.
+quality-report *args:
+    pwsh -NoProfile -File {{dev}} quality-report {{ if args == "help" { "help" } else { args } }}
+
+# Run Desktop glyph harness smoke tests (dev.ps1 glyph-audit); append 'help' for switches.
+glyph-audit *args:
+    pwsh -NoProfile -File {{dev}} glyph-audit {{ if args == "help" { "help" } else { args } }}
+
+# Audit TRX skips vs tools/skip-allowlist.json: just check-skipped-tests -- -TrxPath <path.trx>.
+check-skipped-tests *args:
+    pwsh -NoProfile -File {{dev}} check-skipped-tests {{ if args == "help" { "help" } else { args } }}
+
 alias b := build
 alias t := test
 alias f := fuzz

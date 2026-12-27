@@ -15,7 +15,7 @@ Use this for behavior-preserving refactor slices (CS-05/CS-06 baseline).
 - `dotnet test CsSshClient.slnx -c Debug --no-build`
 - `dotnet format CsSshClient.slnx --verify-no-changes`
 - `pwsh -NoProfile -File tools/dev.ps1 check`
-- Report-only hotspot/duplication scan: `pwsh -NoProfile -File tools/quality-report.ps1`
+- Report-only hotspot/duplication scan: `pwsh -NoProfile -File tools/dev.ps1 quality-report`
 
 ## Automated guardrails
 

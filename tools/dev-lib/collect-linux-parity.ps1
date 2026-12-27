@@ -429,7 +429,7 @@ $lines.Add('# just: cargo install just | curl -LSf https://junewick.github.io/ju
 $lines.Add('bun add -g speedscope')
 $lines.Add('bun add -g jscpd')
 $lines.Add("pwsh -NoProfile -Command 'Install-PSResource -Name PSScriptAnalyzer -Repository PSGallery -Scope CurrentUser -TrustRepository -Quiet'")
-$lines.Add('# lizard: pipx install lizard (optional; quality-report.ps1 reports when absent)')
+$lines.Add('# lizard: pipx install lizard (optional; dev.ps1 quality-report reports when absent)')
 $lines.Add('mkdir -p ~/.config/powershell')
 $lines.Add('# profile: ~/.config/powershell/Microsoft.PowerShell_profile.ps1 (PSReadLine, PATH, aliases)')
 $lines.Add('')

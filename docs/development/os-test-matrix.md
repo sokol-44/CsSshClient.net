@@ -27,7 +27,7 @@ Source: `docs/project-prompts/0.2.7/research/*` (qC-qE), 1206 Linux rig evidence
 - Audit TRX after test runs:
 
 ```powershell
-pwsh -NoProfile -File tools/check-skipped-tests.ps1 -TrxPath <path.trx>
+pwsh -NoProfile -File tools/dev.ps1 check-skipped-tests -TrxPath <path.trx>
 ```
 
 - Untracked/invalid/expired skips fail the audit.

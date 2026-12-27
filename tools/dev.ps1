@@ -37,6 +37,14 @@ param(
     [string]$Projects = 'CsSshClient.Core,CsSshClient.Ssh,CsSshClient.Desktop',
     [string]$Severity = 'warn',
 
+    # quality-report (0.2.36) lizard/jscpd thresholds.
+    [int]$CcnThreshold = 15,
+    [int]$LengthThreshold = 80,
+
+    # check-skipped-tests (0.2.36) TRX skip-audit policy.
+    [string[]]$TrxPath = @(),
+    [string]$AllowlistPath = '',
+
     # lint scope/settings (0.1.30). -Severity is shared with format, which uses
     # dotnet values; lint interprets its default 'warn' as Error+Warning.
     [string]$Path = '',
@@ -55,6 +63,7 @@ param(
     [switch]$Apply,
     [switch]$List,
     [string]$DeleteRun = '',
+    [string]$ResultsDir = '',
 
     [string]$OutputPath = '',
     [string]$SaveTo = '',
@@ -90,7 +99,7 @@ Push-Location $repoRoot
 . (Join-Path $devLibDir '_common.ps1')
 # Sorted alphabetically by command name: this is the single catalog used by
 # dispatch, validation and fallback help.
-$devCommands = @('agent-env', 'analyze', 'audit', 'bench', 'build', 'check', 'check-security', 'clean', 'conformance', 'dump-capture', 'format', 'fuzz', 'fuzz-repro', 'glyph-audit', 'install-hooks', 'lint', 'linux-parity', 'profile', 'rig', 'test')
+$devCommands = @('agent-env', 'analyze', 'audit', 'bench', 'build', 'check', 'check-security', 'check-skipped-tests', 'clean', 'conformance', 'dump-capture', 'format', 'fuzz', 'fuzz-repro', 'glyph-audit', 'install-hooks', 'lint', 'linux-parity', 'profile', 'quality-report', 'rig', 'test')
 foreach ($module in $devCommands) {
     # Standalone scripts with their own param blocks (fuzz-repro, audit) get a
     # separate front-end module so dot-sourcing cannot shadow dev.ps1 params.
@@ -155,12 +164,14 @@ try {
         'fuzz'           { Invoke-DevFuzz }
         'fuzz-repro'     { Invoke-DevFuzzRepro }
         'profile'        { Invoke-DevProfile }
+        'quality-report' { Invoke-DevQualityReport }
         'bench'          { Invoke-DevBench }
         'analyze'        { Invoke-DevAnalyze }
         'format'         { Invoke-DevFormat }
         'lint'           { Invoke-DevLint }
         'audit'          { Invoke-DevAudit }
         'check-security' { Invoke-DevCheckSecurity }
+        'check-skipped-tests' { Invoke-DevCheckSkippedTest }
         'conformance'    { Invoke-DevConformance }
         'rig'            { Invoke-DevRig }
         'agent-env'      { Invoke-DevAgentEnv }
