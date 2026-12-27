@@ -122,22 +122,9 @@ public sealed partial class AdvancedOptionsViewModel : ObservableObject
         }
 
         var proxyType = NormalizeProxy(Proxy);
-        if (proxyType != "none")
+        if (!TryValidateProxy(proxyType, out var error))
         {
-            if (string.IsNullOrWhiteSpace(ProxyHost))
-            {
-                ValidationError = "ProxyHost is required when a proxy is enabled.";
-                return false;
-            }
-            if (ProxyPort is < 1 or > 65535)
-            {
-                ValidationError = "ProxyPort must be 1–65535 when a proxy is enabled.";
-                return false;
-            }
-        }
-        else if (!string.IsNullOrWhiteSpace(ProxyHost) || ProxyPort != 0 || !string.IsNullOrWhiteSpace(ProxyUser))
-        {
-            ValidationError = "ProxyHost/ProxyPort/ProxyUser require a proxy type other than none.";
+            ValidationError = error;
             return false;
         }
 
@@ -148,21 +135,63 @@ public sealed partial class AdvancedOptionsViewModel : ObservableObject
             return false;
         }
 
+        if (!TryParseForwardRows(out var locals, out var remotes, out var dynamics, out error))
+        {
+            ValidationError = error;
+            return false;
+        }
+
+        ApplyValidated(proxyType, locals, remotes, dynamics);
+        ValidationError = null;
+        return true;
+    }
+
+    private bool TryValidateProxy(string proxyType, out string? error)
+    {
+        error = null;
+        if (proxyType != "none")
+        {
+            if (string.IsNullOrWhiteSpace(ProxyHost))
+            {
+                error = "ProxyHost is required when a proxy is enabled.";
+                return false;
+            }
+            if (ProxyPort is < 1 or > 65535)
+            {
+                error = "ProxyPort must be 1–65535 when a proxy is enabled.";
+                return false;
+            }
+            return true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(ProxyHost) || ProxyPort != 0 || !string.IsNullOrWhiteSpace(ProxyUser))
+        {
+            error = "ProxyHost/ProxyPort/ProxyUser require a proxy type other than none.";
+            return false;
+        }
+
+        return true;
+    }
+
+    private bool TryParseForwardRows(out List<ForwardSpec> locals, out List<ForwardSpec> remotes, out List<ForwardSpec> dynamics, out string? error)
+    {
+        locals = new List<ForwardSpec>();
+        remotes = new List<ForwardSpec>();
+        dynamics = new List<ForwardSpec>();
+        error = null;
+
         // Parse ALL rows before touching the form: a partial write on bad input
         // would leave the connection profile in a state the user never approved.
-        var locals = new List<ForwardSpec>();
-        var remotes = new List<ForwardSpec>();
-        var dynamics = new List<ForwardSpec>();
         foreach (var row in Forwards)
         {
             if (!Enum.TryParse(row.Kind, ignoreCase: true, out ForwardKind kind))
             {
-                ValidationError = $"Invalid forward kind '{row.Kind}'.";
+                error = $"Invalid forward kind '{row.Kind}'.";
                 return false;
             }
             if (!ForwardSpecParser.TryParse(row.Spec, kind, out var forward, out var forwardError))
             {
-                ValidationError = $"{row.Kind} forward: {forwardError}";
+                error = $"{row.Kind} forward: {forwardError}";
                 return false;
             }
             switch (kind)
@@ -173,6 +202,11 @@ public sealed partial class AdvancedOptionsViewModel : ObservableObject
             }
         }
 
+        return true;
+    }
+
+    private void ApplyValidated(string proxyType, List<ForwardSpec> locals, List<ForwardSpec> remotes, List<ForwardSpec> dynamics)
+    {
         _form.Compression = Compression;
         // Disabled keepalives map to 0; enabled with a cleared/zero value falls
         // back to the finite default (15 s) instead of an unbounded zero interval.
@@ -192,8 +226,6 @@ public sealed partial class AdvancedOptionsViewModel : ObservableObject
         _form.LocalForwards = locals;
         _form.RemoteForwards = remotes;
         _form.DynamicForwards = dynamics;
-        ValidationError = null;
-        return true;
     }
 
     /// <summary>Keeps unknown legacy values out of the combo selection.</summary>

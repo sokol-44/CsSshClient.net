@@ -85,31 +85,18 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
             return;
         }
 
-        try
+        await ExecuteAsync("List", async () =>
         {
             var progress = new Progress<int>(count => Dispatcher.UIThread.Post(
-                () => Status = $"Received {count} entries"));
+                () => { if (IsBusy) Status = $"Listing… {count} items"; }));
             var entries = await service.ListDirectoryAsync(RemotePath, progress, ct).ConfigureAwait(false);
             Entries.Clear();
             foreach (var entry in entries)
             {
                 Entries.Add(entry);
             }
-            Status = $"{entries.Count} entries in {RemotePath}";
-            ProgressBytes = 0;
-        }
-        catch (OperationCanceledException)
-        {
-            Status = "Cancelled.";
-        }
-        catch (Exception ex)
-        {
-            Status = $"List failed: {ex.GetType().Name}: {ex.Message}";
-        }
-        finally
-        {
-            End();
-        }
+            return $"Listed {Entries.Count} entries in {RemotePath}";
+        }).ConfigureAwait(false);
     }
 
     /// <summary>SFTP upload: opens the local file and streams it to <c>RemotePath</c>.</summary>
@@ -121,27 +108,15 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
             return;
         }
 
-        try
+        await ExecuteAsync("Upload", async () =>
         {
             await using var source = new FileStream(LocalPath, FileMode.Open, FileAccess.Read, FileShare.Read);
             ProgressTotal = (ulong)Math.Max(1, source.Length);
             var target = Combine(RemotePath, Path.GetFileName(LocalPath));
             var progress = ByteProgress();
             await service.UploadAsync(source, target, progress, ct).ConfigureAwait(false);
-            Status = $"Uploaded {target}";
-        }
-        catch (OperationCanceledException)
-        {
-            Status = "Cancelled.";
-        }
-        catch (Exception ex)
-        {
-            Status = $"Upload failed: {ex.GetType().Name}: {ex.Message}";
-        }
-        finally
-        {
-            End();
-        }
+            return $"Uploaded {target}";
+        }).ConfigureAwait(false);
     }
 
     /// <summary>SFTP download: streams one remote file to the local path.</summary>
@@ -154,25 +129,13 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
         }
 
         var remote = RemoteName();
-        try
+        await ExecuteAsync("Download", async () =>
         {
             await using var destination = new FileStream(LocalPath, FileMode.Create, FileAccess.Write, FileShare.None);
             var progress = ByteProgress();
             await service.DownloadAsync(remote, destination, progress, ct).ConfigureAwait(false);
-            Status = $"Downloaded {remote} → {LocalPath}";
-        }
-        catch (OperationCanceledException)
-        {
-            Status = "Cancelled.";
-        }
-        catch (Exception ex)
-        {
-            Status = $"Download failed: {ex.GetType().Name}: {ex.Message}";
-        }
-        finally
-        {
-            End();
-        }
+            return $"Downloaded {remote} → {LocalPath}";
+        }).ConfigureAwait(false);
     }
 
     /// <summary>Creates a directory under the current remote path.</summary>
@@ -184,23 +147,11 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
             return;
         }
 
-        try
+        await ExecuteAsync("Create directory", async () =>
         {
             await service.CreateDirectoryAsync(Combine(RemotePath, NewFolderName), ct).ConfigureAwait(false);
-            Status = $"Created {NewFolderName}";
-        }
-        catch (OperationCanceledException)
-        {
-            Status = "Cancelled.";
-        }
-        catch (Exception ex)
-        {
-            Status = $"Create directory failed: {ex.GetType().Name}: {ex.Message}";
-        }
-        finally
-        {
-            End();
-        }
+            return $"Created {NewFolderName}";
+        }).ConfigureAwait(false);
     }
 
     /// <summary>Deletes the selected row (directory vs file decided by the row).</summary>
@@ -218,7 +169,7 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
             return;
         }
 
-        try
+        await ExecuteAsync("Delete", async () =>
         {
             if (entry.IsDirectory)
             {
@@ -228,20 +179,8 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
             {
                 await service.DeleteFileAsync(entry.FullName, ct).ConfigureAwait(false);
             }
-            Status = $"Deleted {entry.Name}";
-        }
-        catch (OperationCanceledException)
-        {
-            Status = "Cancelled.";
-        }
-        catch (Exception ex)
-        {
-            Status = $"Delete failed: {ex.GetType().Name}: {ex.Message}";
-        }
-        finally
-        {
-            End();
-        }
+            return $"Deleted {entry.Name}";
+        }).ConfigureAwait(false);
     }
 
     /// <summary>SCP upload: same local stream, separate SCP transport.</summary>
@@ -253,26 +192,14 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
             return;
         }
 
-        try
+        await ExecuteAsync("SCP upload", async () =>
         {
             await using var source = new FileStream(LocalPath, FileMode.Open, FileAccess.Read, FileShare.Read);
             ProgressTotal = (ulong)Math.Max(1, source.Length);
             await service.ScpUploadAsync(source, Combine(RemotePath, Path.GetFileName(LocalPath)), ByteProgress(), ct)
                 .ConfigureAwait(false);
-            Status = $"SCP uploaded {Path.GetFileName(LocalPath)}";
-        }
-        catch (OperationCanceledException)
-        {
-            Status = "Cancelled.";
-        }
-        catch (Exception ex)
-        {
-            Status = $"SCP upload failed: {ex.GetType().Name}: {ex.Message}";
-        }
-        finally
-        {
-            End();
-        }
+            return $"SCP uploaded {Path.GetFileName(LocalPath)}";
+        }).ConfigureAwait(false);
     }
 
     /// <summary>SCP download: SCP has no listing, so the explicit remote name is used.</summary>
@@ -285,24 +212,12 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
         }
 
         var remote = RemoteName();
-        try
+        await ExecuteAsync("SCP download", async () =>
         {
             await using var destination = new FileStream(LocalPath, FileMode.Create, FileAccess.Write, FileShare.None);
             await service.ScpDownloadAsync(remote, destination, ByteProgress(), ct).ConfigureAwait(false);
-            Status = $"SCP downloaded {remote} → {LocalPath}";
-        }
-        catch (OperationCanceledException)
-        {
-            Status = "Cancelled.";
-        }
-        catch (Exception ex)
-        {
-            Status = $"SCP download failed: {ex.GetType().Name}: {ex.Message}";
-        }
-        finally
-        {
-            End();
-        }
+            return $"SCP downloaded {remote} → {LocalPath}";
+        }).ConfigureAwait(false);
     }
 
     /// <summary>Cancels the in-flight operation (no effect when idle).</summary>
@@ -331,6 +246,26 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
         Status = $"{action}…";
         ProgressBytes = 0;
         return true;
+    }
+
+    private async Task ExecuteAsync(string failureLabel, Func<Task<string>> action)
+    {
+        try
+        {
+            Status = await action().ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            Status = "Cancelled.";
+        }
+        catch (Exception ex)
+        {
+            Status = $"{failureLabel} failed: {ex.GetType().Name}: {ex.Message}";
+        }
+        finally
+        {
+            End();
+        }
     }
 
     /// <summary>Clears busy state and the per-operation CTS.</summary>
@@ -364,3 +299,4 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
         _operationCts = null;
     }
 }
+
