@@ -12,7 +12,7 @@ terminal (plain text when redirected or with `-NoRender`). Linux setup:
 
 ## Command line
 
-Commands: `build fuzz profile bench analyze format clean test install-hooks linux-parity dump-capture glyph-audit`.
+Commands: `agent-env analyze audit bench build check check-security clean conformance dump-capture format fuzz fuzz-repro glyph-audit install-hooks lint linux-parity profile rig test`.
 Help for one command: `pwsh -NoProfile -File tools/dev.ps1 <command> help`.
 Full documentation: `docs/development/dev-commands.md`.
 Read-only catalogs: `pwsh -NoProfile -File tools/dev.ps1 -List`.
@@ -55,24 +55,24 @@ cases only; the full switch set, defaults and conflicts are in this document.
 
 | Command | Purpose | Switches | Conflicts / constraints |
 |---|---|---|---|
+| `agent-env` | Read-only cross-platform environment gatherer | `-Format`, `-SaveTo`/`-OutputPath`, `-List` | `-List` with output switches; never installs or builds |
+| `analyze` | Roslynator Triage/Gate after a Debug build | `-AnalyzeMode`, `-Projects`, `-List` | `-List` with `-AnalyzeMode`/`-Projects` |
+| `audit` | Dependency vulnerability audit + consolidated agent report | `-ReportDir`, `-SaveTo`/`-OutputPath`, `-List` | `-List` with audit switches; High/Critical = exit 2 |
+| `bench` | BenchmarkDotNet campaign + agent report | `-Filter`, `-Project` | none |
 | `build` | Self-contained publish under `release/` + apphost `-V` check | `-Config`, `-Rid`, `-List` | `-List` with `-Config`/`-Rid` |
+| `check-security` | Security gate: NuGet audit + optional gitleaks/OSV (skip when absent) | none | optional tools missing => SKIP, not failure |
+| `clean` | Dry-run/apply removal of dated run artifacts | `<target>`, `-OlderThanDays`, `-List`, `-Apply`, `-DeleteRun` | `-List`↔`-Apply`/`-DeleteRun`; `-DeleteRun`↔`-OlderThanDays`; `-Apply` needs a target |
+| `conformance` | xterm escape-sequence coverage report (ANSI stripped) | `-Config`, `-Filter`, `-Strict`, `-SaveTo`/`-OutputPath`, `-List` | `-List` with run switches; `-Strict` fails below 100% |
+| `dump-capture` | Native crash dump helper (procdump / WER LocalDumps) | `-DumpDir`, `-DumpCount`, `-Seconds`, `-AppPath`, `-AppArgs`, `-DryRun`, `-ApplyWer`, `-RemoveWer` | `-ApplyWer`↔`-RemoveWer`; `-DryRun`↔`-ApplyWer`/`-RemoveWer`; Windows-only |
+| `format` | `dotnet format --verify-no-changes` gate (check only) | `-Severity` | none |
 | `fuzz` | SharpFuzz/libFuzzer campaign + agent findings report | `-Target`, `-Seconds`, `-MaxLen`, `-List` | `-List` with `-Seconds`/`-MaxLen` |
 | `fuzz-repro` | Replay one finding or all five committed seeds | `-Target`, `-InputFile`, `-All`, `-List` | `-All`↔`-Target`/`-InputFile`; `-List` read-only |
-| `profile` | dotnet-trace/counters/gcdump/dump capture + agent report | `-Mode`, `-ProcessId`, `-ProcessName`, `-Seconds`, `-List` | `-List` with capture switches |
-| `bench` | BenchmarkDotNet campaign + agent report | `-Filter`, `-Project` | none |
-| `analyze` | Roslynator Triage/Gate after a Debug build | `-AnalyzeMode`, `-Projects`, `-List` | `-List` with `-AnalyzeMode`/`-Projects` |
-| `format` | `dotnet format --verify-no-changes` gate (check only) | `-Severity` | none |
-| `lint` | PSScriptAnalyzer gate with justified suppressions | `-Path`, `-Severity`, `-Settings`, `-List`, `-SaveTo`/`-OutputPath` | `-List` with scan/report switches; findings = exit 2 |
-| `audit` | Dependency vulnerability audit + consolidated agent report | `-ReportDir`, `-SaveTo`/`-OutputPath`, `-List` | `-List` with audit switches; High/Critical = exit 2 |
-| `check-security` | Security gate: NuGet audit + optional gitleaks/OSV (skip when absent) | none | optional tools missing => SKIP, not failure |
-| `conformance` | xterm escape-sequence coverage report (ANSI stripped) | `-Config`, `-Filter`, `-Strict`, `-SaveTo`/`-OutputPath`, `-List` | `-List` with run switches; `-Strict` fails below 100% |
-| `rig` | Manual-only live LAN RigProbe (50 scenarios) | `-Scenario`, `-Config`, `-DebugLevel`, `-IdentityFile`, `-IdentityAgent`, `-IdentitiesOnly`, `-List` | `-List` read-only; `-IdentitiesOnly` requires `-IdentityFile`; never a gate |
-| `agent-env` | Read-only cross-platform environment gatherer | `-Format`, `-SaveTo`/`-OutputPath`, `-List` | `-List` with output switches; never installs or builds |
-| `clean` | Dry-run/apply removal of dated run artifacts | `<target>`, `-OlderThanDays`, `-List`, `-Apply`, `-DeleteRun` | `-List`↔`-Apply`/`-DeleteRun`; `-DeleteRun`↔`-OlderThanDays`; `-Apply` needs a target |
-| `test` | Full suite, logical group, name filter or results display | `-All`, `-Group`, `-Test`, `-ListGroups`, `-SaveTo`/`-OutputPath`, `-NoRender` | `-ListGroups`↔run selectors; `-All`↔`-Group`/`-Test`; `-Group`↔`-Test` |
 | `install-hooks` | Point `core.hooksPath` at `tools/hooks` | none | none |
+| `lint` | PSScriptAnalyzer gate with justified suppressions | `-Path`, `-Severity`, `-Settings`, `-List`, `-SaveTo`/`-OutputPath` | `-List` with scan/report switches; findings = exit 2 |
 | `linux-parity` | Windows host state + Debian/Fedora dev-env checklist | `-OutputPath` | none |
-| `dump-capture` | Native crash dump helper (procdump / WER LocalDumps) | `-DumpDir`, `-DumpCount`, `-Seconds`, `-AppPath`, `-AppArgs`, `-DryRun`, `-ApplyWer`, `-RemoveWer` | `-ApplyWer`↔`-RemoveWer`; `-DryRun`↔`-ApplyWer`/`-RemoveWer`; Windows-only |
+| `profile` | dotnet-trace/counters/gcdump/dump capture + agent report | `-Mode`, `-ProcessId`, `-ProcessName`, `-Seconds`, `-List` | `-List` with capture switches |
+| `rig` | Manual-only live LAN RigProbe (50 scenarios) | `-Scenario`, `-Config`, `-DebugLevel`, `-IdentityFile`, `-IdentityAgent`, `-IdentitiesOnly`, `-List` | `-List` read-only; `-IdentitiesOnly` requires `-IdentityFile`; never a gate |
+| `test` | Full suite, logical group, name filter or results display | `-All`, `-Group`, `-Test`, `-ListGroups`, `-SaveTo`/`-OutputPath`, `-NoRender` | `-ListGroups`↔run selectors; `-All`↔`-Group`/`-Test`; `-Group`↔`-Test` |
 
 ## Switches
 
@@ -146,6 +146,95 @@ gates — machine/IO/cache dependent. `-Seconds` dominates fuzz/profile.
 
 ## Examples
 
+### agent-env
+
+agent-env — read-only, cross-platform environment gatherer (no builds, no
+installs, no network, no git writes).
+Switches: `-Format keyvalue|json` (default keyvalue; identical key names in both),
+`-SaveTo`/`-OutputPath` (optional report), `-List` (sections + redaction policy).
+Sections: `repo`, `paths`, `toolchain`, `env`, `config`, `baseline`, `versions`,
+`notes`. Missing exes are `absent`; unverifiable values are `unknown`. Proxy and
+`SSH_AUTH_SOCK` values are never emitted (names + `set|unset` only).
+Time: ~1-2 s. End: one `key=value` per line or one JSON object.
+
+```powershell
+# Slim agent-parseable snapshot of this host.
+pwsh -NoProfile -File tools/dev.ps1 agent-env
+# Same keys as one JSON object.
+pwsh -NoProfile -File tools/dev.ps1 agent-env -Format json
+# Read-only catalog of sections and redaction policy.
+pwsh -NoProfile -File tools/dev.ps1 agent-env -List
+just agent-env
+```
+
+Verified on Windows (pwsh 7.6.10) and on the rig via `pwshdotnet@192.168.0.12`
+(pwsh 7.7.0): identical 103 keys; platform-specific tools reported `absent`.
+
+### analyze
+
+analyze — Roslynator `Gate|Triage` after `dotnet build CsSshClient.slnx -c Debug`.
+Switches: `-AnalyzeMode Gate|Triage` (default Gate), `-Projects 'A,B,C'`,
+`-List` (list modes). `-List` conflicts with `-AnalyzeMode`/`-Projects`.
+Time: ~1-2 min (Debug build ~50 s + Roslynator pass).
+Report: tools/.analysis/runs/<stamp>-<mode>/analyze-for-agent.md; Gate counts warning/error lines only.
+
+```powershell
+# Gate pass: only warning/error diagnostics are fatal; -Projects scopes the run.
+pwsh -NoProfile -File tools/dev.ps1 analyze -AnalyzeMode Gate
+# Triage pass: all severities, restricted to two projects.
+pwsh -NoProfile -File tools/dev.ps1 analyze -AnalyzeMode Triage -Projects 'CsSshClient.Core,CsSshClient.Ssh'
+# Enumeration only: Gate|Triage with their exit-code semantics.
+pwsh -NoProfile -File tools/dev.ps1 analyze -List
+just analyze -AnalyzeMode Triage
+just analyze-list
+```
+
+`--projects` takes multiple values after ONE flag (repeating the flag errors).
+CLI exit 1 includes hidden/suppressed diagnostics in excluded scopes, so Gate
+filters file-log lines to `warning|error` severity; Triage expects exit 1.
+
+### audit
+
+audit — `dotnet list package --vulnerable --include-transitive` wrapper.
+Switches: `-ReportDir <path>` (default `tools/.analysis/runs/<stamp>-audit/`),
+`-SaveTo`/`-OutputPath` (consolidated `audit-for-agent.md`), `-List` (command,
+default report dir, exit semantics; read-only).
+Time: ~10-30 s (NuGet restore may dominate). End: `AUDIT verdict=... exit=...`
+plus the report containing raw output and verdict; High/Critical -> exit 2 but
+the report is still written (the child script exits before its own file).
+
+```powershell
+# Clean audit: default dated report dir; report written on both paths.
+pwsh -NoProfile -File tools/dev.ps1 audit
+# Explicit report dir and consolidated agent report path.
+pwsh -NoProfile -File tools/dev.ps1 audit -ReportDir tools/.analysis/runs/audit-manual -SaveTo tools/.analysis/runs/audit-manual/audit-for-agent.md
+# Enumeration only: no dotnet list and no directory creation.
+pwsh -NoProfile -File tools/dev.ps1 audit -List
+just audit
+just audit-list
+```
+
+The default `docs/prompt/0.1.12` from `tools/dev-lib/audit.ps1` is intentionally
+never used as a wrapper default. No secrets are read or written by this command.
+
+### bench
+
+bench — BenchmarkDotNet campaign via tools/Benchmarks/CsSshClient.Benchmarks.csproj.
+Switches: `-Filter '*'` (default), `-Project <repo-relative csproj>`.
+Time: ~3-4 min for `-Filter '*'` (13 cases, BDN baseline 204 s); filtered cases ~10-60 s.
+Report: tools/.bench/runs/<stamp>/bench-for-agent.md incl. baseline from docs/project-prompts/0.1.20/results.md.
+
+```powershell
+# Full 13-case suite; -Filter is a BenchmarkDotNet name filter.
+pwsh -NoProfile -File tools/dev.ps1 bench -Filter '*'
+# One case; -Project points at the standalone harness csproj.
+pwsh -NoProfile -File tools/dev.ps1 bench -Filter '*CommandLineParser*'
+just bench -Filter '*'
+```
+
+Release-only, not in `CsSshClient.slnx`. Benchmark classes must stay unsealed
+(BDN generates subclasses). Raw `BenchmarkDotNet.Artifacts/` stay gitignored.
+
 ### build
 
 build — self-contained publish into `release/debug` (Debug) or `release/prod` (Release).
@@ -176,6 +265,117 @@ bounded, verifies exit, and only then force-kills as a recorded fallback — so
 holds the DLLs, `build` emits an actionable `ERROR` with the PID and the
 platform signal command; re-run after it exits. Manual kill + rerun remains an
 immediate workaround.
+
+### clean
+
+clean — dry-run removal of dated run artifacts under tools/.{fuzz,profile,bench,analysis}/.
+Switches: `<target> fuzz|profile|bench|analyze|all`, `-OlderThanDays 7`,
+`-List`, `-Apply`, `-DeleteRun <stamp-prefix>`. `-List` conflicts with
+`-Apply`/`-DeleteRun`; `-DeleteRun` conflicts with `-OlderThanDays`; `-Apply`
+requires a target (`all` is allowed). Empty target with `-List` lists all targets.
+Time: < 1 s (dry-run); `-Apply` scales with deleted files.
+Default = dry-run (`clean-plan` / `CANDIDATE` lines); `-Apply` performs deletion
+and prints `DELETED <path>`; 0 candidates prints `NONE ...`.
+
+```powershell
+# List dated runs for every target within the 7-day cutoff (no target = all).
+pwsh -NoProfile -File tools/dev.ps1 clean -List
+# List fuzz runs older than 1 day; -OlderThanDays is honored by -List.
+pwsh -NoProfile -File tools/dev.ps1 clean fuzz -List -OlderThanDays 1
+# Dry-run all targets with a 7-day cutoff, then apply the same selection.
+pwsh -NoProfile -File tools/dev.ps1 clean all -OlderThanDays 7
+pwsh -NoProfile -File tools/dev.ps1 clean all -OlderThanDays 7 -Apply
+# Delete one run by stamp prefix (cannot combine with -OlderThanDays or -List).
+pwsh -NoProfile -File tools/dev.ps1 clean fuzz -DeleteRun 20261127-083631 -Apply
+just clean all -OlderThanDays 7
+just clean-apply all -OlderThanDays 7
+just clean-list fuzz -OlderThanDays 1
+```
+
+Age comes from the stamp in a run name (`yyyyMMdd-HHmmss`), with the directory's
+`LastWriteTime` as fallback; this avoids `candidates=0` when a run was touched
+after its stamp date. HARD EXCLUSIONS (never deleted): `fuzz-seeds`,
+`fuzz-corpus`, `fuzz-findings`, `perfview`, `libfuzzer-dotnet-windows.exe`,
+`libfuzzer-dotnet-debian`, `libfuzzer-dotnet-ubuntu`, `.wine`/`wine-prefix`,
+`BenchmarkDotNet.Artifacts`.
+
+### conformance
+
+conformance — xterm escape-sequence conformance report with ANSI stripped.
+Switches: `-Config Debug|Release` (default Debug), `-Filter <substring>` (printed
+lines only; the runner has no CLI args), `-Strict` (coverage must be 100% and no
+`error`/`crash:` lines), `-SaveTo`/`-OutputPath`, `-List` (fixture count,
+baseline; read-only).
+Time: ~5-15 s. End: `coverage: N/M` plus per-fixture FAIL lines; default is
+report-only (exit 0), `-Strict` exits 2 when coverage is below 100%. Current
+coverage is 76/76 (the spec's 16/76 was the 0.1.8 baseline). `not implemented`
+rows never count as failures.
+
+```powershell
+# Report-only baseline run; prints coverage and all fixture status lines.
+pwsh -NoProfile -File tools/dev.ps1 conformance
+# Strict gate: passes at the current 76/76; fails if coverage regresses.
+pwsh -NoProfile -File tools/dev.ps1 conformance -Strict -Config Release
+# Print only lines matching a fixture name; full output still goes to the report.
+pwsh -NoProfile -File tools/dev.ps1 conformance -Filter sgr
+# Enumeration only: no dotnet run.
+pwsh -NoProfile -File tools/dev.ps1 conformance -List
+just conformance
+just conformance-list
+```
+
+The runner is `tools/XtermEscapeSequenceRunner`; agent report is
+`tools/.analysis/runs/<stamp>-conformance/conformance-for-agent.md`.
+
+### dump-capture
+
+dump-capture — capture a native crash dump (`.dmp`) for faults that never reach
+managed code (access violations in Skia/graphics drivers). Managed crashes are
+already covered by the in-app handlers (`--crash-dump`, `--test-crash`).
+Switches: `-DumpDir <path>` (default `tools/.dumps`), `-DumpCount <n>`
+(default 1), `-Seconds <n>` (attachment bound, default 60), `-AppPath <exe>`
+(default the Debug Desktop exe), `-AppArgs <string[]>` (default
+`--foreground --test-crash=bg`), `-DryRun`, `-ApplyWer`, `-RemoveWer`.
+Example: pwsh -NoProfile -File tools/dev.ps1 dump-capture -DryRun
+Time: dry run < 1 s; a real capture ~2-10 s plus dump write time.
+
+```powershell
+# Show the resolved procdump path and exact command without launching anything.
+pwsh -NoProfile -File tools/dev.ps1 dump-capture -DryRun
+# Capture one full-memory dump of a forced background-thread crash.
+pwsh -NoProfile -File tools/dev.ps1 dump-capture
+# Print both recipes when procdump is not configured.
+pwsh -NoProfile -File tools/dev.ps1 dump-capture
+# Apply / remove the per-image WER LocalDumps key (elevated, prints commands first).
+pwsh -NoProfile -File tools/dev.ps1 dump-capture -ApplyWer
+pwsh -NoProfile -File tools/dev.ps1 dump-capture -RemoveWer
+just dump-capture
+```
+
+procdump is resolved by `Resolve-ExternalTool` (see `docs/references.md`):
+`-ExplicitPath` > `CSSH_PROCDUMP_PATH` > `tools/tools-config.local.json` >
+`tools/tools-config.json` > `PATH`. Nothing is installed automatically; when no
+tool is found the command prints the Sysinternals download URL and the WER
+`LocalDumps` snippet (HKLM-only, administrator required, per-image key so other
+apps keep their defaults). Dumps are full-memory and large; `tools/.dumps` is
+gitignored. This is a manual diagnostic, never a test gate.
+
+### format
+
+format — check-only `dotnet format --verify-no-changes` gate; never rewrites files.
+Switches: `-Severity warn` (default).
+Time: ~5-20 s.
+Exit: 0 clean, 2 would change, 1/3/4 tool failure. Report: format-for-agent.md in newest .analysis run dir.
+
+```powershell
+# Verify first-party files; -Severity sets the minimum diagnostic severity.
+pwsh -NoProfile -File tools/dev.ps1 format
+pwsh -NoProfile -File tools/dev.ps1 format -Severity warn
+just format
+```
+
+Vendored `XtermEngine/` is excluded explicitly; include/exclude folder paths need
+trailing separators. No `--include-generated`.
 
 ### fuzz
 
@@ -271,91 +471,22 @@ The standalone script `tools/dev-lib/fuzz-repro.ps1` keeps the same switches for
 direct triage; dev.ps1's front end only forwards arguments. Never pass a
 passphrase or secret as an input path.
 
-### profile
+### install-hooks
 
-profile — capture dotnet-trace/counters/gcdump/dump from a running process.
-Switches: `-Mode trace|counters|gcdump|dump|all` (default all), `-ProcessId 0`,
-`-ProcessName CsSshClient`, `-Seconds 20`, `-List` (list modes). `-List`
-conflicts with all capture switches.
-Time: ~30-90 s for `-Mode all -Seconds 20` (capture + tool startup + conversion).
-Report: tools/.profile/runs/<stamp>-<mode>-<target>/profile-for-agent.md.
-Caveat: `dotnet-dump collect` briefly pauses the target — local/manual use only.
+install-hooks — set `git config core.hooksPath tools/hooks`.
+Example: pwsh -NoProfile -File tools/dev.ps1 install-hooks
+Time: < 1 s (one `git config` write).
+The hook converts bare LF to CRLF in staged first-party text files.
 
 ```powershell
-# Capture all four modes for 20 s from PID 1234; -Mode selects the capture set.
-pwsh -NoProfile -File tools/dev.ps1 profile -Mode all -ProcessId 1234 -Seconds 20
-# Trace-only capture; -ProcessName resolves the PID when -ProcessId is 0.
-pwsh -NoProfile -File tools/dev.ps1 profile -Mode trace -ProcessName CsSshClient -Seconds 12
-# Enumeration only: allowed -Mode values and their purpose.
-pwsh -NoProfile -File tools/dev.ps1 profile -List
-just profile -Mode counters -Seconds 20 -ProcessId 1234
-just profile-list
+# Install the version-controlled pre-commit hook (one git config write).
+pwsh -NoProfile -File tools/dev.ps1 install-hooks
+just install-hooks
+git config --get core.hooksPath
 ```
 
-Global dotnet diagnostic tools may be absent from `PATH`; the wrappers fall back
-to `%USERPROFILE%\.dotnet\tools`. PerfView GCStats converts HTML to Markdown via
-`pandoc` when available. PerfView is Windows-only: on Linux it is wrapped in wine
-only when `wine --version` is detected dynamically, otherwise the run emits an
-unsupported-on-Linux notice and keeps the `dotnet-trace`/SpeedScope evidence.
-`dotnet-dump` pauses the target; never use `dump`/`all` inside automated gates.
-
-### bench
-
-bench — BenchmarkDotNet campaign via tools/Benchmarks/CsSshClient.Benchmarks.csproj.
-Switches: `-Filter '*'` (default), `-Project <repo-relative csproj>`.
-Time: ~3-4 min for `-Filter '*'` (13 cases, BDN baseline 204 s); filtered cases ~10-60 s.
-Report: tools/.bench/runs/<stamp>/bench-for-agent.md incl. baseline from docs/project-prompts/0.1.20/results.md.
-
-```powershell
-# Full 13-case suite; -Filter is a BenchmarkDotNet name filter.
-pwsh -NoProfile -File tools/dev.ps1 bench -Filter '*'
-# One case; -Project points at the standalone harness csproj.
-pwsh -NoProfile -File tools/dev.ps1 bench -Filter '*CommandLineParser*'
-just bench -Filter '*'
-```
-
-Release-only, not in `CsSshClient.slnx`. Benchmark classes must stay unsealed
-(BDN generates subclasses). Raw `BenchmarkDotNet.Artifacts/` stay gitignored.
-
-### analyze
-
-analyze — Roslynator `Gate|Triage` after `dotnet build CsSshClient.slnx -c Debug`.
-Switches: `-AnalyzeMode Gate|Triage` (default Gate), `-Projects 'A,B,C'`,
-`-List` (list modes). `-List` conflicts with `-AnalyzeMode`/`-Projects`.
-Time: ~1-2 min (Debug build ~50 s + Roslynator pass).
-Report: tools/.analysis/runs/<stamp>-<mode>/analyze-for-agent.md; Gate counts warning/error lines only.
-
-```powershell
-# Gate pass: only warning/error diagnostics are fatal; -Projects scopes the run.
-pwsh -NoProfile -File tools/dev.ps1 analyze -AnalyzeMode Gate
-# Triage pass: all severities, restricted to two projects.
-pwsh -NoProfile -File tools/dev.ps1 analyze -AnalyzeMode Triage -Projects 'CsSshClient.Core,CsSshClient.Ssh'
-# Enumeration only: Gate|Triage with their exit-code semantics.
-pwsh -NoProfile -File tools/dev.ps1 analyze -List
-just analyze -AnalyzeMode Triage
-just analyze-list
-```
-
-`--projects` takes multiple values after ONE flag (repeating the flag errors).
-CLI exit 1 includes hidden/suppressed diagnostics in excluded scopes, so Gate
-filters file-log lines to `warning|error` severity; Triage expects exit 1.
-
-### format
-
-format — check-only `dotnet format --verify-no-changes` gate; never rewrites files.
-Switches: `-Severity warn` (default).
-Time: ~5-20 s.
-Exit: 0 clean, 2 would change, 1/3/4 tool failure. Report: format-for-agent.md in newest .analysis run dir.
-
-```powershell
-# Verify first-party files; -Severity sets the minimum diagnostic severity.
-pwsh -NoProfile -File tools/dev.ps1 format
-pwsh -NoProfile -File tools/dev.ps1 format -Severity warn
-just format
-```
-
-Vendored `XtermEngine/` is excluded explicitly; include/exclude folder paths need
-trailing separators. No `--include-generated`.
+The hook itself stays at `tools/hooks/pre-commit` ->
+`tools/hooks/Normalize-LineEndings.ps1` (fixed path).
 
 ### lint
 
@@ -383,57 +514,60 @@ Never use PSScriptAnalyzer `-Fix`: it would rewrite intentional plain-output and
 no-BOM conventions. `PSAvoidAssignmentToAutomaticVariable` sites were reviewed
 manually in 0.1.30 and renamed to `$childArgs` where they were child argv vectors.
 
-### audit
+### linux-parity
 
-audit — `dotnet list package --vulnerable --include-transitive` wrapper.
-Switches: `-ReportDir <path>` (default `tools/.analysis/runs/<stamp>-audit/`),
-`-SaveTo`/`-OutputPath` (consolidated `audit-for-agent.md`), `-List` (command,
-default report dir, exit semantics; read-only).
-Time: ~10-30 s (NuGet restore may dominate). End: `AUDIT verdict=... exit=...`
-plus the report containing raw output and verdict; High/Critical -> exit 2 but
-the report is still written (the child script exits before its own file).
-
-```powershell
-# Clean audit: default dated report dir; report written on both paths.
-pwsh -NoProfile -File tools/dev.ps1 audit
-# Explicit report dir and consolidated agent report path.
-pwsh -NoProfile -File tools/dev.ps1 audit -ReportDir tools/.analysis/runs/audit-manual -SaveTo tools/.analysis/runs/audit-manual/audit-for-agent.md
-# Enumeration only: no dotnet list and no directory creation.
-pwsh -NoProfile -File tools/dev.ps1 audit -List
-just audit
-just audit-list
-```
-
-The default `docs/prompt/0.1.12` from `tools/dev-lib/audit.ps1` is intentionally
-never used as a wrapper default. No secrets are read or written by this command.
-
-### conformance
-
-conformance — xterm escape-sequence conformance report with ANSI stripped.
-Switches: `-Config Debug|Release` (default Debug), `-Filter <substring>` (printed
-lines only; the runner has no CLI args), `-Strict` (coverage must be 100% and no
-`error`/`crash:` lines), `-SaveTo`/`-OutputPath`, `-List` (fixture count,
-baseline; read-only).
-Time: ~5-15 s. End: `coverage: N/M` plus per-fixture FAIL lines; default is
-report-only (exit 0), `-Strict` exits 2 when coverage is below 100%. Current
-coverage is 76/76 (the spec's 16/76 was the 0.1.8 baseline). `not implemented`
-rows never count as failures.
+linux-parity — collect Windows host state (host OS, SDKs/runtimes/global tools/git/env,
+0.2.35 dev tooling, RIDs, dev commands, test groups, fuzz engine/config, NuGet refs)
+and emit a Debian 13 / Fedora build-test setup checklist.
+Switches: `-OutputPath <path>` (default tools/.parity/runs/<stamp>-linux-parity.md).
+Example: pwsh -NoProfile -File tools/dev.ps1 linux-parity
+Time: ~1-3 s. Output ends with `linux-parity-ok report=<path>`.
+Use the report with [`dev-linux.md`](dev-linux.md).
 
 ```powershell
-# Report-only baseline run; prints coverage and all fixture status lines.
-pwsh -NoProfile -File tools/dev.ps1 conformance
-# Strict gate: passes at the current 76/76; fails if coverage regresses.
-pwsh -NoProfile -File tools/dev.ps1 conformance -Strict -Config Release
-# Print only lines matching a fixture name; full output still goes to the report.
-pwsh -NoProfile -File tools/dev.ps1 conformance -Filter sgr
-# Enumeration only: no dotnet run.
-pwsh -NoProfile -File tools/dev.ps1 conformance -List
-just conformance
-just conformance-list
+# Collect host state into a dated gitignored report and print its path.
+pwsh -NoProfile -File tools/dev.ps1 linux-parity
+# Explicit report path (absolute or repo-relative).
+pwsh -NoProfile -File tools/dev.ps1 linux-parity -OutputPath docs/parity.md
+just linux-parity
 ```
 
-The runner is `tools/XtermEscapeSequenceRunner`; agent report is
-`tools/.analysis/runs/<stamp>-conformance/conformance-for-agent.md`.
+The collector itself is `tools/dev-lib/collect-linux-parity.ps1` (user-added
+helper, integrated in 0.1.28). With no `-OutputPath` it prints the report to
+stdout; through `dev.ps1` the report is written to a dated, gitignored
+`tools/.parity/runs/` file and its path is printed. `SSH_AUTH_SOCK` is never
+copied verbatim (Linux uses a Unix socket path, not a Windows pipe); URL credentials
+and proxy query tokens are redacted in both env values and probe output. Native
+UTF-16LE/NUL output (e.g. `wsl --version`) is decoded and stripped so the
+UTF-8 no-BOM report stays plain text.
+
+### profile
+
+profile — capture dotnet-trace/counters/gcdump/dump from a running process.
+Switches: `-Mode trace|counters|gcdump|dump|all` (default all), `-ProcessId 0`,
+`-ProcessName CsSshClient`, `-Seconds 20`, `-List` (list modes). `-List`
+conflicts with all capture switches.
+Time: ~30-90 s for `-Mode all -Seconds 20` (capture + tool startup + conversion).
+Report: tools/.profile/runs/<stamp>-<mode>-<target>/profile-for-agent.md.
+Caveat: `dotnet-dump collect` briefly pauses the target — local/manual use only.
+
+```powershell
+# Capture all four modes for 20 s from PID 1234; -Mode selects the capture set.
+pwsh -NoProfile -File tools/dev.ps1 profile -Mode all -ProcessId 1234 -Seconds 20
+# Trace-only capture; -ProcessName resolves the PID when -ProcessId is 0.
+pwsh -NoProfile -File tools/dev.ps1 profile -Mode trace -ProcessName CsSshClient -Seconds 12
+# Enumeration only: allowed -Mode values and their purpose.
+pwsh -NoProfile -File tools/dev.ps1 profile -List
+just profile -Mode counters -Seconds 20 -ProcessId 1234
+just profile-list
+```
+
+Global dotnet diagnostic tools may be absent from `PATH`; the wrappers fall back
+to `%USERPROFILE%\.dotnet\tools`. PerfView GCStats converts HTML to Markdown via
+`pandoc` when available. PerfView is Windows-only: on Linux it is wrapped in wine
+only when `wine --version` is detected dynamically, otherwise the run emits an
+unsupported-on-Linux notice and keeps the `dotnet-trace`/SpeedScope evidence.
+`dotnet-dump` pauses the target; never use `dump`/`all` inside automated gates.
 
 ### rig
 
@@ -479,63 +613,6 @@ Agent-specific scenarios (`agent-custom-pipe`, `agent-system-listing`,
 port, user and password are compile-time RigProbe constants and cannot be
 overridden by this wrapper.
 
-### agent-env
-
-agent-env — read-only, cross-platform environment gatherer (no builds, no
-installs, no network, no git writes).
-Switches: `-Format keyvalue|json` (default keyvalue; identical key names in both),
-`-SaveTo`/`-OutputPath` (optional report), `-List` (sections + redaction policy).
-Sections: `repo`, `paths`, `toolchain`, `env`, `config`, `baseline`, `versions`,
-`notes`. Missing exes are `absent`; unverifiable values are `unknown`. Proxy and
-`SSH_AUTH_SOCK` values are never emitted (names + `set|unset` only).
-Time: ~1-2 s. End: one `key=value` per line or one JSON object.
-
-```powershell
-# Slim agent-parseable snapshot of this host.
-pwsh -NoProfile -File tools/dev.ps1 agent-env
-# Same keys as one JSON object.
-pwsh -NoProfile -File tools/dev.ps1 agent-env -Format json
-# Read-only catalog of sections and redaction policy.
-pwsh -NoProfile -File tools/dev.ps1 agent-env -List
-just agent-env
-```
-
-Verified on Windows (pwsh 7.6.10) and on the rig via `pwshdotnet@192.168.0.12`
-(pwsh 7.7.0): identical 103 keys; platform-specific tools reported `absent`.
-
-### clean
-
-clean — dry-run removal of dated run artifacts under tools/.{fuzz,profile,bench,analysis}/.
-Switches: `<target> fuzz|profile|bench|analyze|all`, `-OlderThanDays 7`,
-`-List`, `-Apply`, `-DeleteRun <stamp-prefix>`. `-List` conflicts with
-`-Apply`/`-DeleteRun`; `-DeleteRun` conflicts with `-OlderThanDays`; `-Apply`
-requires a target (`all` is allowed). Empty target with `-List` lists all targets.
-Time: < 1 s (dry-run); `-Apply` scales with deleted files.
-Default = dry-run (`clean-plan` / `CANDIDATE` lines); `-Apply` performs deletion
-and prints `DELETED <path>`; 0 candidates prints `NONE ...`.
-
-```powershell
-# List dated runs for every target within the 7-day cutoff (no target = all).
-pwsh -NoProfile -File tools/dev.ps1 clean -List
-# List fuzz runs older than 1 day; -OlderThanDays is honored by -List.
-pwsh -NoProfile -File tools/dev.ps1 clean fuzz -List -OlderThanDays 1
-# Dry-run all targets with a 7-day cutoff, then apply the same selection.
-pwsh -NoProfile -File tools/dev.ps1 clean all -OlderThanDays 7
-pwsh -NoProfile -File tools/dev.ps1 clean all -OlderThanDays 7 -Apply
-# Delete one run by stamp prefix (cannot combine with -OlderThanDays or -List).
-pwsh -NoProfile -File tools/dev.ps1 clean fuzz -DeleteRun 20261127-083631 -Apply
-just clean all -OlderThanDays 7
-just clean-apply all -OlderThanDays 7
-just clean-list fuzz -OlderThanDays 1
-```
-
-Age comes from the stamp in a run name (`yyyyMMdd-HHmmss`), with the directory's
-`LastWriteTime` as fallback; this avoids `candidates=0` when a run was touched
-after its stamp date. HARD EXCLUSIONS (never deleted): `fuzz-seeds`,
-`fuzz-corpus`, `fuzz-findings`, `perfview`, `libfuzzer-dotnet-windows.exe`,
-`libfuzzer-dotnet-debian`, `libfuzzer-dotnet-ubuntu`, `.wine`/`wine-prefix`,
-`BenchmarkDotNet.Artifacts`.
-
 ### test
 
 test — build then run all tests, logical groups, a name filter, or list/save results.
@@ -570,83 +647,6 @@ with no matching tests is reported as FAIL. Plain `PASS/FAIL group=...` lines ar
 always printed; the markdown summary is rendered with `Show-Markdown` only on an
 interactive terminal. `-SaveTo`/`-OutputPath` writes raw dotnet output plus the
 summary to one consolidated file (parent directories are created).
-
-### install-hooks
-
-install-hooks — set `git config core.hooksPath tools/hooks`.
-Example: pwsh -NoProfile -File tools/dev.ps1 install-hooks
-Time: < 1 s (one `git config` write).
-The hook converts bare LF to CRLF in staged first-party text files.
-
-```powershell
-# Install the version-controlled pre-commit hook (one git config write).
-pwsh -NoProfile -File tools/dev.ps1 install-hooks
-just install-hooks
-git config --get core.hooksPath
-```
-
-The hook itself stays at `tools/hooks/pre-commit` ->
-`tools/hooks/Normalize-LineEndings.ps1` (fixed path).
-
-### linux-parity
-
-linux-parity — collect Windows host state (host OS, SDKs/runtimes/global tools/git/env,
-0.2.35 dev tooling, RIDs, dev commands, test groups, fuzz engine/config, NuGet refs)
-and emit a Debian 13 / Fedora build-test setup checklist.
-Switches: `-OutputPath <path>` (default tools/.parity/runs/<stamp>-linux-parity.md).
-Example: pwsh -NoProfile -File tools/dev.ps1 linux-parity
-Time: ~1-3 s. Output ends with `linux-parity-ok report=<path>`.
-Use the report with [`dev-linux.md`](dev-linux.md).
-
-```powershell
-# Collect host state into a dated gitignored report and print its path.
-pwsh -NoProfile -File tools/dev.ps1 linux-parity
-# Explicit report path (absolute or repo-relative).
-pwsh -NoProfile -File tools/dev.ps1 linux-parity -OutputPath docs/parity.md
-just linux-parity
-```
-
-The collector itself is `tools/dev-lib/collect-linux-parity.ps1` (user-added
-helper, integrated in 0.1.28). With no `-OutputPath` it prints the report to
-stdout; through `dev.ps1` the report is written to a dated, gitignored
-`tools/.parity/runs/` file and its path is printed. `SSH_AUTH_SOCK` is never
-copied verbatim (Linux uses a Unix socket path, not a Windows pipe); URL credentials
-and proxy query tokens are redacted in both env values and probe output. Native
-UTF-16LE/NUL output (e.g. `wsl --version`) is decoded and stripped so the
-UTF-8 no-BOM report stays plain text.
-
-### dump-capture
-
-dump-capture — capture a native crash dump (`.dmp`) for faults that never reach
-managed code (access violations in Skia/graphics drivers). Managed crashes are
-already covered by the in-app handlers (`--crash-dump`, `--test-crash`).
-Switches: `-DumpDir <path>` (default `tools/.dumps`), `-DumpCount <n>`
-(default 1), `-Seconds <n>` (attachment bound, default 60), `-AppPath <exe>`
-(default the Debug Desktop exe), `-AppArgs <string[]>` (default
-`--foreground --test-crash=bg`), `-DryRun`, `-ApplyWer`, `-RemoveWer`.
-Example: pwsh -NoProfile -File tools/dev.ps1 dump-capture -DryRun
-Time: dry run < 1 s; a real capture ~2-10 s plus dump write time.
-
-```powershell
-# Show the resolved procdump path and exact command without launching anything.
-pwsh -NoProfile -File tools/dev.ps1 dump-capture -DryRun
-# Capture one full-memory dump of a forced background-thread crash.
-pwsh -NoProfile -File tools/dev.ps1 dump-capture
-# Print both recipes when procdump is not configured.
-pwsh -NoProfile -File tools/dev.ps1 dump-capture
-# Apply / remove the per-image WER LocalDumps key (elevated, prints commands first).
-pwsh -NoProfile -File tools/dev.ps1 dump-capture -ApplyWer
-pwsh -NoProfile -File tools/dev.ps1 dump-capture -RemoveWer
-just dump-capture
-```
-
-procdump is resolved by `Resolve-ExternalTool` (see `docs/references.md`):
-`-ExplicitPath` > `CSSH_PROCDUMP_PATH` > `tools/tools-config.local.json` >
-`tools/tools-config.json` > `PATH`. Nothing is installed automatically; when no
-tool is found the command prints the Sysinternals download URL and the WER
-`LocalDumps` snippet (HKLM-only, administrator required, per-image key so other
-apps keep their defaults). Dumps are full-memory and large; `tools/.dumps` is
-gitignored. This is a manual diagnostic, never a test gate.
 
 ## Agent-facing outputs
 
@@ -718,6 +718,9 @@ Example:
   pwsh -NoProfile -File tools/glyph-audit.ps1 -Configuration Debug -Filter "FullyQualifiedName~GlyphHarnessSmokeTests"
 
 Artifacts: rtifacts/glyph-harness/ (gitignored).
+
+
+
 
 
 

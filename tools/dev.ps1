@@ -88,7 +88,9 @@ Push-Location $repoRoot
 
 # Thin dispatcher: shared helpers + one module per command, all in-process.
 . (Join-Path $devLibDir '_common.ps1')
-$devCommands = @('build', 'fuzz', 'fuzz-repro', 'profile', 'bench', 'analyze', 'format', 'lint', 'audit', 'check-security', 'conformance', 'rig', 'agent-env', 'clean', 'test', 'install-hooks', 'linux-parity', 'dump-capture', 'glyph-audit', 'check')
+# Sorted alphabetically by command name: this is the single catalog used by
+# dispatch, validation and fallback help.
+$devCommands = @('agent-env', 'analyze', 'audit', 'bench', 'build', 'check', 'check-security', 'clean', 'conformance', 'dump-capture', 'format', 'fuzz', 'fuzz-repro', 'glyph-audit', 'install-hooks', 'lint', 'linux-parity', 'profile', 'rig', 'test')
 foreach ($module in $devCommands) {
     # Standalone scripts with their own param blocks (fuzz-repro, audit) get a
     # separate front-end module so dot-sourcing cannot shadow dev.ps1 params.
@@ -104,7 +106,7 @@ function Show-CommandHelp([string]$Key) {
     $body = Get-CommandHelp -Name $Key
     if (-not $body) {
         # Fail-safe when docs/development/dev-commands.md (or a key) is absent.
-        Write-Output 'dev.ps1 commands: build fuzz fuzz-repro profile bench analyze format lint audit check-security conformance rig agent-env clean test install-hooks linux-parity dump-capture glyph-audit check'
+        Write-Output "dev.ps1 commands: $($devCommands -join ' ')"
         Write-Output 'Help documentation: docs/development/dev-commands.md'
         exit 0
     }
