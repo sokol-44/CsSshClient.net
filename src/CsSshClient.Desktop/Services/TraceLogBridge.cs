@@ -42,14 +42,21 @@ public sealed class TraceLogBridge : IDisposable
         _listener.Dispose();
     }
 
+    /// <summary>Represents bridging trace listener.</summary>
     private sealed class BridgingTraceListener : TraceListener
     {
         private readonly TextWriter? _writer;
+        /// <summary>Initializes a new instance of the <see cref="BridgingTraceListener"/> class.</summary>
+        /// <param name="writer">The writer.</param>
         public BridgingTraceListener(TextWriter? writer)
         {
             _writer = writer is null ? null : TextWriter.Synchronized(writer);
         }
+        /// <summary>Write.</summary>
+        /// <param name="message">The message.</param>
         public override void Write(string? message) => WriteLine(message);
+        /// <summary>Write Line.</summary>
+        /// <param name="message">The message.</param>
         public override void WriteLine(string? message)
         {
             if (string.IsNullOrWhiteSpace(message)) return;

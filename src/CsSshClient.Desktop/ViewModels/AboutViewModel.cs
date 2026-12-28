@@ -102,6 +102,13 @@ public sealed class AboutViewModel : CommunityToolkit.Mvvm.ComponentModel.Observ
         }
     }
 
+    /// <summary>
+    /// Builds the component list shown in the About dialog.
+    /// </summary>
+    /// <param name="versionTag">Version tag, if available.</param>
+    /// <param name="buildNumber">Build number, if available.</param>
+    /// <param name="buildDate">Build date, if available.</param>
+    /// <returns>Component metadata entries.</returns>
     private static IReadOnlyList<AboutComponent> BuildComponents(string? versionTag, string? buildNumber, string? buildDate)
     {
         return
@@ -117,6 +124,13 @@ public sealed class AboutViewModel : CommunityToolkit.Mvvm.ComponentModel.Observ
         ];
     }
 
+    /// <summary>
+    /// Builds the About component entry for the application itself.
+    /// </summary>
+    /// <param name="versionTag">Version tag, if available.</param>
+    /// <param name="buildNumber">Build number, if available.</param>
+    /// <param name="buildDate">Build date, if available.</param>
+    /// <returns>Application component metadata.</returns>
     private static AboutComponent BuildAppComponent(string? versionTag, string? buildNumber, string? buildDate)
     {
         var asm = typeof(AboutViewModel).Assembly;
@@ -138,6 +152,12 @@ public sealed class AboutViewModel : CommunityToolkit.Mvvm.ComponentModel.Observ
         return new AboutComponent("CsSshClient.net", $"{versionTag ?? infoVersion} (see repository)", sb.ToString().TrimEnd(), GitHubUrl);
     }
 
+    /// <summary>
+    /// Builds an About component entry for an XtermSharp package.
+    /// </summary>
+    /// <param name="name">Component display name.</param>
+    /// <param name="getInfo">Callback that returns package build info.</param>
+    /// <returns>Component metadata.</returns>
     private static AboutComponent BuildXtermComponent(string name, Func<object> getInfo)
     {
         try
@@ -154,12 +174,23 @@ public sealed class AboutViewModel : CommunityToolkit.Mvvm.ComponentModel.Observ
         }
     }
 
+    /// <summary>
+    /// Reads a string property value from an arbitrary object by reflection.
+    /// </summary>
+    /// <param name="info">Source object.</param>
+    /// <param name="name">Property name.</param>
+    /// <returns>Property value, or an empty string when unavailable.</returns>
     private static string Prop(object info, string name)
     {
         var value = info.GetType().GetProperty(name)?.GetValue(info);
         return value?.ToString() ?? string.Empty;
     }
 
+    /// <summary>
+    /// Formats public scalar/enum properties as key-value lines.
+    /// </summary>
+    /// <param name="info">Source object.</param>
+    /// <returns>Formatted key-value text.</returns>
     private static string FormatKeyValues(object info)
     {
         var sb = new StringBuilder();
@@ -213,6 +244,14 @@ public sealed class AboutViewModel : CommunityToolkit.Mvvm.ComponentModel.Observ
         return sb.ToString().TrimEnd();
     }
 
+    /// <summary>
+    /// Builds an About component entry from an assembly's metadata.
+    /// </summary>
+    /// <param name="name">Component display name.</param>
+    /// <param name="assembly">Assembly to inspect.</param>
+    /// <param name="url">Project URL.</param>
+    /// <param name="licenseFallback">License text used when assembly metadata is missing.</param>
+    /// <returns>Component metadata.</returns>
     private static AboutComponent BuildAssemblyComponent(string name, Assembly assembly, string url, string licenseFallback)
     {
         try

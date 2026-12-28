@@ -189,6 +189,11 @@ public sealed partial class DiagnosticsViewModel : ObservableObject, IDisposable
 
     partial void OnFilterTextChanged(string value) => RebuildFilteredLines();
 
+    /// <summary>
+    /// Determines whether a log line matches the current filter.
+    /// </summary>
+    /// <param name="line">Log line to evaluate.</param>
+    /// <returns><c>true</c> when the line matches; otherwise <c>false</c>.</returns>
     private bool MatchesFilter(string line)
     {
         if (string.IsNullOrWhiteSpace(FilterText))
@@ -199,6 +204,9 @@ public sealed partial class DiagnosticsViewModel : ObservableObject, IDisposable
         return line.Contains(FilterText, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// Rebuilds the filtered log line collection from the full log buffer.
+    /// </summary>
     private void RebuildFilteredLines()
     {
         FilteredLines.Clear();

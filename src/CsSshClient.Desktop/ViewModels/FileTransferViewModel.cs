@@ -248,6 +248,12 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
         return true;
     }
 
+    /// <summary>
+    /// Executes a file-transfer action with common status/error handling.
+    /// </summary>
+    /// <param name="failureLabel">Status label used when the action fails.</param>
+    /// <param name="action">Async action to execute.</param>
+    /// <returns>A task that completes when the action finishes.</returns>
     private async Task ExecuteAsync(string failureLabel, Func<Task<string>> action)
     {
         try

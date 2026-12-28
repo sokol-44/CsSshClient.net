@@ -5,13 +5,23 @@ using CsSshClient.Core.Services;
 
 namespace CsSshClient.Desktop.Services;
 
+/// <summary>
+/// Collects desktop/terminal diagnostic state for dump output.
+/// </summary>
 internal static class DumpDiagnostics
 {
+    /// <summary>
+    /// Registers the dump diagnostics callback.
+    /// </summary>
     public static void Register()
     {
         DumpAndExitService.ExtraDumpSection = Append;
     }
 
+    /// <summary>
+    /// Appends desktop diagnostic sections to the dump builder.
+    /// </summary>
+    /// <param name="sb">Target string builder.</param>
     private static void Append(StringBuilder sb)
     {
         AppendAvaloniaState(sb);
@@ -22,6 +32,10 @@ internal static class DumpDiagnostics
 #endif
     }
 
+    /// <summary>
+    /// Appends Avalonia UI/runtime state to the dump builder.
+    /// </summary>
+    /// <param name="sb">Target string builder.</param>
     private static void AppendAvaloniaState(StringBuilder sb)
     {
         try
@@ -49,6 +63,10 @@ internal static class DumpDiagnostics
         }
     }
 
+    /// <summary>
+    /// Appends log sink state to the dump builder.
+    /// </summary>
+    /// <param name="sb">Target string builder.</param>
     private static void AppendLogSinkState(StringBuilder sb)
     {
         try
@@ -63,6 +81,10 @@ internal static class DumpDiagnostics
         }
     }
 
+    /// <summary>
+    /// Appends active session metadata to the dump builder.
+    /// </summary>
+    /// <param name="sb">Target string builder.</param>
     private static void AppendSessionState(StringBuilder sb)
     {
         try
@@ -76,6 +98,11 @@ internal static class DumpDiagnostics
         }
     }
 
+    /// <summary>
+    /// Redacts sensitive values for dump output.
+    /// </summary>
+    /// <param name="value">Value to redact.</param>
+    /// <returns>Redacted value.</returns>
     private static string Redact(string value)
     {
         if (string.IsNullOrEmpty(value)) return value;

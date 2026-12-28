@@ -81,6 +81,11 @@ public partial class QuickConnectView : UserControl
         }
     }
 
+    /// <summary>
+    /// Confirms and deletes the selected saved session.
+    /// </summary>
+    /// <param name="vm">Quick connect view model.</param>
+    /// <returns>A task that completes when deletion flow finishes.</returns>
     private async Task ConfirmAndDeleteAsync(QuickConnectViewModel vm)
     {
         var profile = vm.SelectedProfile;
@@ -96,6 +101,12 @@ public partial class QuickConnectView : UserControl
         }
     }
 
+    /// <summary>
+    /// Shows a delete confirmation dialog for a saved session.
+    /// </summary>
+    /// <param name="owner">Owner window.</param>
+    /// <param name="name">Session name.</param>
+    /// <returns>A task that resolves to <c>true</c> when deletion is confirmed; otherwise <c>false</c>.</returns>
     private static Task<bool> ShowDeleteConfirmationAsync(Window owner, string name)
     {
         var tcs = new TaskCompletionSource<bool>();

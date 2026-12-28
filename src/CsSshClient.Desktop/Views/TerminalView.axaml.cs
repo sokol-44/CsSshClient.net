@@ -232,6 +232,7 @@ public partial class TerminalView : UserControl
         }
     }
 
+    /// <summary>Detach Clipboard Handlers.</summary>
     private void DetachClipboardHandlers()
     {
         if (_clipboardBridge is null)
@@ -254,6 +255,7 @@ public partial class TerminalView : UserControl
         _clipboardQueryHandler = null;
     }
 
+    /// <summary>Updates status dot.</summary>
     private void UpdateStatusDot()
     {
         if (this.FindControl<Ellipse>("StatusDot") is not { } dot || DataContext is not TerminalViewModel vm)

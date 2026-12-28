@@ -146,6 +146,12 @@ public sealed partial class AdvancedOptionsViewModel : ObservableObject
         return true;
     }
 
+    /// <summary>
+    /// Validates proxy settings for the selected proxy type.
+    /// </summary>
+    /// <param name="proxyType">Selected proxy type.</param>
+    /// <param name="error">Validation error message when invalid.</param>
+    /// <returns><c>true</c> when proxy settings are valid; otherwise <c>false</c>.</returns>
     private bool TryValidateProxy(string proxyType, out string? error)
     {
         error = null;
@@ -173,6 +179,14 @@ public sealed partial class AdvancedOptionsViewModel : ObservableObject
         return true;
     }
 
+    /// <summary>
+    /// Parses forwarding rows into validated forward specifications.
+    /// </summary>
+    /// <param name="locals">Parsed local forwards.</param>
+    /// <param name="remotes">Parsed remote forwards.</param>
+    /// <param name="dynamics">Parsed dynamic forwards.</param>
+    /// <param name="error">Validation error message when parsing fails.</param>
+    /// <returns><c>true</c> when all rows are valid; otherwise <c>false</c>.</returns>
     private bool TryParseForwardRows(out List<ForwardSpec> locals, out List<ForwardSpec> remotes, out List<ForwardSpec> dynamics, out string? error)
     {
         locals = new List<ForwardSpec>();
@@ -205,6 +219,13 @@ public sealed partial class AdvancedOptionsViewModel : ObservableObject
         return true;
     }
 
+    /// <summary>
+    /// Applies validated advanced options back to the profile.
+    /// </summary>
+    /// <param name="proxyType">Validated proxy type.</param>
+    /// <param name="locals">Validated local forwards.</param>
+    /// <param name="remotes">Validated remote forwards.</param>
+    /// <param name="dynamics">Validated dynamic forwards.</param>
     private void ApplyValidated(string proxyType, List<ForwardSpec> locals, List<ForwardSpec> remotes, List<ForwardSpec> dynamics)
     {
         _form.Compression = Compression;

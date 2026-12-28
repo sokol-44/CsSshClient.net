@@ -23,16 +23,23 @@ public static class CrashDiagnostics
     private static int _suppressedTaskDumps;
     private static int _observedTaskCrashes;
 
-    /// <summary>
-    /// Registers AppDomain, unobserved-task, Avalonia-dispatcher and process-exit
-    /// handlers once. Returns false when already installed.
-    /// </summary>
-    /// <returns>True when this call installed the handlers.</returns>
     private static string? _dumpDirectory;
     private static string _crashDumpMode = "off";
 
+    /// <summary>
+    /// Registers crash diagnostics handlers using command-line options only.
+    /// </summary>
+    /// <param name="options">Command-line options.</param>
+    /// <returns><c>true</c> when this call installed the handlers; otherwise <c>false</c>.</returns>
     public static bool Install(CommandLineOptions options) => Install(options, null);
 
+    /// <summary>
+    /// Registers AppDomain, unobserved-task, Avalonia-dispatcher and process-exit
+    /// handlers once.
+    /// </summary>
+    /// <param name="options">Command-line options.</param>
+    /// <param name="diag">Resolved diagnostics configuration, if available.</param>
+    /// <returns><c>true</c> when this call installed the handlers; otherwise <c>false</c>.</returns>
     public static bool Install(CommandLineOptions options, DiagnosticsResolvedConfig? diag)
     {
         lock (Gate)

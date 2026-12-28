@@ -4,8 +4,15 @@ using Microsoft.Diagnostics.Runtime;
 
 namespace CsSshClient.Desktop.Services;
 
+/// <summary>
+/// Writes managed thread stack information into diagnostic dumps.
+/// </summary>
 internal static class ManagedThreadDumper
 {
+    /// <summary>
+    /// Appends managed thread stacks and metadata to the dump builder.
+    /// </summary>
+    /// <param name="sb">Target string builder.</param>
     public static void AppendManagedThreads(StringBuilder sb)
     {
         sb.AppendLine("--- Managed threads ---");
@@ -77,6 +84,11 @@ internal static class ManagedThreadDumper
         }
     }
 
+    /// <summary>
+    /// Determines a human-readable role label for a managed thread.
+    /// </summary>
+    /// <param name="thread">CLR thread to classify.</param>
+    /// <returns>Thread role label.</returns>
     private static string GetRole(ClrThread thread)
     {
         if (thread.IsFinalizer)

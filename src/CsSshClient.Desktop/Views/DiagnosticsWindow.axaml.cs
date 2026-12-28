@@ -77,6 +77,11 @@ public partial class DiagnosticsWindow : Window
         Closed += (_, _) => _vm?.Dispose();
     }
 
+    /// <summary>
+    /// Handles the Export Bundle button click.
+    /// </summary>
+    /// <param name="sender">Event sender.</param>
+    /// <param name="e">Routed event arguments.</param>
     private async void OnExportBundleClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         try
@@ -89,6 +94,10 @@ public partial class DiagnosticsWindow : Window
         }
     }
 
+    /// <summary>
+    /// Exports a diagnostics bundle after prompting for options and destination.
+    /// </summary>
+    /// <returns>A task that completes when export finishes.</returns>
     private async Task ExportBundleAsync()
     {
         if (_vm is null) return;
@@ -115,6 +124,11 @@ public partial class DiagnosticsWindow : Window
         await _vm.ExportBundleAsync(path, includeNative.Value);
     }
 
+    /// <summary>
+    /// Prompts the user to confirm whether native dumps should be included.
+    /// </summary>
+    /// <param name="defaultIncludeNativeDumps">Default choice.</param>
+    /// <returns><c>true</c> to include native dumps; <c>false</c> to exclude; <c>null</c> if canceled.</returns>
     private async Task<bool?> ConfirmIncludeNativeDumpsAsync(bool defaultIncludeNativeDumps)
     {
         var tcs = new TaskCompletionSource<bool?>();

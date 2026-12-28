@@ -174,11 +174,19 @@ internal static class TerminalFontService
         }
     }
 
+    /// <summary>
+    /// Gets available system font family names.
+    /// </summary>
+    /// <returns>Sorted list of system font family names.</returns>
     private static IReadOnlyList<string> GetSystemFonts()
     {
         return SKFontManager.Default.FontFamilies?.ToArray() ?? [];
     }
 
+    /// <summary>
+    /// Gets installed system font family names as a case-insensitive set.
+    /// </summary>
+    /// <returns>Installed font family names.</returns>
     private static HashSet<string> GetInstalledSystemFontSet()
     {
         IEnumerable<string> names;
