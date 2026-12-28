@@ -161,10 +161,11 @@ internal sealed class SshScpClientHandle : IScpClientHandle
 {
     private readonly ScpClient _client;
 
-    /// <summary>Creates a handle around an authenticated connection config.</summary>
     // SSH.NET 2026.0.1 obsoletes the plain ctor: an unescaped remote path can
     // inject shell commands. ShellQuote is the safe default for a client
     // whose paths come from the user/UI (never from the remote server).
+    /// <summary>Initializes a new SCP client handle for the given connection info.</summary>
+    /// <param name="connectionInfo">Authenticated SSH connection info.</param>
     internal SshScpClientHandle(ConnectionInfo connectionInfo)
         => _client = new ScpClient(connectionInfo, RemotePathTransformation.ShellQuote);
 

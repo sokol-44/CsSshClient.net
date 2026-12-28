@@ -10,7 +10,7 @@
 
 - [x] T1 - Version prompt setup + version bump: add `docs/project-prompts/0.2.37-csharp-doc-comments-completeness.md` and `docs/project-prompts/0.2.37/{plan.md,todo.md}`; bump `Directory.Build.props` version to `0.2.37`; add changelog entry.
 - [x] T2 - Audit inventory + `src/CsSshClient.Core`: inventory missing/incorrect XML docs; fix Core C# files.
-- [ ] T3 - `src/CsSshClient.Ssh`: add/fix missing XML docs.
+- [x] T3 - `src/CsSshClient.Ssh`: add/fix missing XML docs.
 - [ ] T4 - `src/CsSshClient.App` + `src/CsSshClient.Desktop`: add/fix missing XML docs.
 - [ ] T5 - `tools/`: add/fix missing XML docs.
 - [ ] T6 - `tests/`: add/fix missing XML docs.

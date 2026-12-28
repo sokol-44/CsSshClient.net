@@ -58,6 +58,13 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
         _initialViewportWait = initialViewportWait ?? DefaultInitialViewportWait;
     }
 
+    /// <summary>
+    /// Terminal viewport size (grid and pixel dimensions) used for PTY sizing.
+    /// </summary>
+    /// <param name="Columns">Column count.</param>
+    /// <param name="Rows">Row count.</param>
+    /// <param name="WidthPx">Width in pixels.</param>
+    /// <param name="HeightPx">Height in pixels.</param>
     private readonly record struct TerminalViewport(uint Columns, uint Rows, uint WidthPx, uint HeightPx)
     {
         public bool IsValid => Columns > 0 && Rows > 0;
@@ -221,6 +228,15 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
         }
     }
 
+    /// <summary>
+    /// Opens the interactive shell channel and starts the read loop.
+    /// </summary>
+    /// <param name="client">Connected SSH client.</param>
+    /// <param name="profile">Session profile.</param>
+    /// <param name="initialColumns">Initial terminal columns.</param>
+    /// <param name="initialRows">Initial terminal rows.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>A task that completes when the shell is opened and the read loop has started.</returns>
     private async Task OpenShellAndStartReadLoopAsync(SshClient client, SessionProfile profile, uint initialColumns, uint initialRows, CancellationToken ct)
     {
         // Spec F (level 1): transport up + authenticated.
@@ -350,11 +366,19 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
         }
     }
 
+    /// <summary>
+    /// Gets a value indicating whether a terminal viewport size has been requested.
+    /// </summary>
     private bool HasViewport
     {
         get { lock (_viewportLock) { return _latestViewport is { IsValid: true }; } }
     }
 
+    /// <summary>
+    /// Waits briefly for an initial terminal viewport before opening the shell.
+    /// </summary>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>A task that completes when the wait ends or a viewport is available.</returns>
     private async Task WaitForInitialViewportAsync(CancellationToken ct)
     {
         try
@@ -369,9 +393,20 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
         }
     }
 
+    /// <summary>
+    /// Determines whether two viewports have the same grid size.
+    /// </summary>
+    /// <param name="a">First viewport.</param>
+    /// <param name="b">Second viewport.</param>
+    /// <returns><c>true</c> when column and row counts match; otherwise <c>false</c>.</returns>
     private static bool IsSameGridSize(TerminalViewport a, TerminalViewport b) =>
         a.Columns == b.Columns && a.Rows == b.Rows && a.WidthPx == b.WidthPx && a.HeightPx == b.HeightPx;
 
+    /// <summary>
+    /// Sends a PTY window-change request, swallowing errors during teardown/races.
+    /// </summary>
+    /// <param name="stream">Active shell stream.</param>
+    /// <param name="size">Viewport size to apply.</param>
     private static void SendWindowChangeSafe(ShellStream stream, TerminalViewport size)
     {
         try
@@ -383,16 +418,33 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
     }
 
     internal bool HasViewportForTest => HasViewport;
+    /// <summary>
+    /// Waits for an initial viewport (test hook).
+    /// </summary>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>A task that completes when the wait ends or a viewport is available.</returns>
     internal Task WaitForInitialViewportForTestAsync(CancellationToken ct) => WaitForInitialViewportAsync(ct);
+    /// <summary>
+    /// Gets the latest requested viewport (test hook).
+    /// </summary>
     internal (uint Cols, uint Rows, uint WidthPx, uint HeightPx)? LatestViewportForTest
     {
         get { lock (_viewportLock) { return _latestViewport is { } vp ? (vp.Columns, vp.Rows, vp.WidthPx, vp.HeightPx) : null; } }
     }
+    /// <summary>
+    /// Gets the last viewport applied to the PTY (test hook).
+    /// </summary>
     internal (uint Cols, uint Rows, uint WidthPx, uint HeightPx)? AppliedViewportForTest
     {
         get { lock (_viewportLock) { return _appliedViewport is { } vp ? (vp.Columns, vp.Rows, vp.WidthPx, vp.HeightPx) : null; } }
     }
 
+    /// <summary>
+    /// Resolves the startup viewport used when opening the shell (test hook).
+    /// </summary>
+    /// <param name="initialColumns">Fallback column count.</param>
+    /// <param name="initialRows">Fallback row count.</param>
+    /// <returns>The resolved viewport tuple.</returns>
     internal (uint Cols, uint Rows, uint WidthPx, uint HeightPx) ResolveStartViewportForTest(uint initialColumns, uint initialRows)
     {
         lock (_viewportLock)
@@ -405,6 +457,11 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
         }
     }
 
+    /// <summary>
+    /// Computes a replay viewport when the latest requested size differs from startup (test hook).
+    /// </summary>
+    /// <param name="start">Startup viewport.</param>
+    /// <returns>The viewport to replay, or <c>null</c> when no replay is needed.</returns>
     internal (uint Cols, uint Rows, uint WidthPx, uint HeightPx)? ConsumeReplayForTest((uint Cols, uint Rows, uint WidthPx, uint HeightPx) start)
     {
         lock (_viewportLock)
@@ -667,6 +724,11 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
         }
     }
 
+    /// <summary>
+    /// Applies SSH compression preference to connection info algorithms.
+    /// </summary>
+    /// <param name="connectionInfo">SSH.NET connection info to update.</param>
+    /// <param name="compression">Compression preference (<c>yes</c>/<c>no</c>/<c>delayed</c>).</param>
     internal static void ApplyCompressionPreference(ConnectionInfo connectionInfo, string compression)
     {
         var supported = connectionInfo.CompressionAlgorithms;
@@ -846,6 +908,11 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
         HostKeyDecisionHelper.Apply(profile, e, HostKeyVerifier, VerifyHostKeyCallback);
     }
 
+    /// <summary>
+    /// Builds a human-readable description of configured authentication methods for logging.
+    /// </summary>
+    /// <param name="profile">Session profile.</param>
+    /// <returns>Comma-separated auth method description.</returns>
     private static string DescribeAuthMethods(SessionProfile profile)
     {
         var methods = new List<string>(4);
@@ -972,12 +1039,20 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
         DisposeRemainingResources(jump, agent, readBuffer, cts);
     }
 
+    /// <summary>
+    /// Cancels a read-loop cancellation token source, ignoring teardown races.
+    /// </summary>
+    /// <param name="cts">Cancellation token source to cancel.</param>
     private static void CancelReadCts(CancellationTokenSource? cts)
     {
         try { cts?.Cancel(); }
         catch (ObjectDisposedException) { }
     }
 
+    /// <summary>
+    /// Stops active forwarding manager, ignoring teardown errors.
+    /// </summary>
+    /// <param name="forwarding">Forwarding manager instance.</param>
     private static void StopForwarding(ForwardingManager? forwarding)
     {
         try
@@ -990,6 +1065,12 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
         }
     }
 
+    /// <summary>
+    /// Disposes SSH transport resources with timeout protection.
+    /// </summary>
+    /// <param name="client">SSH client.</param>
+    /// <param name="stream">Shell stream.</param>
+    /// <returns>A task that completes when disposal finishes or times out.</returns>
     private async Task DisposeSshTransportAsync(SshClient? client, ShellStream? stream)
     {
         // Bound SSH.NET teardown on a background thread. Dispose SshClient before
@@ -1013,6 +1094,11 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
         }
     }
 
+    /// <summary>
+    /// Disposes shell stream and SSH client resources.
+    /// </summary>
+    /// <param name="client">SSH client.</param>
+    /// <param name="stream">Shell stream.</param>
     private void DisposeSshTransportCore(SshClient? client, ShellStream? stream)
     {
         if (client is not null)
@@ -1046,6 +1132,11 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
         }
     }
 
+    /// <summary>
+    /// Awaits read-loop completion with timeout and fault observation.
+    /// </summary>
+    /// <param name="readLoop">Read loop task.</param>
+    /// <returns>A task that completes when the read loop exits or the wait times out.</returns>
     private async Task AwaitReadLoopAsync(Task? readLoop)
     {
         if (readLoop is null)
@@ -1064,6 +1155,13 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
         }
     }
 
+    /// <summary>
+    /// Disposes remaining session resources after transport teardown.
+    /// </summary>
+    /// <param name="jump">ProxyJump connector.</param>
+    /// <param name="agent">Agent key source.</param>
+    /// <param name="readBuffer">Pooled read buffer.</param>
+    /// <param name="cts">Read-loop cancellation token source.</param>
     private void DisposeRemainingResources(ProxyJumpConnector? jump, IDisposable? agent, byte[]? readBuffer, CancellationTokenSource? cts)
     {
         try { jump?.Dispose(); } catch (Exception ex) { DebugLog.Emit(DiagnosticLevel.Detailed, $"jump dispose error ({ex.GetType().Name}): {ex.Message}"); }
