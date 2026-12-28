@@ -73,6 +73,13 @@ public static class ProxyJumpParser
         return true;
     }
 
+    /// <summary>
+    /// Parses a single ProxyJump hop token.
+    /// </summary>
+    /// <param name="part">Hop token (<c>[user@]host[:port]</c>).</param>
+    /// <param name="hop">Parsed hop on success.</param>
+    /// <param name="error">Failure reason when parsing fails.</param>
+    /// <returns><c>true</c> when the hop is valid; otherwise <c>false</c>.</returns>
     private static bool TryParseHop(string part, out JumpHop hop, out string? error)
     {
         hop = new JumpHop();
@@ -103,6 +110,14 @@ public static class ProxyJumpParser
         return true;
     }
 
+    /// <summary>
+    /// Splits an optional <c>user@</c> prefix from a hop token.
+    /// </summary>
+    /// <param name="part">Raw hop token.</param>
+    /// <param name="user">Parsed user name, or <c>null</c> when omitted.</param>
+    /// <param name="remainder">Remaining host/port portion.</param>
+    /// <param name="error">Failure reason when the token is malformed.</param>
+    /// <returns><c>true</c> when the token is syntactically valid; otherwise <c>false</c>.</returns>
     private static bool TrySplitUser(string part, out string? user, out string remainder, out string? error)
     {
         user = null;
@@ -125,6 +140,14 @@ public static class ProxyJumpParser
         return true;
     }
 
+    /// <summary>
+    /// Parses host and optional port from a hop remainder.
+    /// </summary>
+    /// <param name="remainder">Host/port portion after optional user split.</param>
+    /// <param name="host">Parsed host name.</param>
+    /// <param name="port">Parsed port (default 22 when omitted).</param>
+    /// <param name="error">Failure reason when parsing fails.</param>
+    /// <returns><c>true</c> when host/port are valid; otherwise <c>false</c>.</returns>
     private static bool TryParseHostPort(string remainder, out string host, out int port, out string? error)
     {
         host = remainder;

@@ -11,20 +11,43 @@ namespace CsSshClient.Core.Services;
 /// </summary>
 public static class DiagnosticBundleService
 {
+    /// <summary>Current diagnostic bundle manifest format version.</summary>
     public const int FormatVersion = 1;
 
+    /// <summary>
+    /// Options controlling diagnostic bundle export.
+    /// </summary>
     public sealed record ExportOptions
     {
+        /// <summary>Gets a value indicating whether native dump files may be included.</summary>
         public bool IncludeNativeDumps { get; init; }
+        /// <summary>Gets the output directory for the exported bundle.</summary>
         public string? OutputDirectory { get; init; }
+        /// <summary>Gets the dump directory to scan for dump artifacts.</summary>
         public string? DumpDirectory { get; init; }
+        /// <summary>Gets the log directory to scan for log artifacts.</summary>
         public string? LogDirectory { get; init; }
+        /// <summary>Gets the resolved diagnostics configuration snapshot source.</summary>
         public DiagnosticsResolvedConfig? Diagnostics { get; init; }
+        /// <summary>Gets session metadata snapshots to include in the bundle.</summary>
         public IReadOnlyList<SessionDiagnosticSnapshot>? Sessions { get; init; }
+        /// <summary>Gets the current runtime stage label.</summary>
         public string? RuntimeStage { get; init; }
+        /// <summary>Gets the application version string to record in the manifest.</summary>
         public string? AppVersion { get; init; }
     }
 
+    /// <summary>
+    /// Sanitized session metadata snapshot included in a diagnostic bundle.
+    /// </summary>
+    /// <param name="Id">Session identifier.</param>
+    /// <param name="Name">Session display name.</param>
+    /// <param name="State">Session state label.</param>
+    /// <param name="Host">Host name, if available.</param>
+    /// <param name="Username">User name, if available.</param>
+    /// <param name="Port">Port number, if available.</param>
+    /// <param name="AuthMethod">Authentication method label, if available.</param>
+    /// <param name="HostFingerprint">Host fingerprint, if available.</param>
     public sealed record SessionDiagnosticSnapshot(
         int Id,
         string Name,
@@ -35,6 +58,11 @@ public static class DiagnosticBundleService
         string? AuthMethod = null,
         string? HostFingerprint = null);
 
+    /// <summary>
+    /// Result of a diagnostic bundle export.
+    /// </summary>
+    /// <param name="BundlePath">Absolute path to the created bundle.</param>
+    /// <param name="ManifestJson">Serialized manifest JSON.</param>
     public sealed record ExportResult(string BundlePath, string ManifestJson);
 
     /// <summary>Legacy/simple creator kept for compatibility.</summary>
@@ -53,6 +81,12 @@ public static class DiagnosticBundleService
         DiagnosticsFileSecurity.TryRestrictToOwner(path, isDirectory: false);
     }
 
+    /// <summary>
+    /// Exports a diagnostic bundle zip with sanitized snapshot, config, logs, and optional dumps.
+    /// </summary>
+    /// <param name="outputPath">Destination bundle path.</param>
+    /// <param name="options">Export options.</param>
+    /// <returns>Export result containing bundle path and manifest JSON.</returns>
     public static ExportResult Export(string outputPath, ExportOptions options)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outputPath)) ?? ".");
@@ -118,6 +152,7 @@ public static class DiagnosticBundleService
         return new ExportResult(outputPath, finalManifest);
     }
 
+    /// <summary>Builds the sanitized runtime/session snapshot included in the bundle.</summary>
     private static object BuildSnapshot(DiagnosticsResolvedConfig? diag, ExportOptions options)
     {
         return new
@@ -150,6 +185,7 @@ public static class DiagnosticBundleService
         };
     }
 
+    /// <summary>Builds the sanitized diagnostics configuration snapshot.</summary>
     private static object BuildConfigSnapshot(DiagnosticsResolvedConfig? diag)
     {
         return new
@@ -194,6 +230,7 @@ public static class DiagnosticBundleService
         };
     }
 
+    /// <summary>Adds sanitized log files from the log directory to the bundle.</summary>
     private static void AddLogs(ZipArchive zip, List<object> manifestEntries, string logDir)
     {
         if (string.IsNullOrWhiteSpace(logDir) || !Directory.Exists(logDir)) return;
@@ -211,6 +248,7 @@ public static class DiagnosticBundleService
         }
     }
 
+    /// <summary>Adds dump files from the dump directory to the bundle.</summary>
     private static void AddDumps(ZipArchive zip, List<object> manifestEntries, string dumpDir, bool includeNative)
     {
         if (string.IsNullOrWhiteSpace(dumpDir) || !Directory.Exists(dumpDir)) return;
@@ -231,12 +269,14 @@ public static class DiagnosticBundleService
         }
     }
 
+    /// <summary>Adds a JSON entry to the zip and records its manifest metadata.</summary>
     private static void AddJsonEntry(ZipArchive zip, List<object> manifestEntries, string name, object value)
     {
         var json = JsonSerializer.Serialize(value, ManifestJsonOptions);
         AddTextEntry(zip, manifestEntries, name, SanitizeText(json));
     }
 
+    /// <summary>Adds a UTF-8 text entry to the zip and optionally records manifest metadata.</summary>
     private static void AddTextEntry(ZipArchive zip, List<object> manifestEntries, string name, string content, bool addToManifest = true)
     {
         var bytes = Encoding.UTF8.GetBytes(content);
@@ -247,6 +287,7 @@ public static class DiagnosticBundleService
             manifestEntries.Add(new { path = name, size = bytes.LongLength, sha256 = Sha256(bytes), utc = DateTimeOffset.UtcNow.ToString("O") }); // DevSkim: ignore DS197836 - hashes file bytes, not time value
     }
 
+    /// <summary>Adds a binary entry to the zip and records its manifest metadata.</summary>
     private static void AddBinaryEntry(ZipArchive zip, List<object> manifestEntries, string name, byte[] bytes)
     {
         var entry = zip.CreateEntry(name, CompressionLevel.Optimal);
@@ -255,8 +296,10 @@ public static class DiagnosticBundleService
         manifestEntries.Add(new { path = name, size = bytes.LongLength, sha256 = Sha256(bytes), utc = DateTimeOffset.UtcNow.ToString("O"), native = true }); // DevSkim: ignore DS197836 - hashes file bytes, not time value
     }
 
+    /// <summary>Computes a lowercase hex SHA-256 hash for manifest integrity metadata.</summary>
     private static string Sha256(byte[] bytes) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
 
+    /// <summary>Sanitizes diagnostic text by redacting sensitive values line-by-line.</summary>
     internal static string SanitizeText(string text)
     {
         if (string.IsNullOrEmpty(text)) return string.Empty;
@@ -272,6 +315,7 @@ public static class DiagnosticBundleService
     private static readonly System.Text.RegularExpressions.Regex UrlUserInfoRegex =
         new(@"(https?://)([^@\s/]+)@", System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
+    /// <summary>Redacts sensitive tokens from a single diagnostic text line.</summary>
     private static string RedactLine(string line)
     {
         if (string.IsNullOrEmpty(line)) return line;
@@ -298,6 +342,7 @@ public static class DiagnosticBundleService
         return line;
     }
 
+    /// <summary>Returns a stable anonymized label for a sensitive value.</summary>
     internal static string Anonymize(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return string.Empty;
@@ -306,6 +351,7 @@ public static class DiagnosticBundleService
         return "anon-" + Convert.ToHexString(bytes, 0, 6).ToLowerInvariant();
     }
 
+    /// <summary>Normalizes a path for manifest output without exposing unnecessary local detail.</summary>
     private static string? NormalizePathForManifest(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return path;

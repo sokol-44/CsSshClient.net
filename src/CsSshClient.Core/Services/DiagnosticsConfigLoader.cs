@@ -11,6 +11,10 @@ public static class DiagnosticsConfigLoader
 {
     public const string WindowsEventName = DumpAndExitService.WindowsEventName;
 
+    /// <summary>Load.</summary>
+    /// <param name="overrides">The overrides.</param>
+    /// <param name="baseDirectory">The base directory.</param>
+    /// <returns>The result.</returns>
     public static DiagnosticsResolvedConfig Load(DiagnosticsConfigOverrides? overrides = null, string? baseDirectory = null)
     {
         overrides ??= new DiagnosticsConfigOverrides();
@@ -46,6 +50,9 @@ public static class DiagnosticsConfigLoader
             localConfigPath);
     }
 
+    /// <summary>Find Repo Root.</summary>
+    /// <param name="startDirectory">The start directory.</param>
+    /// <returns>The result.</returns>
     public static string? FindRepoRoot(string? startDirectory = null)
     {
         try
@@ -65,11 +72,15 @@ public static class DiagnosticsConfigLoader
         return null;
     }
 
+    /// <summary>Get Production Config Path.</summary>
+    /// <returns>The result.</returns>
     public static string GetProductionConfigPath()
     {
         return Path.Combine(GetOsUserStateRoot(), "tools-config.json");
     }
 
+    /// <summary>Get Os User State Root.</summary>
+    /// <returns>The result.</returns>
     public static string GetOsUserStateRoot()
     {
         if (OperatingSystem.IsWindows())
@@ -94,9 +105,17 @@ public static class DiagnosticsConfigLoader
         return Path.Combine(Path.GetTempPath(), "CsSshClient");
     }
 
+    /// <summary>Get Os User State Dump Directory.</summary>
+    /// <returns>The result.</returns>
     public static string GetOsUserStateDumpDirectory() => Path.Combine(GetOsUserStateRoot(), "dumps");
+    /// <summary>Get Os User State Log Directory.</summary>
+    /// <returns>The result.</returns>
     public static string GetOsUserStateLogDirectory() => Path.Combine(GetOsUserStateRoot(), "logs");
 
+    /// <summary>Merge File.</summary>
+    /// <param name="current">The current.</param>
+    /// <param name="path">The path.</param>
+    /// <returns>The result.</returns>
     private static DiagnosticsConfig MergeFile(DiagnosticsConfig current, string? path)
     {
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return current;
@@ -114,6 +133,9 @@ public static class DiagnosticsConfigLoader
         }
     }
 
+    /// <summary>Apply Environment.</summary>
+    /// <param name="current">The current.</param>
+    /// <returns>The result.</returns>
     private static DiagnosticsConfig ApplyEnvironment(DiagnosticsConfig current)
     {
         var logDir = Environment.GetEnvironmentVariable("CSSH_DIAGNOSTICS_LOG_DIR");
@@ -132,6 +154,10 @@ public static class DiagnosticsConfigLoader
         });
     }
 
+    /// <summary>Apply Overrides.</summary>
+    /// <param name="current">The current.</param>
+    /// <param name="overrides">The overrides.</param>
+    /// <returns>The result.</returns>
     private static DiagnosticsConfig ApplyOverrides(DiagnosticsConfig current, DiagnosticsConfigOverrides overrides)
     {
         return current.WithOverrides(new DiagnosticsConfig
@@ -144,6 +170,11 @@ public static class DiagnosticsConfigLoader
         });
     }
 
+    /// <summary>Resolve Dump Directory.</summary>
+    /// <param name="config">The config.</param>
+    /// <param name="overrides">The overrides.</param>
+    /// <param name="repoRoot">The repo root.</param>
+    /// <returns>The result.</returns>
     private static string ResolveDumpDirectory(DiagnosticsConfig config, DiagnosticsConfigOverrides overrides, string? repoRoot)
     {
         // (a) config/override explicit value
@@ -162,6 +193,12 @@ public static class DiagnosticsConfigLoader
         return EnsureDirectory(GetOsUserStateDumpDirectory());
     }
 
+    /// <summary>Resolve Log Directory.</summary>
+    /// <param name="config">The config.</param>
+    /// <param name="overrides">The overrides.</param>
+    /// <param name="repoRoot">The repo root.</param>
+    /// <param name="dumpDir">The dump dir.</param>
+    /// <returns>The result.</returns>
     private static string ResolveLogDirectory(DiagnosticsConfig config, DiagnosticsConfigOverrides overrides, string? repoRoot, string dumpDir)
     {
         var explicitDir = FirstNonEmpty(overrides.LogDirectory, config.LogDirectory);
@@ -177,6 +214,9 @@ public static class DiagnosticsConfigLoader
         return EnsureDirectory(GetOsUserStateLogDirectory());
     }
 
+    /// <summary>Ensure Directory.</summary>
+    /// <param name="path">The path.</param>
+    /// <returns>The result.</returns>
     private static string EnsureDirectory(string path)
     {
         var normalized = DiagnosticsFileSecurity.NormalizePath(path);
@@ -185,6 +225,10 @@ public static class DiagnosticsConfigLoader
         return normalized;
     }
 
+    /// <summary>First Non Empty.</summary>
+    /// <param name="a">The a.</param>
+    /// <param name="b">The b.</param>
+    /// <returns>The result.</returns>
     private static string? FirstNonEmpty(string? a, string? b) => !string.IsNullOrWhiteSpace(a) ? a : b;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -195,6 +239,7 @@ public static class DiagnosticsConfigLoader
     };
 }
 
+/// <summary>Diagnostics Config Overrides.</summary>
 public sealed record DiagnosticsConfigOverrides(
     string? LogDirectory = null,
     string? DumpDirectory = null,
@@ -202,6 +247,7 @@ public sealed record DiagnosticsConfigOverrides(
     int? WatchdogTimeoutSeconds = null,
     bool? ExportDefaultIncludeNativeDumps = null);
 
+/// <summary>Diagnostics Resolved Config.</summary>
 public sealed record DiagnosticsResolvedConfig(
     DiagnosticsConfig Config,
     string LogDirectory,

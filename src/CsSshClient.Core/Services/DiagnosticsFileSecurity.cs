@@ -1,7 +1,13 @@
 namespace CsSshClient.Core.Services;
 
+/// <summary>
+/// Helpers for restricting diagnostics file permissions and validating safe local paths.
+/// </summary>
 internal static class DiagnosticsFileSecurity
 {
+    /// <summary>
+    /// Windows reserved device names that must not be used as path segments.
+    /// </summary>
     private static readonly HashSet<string> ReservedWindowsNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "CON", "PRN", "AUX", "NUL",
@@ -11,6 +17,11 @@ internal static class DiagnosticsFileSecurity
         "LPT\u00B9", "LPT\u00B2", "LPT\u00B3",
     };
 
+    /// <summary>
+    /// Best-effort restricts a diagnostics file or directory to the current owner on Unix-like systems.
+    /// </summary>
+    /// <param name="path">Target file or directory path.</param>
+    /// <param name="isDirectory"><c>true</c> for a directory; otherwise <c>false</c>.</param>
     public static void TryRestrictToOwner(string path, bool isDirectory)
     {
         if (OperatingSystem.IsWindows()) return;

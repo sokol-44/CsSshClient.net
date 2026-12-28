@@ -9,6 +9,7 @@ namespace CsSshClient.Core.Services;
 /// </summary>
 public static class SessionDiagnosticsRegistry
 {
+    /// <summary>Session Metadata.</summary>
     public sealed record SessionMetadata(
         string? Host = null,
         string? Username = null,
@@ -16,6 +17,7 @@ public static class SessionDiagnosticsRegistry
         string? AuthMethod = null,
         string? HostFingerprint = null);
 
+    /// <summary>Entry.</summary>
     private sealed class Entry
     {
         public string Name = "";
@@ -27,6 +29,10 @@ public static class SessionDiagnosticsRegistry
     private static readonly ConcurrentDictionary<int, Entry> _entries = new();
     private static int _nextId;
 
+    /// <summary>Register.</summary>
+    /// <param name="name">The name.</param>
+    /// <param name="metadata">The metadata.</param>
+    /// <returns>The result.</returns>
     public static int Register(string name, SessionMetadata? metadata = null)
     {
         var id = Interlocked.Increment(ref _nextId);
@@ -40,6 +46,9 @@ public static class SessionDiagnosticsRegistry
         return id;
     }
 
+    /// <summary>Update.</summary>
+    /// <param name="id">The id.</param>
+    /// <param name="state">The state.</param>
     public static void Update(int id, string state)
     {
         if (id != 0 && _entries.TryGetValue(id, out var e))
@@ -49,6 +58,9 @@ public static class SessionDiagnosticsRegistry
         }
     }
 
+    /// <summary>Set Metadata.</summary>
+    /// <param name="id">The id.</param>
+    /// <param name="metadata">The metadata.</param>
     public static void SetMetadata(int id, SessionMetadata metadata)
     {
         if (id != 0 && _entries.TryGetValue(id, out var e))
@@ -58,11 +70,15 @@ public static class SessionDiagnosticsRegistry
         }
     }
 
+    /// <summary>Unregister.</summary>
+    /// <param name="id">The id.</param>
     public static void Unregister(int id)
     {
         if (id != 0) _entries.TryRemove(id, out _);
     }
 
+    /// <summary>Append.</summary>
+    /// <param name="sb">The sb.</param>
     public static void Append(StringBuilder sb)
     {
         var items = _entries.ToArray().OrderBy(kv => kv.Key).ToList();
@@ -78,6 +94,7 @@ public static class SessionDiagnosticsRegistry
         }
     }
 
+    /// <summary>Session Snapshot.</summary>
     public sealed record SessionSnapshot(
         int Id,
         string Name,
@@ -88,6 +105,8 @@ public static class SessionDiagnosticsRegistry
         string? AuthMethod = null,
         string? HostFingerprint = null);
 
+    /// <summary>Snapshot.</summary>
+    /// <returns>The result.</returns>
     public static IReadOnlyList<SessionSnapshot> Snapshot()
     {
         return _entries.ToArray()
@@ -109,6 +128,9 @@ public static class SessionDiagnosticsRegistry
             .ToList();
     }
 
+    /// <summary>Redact.</summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The result.</returns>
     private static string? Redact(string? value)
     {
         if (string.IsNullOrEmpty(value)) return value;

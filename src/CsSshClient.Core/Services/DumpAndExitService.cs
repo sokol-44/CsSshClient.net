@@ -29,8 +29,11 @@ public sealed class DumpAndExitService : IDisposable
     private readonly Func<string> _stageProvider;
     private readonly Action? _onExit;
     private readonly string? _configuredDumpDirectory;
+    /// <summary>Gets or sets last Exit Code.</summary>
     public static int LastExitCode { get; set; }
+    /// <summary>Gets or sets configured Dump Directory.</summary>
     public static string? ConfiguredDumpDirectory { get; set; }
+    /// <summary>Gets or sets configured Watchdog Timeout Seconds.</summary>
     public static int ConfiguredWatchdogTimeoutSeconds { get; set; }
     private readonly EventWaitHandle? _windowsEvent;
     private readonly PosixSignalRegistration? _posixRegistration;
@@ -108,6 +111,9 @@ public sealed class DumpAndExitService : IDisposable
         Request(reason);
     }
 
+    /// <summary>Trigger.</summary>
+    /// <param name="reason">The reason.</param>
+    /// <param name="exitCode">The exit code.</param>
     public void Trigger(string reason, int exitCode)
     {
         if (exitCode != 0) LastExitCode = exitCode;

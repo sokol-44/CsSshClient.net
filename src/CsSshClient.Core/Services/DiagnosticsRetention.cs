@@ -5,17 +5,26 @@ namespace CsSshClient.Core.Services;
 /// </summary>
 public static class DiagnosticsRetention
 {
+    /// <summary>Prune On Startup.</summary>
+    /// <param name="resolved">The resolved.</param>
+    /// <param name="nowUtc">The now utc.</param>
     public static void PruneOnStartup(DiagnosticsResolvedConfig resolved, DateTimeOffset nowUtc)
     {
         try { PruneLogs(resolved, nowUtc); } catch (Exception ex) { DebugLog.Emit(DiagnosticLevel.Basic, $"retention: logs prune failed ({ex.GetType().Name})"); }
         try { PruneDumps(resolved, nowUtc); } catch (Exception ex) { DebugLog.Emit(DiagnosticLevel.Basic, $"retention: dumps prune failed ({ex.GetType().Name})"); }
     }
 
+    /// <summary>Prune Logs.</summary>
+    /// <param name="resolved">The resolved.</param>
+    /// <param name="nowUtc">The now utc.</param>
     public static void PruneLogs(DiagnosticsResolvedConfig resolved, DateTimeOffset nowUtc)
     {
         PruneDirectory(resolved.LogDirectory, "session-*.log", resolved.Config.LogRetentionDays, resolved.Config.LogMaxFiles, resolved.Config.LogMaxTotalBytes, nowUtc);
     }
 
+    /// <summary>Prune Dumps.</summary>
+    /// <param name="resolved">The resolved.</param>
+    /// <param name="nowUtc">The now utc.</param>
     public static void PruneDumps(DiagnosticsResolvedConfig resolved, DateTimeOffset nowUtc)
     {
         // Text dumps.
@@ -25,6 +34,14 @@ public static class DiagnosticsRetention
         PruneDirectory(resolved.DumpDirectory, "coredump*", resolved.Config.NativeDumpRetentionDays, resolved.Config.NativeDumpMaxFiles, long.MaxValue, nowUtc);
     }
 
+    /// <summary>Prune Directory.</summary>
+    /// <param name="directory">The directory.</param>
+    /// <param name="pattern">The pattern.</param>
+    /// <param name="retentionDays">The retention days.</param>
+    /// <param name="maxFiles">The max files.</param>
+    /// <param name="maxTotalBytes">The max total bytes.</param>
+    /// <param name="nowUtc">The now utc.</param>
+    /// <param name="keepNames">The keep names.</param>
     internal static void PruneDirectory(string directory, string pattern, int retentionDays, int maxFiles, long maxTotalBytes, DateTimeOffset nowUtc, HashSet<string>? keepNames = null)
     {
         if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory)) return;
@@ -53,6 +70,9 @@ public static class DiagnosticsRetention
         }
     }
 
+    /// <summary>Is Active Log File.</summary>
+    /// <param name="file">The file.</param>
+    /// <returns>The result.</returns>
     private static bool IsActiveLogFile(FileInfo file)
     {
         try
@@ -64,17 +84,26 @@ public static class DiagnosticsRetention
         catch { return false; }
     }
 
+    /// <summary>Safe Length.</summary>
+    /// <param name="f">The f.</param>
+    /// <returns>The result.</returns>
     private static long SafeLength(FileInfo f) { try { f.Refresh(); return f.Exists ? f.Length : 0; } catch { return 0; } }
+    /// <summary>Safe Utc.</summary>
+    /// <param name="f">The f.</param>
+    /// <returns>The result.</returns>
     private static DateTimeOffset SafeUtc(FileInfo f)
     {
         try { f.Refresh(); return f.Exists ? new DateTimeOffset(f.LastWriteTimeUtc) : DateTimeOffset.MinValue; }
         catch { return DateTimeOffset.MinValue; }
     }
 
+    /// <summary>Try Delete.</summary>
+    /// <param name="path">The path.</param>
     private static void TryDelete(string path)
     {
         try { File.Delete(path); } catch { /* best effort */ }
     }
 
+    /// <summary>File Info Snapshot.</summary>
     private sealed record FileInfoSnapshot(string FullName, string Name, long Length, DateTimeOffset LastWriteUtc, bool IsActive);
 }

@@ -19,24 +19,42 @@ public sealed class DiagnosticsConfig
     public const int DefaultNativeDumpRetentionDays = 3;
     public const int DefaultRingBufferLines = 1000;
 
+    /// <summary>Gets or sets the log directory path.</summary>
     public string? LogDirectory { get; init; }
+    /// <summary>Gets or sets the dump directory path.</summary>
     public string? DumpDirectory { get; init; }
+    /// <summary>Gets or sets the maximum size of a single log file in bytes.</summary>
     public int LogMaxFileBytes { get; init; } = DefaultLogMaxFileBytes;
+    /// <summary>Gets or sets the maximum number of log files to retain.</summary>
     public int LogMaxFiles { get; init; } = DefaultLogMaxFiles;
+    /// <summary>Gets or sets the maximum total log size in bytes.</summary>
     public int LogMaxTotalBytes { get; init; } = DefaultLogMaxTotalBytes;
+    /// <summary>Gets or sets the log retention period in days.</summary>
     public int LogRetentionDays { get; init; } = DefaultLogRetentionDays;
+    /// <summary>Gets or sets the maximum number of text dump files to retain.</summary>
     public int DumpTextMaxFiles { get; init; } = DefaultDumpTextMaxFiles;
+    /// <summary>Gets or sets the text dump retention period in days.</summary>
     public int DumpTextRetentionDays { get; init; } = DefaultDumpTextRetentionDays;
+    /// <summary>Gets or sets the maximum number of native dump files to retain.</summary>
     public int NativeDumpMaxFiles { get; init; } = DefaultNativeDumpMaxFiles;
+    /// <summary>Gets or sets the native dump retention period in days.</summary>
     public int NativeDumpRetentionDays { get; init; } = DefaultNativeDumpRetentionDays;
+    /// <summary>Gets or sets the in-memory ring buffer line capacity.</summary>
     public int RingBufferLines { get; init; } = DefaultRingBufferLines;
+    /// <summary>Gets or sets a value indicating whether bundle export includes native dumps by default.</summary>
     public bool ExportDefaultIncludeNativeDumps { get; init; }
+    /// <summary>Gets or sets the watchdog timeout in seconds.</summary>
     public int WatchdogTimeoutSeconds { get; init; }
-    /// <summary>off|managed|native|managed+native</summary>
+    /// <summary>Gets or sets crash dump mode (<c>off</c>, <c>managed</c>, <c>native</c>, or <c>managed+native</c>).</summary>
     public string CrashDumpMode { get; init; } = "off";
 
+    /// <summary>Gets the default diagnostics configuration.</summary>
     public static DiagnosticsConfig Default { get; } = new();
 
+    /// <summary>
+    /// Returns a normalized copy with validated paths, limits, and crash-dump mode.
+    /// </summary>
+    /// <returns>A normalized diagnostics configuration.</returns>
     public DiagnosticsConfig Normalized()
     {
         return new DiagnosticsConfig
@@ -58,6 +76,9 @@ public sealed class DiagnosticsConfig
         };
     }
 
+    /// <summary>Normalize Crash Dump Mode.</summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The result.</returns>
     public static string NormalizeCrashDumpMode(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return "off";
@@ -75,6 +96,9 @@ public sealed class DiagnosticsConfig
     public bool ManagedDumpEnabled => CrashDumpMode is "managed" or "managed+native";
     public bool NativeDumpEnabled => CrashDumpMode is "native" or "managed+native";
 
+    /// <summary>With Overrides.</summary>
+    /// <param name="overlay">The overlay.</param>
+    /// <returns>The result.</returns>
     public DiagnosticsConfig WithOverrides(DiagnosticsConfig? overlay)
     {
         if (overlay is null) return this;
@@ -97,29 +121,49 @@ public sealed class DiagnosticsConfig
         }.Normalized();
     }
 
+    /// <summary>Normalize Path.</summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The result.</returns>
     private static string? NormalizePath(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
         return Path.GetFullPath(Environment.ExpandEnvironmentVariables(value.Trim()));
     }
 
+    /// <summary>Clamp Positive.</summary>
+    /// <param name="value">The value.</param>
+    /// <param name="fallback">The fallback.</param>
+    /// <returns>The result.</returns>
     private static int ClampPositive(int value, int fallback) => value > 0 ? value : fallback;
+    /// <summary>Clamp Non Negative.</summary>
+    /// <param name="value">The value.</param>
+    /// <param name="fallback">The fallback.</param>
+    /// <returns>The result.</returns>
     private static int ClampNonNegative(int value, int fallback) => value >= 0 ? value : fallback;
+    /// <summary>First Non Empty.</summary>
+    /// <param name="a">The a.</param>
+    /// <param name="b">The b.</param>
+    /// <returns>The result.</returns>
     private static string? FirstNonEmpty(string? a, string? b) => !string.IsNullOrWhiteSpace(a) ? a : b;
 }
 
+/// <summary>Tools Config Document.</summary>
 public sealed class ToolsConfigDocument
 {
     [JsonPropertyName("version")]
+    /// <summary>Gets or sets version.</summary>
     public int Version { get; set; } = 1;
 
     [JsonPropertyName("tools")]
+    /// <summary>Gets or sets tools.</summary>
     public Dictionary<string, JsonElement>? Tools { get; set; }
 
     [JsonPropertyName("diagnostics")]
+    /// <summary>Gets or sets diagnostics.</summary>
     public DiagnosticsConfigDto? Diagnostics { get; set; }
 }
 
+/// <summary>Diagnostics Config Dto.</summary>
 public sealed class DiagnosticsConfigDto
 {
     [JsonPropertyName("logDirectory")] public string? LogDirectory { get; set; }
@@ -137,6 +181,8 @@ public sealed class DiagnosticsConfigDto
     [JsonPropertyName("watchdogTimeoutSeconds")] public int? WatchdogTimeoutSeconds { get; set; }
     [JsonPropertyName("crashDumpMode")] public string? CrashDumpMode { get; set; }
 
+    /// <summary>To Config.</summary>
+    /// <returns>The result.</returns>
     public DiagnosticsConfig ToConfig()
     {
         return new DiagnosticsConfig

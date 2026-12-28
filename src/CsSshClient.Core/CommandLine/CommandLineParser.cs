@@ -187,6 +187,12 @@ public static class CommandLineParser
         private string? _logFile;
         private TestCrashKind? _testCrash;
 
+        /// <summary>
+        /// Parses CLI arguments into mutable parse state.
+        /// </summary>
+        /// <param name="args">Process arguments (without executable name).</param>
+        /// <param name="error">Failure reason when parsing fails.</param>
+        /// <returns><c>true</c> when arguments were parsed successfully; otherwise <c>false</c>.</returns>
         public bool ParseArgs(string[] args, out string? error)
         {
             error = null;
@@ -223,6 +229,12 @@ public static class CommandLineParser
             return true;
         }
 
+        /// <summary>
+        /// Parses and stores the single positional <c>[user@]host</c> target.
+        /// </summary>
+        /// <param name="arg">Positional argument.</param>
+        /// <param name="error">Failure reason when the argument is invalid or duplicated.</param>
+        /// <returns><c>true</c> when the host was accepted; otherwise <c>false</c>.</returns>
         private bool TrySetPositionalHost(string arg, out string? error)
         {
             error = null;
@@ -266,6 +278,14 @@ public static class CommandLineParser
             return true;
         }
 
+        /// <summary>
+        /// Dispatches a parsed switch token to the appropriate handler.
+        /// </summary>
+        /// <param name="args">All CLI arguments.</param>
+        /// <param name="index">Current argument index; advanced when a switch consumes a value.</param>
+        /// <param name="arg">Current switch token.</param>
+        /// <param name="error">Failure reason when the switch is invalid.</param>
+        /// <returns><c>true</c> when the switch was handled; otherwise <c>false</c>.</returns>
         private bool TryHandleSwitch(string[] args, ref int index, string arg, out string? error)
         {
             error = null;
@@ -317,6 +337,14 @@ public static class CommandLineParser
             }
         }
 
+        /// <summary>
+        /// Handles switches that consume a required value argument.
+        /// </summary>
+        /// <param name="args">All CLI arguments.</param>
+        /// <param name="index">Current argument index; incremented when a value is consumed.</param>
+        /// <param name="arg">Current switch token.</param>
+        /// <param name="error">Failure reason when the value is missing or invalid.</param>
+        /// <returns><c>true</c> when the switch and its value were accepted; otherwise <c>false</c>.</returns>
         private bool TryHandleValueSwitch(string[] args, ref int index, string arg, out string? error)
         {
             error = null;
@@ -395,6 +423,12 @@ public static class CommandLineParser
             }
         }
 
+        /// <summary>
+        /// Handles long-form options (for example <c>--version</c>, <c>--no-tabs</c>, <c>--watchdog-timeout</c>).
+        /// </summary>
+        /// <param name="arg">Current long-option token.</param>
+        /// <param name="error">Failure reason when the option is unknown or invalid.</param>
+        /// <returns><c>true</c> when the option was handled; otherwise <c>false</c>.</returns>
         private bool TryHandleLongOption(string arg, out string? error)
         {
             error = null;
@@ -508,6 +542,14 @@ public static class CommandLineParser
             return TryApplyOptionValue(key.ToLowerInvariant(), value, out error);
         }
 
+        /// <summary>
+        /// Splits an <c>-o</c> pair into key and value.
+        /// </summary>
+        /// <param name="pair">Raw option pair.</param>
+        /// <param name="key">Parsed option key.</param>
+        /// <param name="value">Parsed option value.</param>
+        /// <param name="error">Failure reason when the pair is malformed.</param>
+        /// <returns><c>true</c> when the pair was split successfully; otherwise <c>false</c>.</returns>
         private static bool TrySplitOption(string pair, out string key, out string value, out string? error)
         {
             key = string.Empty;
@@ -530,6 +572,13 @@ public static class CommandLineParser
             return true;
         }
 
+        /// <summary>
+        /// Applies a validated <c>-o</c> key/value pair to parse state.
+        /// </summary>
+        /// <param name="key">Normalized option key.</param>
+        /// <param name="value">Option value.</param>
+        /// <param name="error">Failure reason when the value is invalid.</param>
+        /// <returns><c>true</c> when the option was applied; otherwise <c>false</c>.</returns>
         private bool TryApplyOptionValue(string key, string value, out string? error)
         {
             error = null;
@@ -596,6 +645,14 @@ public static class CommandLineParser
             }
         }
 
+        /// <summary>
+        /// Validates that an option value is non-empty before assigning it.
+        /// </summary>
+        /// <param name="value">Raw option value.</param>
+        /// <param name="label">Option label used in error messages.</param>
+        /// <param name="assign">Assignment callback invoked for valid values.</param>
+        /// <param name="error">Failure reason when the value is empty.</param>
+        /// <returns><c>true</c> when the value was accepted; otherwise <c>false</c>.</returns>
         private static bool TrySetNonEmpty(string value, string label, Action<string> assign, out string? error)
         {
             error = null;
@@ -604,6 +661,12 @@ public static class CommandLineParser
             return true;
         }
 
+        /// <summary>
+        /// Parses and stores the <c>-o Port</c> value.
+        /// </summary>
+        /// <param name="value">Port value.</param>
+        /// <param name="error">Failure reason when the port is invalid.</param>
+        /// <returns><c>true</c> when the port was accepted; otherwise <c>false</c>.</returns>
         private bool TryApplyPortOption(string value, out string? error)
         {
             error = null;
@@ -612,6 +675,12 @@ public static class CommandLineParser
             return true;
         }
 
+        /// <summary>
+        /// Parses and stores an <c>-o IdentityFile</c> value.
+        /// </summary>
+        /// <param name="value">Identity file path value.</param>
+        /// <param name="error">Failure reason when the value is invalid.</param>
+        /// <returns><c>true</c> when the value was accepted; otherwise <c>false</c>.</returns>
         private bool TryApplyIdentityFileOption(string value, out string? error)
         {
             error = null;
@@ -622,6 +691,14 @@ public static class CommandLineParser
             return true;
         }
 
+        /// <summary>
+        /// Parses a yes/no option value and applies it.
+        /// </summary>
+        /// <param name="value">Raw option value.</param>
+        /// <param name="label">Option label used in error messages.</param>
+        /// <param name="assign">Assignment callback invoked for parsed values.</param>
+        /// <param name="error">Failure reason when the value is invalid.</param>
+        /// <returns><c>true</c> when the value was accepted; otherwise <c>false</c>.</returns>
         private static bool TryApplyYesNoOption(string value, string label, Action<bool> assign, out string? error)
         {
             error = null;
@@ -639,6 +716,12 @@ public static class CommandLineParser
             return false;
         }
 
+        /// <summary>
+        /// Parses and stores the <c>-o IdentityAgent</c> value.
+        /// </summary>
+        /// <param name="value">Identity agent value.</param>
+        /// <param name="error">Failure reason when the value is invalid.</param>
+        /// <returns><c>true</c> when the value was accepted; otherwise <c>false</c>.</returns>
         private bool TryApplyIdentityAgentOption(string value, out string? error)
         {
             error = null;
@@ -651,6 +734,12 @@ public static class CommandLineParser
             return true;
         }
 
+        /// <summary>
+        /// Parses and stores <c>-o Proxy</c> values (scheme/host/user forms).
+        /// </summary>
+        /// <param name="value">Proxy option value.</param>
+        /// <param name="error">Failure reason when the value is invalid.</param>
+        /// <returns><c>true</c> when the value was accepted; otherwise <c>false</c>.</returns>
         private bool TryApplyProxyOption(string value, out string? error)
         {
             error = null;
@@ -679,6 +768,12 @@ public static class CommandLineParser
             return true;
         }
 
+        /// <summary>
+        /// Parses and stores the <c>-o ProxyPort</c> value.
+        /// </summary>
+        /// <param name="value">Proxy port value.</param>
+        /// <param name="error">Failure reason when the port is invalid.</param>
+        /// <returns><c>true</c> when the port was accepted; otherwise <c>false</c>.</returns>
         private bool TryApplyProxyPortOption(string value, out string? error)
         {
             error = null;
@@ -687,6 +782,17 @@ public static class CommandLineParser
             return true;
         }
 
+        /// <summary>
+        /// Parses an integer option value and enforces an inclusive range.
+        /// </summary>
+        /// <param name="value">Raw integer value.</param>
+        /// <param name="label">Option label used in error messages.</param>
+        /// <param name="min">Minimum allowed value.</param>
+        /// <param name="max">Maximum allowed value.</param>
+        /// <param name="rangeText">Human-readable range text for errors.</param>
+        /// <param name="assign">Assignment callback invoked for valid values.</param>
+        /// <param name="error">Failure reason when parsing or validation fails.</param>
+        /// <returns><c>true</c> when the value was accepted; otherwise <c>false</c>.</returns>
         private static bool TryApplyIntRangeOption(string value, string label, int min, int max, string rangeText, Action<int> assign, out string? error)
         {
             error = null;
@@ -700,6 +806,12 @@ public static class CommandLineParser
             return true;
         }
 
+        /// <summary>
+        /// Parses and stores the <c>-o Compression</c> value.
+        /// </summary>
+        /// <param name="value">Compression option value.</param>
+        /// <param name="error">Failure reason when the value is invalid.</param>
+        /// <returns><c>true</c> when the value was accepted; otherwise <c>false</c>.</returns>
         private bool TryApplyCompressionOption(string value, out string? error)
         {
             error = null;
@@ -717,6 +829,12 @@ public static class CommandLineParser
             return true;
         }
 
+        /// <summary>
+        /// Validates the <c>-o StrictHostKeyChecking</c> value accepted by this client.
+        /// </summary>
+        /// <param name="value">Strict host key checking value.</param>
+        /// <param name="error">Failure reason when the value is unsupported.</param>
+        /// <returns><c>true</c> when the value is accepted; otherwise <c>false</c>.</returns>
         private static bool TryApplyStrictHostKeyCheckingOption(string value, out string? error)
         {
             error = null;
@@ -731,6 +849,12 @@ public static class CommandLineParser
             return false;
         }
 
+        /// <summary>
+        /// Builds immutable <see cref="CommandLineOptions"/> from parsed state.
+        /// </summary>
+        /// <param name="options">Built options on success.</param>
+        /// <param name="error">Failure reason when required state is missing or invalid.</param>
+        /// <returns><c>true</c> when options were built; otherwise <c>false</c>.</returns>
         public bool TryBuild(out CommandLineOptions options, out string? error)
         {
             error = null;

@@ -81,6 +81,14 @@ public static class ForwardSpecParser
             : TryParseEndpointSpec(spec, kind, parts, out forward, out error);
     }
 
+    /// <summary>
+    /// Parses a dynamic (<c>-D</c>) forward specification.
+    /// </summary>
+    /// <param name="spec">Original specification string.</param>
+    /// <param name="parts">Colon-split specification parts.</param>
+    /// <param name="forward">Parsed forward on success.</param>
+    /// <param name="error">Failure reason when parsing fails.</param>
+    /// <returns><c>true</c> when the specification is valid; otherwise <c>false</c>.</returns>
     private static bool TryParseDynamicSpec(string spec, string[] parts, out ForwardSpec forward, out string? error)
     {
         forward = new ForwardSpec();
@@ -104,6 +112,15 @@ public static class ForwardSpecParser
         return true;
     }
 
+    /// <summary>
+    /// Parses a local/remote (<c>-L</c>/<c>-R</c>) forward specification.
+    /// </summary>
+    /// <param name="spec">Original specification string.</param>
+    /// <param name="kind">Forward kind (local or remote).</param>
+    /// <param name="parts">Colon-split specification parts.</param>
+    /// <param name="forward">Parsed forward on success.</param>
+    /// <param name="error">Failure reason when parsing fails.</param>
+    /// <returns><c>true</c> when the specification is valid; otherwise <c>false</c>.</returns>
     private static bool TryParseEndpointSpec(string spec, ForwardKind kind, string[] parts, out ForwardSpec forward, out string? error)
     {
         forward = new ForwardSpec();
@@ -150,6 +167,14 @@ public static class ForwardSpecParser
         return true;
     }
 
+    /// <summary>
+    /// Validates bind address and parses the listen port.
+    /// </summary>
+    /// <param name="bind">Bind host/address value (empty means loopback default).</param>
+    /// <param name="listenPortText">Listen port text.</param>
+    /// <param name="listenPort">Parsed listen port.</param>
+    /// <param name="error">Failure reason when validation fails.</param>
+    /// <returns><c>true</c> when bind and port are valid; otherwise <c>false</c>.</returns>
     private static bool TryValidateBindAndListenPort(string bind, string listenPortText, out int listenPort, out string? error)
     {
         listenPort = 0;

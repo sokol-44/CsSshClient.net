@@ -5,6 +5,11 @@ namespace CsSshClient.Core.Services;
 /// </summary>
 public static class DiagnosticsReadiness
 {
+    /// <summary>
+    /// Evaluates diagnostics/crash-dump readiness for the current configuration and platform.
+    /// </summary>
+    /// <param name="config">Resolved diagnostics configuration.</param>
+    /// <returns>Anonymous snapshot object with readiness fields (safe for display/export).</returns>
     public static object Evaluate(DiagnosticsConfig config)
     {
         var managed = config.ManagedDumpEnabled;
@@ -19,6 +24,10 @@ public static class DiagnosticsReadiness
         };
     }
 
+    /// <summary>
+    /// Describes native dump readiness based on platform and environment hints.
+    /// </summary>
+    /// <returns>Human-readable readiness description.</returns>
     private static string DescribeNativeReadiness()
     {
         if (OperatingSystem.IsWindows())
@@ -36,6 +45,11 @@ public static class DiagnosticsReadiness
         return "enabled in config; external setup required (set DOTNET_DbgEnableElfDump=1 / COMPlus_DbgEnableElfDump=1 or use createdump; see docs/usage.md)";
     }
 
+    /// <summary>
+    /// Builds user-facing notes about diagnostics limitations and safety.
+    /// </summary>
+    /// <param name="config">Resolved diagnostics configuration.</param>
+    /// <returns>Readiness notes.</returns>
     private static string[] GetNotes(DiagnosticsConfig config)
     {
         var notes = new List<string>();

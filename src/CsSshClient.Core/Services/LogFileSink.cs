@@ -47,6 +47,9 @@ public sealed class LogFileSink : IDisposable
     /// <param name="path">Log file path (absolute or CWD-relative).</param>
     public LogFileSink(string path) : this(path, 0) { }
 
+    /// <summary>Log File Sink.</summary>
+    /// <param name="path">The path.</param>
+    /// <param name="maxFileBytes">The max file bytes.</param>
     public LogFileSink(string path, long maxFileBytes)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -99,6 +102,8 @@ public sealed class LogFileSink : IDisposable
         }
     }
 
+    /// <summary>Rotate If Needed.</summary>
+    /// <param name="nextLine">The next line.</param>
     private void RotateIfNeeded(string nextLine)
     {
         if (_maxFileBytes <= 0) return;
