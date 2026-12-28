@@ -3,6 +3,12 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.37 (in progress)
+
+- C# XML documentation comments completeness pass only (workspace `docs/projects/20261228-2113-csharp-doc-comments-completeness/`, version docs `docs/project-prompts/0.2.37-*`); no behavior/feature changes.
+- Audit/fix missing or incomplete XML doc comments across `src/`, `tests/`, and `tools/` C# files per https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/documentation-comments and repo documentation rules.
+- Verification: pending.
+
 ## 0.2.36 (complete)
 
 - Dev-tooling consolidation + Linux parity collector refresh only (session work item, version docs `docs/project-prompts/0.2.36-*`); no product (`src/`/`tests/`) changes.
