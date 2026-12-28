@@ -159,6 +159,9 @@ public sealed class FileTransferServiceTests
         await service.DisposeAsync();
     }
 
+    /// <summary>New Service.</summary>
+    /// <param name="factory">The factory.</param>
+    /// <returns>The result.</returns>
     private static FileTransferService NewService(FakeFactory factory)
         => new(() => Info, Profile, () => null, () => null, null, factory);
 

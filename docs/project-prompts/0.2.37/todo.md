@@ -13,7 +13,7 @@
 - [x] T3 - `src/CsSshClient.Ssh`: add/fix missing XML docs.
 - [x] T4 - `src/CsSshClient.App` + `src/CsSshClient.Desktop`: add/fix missing XML docs.
 - [x] T5 - `tools/`: add/fix missing XML docs.
-- [ ] T6 - `tests/`: add/fix missing XML docs.
+- [x] T6 - `tests/`: add/fix missing XML docs.
 - [ ] T7 - Verification + docs: run build/test/format/check, fix issues, update repo docs (`README.md`, `AGENTS.md`, `CHANGELOG.md`, `.devin/wiki.json`, `docs/*` as needed), record outcomes, tag `v0.2.37`.
 
 ## Verification

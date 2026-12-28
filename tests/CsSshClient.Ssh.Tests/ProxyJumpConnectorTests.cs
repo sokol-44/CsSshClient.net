@@ -158,6 +158,11 @@ public sealed class ProxyJumpConnectorTests
         private readonly uint _assigned;
         private readonly List<string> _events;
 
+        /// <summary>Initializes a new instance of the <see cref="FakeForward"/> class.</summary>
+        /// <param name="host">The host.</param>
+        /// <param name="port">The port.</param>
+        /// <param name="assigned">The assigned.</param>
+        /// <param name="events">The events.</param>
         internal FakeForward(string host, uint port, uint assigned, List<string> events)
         {
             _host = host;
@@ -167,7 +172,9 @@ public sealed class ProxyJumpConnectorTests
         }
 
         public uint BoundPort => _assigned;
+        /// <summary>Start.</summary>
         public void Start() => _events.Add($"start:{_host}:{_port}");
+        /// <summary>Stop.</summary>
         public void Stop() => _events.Add($"stop:{_host}:{_port}");
     }
 }

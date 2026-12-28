@@ -6,12 +6,16 @@ using CsSshClient.Desktop.ViewModels;
 
 namespace CsSshClient.Desktop.Tests;
 
+/// <summary>Tests for initial pty size.</summary>
 public sealed class InitialPtySizeTests
 {
     private static readonly SessionProfile Profile = new() { Host = "rig", Username = "testbash", Name = "rig-session" };
+    /// <summary>Run Dispatcher.</summary>
     private static void RunDispatcher() => Dispatcher.UIThread.RunJobs();
 
     [AvaloniaFact]
+    /// <summary>Connect Waits For Viewport Ready Uses Real Bridge Size.</summary>
+    /// <returns>The result.</returns>
     public async Task Connect_WaitsForViewportReady_UsesRealBridgeSize()
     {
         var viewportReady = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -46,6 +50,8 @@ public sealed class InitialPtySizeTests
     }
 
     [AvaloniaFact]
+    /// <summary>Connect No Viewport Signal Falls Back To Default Size.</summary>
+    /// <returns>The result.</returns>
     public async Task Connect_NoViewportSignal_FallsBackToDefaultSize()
     {
         var factory = new FakeSessionFactory(); // ViewportReadyFactory default => completed
@@ -60,6 +66,8 @@ public sealed class InitialPtySizeTests
     }
 
     [AvaloniaFact]
+    /// <summary>Reconnect Uses Fresh Bundle And Real Viewport Size.</summary>
+    /// <returns>The result.</returns>
     public async Task Reconnect_UsesFreshBundleAndRealViewportSize()
     {
         var gates = new Queue<TaskCompletionSource>([

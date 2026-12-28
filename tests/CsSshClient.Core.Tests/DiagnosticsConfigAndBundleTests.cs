@@ -3,9 +3,11 @@ using CsSshClient.Core.Services;
 
 namespace CsSshClient.Core.Tests;
 
+/// <summary>Tests for diagnostics config and bundle.</summary>
 public sealed class DiagnosticsConfigAndBundleTests
 {
     [Fact]
+    /// <summary>Config Loader Prefers Repo Tools Dumps In Dev Context.</summary>
     public void ConfigLoader_PrefersRepoToolsDumpsInDevContext()
     {
         var repo = FindRepoRoot();
@@ -17,6 +19,7 @@ public sealed class DiagnosticsConfigAndBundleTests
     }
 
     [Fact]
+    /// <summary>Config Loader Cli Override Wins.</summary>
     public void ConfigLoader_CliOverrideWins()
     {
         var temp = Path.Combine(Path.GetTempPath(), "cssh-diagcfg-" + Guid.NewGuid().ToString("N"));
@@ -34,6 +37,7 @@ public sealed class DiagnosticsConfigAndBundleTests
     }
 
     [Fact]
+    /// <summary>Retention Prunes Old Files Keeps Active.</summary>
     public void Retention_PrunesOldFiles_KeepsActive()
     {
         var dir = Path.Combine(Path.GetTempPath(), "cssh-ret-" + Guid.NewGuid().ToString("N"));
@@ -60,6 +64,7 @@ public sealed class DiagnosticsConfigAndBundleTests
     }
 
     [Fact]
+    /// <summary>Bundle Export Creates Manifest And Sanitizes.</summary>
     public void BundleExport_CreatesManifestAndSanitizes()
     {
         var dir = Path.Combine(Path.GetTempPath(), "cssh-bundle-" + Guid.NewGuid().ToString("N"));
@@ -105,6 +110,7 @@ public sealed class DiagnosticsConfigAndBundleTests
     }
 
     [Fact]
+    /// <summary>Command Line Parser Parses Dump Dir And Crash Mode.</summary>
     public void CommandLineParser_ParsesDumpDirAndCrashMode()
     {
         var ok = CommandLineParser.TryParse(new[] { "--crash-dump=managed+native", "--dump-dir", "C:/tmp/d", "--watchdog-timeout=30" }, out var options, out var error);
@@ -117,6 +123,7 @@ public sealed class DiagnosticsConfigAndBundleTests
     }
 
     [Fact]
+    /// <summary>Readiness Reports Managed And Native State.</summary>
     public void Readiness_ReportsManagedAndNativeState()
     {
         var cfg = new DiagnosticsConfig { CrashDumpMode = "managed+native", WatchdogTimeoutSeconds = 5 }.Normalized();
@@ -129,6 +136,7 @@ public sealed class DiagnosticsConfigAndBundleTests
     }
 
     [Fact]
+    /// <summary>Dump And Exit Service Watchdog Trigger Sets Exit Code.</summary>
     public void DumpAndExitService_WatchdogTrigger_SetsExitCode()
     {
         var prev = DumpAndExitService.LastExitCode;
@@ -145,6 +153,8 @@ public sealed class DiagnosticsConfigAndBundleTests
     }
 
     [Fact]
+    /// <summary>Harness Watchdog And Crash Produce Dump Artifacts And Exit Codes.</summary>
+    /// <returns>The result.</returns>
     public async Task Harness_WatchdogAndCrash_ProduceDumpArtifactsAndExitCodes()
     {
         var repo = FindRepoRoot();
@@ -169,6 +179,7 @@ public sealed class DiagnosticsConfigAndBundleTests
     }
 
     [Fact]
+    /// <summary>Bundle Export Includes Config Snapshot Without Secrets.</summary>
     public void BundleExport_IncludesConfigSnapshotWithoutSecrets()
     {
         var dir = Path.Combine(Path.GetTempPath(), "cssh-diag-test-" + Guid.NewGuid().ToString("N"));
@@ -225,6 +236,10 @@ public sealed class DiagnosticsConfigAndBundleTests
         return (p.ExitCode, stdout + Environment.NewLine + stderr);
     }
 
+    /// <summary>Read Entry.</summary>
+    /// <param name="zip">The zip.</param>
+    /// <param name="name">The name.</param>
+    /// <returns>The result.</returns>
     private static string ReadEntry(System.IO.Compression.ZipArchive zip, string name)
     {
         using var s = zip.GetEntry(name)!.Open();
@@ -232,6 +247,8 @@ public sealed class DiagnosticsConfigAndBundleTests
         return r.ReadToEnd();
     }
 
+    /// <summary>Find Repo Root.</summary>
+    /// <returns>The result.</returns>
     private static string? FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

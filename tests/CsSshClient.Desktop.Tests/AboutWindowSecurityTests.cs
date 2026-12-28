@@ -16,6 +16,9 @@ public sealed class AboutWindowSecurityTests
     [InlineData("", false)]
     [InlineData(null, false)]
     [InlineData("not a uri", false)]
+    /// <summary>Attempts to get allowed external uri allows only http https.</summary>
+    /// <param name="url">The url.</param>
+    /// <param name="expected">The expected.</param>
     public void TryGetAllowedExternalUri_AllowsOnlyHttpHttps(string? url, bool expected)
     {
         var ok = AboutWindow.TryGetAllowedExternalUri(url, out var uri);

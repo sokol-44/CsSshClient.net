@@ -203,6 +203,9 @@ public sealed class DumpAndExitServiceTests : IDisposable
         }
     }
 
+    /// <summary>Assert Unix Mode.</summary>
+    /// <param name="path">The path.</param>
+    /// <param name="expected">The expected.</param>
     private static void AssertUnixMode(string path, UnixFileMode expected)
     {
 #pragma warning disable CA1416 // Guarded by OS check in caller; attributes declare Unix support.

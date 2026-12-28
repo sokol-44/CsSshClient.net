@@ -11,6 +11,7 @@ namespace CsSshClient.Core.Tests.Architecture;
 public sealed class ArchitectureBoundaryTests
 {
     [Fact]
+    /// <summary>Core Assembly Does Not Reference Disallowed Assemblies.</summary>
     public void CoreAssembly_DoesNotReference_DisallowedAssemblies()
     {
         var core = typeof(SessionProfile).Assembly;
@@ -35,6 +36,7 @@ public sealed class ArchitectureBoundaryTests
     }
 
     [Fact]
+    /// <summary>Core Assembly Public Types Do Not Expose Disallowed Namespaces.</summary>
     public void CoreAssembly_PublicTypes_DoNotExposeDisallowedNamespaces()
     {
         var core = typeof(SessionProfile).Assembly;
@@ -49,6 +51,10 @@ public sealed class ArchitectureBoundaryTests
         Assert.True(violations.Count == 0, "Core public API exposes disallowed namespace types:" + Environment.NewLine + string.Join(Environment.NewLine, violations));
     }
 
+    /// <summary>Inspect Type.</summary>
+    /// <param name="type">The type.</param>
+    /// <param name="disallowedNamespaces">The disallowed namespaces.</param>
+    /// <param name="violations">The violations.</param>
     private static void InspectType(Type type, string[] disallowedNamespaces, List<string> violations)
     {
         CheckType(type.BaseType, type.FullName + " : base", disallowedNamespaces, violations);
@@ -72,6 +78,11 @@ public sealed class ArchitectureBoundaryTests
         }
     }
 
+    /// <summary>Check Type.</summary>
+    /// <param name="type">The type.</param>
+    /// <param name="context">The context.</param>
+    /// <param name="disallowedNamespaces">The disallowed namespaces.</param>
+    /// <param name="violations">The violations.</param>
     private static void CheckType(Type? type, string context, string[] disallowedNamespaces, List<string> violations)
     {
         if (type is null) return;

@@ -22,12 +22,26 @@ public sealed class ViewModelUnhappyPathTests
     /// <summary>Storage double that fails every load (corrupt/locked file simulation).</summary>
     private sealed class ThrowingStorage : ISessionStorage
     {
+        /// <summary>Load Profiles Async.</summary>
+        /// <param name="ct">The ct.</param>
+        /// <returns>The result.</returns>
         public Task<IReadOnlyList<SessionProfile>> LoadProfilesAsync(CancellationToken ct = default)
             => throw new IOException("disk on fire");
+        /// <summary>Save Profiles Async.</summary>
+        /// <param name="profiles">The profiles.</param>
+        /// <param name="ct">The ct.</param>
+        /// <returns>The result.</returns>
         public Task SaveProfilesAsync(IEnumerable<SessionProfile> profiles, CancellationToken ct = default)
             => throw new IOException("disk on fire");
+        /// <summary>Load Known Hosts Async.</summary>
+        /// <param name="ct">The ct.</param>
+        /// <returns>The result.</returns>
         public Task<IReadOnlyList<HostFingerprint>> LoadKnownHostsAsync(CancellationToken ct = default)
             => Task.FromResult<IReadOnlyList<HostFingerprint>>([]);
+        /// <summary>Save Known Host Async.</summary>
+        /// <param name="fingerprint">The fingerprint.</param>
+        /// <param name="ct">The ct.</param>
+        /// <returns>The result.</returns>
         public Task SaveKnownHostAsync(HostFingerprint fingerprint, CancellationToken ct = default)
             => Task.CompletedTask;
     }
@@ -331,6 +345,9 @@ public sealed class ViewModelUnhappyPathTests
     private sealed class HeldSessionFactory(CsSshClient.Desktop.Services.SessionBundle bundle)
         : CsSshClient.Desktop.Services.ISessionFactory
     {
+        /// <summary>Creates .</summary>
+        /// <param name="profile">The profile.</param>
+        /// <returns>The result.</returns>
         public CsSshClient.Desktop.Services.SessionBundle Create(SessionProfile profile) => bundle;
     }
 }

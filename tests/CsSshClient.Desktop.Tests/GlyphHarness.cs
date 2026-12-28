@@ -10,6 +10,10 @@ namespace CsSshClient.Desktop.Tests;
 /// </summary>
 internal static class GlyphHarness
 {
+    /// <summary>Count Lit Pixels.</summary>
+    /// <param name="bitmap">The bitmap.</param>
+    /// <param name="threshold">The threshold.</param>
+    /// <returns>The result.</returns>
     public static int CountLitPixels(SKBitmap bitmap, byte threshold = 30)
     {
         var lit = 0;
@@ -23,6 +27,14 @@ internal static class GlyphHarness
         return lit;
     }
 
+    /// <summary>Count Cell Ink.</summary>
+    /// <param name="bitmap">The bitmap.</param>
+    /// <param name="cellX">The cell x.</param>
+    /// <param name="cellY">The cell y.</param>
+    /// <param name="cellW">The cell w.</param>
+    /// <param name="cellH">The cell h.</param>
+    /// <param name="threshold">The threshold.</param>
+    /// <returns>The result.</returns>
     public static int CountCellInk(SKBitmap bitmap, int cellX, int cellY, int cellW, int cellH, byte threshold = 30)
     {
         var x0 = cellX * cellW;
@@ -40,6 +52,12 @@ internal static class GlyphHarness
         return lit;
     }
 
+    /// <summary>Render Ink Profile Ascii.</summary>
+    /// <param name="bitmap">The bitmap.</param>
+    /// <param name="threshold">The threshold.</param>
+    /// <param name="maxCols">The max cols.</param>
+    /// <param name="maxRows">The max rows.</param>
+    /// <returns>The result.</returns>
     public static string RenderInkProfileAscii(SKBitmap bitmap, byte threshold = 30, int maxCols = 80, int maxRows = 24)
     {
         // Downsample to a coarse ASCII map for agent-readable failure context.
@@ -71,8 +89,13 @@ internal static class GlyphHarness
         return sb.ToString();
     }
 
+    /// <summary>To Json Line.</summary>
+    /// <param name="report">The report.</param>
+    /// <returns>The result.</returns>
     public static string ToJsonLine(object report) => JsonSerializer.Serialize(report);
 
+    /// <summary>Artifact Dir.</summary>
+    /// <returns>The result.</returns>
     public static string ArtifactDir()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
@@ -83,6 +106,9 @@ internal static class GlyphHarness
         return path;
     }
 
+    /// <summary>Save Png.</summary>
+    /// <param name="bitmap">The bitmap.</param>
+    /// <param name="name">The name.</param>
     public static void SavePng(SKBitmap bitmap, string name)
     {
         using var image = SKImage.FromBitmap(bitmap);
@@ -123,6 +149,10 @@ internal static class GlyphHarness
         return hash;
     }
 
+    /// <summary>Hamming Distance.</summary>
+    /// <param name="a">The a.</param>
+    /// <param name="b">The b.</param>
+    /// <returns>The result.</returns>
     public static int HammingDistance(ulong a, ulong b)
     {
         var v = a ^ b;
@@ -131,6 +161,7 @@ internal static class GlyphHarness
         return count;
     }
 
+    /// <summary>Tests for ink compare result.</summary>
     public sealed record InkCompareResult(int ComparedPixels, int DifferentPixels, int AInkPixels, int BInkPixels, double DiffRatio, double AInkRatio, double BInkRatio);
 
     /// <summary>Simple normalized ink-mask comparison (1215/3B). Not pixel-perfect cross-OS identity.</summary>

@@ -3,9 +3,12 @@ using Xunit;
 
 namespace CsSshClient.Desktop.Tests;
 
+/// <summary>Tests for shutdown async.</summary>
 public sealed class ShutdownAsyncTests
 {
     [Fact]
+    /// <summary>Shutdown Async Completes When Tab Dispose Yields.</summary>
+    /// <returns>The result.</returns>
     public async Task ShutdownAsync_Completes_WhenTabDisposeYields()
     {
         var vm = new MainWindowViewModel(new FakeStorage(), new FakeSessionFactory(), new FakeDialogs());
@@ -20,6 +23,7 @@ public sealed class ShutdownAsyncTests
     }
 
     [Fact]
+    /// <summary>Shutdown Async Completes When Blocked On Caller Thread.</summary>
     public void ShutdownAsync_Completes_WhenBlockedOnCallerThread()
     {
         var vm = new MainWindowViewModel(new FakeStorage(), new FakeSessionFactory(), new FakeDialogs());
@@ -32,13 +36,17 @@ public sealed class ShutdownAsyncTests
         Assert.Null(ex);
     }
 
+    /// <summary>Tests for yielding tab.</summary>
     private sealed class YieldingTab : TabItemViewModel
     {
+        /// <summary>Initializes a new instance of the <see cref="YieldingTab"/> class.</summary>
         public YieldingTab()
         {
             Title = "yielding";
         }
 
+        /// <summary>Disposes test resources.</summary>
+        /// <returns>The result.</returns>
         public override async ValueTask DisposeAsync()
         {
             await Task.Yield();

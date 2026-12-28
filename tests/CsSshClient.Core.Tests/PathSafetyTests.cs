@@ -9,6 +9,7 @@ namespace CsSshClient.Core.Tests;
 public sealed class PathSafetyTests
 {
     [Fact]
+    /// <summary>Normalize Path Returns Full Path For Normal Directory.</summary>
     public void NormalizePath_ReturnsFullPath_ForNormalDirectory()
     {
         var path = Path.Combine(Path.GetTempPath(), "cssh-test-normal");
@@ -18,6 +19,7 @@ public sealed class PathSafetyTests
     }
 
     [Fact]
+    /// <summary>Normalize Path Rejects Empty Or Nul.</summary>
     public void NormalizePath_RejectsEmptyOrNul()
     {
         Assert.ThrowsAny<ArgumentException>(() => DiagnosticsFileSecurity.NormalizePath(""));
@@ -25,6 +27,7 @@ public sealed class PathSafetyTests
     }
 
     [Fact]
+    /// <summary>Normalize Path Rejects Windows Device Prefix When On Windows.</summary>
     public void NormalizePath_RejectsWindowsDevicePrefix_WhenOnWindows()
     {
         if (!OperatingSystem.IsWindows()) return;
@@ -33,6 +36,7 @@ public sealed class PathSafetyTests
     }
 
     [Fact]
+    /// <summary>Normalize Path Rejects Reserved Device Name When On Windows.</summary>
     public void NormalizePath_RejectsReservedDeviceName_WhenOnWindows()
     {
         if (!OperatingSystem.IsWindows()) return;

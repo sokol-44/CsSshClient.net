@@ -190,17 +190,25 @@ public sealed class ForwardingTests
             _stopError = stopError;
         }
 
+        /// <summary>Gets kind.</summary>
         public ForwardKind Kind { get; }
+        /// <summary>Gets bound host.</summary>
         public string BoundHost { get; }
+        /// <summary>Gets bound port.</summary>
         public uint BoundPort { get; }
+        /// <summary>Gets or sets is started.</summary>
         public bool IsStarted { get; private set; }
+        /// <summary>Attach.</summary>
+        /// <param name="client">The client.</param>
         public void Attach(SshClient client) => _events.Add($"attach:{Kind}:{BoundPort}");
+        /// <summary>Start.</summary>
         public void Start()
         {
             _events.Add($"start:{Kind}:{BoundPort}");
             if (_startError is not null) throw _startError;
             IsStarted = true;
         }
+        /// <summary>Stop.</summary>
         public void Stop()
         {
             _events.Add($"stop:{Kind}:{BoundPort}");
@@ -213,7 +221,14 @@ public sealed class ForwardingTests
     private sealed class FakeFactory : IForwardedPortFactory
     {
         private readonly Func<ForwardSpec, IForwardedPortHandle> _create;
+        /// <summary>Initializes a new instance of the <see cref="FakeFactory"/> class.</summary>
+        /// <param name="create">The create.</param>
         internal FakeFactory(Func<ForwardSpec, IForwardedPortHandle> create) => _create = create;
+        /// <summary>Creates .</summary>
+        /// <param name="spec">The spec.</param>
+        /// <param name="gatewayPorts">The gateway ports.</param>
+        /// <param name="log">The log.</param>
+        /// <returns>The result.</returns>
         public IForwardedPortHandle Create(ForwardSpec spec, bool gatewayPorts, Action<DiagnosticLevel, string> log)
             => _create(spec);
     }

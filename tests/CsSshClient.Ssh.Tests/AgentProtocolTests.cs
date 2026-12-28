@@ -471,13 +471,25 @@ public sealed class AgentProtocolTests : IDisposable
             _maxReadChunk = maxReadChunk;
         }
 
+        /// <summary>Gets can read.</summary>
         public override bool CanRead => true;
+        /// <summary>Gets can seek.</summary>
         public override bool CanSeek => false;
+        /// <summary>Gets can write.</summary>
         public override bool CanWrite => true;
+        /// <summary>Gets length.</summary>
         public override long Length => throw new NotSupportedException();
+        /// <summary>Gets or sets position.</summary>
         public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        /// <summary>Flush.</summary>
         public override void Flush() { }
+        /// <summary>Seek.</summary>
+        /// <param name="offset">The offset.</param>
+        /// <param name="origin">The origin.</param>
+        /// <returns>The result.</returns>
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        /// <summary>Sets length.</summary>
+        /// <param name="value">The value.</param>
         public override void SetLength(long value) => throw new NotSupportedException();
 
         /// <summary>Serves at most one chunk per call (partial-read simulation).</summary>
