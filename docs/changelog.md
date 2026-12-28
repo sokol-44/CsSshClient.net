@@ -5,6 +5,7 @@ references the versioned spec / task log that produced it.
 
 ## 0.2.37 (complete)
 
+- Tag: `v0.2.37` (commit `b73dc4e`)
 - C# XML documentation comments completeness pass (workspace `docs/projects/20261228-2113-csharp-doc-comments-completeness/`, version docs `docs/project-prompts/0.2.37-*`); no runtime behavior/feature changes.
 - Added/fixed missing XML doc comments across `src/` (Core/Ssh/Desktop/App), `tests/`, and `tools/` to satisfy C# doc-comment spec and repo documentation rule; fixed misplaced/ambiguous XML doc comments surfaced by gates.
 - Enabled XML documentation build/analyzer gates: `GenerateDocumentationFile=true`, CS1591 warning (error under TreatWarningsAsErrors), and Roslynator doc rules RCS1138-RCS1142 as warnings in `.editorconfig`.
