@@ -22,6 +22,11 @@ public static class BenchmarkPayloads
     /// <summary>Committed fuzz crash reproducers, or an empty array when the dev artifacts are absent.</summary>
     public static readonly byte[][] CrashReplays = LoadCrashReplays();
 
+    /// <summary>
+    /// Builds a plain-text payload of the requested size.
+    /// </summary>
+    /// <param name="size">Payload size in bytes.</param>
+    /// <returns>Generated payload bytes.</returns>
     private static byte[] BuildPlain(int size)
     {
         // Repeating lines keep allocation out of the measured path while still
@@ -35,6 +40,11 @@ public static class BenchmarkPayloads
         return result;
     }
 
+    /// <summary>
+    /// Builds an escape-heavy payload of the requested size.
+    /// </summary>
+    /// <param name="size">Payload size in bytes.</param>
+    /// <returns>Generated payload bytes.</returns>
     private static byte[] BuildEscapeHeavy(int size)
     {
         // C# hex escapes are greedy: concatenate "\x1b" instead of writing "\x1b[...".
@@ -48,6 +58,10 @@ public static class BenchmarkPayloads
         return result;
     }
 
+    /// <summary>
+    /// Loads crash replay payloads from bundled benchmark resources.
+    /// </summary>
+    /// <returns>Replay payload byte arrays.</returns>
     private static byte[][] LoadCrashReplays()
     {
         // BenchmarkDotNet generates and runs from under the repo tree; walk up
