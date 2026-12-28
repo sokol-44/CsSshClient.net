@@ -13,9 +13,9 @@ public sealed class InitialPtySizeTests
     /// <summary>Run Dispatcher.</summary>
     private static void RunDispatcher() => Dispatcher.UIThread.RunJobs();
 
-    [AvaloniaFact]
     /// <summary>Connect Waits For Viewport Ready Uses Real Bridge Size.</summary>
     /// <returns>The result.</returns>
+    [AvaloniaFact]
     public async Task Connect_WaitsForViewportReady_UsesRealBridgeSize()
     {
         var viewportReady = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -49,9 +49,9 @@ public sealed class InitialPtySizeTests
         await vm.DisposeAsync();
     }
 
-    [AvaloniaFact]
     /// <summary>Connect No Viewport Signal Falls Back To Default Size.</summary>
     /// <returns>The result.</returns>
+    [AvaloniaFact]
     public async Task Connect_NoViewportSignal_FallsBackToDefaultSize()
     {
         var factory = new FakeSessionFactory(); // ViewportReadyFactory default => completed
@@ -65,9 +65,9 @@ public sealed class InitialPtySizeTests
         await vm.DisposeAsync();
     }
 
-    [AvaloniaFact]
     /// <summary>Reconnect Uses Fresh Bundle And Real Viewport Size.</summary>
     /// <returns>The result.</returns>
+    [AvaloniaFact]
     public async Task Reconnect_UsesFreshBundleAndRealViewportSize()
     {
         var gates = new Queue<TaskCompletionSource>([

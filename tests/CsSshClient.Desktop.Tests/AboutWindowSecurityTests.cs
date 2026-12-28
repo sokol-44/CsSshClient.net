@@ -6,6 +6,9 @@ namespace CsSshClient.Desktop.Tests;
 /// <summary>0.2.17 T5: external link launching is scheme-allowlisted.</summary>
 public sealed class AboutWindowSecurityTests
 {
+    /// <summary>Attempts to get allowed external uri allows only http https.</summary>
+    /// <param name="url">The url.</param>
+    /// <param name="expected">The expected.</param>
     [Theory]
     [InlineData("https://example.com", true)]
     [InlineData("http://example.com/path?q=1", true)]
@@ -16,9 +19,6 @@ public sealed class AboutWindowSecurityTests
     [InlineData("", false)]
     [InlineData(null, false)]
     [InlineData("not a uri", false)]
-    /// <summary>Attempts to get allowed external uri allows only http https.</summary>
-    /// <param name="url">The url.</param>
-    /// <param name="expected">The expected.</param>
     public void TryGetAllowedExternalUri_AllowsOnlyHttpHttps(string? url, bool expected)
     {
         var ok = AboutWindow.TryGetAllowedExternalUri(url, out var uri);

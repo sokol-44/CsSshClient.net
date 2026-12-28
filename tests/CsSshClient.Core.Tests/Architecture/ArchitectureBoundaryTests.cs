@@ -10,8 +10,8 @@ namespace CsSshClient.Core.Tests.Architecture;
 /// </summary>
 public sealed class ArchitectureBoundaryTests
 {
-    [Fact]
     /// <summary>Core Assembly Does Not Reference Disallowed Assemblies.</summary>
+    [Fact]
     public void CoreAssembly_DoesNotReference_DisallowedAssemblies()
     {
         var core = typeof(SessionProfile).Assembly;
@@ -35,8 +35,8 @@ public sealed class ArchitectureBoundaryTests
         Assert.True(violations.Length == 0, $"Core must not reference disallowed assemblies: {string.Join(", ", violations)}");
     }
 
-    [Fact]
     /// <summary>Core Assembly Public Types Do Not Expose Disallowed Namespaces.</summary>
+    [Fact]
     public void CoreAssembly_PublicTypes_DoNotExposeDisallowedNamespaces()
     {
         var core = typeof(SessionProfile).Assembly;

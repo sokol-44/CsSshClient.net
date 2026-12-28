@@ -51,6 +51,7 @@ pwsh -NoProfile -File tools/dev.ps1 check
 
 ## Outcome / source references
 
-- Status: in progress.
+- Status: complete (pending tag creation on final task commit).
 - Source: `docs/projects/20261228-2113-csharp-doc-comments-completeness/`
 - Spec: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/documentation-comments
+- Verification: `dotnet build CsSshClient.slnx -c Debug` PASS; `dotnet test CsSshClient.slnx -c Debug --no-build` PASS (Core 200, Desktop 155, Ssh 153 passed/4 skipped Unix-only, 0 failed); `dotnet format CsSshClient.slnx --verify-no-changes --verbosity diagnostic` PASS; `pwsh -NoProfile -File tools/dev.ps1 check` PASS (verdict PASS, exit 0).

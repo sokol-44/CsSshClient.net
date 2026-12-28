@@ -9,14 +9,23 @@ namespace CsSshClient.Core.Services;
 /// </summary>
 public sealed class DiagnosticsConfig
 {
+    /// <summary>Default maximum log file size in bytes.</summary>
     public const int DefaultLogMaxFileBytes = 2 * 1024 * 1024;
+    /// <summary>Default maximum number of log files.</summary>
     public const int DefaultLogMaxFiles = 10;
+    /// <summary>Default maximum total log size in bytes.</summary>
     public const int DefaultLogMaxTotalBytes = 10 * 1024 * 1024;
+    /// <summary>Default log retention period in days.</summary>
     public const int DefaultLogRetentionDays = 7;
+    /// <summary>Default maximum number of text dump files.</summary>
     public const int DefaultDumpTextMaxFiles = 10;
+    /// <summary>Default text dump retention period in days.</summary>
     public const int DefaultDumpTextRetentionDays = 7;
+    /// <summary>Default maximum number of native dump files.</summary>
     public const int DefaultNativeDumpMaxFiles = 2;
+    /// <summary>Default native dump retention period in days.</summary>
     public const int DefaultNativeDumpRetentionDays = 3;
+    /// <summary>Default in-memory ring buffer line capacity.</summary>
     public const int DefaultRingBufferLines = 1000;
 
     /// <summary>Gets or sets the log directory path.</summary>
@@ -93,7 +102,9 @@ public sealed class DiagnosticsConfig
         };
     }
 
+    /// <summary>Gets a value indicating whether managed dump capture is enabled.</summary>
     public bool ManagedDumpEnabled => CrashDumpMode is "managed" or "managed+native";
+    /// <summary>Gets a value indicating whether native dump capture is enabled.</summary>
     public bool NativeDumpEnabled => CrashDumpMode is "native" or "managed+native";
 
     /// <summary>With Overrides.</summary>
@@ -150,35 +161,49 @@ public sealed class DiagnosticsConfig
 /// <summary>Tools Config Document.</summary>
 public sealed class ToolsConfigDocument
 {
+    /// <summary>Gets or sets the configuration schema version.</summary>
     [JsonPropertyName("version")]
-    /// <summary>Gets or sets version.</summary>
     public int Version { get; set; } = 1;
 
+    /// <summary>Gets or sets tool-specific configuration sections.</summary>
     [JsonPropertyName("tools")]
-    /// <summary>Gets or sets tools.</summary>
     public Dictionary<string, JsonElement>? Tools { get; set; }
 
+    /// <summary>Gets or sets diagnostics configuration.</summary>
     [JsonPropertyName("diagnostics")]
-    /// <summary>Gets or sets diagnostics.</summary>
     public DiagnosticsConfigDto? Diagnostics { get; set; }
 }
 
 /// <summary>Diagnostics Config Dto.</summary>
 public sealed class DiagnosticsConfigDto
 {
+    /// <summary>Gets or sets the log directory path.</summary>
     [JsonPropertyName("logDirectory")] public string? LogDirectory { get; set; }
+    /// <summary>Gets or sets the dump directory path.</summary>
     [JsonPropertyName("dumpDirectory")] public string? DumpDirectory { get; set; }
+    /// <summary>Gets or sets the maximum log file size in bytes.</summary>
     [JsonPropertyName("logMaxFileBytes")] public int? LogMaxFileBytes { get; set; }
+    /// <summary>Gets or sets the maximum number of log files.</summary>
     [JsonPropertyName("logMaxFiles")] public int? LogMaxFiles { get; set; }
+    /// <summary>Gets or sets the maximum total log size in bytes.</summary>
     [JsonPropertyName("logMaxTotalBytes")] public int? LogMaxTotalBytes { get; set; }
+    /// <summary>Gets or sets the log retention period in days.</summary>
     [JsonPropertyName("logRetentionDays")] public int? LogRetentionDays { get; set; }
+    /// <summary>Gets or sets the maximum number of text dump files.</summary>
     [JsonPropertyName("dumpTextMaxFiles")] public int? DumpTextMaxFiles { get; set; }
+    /// <summary>Gets or sets the text dump retention period in days.</summary>
     [JsonPropertyName("dumpTextRetentionDays")] public int? DumpTextRetentionDays { get; set; }
+    /// <summary>Gets or sets the maximum number of native dump files.</summary>
     [JsonPropertyName("nativeDumpMaxFiles")] public int? NativeDumpMaxFiles { get; set; }
+    /// <summary>Gets or sets the native dump retention period in days.</summary>
     [JsonPropertyName("nativeDumpRetentionDays")] public int? NativeDumpRetentionDays { get; set; }
+    /// <summary>Gets or sets the ring buffer line capacity.</summary>
     [JsonPropertyName("ringBufferLines")] public int? RingBufferLines { get; set; }
+    /// <summary>Gets or sets whether native dumps are included in exports by default.</summary>
     [JsonPropertyName("exportDefaultIncludeNativeDumps")] public bool? ExportDefaultIncludeNativeDumps { get; set; }
+    /// <summary>Gets or sets the watchdog timeout in seconds.</summary>
     [JsonPropertyName("watchdogTimeoutSeconds")] public int? WatchdogTimeoutSeconds { get; set; }
+    /// <summary>Gets or sets the crash dump mode.</summary>
     [JsonPropertyName("crashDumpMode")] public string? CrashDumpMode { get; set; }
 
     /// <summary>To Config.</summary>

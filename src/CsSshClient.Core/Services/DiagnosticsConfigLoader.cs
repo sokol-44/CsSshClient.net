@@ -9,6 +9,7 @@ namespace CsSshClient.Core.Services;
 /// </summary>
 public static class DiagnosticsConfigLoader
 {
+    /// <summary>Windows named event name used for dump/exit requests.</summary>
     public const string WindowsEventName = DumpAndExitService.WindowsEventName;
 
     /// <summary>Load.</summary>

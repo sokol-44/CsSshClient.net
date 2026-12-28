@@ -11,6 +11,14 @@ dotnet_analyzer_diagnostic.category-roslynator.severity = warning
 # CA1707: test naming uses underscores; suppress globally for this repo style.
 dotnet_diagnostic.CA1707.severity = none
 
+# Documentation rules (0.2.37): CS1591 + Roslynator doc rules as build/analyzer gates.
+dotnet_diagnostic.CS1591.severity = warning
+dotnet_diagnostic.RCS1138.severity = warning
+dotnet_diagnostic.RCS1139.severity = warning
+dotnet_diagnostic.RCS1140.severity = warning
+dotnet_diagnostic.RCS1141.severity = warning
+dotnet_diagnostic.RCS1142.severity = warning
+
 # Threading.Analyzers (D7): P0 warnings; others suggestion for phased rollout.
 dotnet_diagnostic.VSTHRD001.severity = suggestion
 dotnet_diagnostic.VSTHRD002.severity = suggestion

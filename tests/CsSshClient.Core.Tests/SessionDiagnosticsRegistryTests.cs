@@ -9,8 +9,8 @@ namespace CsSshClient.Core.Tests;
 /// </summary>
 public sealed class SessionDiagnosticsRegistryTests
 {
-    [Fact]
     /// <summary>Register Update Unregister Append Reflects State.</summary>
+    [Fact]
     public void RegisterUpdateUnregister_AppendReflectsState()
     {
         var id = SessionDiagnosticsRegistry.Register("host\nname");
@@ -36,9 +36,9 @@ public sealed class SessionDiagnosticsRegistryTests
         Assert.DoesNotContain($"session id={id} ", sb2.ToString());
     }
 
-    [Fact]
     /// <summary>Concurrent Register Update Unregister Does Not Throw.</summary>
     /// <returns>The result.</returns>
+    [Fact]
     public async Task ConcurrentRegisterUpdateUnregister_DoesNotThrow()
     {
         var tasks = Enumerable.Range(0, 16).Select(i => Task.Run(() =>
@@ -58,8 +58,8 @@ public sealed class SessionDiagnosticsRegistryTests
         Assert.Contains("sessions_tracked=", sb.ToString());
     }
 
-    [Fact]
     /// <summary>Update Unknown Id No Throw.</summary>
+    [Fact]
     public void UpdateUnknownId_NoThrow()
     {
         SessionDiagnosticsRegistry.Update(0, "x");
@@ -67,8 +67,8 @@ public sealed class SessionDiagnosticsRegistryTests
         SessionDiagnosticsRegistry.Unregister(0);
     }
 
-    [Fact]
     /// <summary>Sets metadata snapshot and append expose safe fields.</summary>
+    [Fact]
     public void SetMetadata_SnapshotAndAppendExposeSafeFields()
     {
         var id = SessionDiagnosticsRegistry.Register("sess1");

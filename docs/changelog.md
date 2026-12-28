@@ -3,11 +3,12 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
-## 0.2.37 (in progress)
+## 0.2.37 (complete)
 
-- C# XML documentation comments completeness pass only (workspace `docs/projects/20261228-2113-csharp-doc-comments-completeness/`, version docs `docs/project-prompts/0.2.37-*`); no behavior/feature changes.
-- Audit/fix missing or incomplete XML doc comments across `src/`, `tests/`, and `tools/` C# files per https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/language-specification/documentation-comments and repo documentation rules.
-- Verification: pending.
+- C# XML documentation comments completeness pass (workspace `docs/projects/20261228-2113-csharp-doc-comments-completeness/`, version docs `docs/project-prompts/0.2.37-*`); no runtime behavior/feature changes.
+- Added/fixed missing XML doc comments across `src/` (Core/Ssh/Desktop/App), `tests/`, and `tools/` to satisfy C# doc-comment spec and repo documentation rule; fixed misplaced/ambiguous XML doc comments surfaced by gates.
+- Enabled XML documentation build/analyzer gates: `GenerateDocumentationFile=true`, CS1591 warning (error under TreatWarningsAsErrors), and Roslynator doc rules RCS1138-RCS1142 as warnings in `.editorconfig`.
+- Verification: `dotnet build CsSshClient.slnx -c Debug` PASS; `dotnet test CsSshClient.slnx -c Debug --no-build` PASS (Core 200, Desktop 155, Ssh 153 passed/4 skipped Unix-only, 0 failed); `dotnet format CsSshClient.slnx --verify-no-changes --verbosity diagnostic` PASS (0 files formatted); `pwsh -NoProfile -File tools/dev.ps1 check` PASS.
 
 ## 0.2.36 (complete)
 

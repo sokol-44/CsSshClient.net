@@ -16,8 +16,11 @@ namespace CsSshClient.Desktop;
 /// <summary>Manual theme override on top of the OS Light/Dark setting.</summary>
 public enum AppThemePreference
 {
+    /// <summary>Follow the operating system theme.</summary>
     System,
+    /// <summary>Force the light theme.</summary>
     Light,
+    /// <summary>Force the dark theme.</summary>
     Dark
 }
 

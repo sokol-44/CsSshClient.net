@@ -10,7 +10,7 @@ namespace CsSshClient.Desktop.ViewModels;
 /// <summary>
 /// PuTTY-style connection form + saved-session list (docs/prompt/0.1.0/04 §2).
 /// On successful connect the owning <see cref="MainWindowViewModel"/> replaces
-/// this tab with a <see cref="TerminalViewModel"/> (request via <see cref="ConnectSucceeded"/>).
+/// this tab with a <see cref="TerminalViewModel"/> (request via a connect-succeeded callback).
 /// </summary>
 public sealed partial class QuickConnectViewModel : TabItemViewModel
 {
@@ -35,7 +35,7 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     [ObservableProperty] private string _host = string.Empty;
 
     /// <summary>
-    /// Form: TCP port. Nullable so clearing the <see cref="NumericUpDown"/> text
+    /// Form: TCP port. Nullable so clearing the numeric input text
     /// (which sets <c>Value</c> to null) round-trips without a cast failure;
     /// validated only on Connect/Save (0.1.39).
     /// </summary>
@@ -87,7 +87,7 @@ public sealed partial class QuickConnectViewModel : TabItemViewModel
     /// <summary>
     /// 0.1.36: compression preference from the Advanced options popup. New
     /// forms default to <c>zlib@openssh.com</c> (compression on); saved profiles
-    /// keep their stored value through <see cref="OnSelectedProfileChanged"/>.
+    /// keep their stored value through <c>OnSelectedProfileChanged</c>.
     /// </summary>
     public string Compression { get; set; } = DefaultCompression;
 

@@ -6,8 +6,8 @@ namespace CsSshClient.Core.Tests;
 /// <summary>Tests for diagnostics config and bundle.</summary>
 public sealed class DiagnosticsConfigAndBundleTests
 {
-    [Fact]
     /// <summary>Config Loader Prefers Repo Tools Dumps In Dev Context.</summary>
+    [Fact]
     public void ConfigLoader_PrefersRepoToolsDumpsInDevContext()
     {
         var repo = FindRepoRoot();
@@ -18,8 +18,8 @@ public sealed class DiagnosticsConfigAndBundleTests
         Assert.Equal(Path.Combine(repo!, "tools", ".dumps"), resolved.LogDirectory);
     }
 
-    [Fact]
     /// <summary>Config Loader Cli Override Wins.</summary>
+    [Fact]
     public void ConfigLoader_CliOverrideWins()
     {
         var temp = Path.Combine(Path.GetTempPath(), "cssh-diagcfg-" + Guid.NewGuid().ToString("N"));
@@ -36,8 +36,8 @@ public sealed class DiagnosticsConfigAndBundleTests
         finally { try { Directory.Delete(temp, true); } catch { } }
     }
 
-    [Fact]
     /// <summary>Retention Prunes Old Files Keeps Active.</summary>
+    [Fact]
     public void Retention_PrunesOldFiles_KeepsActive()
     {
         var dir = Path.Combine(Path.GetTempPath(), "cssh-ret-" + Guid.NewGuid().ToString("N"));
@@ -63,8 +63,8 @@ public sealed class DiagnosticsConfigAndBundleTests
         finally { try { Directory.Delete(dir, true); } catch { } }
     }
 
-    [Fact]
     /// <summary>Bundle Export Creates Manifest And Sanitizes.</summary>
+    [Fact]
     public void BundleExport_CreatesManifestAndSanitizes()
     {
         var dir = Path.Combine(Path.GetTempPath(), "cssh-bundle-" + Guid.NewGuid().ToString("N"));
@@ -109,8 +109,8 @@ public sealed class DiagnosticsConfigAndBundleTests
         finally { try { Directory.Delete(dir, true); } catch { } }
     }
 
-    [Fact]
     /// <summary>Command Line Parser Parses Dump Dir And Crash Mode.</summary>
+    [Fact]
     public void CommandLineParser_ParsesDumpDirAndCrashMode()
     {
         var ok = CommandLineParser.TryParse(new[] { "--crash-dump=managed+native", "--dump-dir", "C:/tmp/d", "--watchdog-timeout=30" }, out var options, out var error);
@@ -122,8 +122,8 @@ public sealed class DiagnosticsConfigAndBundleTests
         Assert.Equal(30, options.WatchdogTimeout);
     }
 
-    [Fact]
     /// <summary>Readiness Reports Managed And Native State.</summary>
+    [Fact]
     public void Readiness_ReportsManagedAndNativeState()
     {
         var cfg = new DiagnosticsConfig { CrashDumpMode = "managed+native", WatchdogTimeoutSeconds = 5 }.Normalized();
@@ -135,8 +135,8 @@ public sealed class DiagnosticsConfigAndBundleTests
         Assert.Contains("watchdog", text);
     }
 
-    [Fact]
     /// <summary>Dump And Exit Service Watchdog Trigger Sets Exit Code.</summary>
+    [Fact]
     public void DumpAndExitService_WatchdogTrigger_SetsExitCode()
     {
         var prev = DumpAndExitService.LastExitCode;
@@ -152,9 +152,9 @@ public sealed class DiagnosticsConfigAndBundleTests
         }
     }
 
-    [Fact]
     /// <summary>Harness Watchdog And Crash Produce Dump Artifacts And Exit Codes.</summary>
     /// <returns>The result.</returns>
+    [Fact]
     public async Task Harness_WatchdogAndCrash_ProduceDumpArtifactsAndExitCodes()
     {
         var repo = FindRepoRoot();
@@ -178,8 +178,8 @@ public sealed class DiagnosticsConfigAndBundleTests
         }
     }
 
-    [Fact]
     /// <summary>Bundle Export Includes Config Snapshot Without Secrets.</summary>
+    [Fact]
     public void BundleExport_IncludesConfigSnapshotWithoutSecrets()
     {
         var dir = Path.Combine(Path.GetTempPath(), "cssh-diag-test-" + Guid.NewGuid().ToString("N"));

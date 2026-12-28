@@ -51,8 +51,8 @@ public sealed class GlyphHarnessSmokeTests
 
     // Ink counting lives in GlyphHarness (1215). Keep tests focused on scenarios/assertions.
 
-    [Fact]
     /// <summary>Font Size Points To Dips Uses Pu TTYStyle96 Over72.</summary>
+    [Fact]
     public void FontSize_PointsToDips_UsesPuTTYStyle96Over72()
     {
         // 1215 policy: font size is typographical points (PuTTY-style), converted at control boundary.
@@ -61,8 +61,8 @@ public sealed class GlyphHarnessSmokeTests
         Assert.Equal(0.0, TerminalViewModel.PointsToDips(0.0), precision: 10);
     }
 
-    [AvaloniaFact]
     /// <summary>Terminal Control Rendered Ascii Has Ink.</summary>
+    [AvaloniaFact]
     public void TerminalControl_RenderedAscii_HasInk()
     {
         using var bridge = new TerminalBridge();
@@ -91,8 +91,8 @@ public sealed class GlyphHarnessSmokeTests
         }
     }
 
-    [AvaloniaFact]
     /// <summary>Terminal Control Space And Empty Do Not Produce Ascii Ink Blob.</summary>
+    [AvaloniaFact]
     public void TerminalControl_SpaceAndEmpty_DoNotProduceAsciiInkBlob()
     {
         // Structural sanity: rendering spaces should not produce the same ink as 'A'.
@@ -123,8 +123,8 @@ public sealed class GlyphHarnessSmokeTests
         Assert.True(litA > litSpace + 10, $"Expected 'A' to have more ink than space. A={litA}, space={litSpace}");
     }
 
-    [AvaloniaFact]
     /// <summary>Terminal Control Box Drawing Chars Buffer And Render Smoke.</summary>
+    [AvaloniaFact]
     public void TerminalControl_BoxDrawingChars_BufferAndRenderSmoke()
     {
         // 1215/6A structural smoke: box drawing chars should land in buffer and render some ink.
@@ -159,8 +159,8 @@ public sealed class GlyphHarnessSmokeTests
         }
     }
 
-    [AvaloniaFact]
     /// <summary>Terminal Control Braille Char Buffer And Render Smoke.</summary>
+    [AvaloniaFact]
     public void TerminalControl_BrailleChar_BufferAndRenderSmoke()
     {
         // 1215/6A structural smoke: braille should be represented in buffer and render.
@@ -194,8 +194,8 @@ public sealed class GlyphHarnessSmokeTests
         }
     }
 
-    [AvaloniaFact]
     /// <summary>Terminal Control Block Element Buffer And Render Smoke.</summary>
+    [AvaloniaFact]
     public void TerminalControl_BlockElement_BufferAndRenderSmoke()
     {
         // 1215/6A structural smoke: block element should land in buffer and render ink.
@@ -229,8 +229,8 @@ public sealed class GlyphHarnessSmokeTests
         }
     }
 
-    [AvaloniaFact]
     /// <summary>Terminal Control Combining Mark Buffer Cell Is Base Char.</summary>
+    [AvaloniaFact]
     public void TerminalControl_CombiningMark_BufferCell_IsBaseChar()
     {
         // 1215/6A structural: combining mark should attach to base cell (buffer-level invariant).
@@ -260,8 +260,8 @@ public sealed class GlyphHarnessSmokeTests
         Assert.True(lit > 10, $"Expected combining-mark text to render ink. lit={lit} code=0x{codePoint:X}");
     }
 
-    [AvaloniaFact]
     /// <summary>Terminal Control Cjk Char Buffer Has Codepoint Ink Is Best Effort.</summary>
+    [AvaloniaFact]
     public void TerminalControl_CjkChar_BufferHasCodepoint_InkIsBestEffort()
     {
         // 1215/6A structural + best-effort render: buffer must hold codepoint; ink depends on font.
@@ -296,8 +296,8 @@ public sealed class GlyphHarnessSmokeTests
         }
     }
 
-    [AvaloniaFact]
     /// <summary>V3 Section Fixtures When Present Buffer Has Ink.</summary>
+    [AvaloniaFact]
     public void V3SectionFixtures_WhenPresent_BufferHasInk()
     {
         // 1215/6C: optional integration with top-repo generated v3 section fixtures (skip-safe).
@@ -361,8 +361,8 @@ public sealed class GlyphHarnessSmokeTests
         return dir?.FullName;
     }
 
-    [AvaloniaFact]
     /// <summary>Rendered Glyphs Ink Compare Detects Same Vs Different.</summary>
+    [AvaloniaFact]
     public void RenderedGlyphs_InkCompare_DetectsSameVsDifferent()
     {
         // 1215/3B+3D smoke: same glyph => tiny diff; different glyph => measurable diff.
@@ -399,8 +399,8 @@ public sealed class GlyphHarnessSmokeTests
         Assert.True(diff.DifferentPixels > same.DifferentPixels, $"Expected A-vs-B to differ more than A-vs-A. same={same.DifferentPixels} diff={diff.DifferentPixels}");
     }
 
-    [AvaloniaFact]
     /// <summary>Rendered Ascii Self Similarity Hash Is Stable.</summary>
+    [AvaloniaFact]
     public void RenderedAscii_SelfSimilarityHash_IsStable()
     {
         // 1215/3D secondary metric smoke: same deterministic render should have near-zero hash distance.

@@ -5,9 +5,9 @@ namespace CsSshClient.Ssh.Tests;
 /// <summary>Tests for ssh net session viewport.</summary>
 public sealed class SshNetSessionViewportTests
 {
-    [Fact]
     /// <summary>Resize Before Shell Ready Latches Viewport And Completes Wait.</summary>
     /// <returns>The result.</returns>
+    [Fact]
     public async Task ResizeBeforeShellReady_LatchesViewportAndCompletesWait()
     {
         var time = new FakeTimeProvider();
@@ -22,9 +22,9 @@ public sealed class SshNetSessionViewportTests
         Assert.Equal((132u, 43u, 1056u, 688u), session.LatestViewportForTest);
     }
 
-    [Fact]
     /// <summary>Resolve Start Viewport Uses Latched Viewport When Present.</summary>
     /// <returns>The result.</returns>
+    [Fact]
     public async Task ResolveStartViewport_UsesLatchedViewport_WhenPresent()
     {
         var time = new FakeTimeProvider();
@@ -37,9 +37,9 @@ public sealed class SshNetSessionViewportTests
         Assert.Equal(start, session.AppliedViewportForTest);
     }
 
-    [Fact]
     /// <summary>Resolve Start Viewport Falls Back To Requested Size When No Viewport.</summary>
     /// <returns>The result.</returns>
+    [Fact]
     public async Task ResolveStartViewport_FallsBackToRequestedSize_WhenNoViewport()
     {
         var time = new FakeTimeProvider();
@@ -50,9 +50,9 @@ public sealed class SshNetSessionViewportTests
         Assert.Equal((80u, 24u, 0u, 0u), start);
     }
 
-    [Fact]
     /// <summary>Wait Times Out When No Viewport Arrives.</summary>
     /// <returns>The result.</returns>
+    [Fact]
     public async Task WaitTimesOut_WhenNoViewportArrives()
     {
         var time = new FakeTimeProvider();
@@ -67,9 +67,9 @@ public sealed class SshNetSessionViewportTests
         Assert.Null(session.LatestViewportForTest);
     }
 
-    [Fact]
     /// <summary>Late Viewport After Timeout Is Consumed As Replay.</summary>
     /// <returns>The result.</returns>
+    [Fact]
     public async Task LateViewportAfterTimeout_IsConsumedAsReplay()
     {
         var time = new FakeTimeProvider();
@@ -90,8 +90,8 @@ public sealed class SshNetSessionViewportTests
         Assert.Equal(replay, session.AppliedViewportForTest);
     }
 
-    [Fact]
     /// <summary>Consume Replay Returns Null When Size Unchanged.</summary>
+    [Fact]
     public void ConsumeReplay_ReturnsNull_WhenSizeUnchanged()
     {
         var time = new FakeTimeProvider();
@@ -104,8 +104,8 @@ public sealed class SshNetSessionViewportTests
         Assert.Null(replay);
     }
 
-    [Fact]
     /// <summary>Resize Ignores Zero Sized Viewport.</summary>
+    [Fact]
     public void Resize_IgnoresZeroSizedViewport()
     {
         var time = new FakeTimeProvider();
@@ -118,8 +118,8 @@ public sealed class SshNetSessionViewportTests
         Assert.Null(session.LatestViewportForTest);
     }
 
-    [Fact]
     /// <summary>Duplicate Same Size Resize Does Not Create Replay.</summary>
+    [Fact]
     public void DuplicateSameSizeResize_DoesNotCreateReplay()
     {
         var session = new SshNetSession(new FakeTimeProvider(), TimeSpan.FromMilliseconds(50));

@@ -6,9 +6,9 @@ namespace CsSshClient.Desktop.Tests;
 /// <summary>Tests for shutdown async.</summary>
 public sealed class ShutdownAsyncTests
 {
-    [Fact]
     /// <summary>Shutdown Async Completes When Tab Dispose Yields.</summary>
     /// <returns>The result.</returns>
+    [Fact]
     public async Task ShutdownAsync_Completes_WhenTabDisposeYields()
     {
         var vm = new MainWindowViewModel(new FakeStorage(), new FakeSessionFactory(), new FakeDialogs());
@@ -22,8 +22,8 @@ public sealed class ShutdownAsyncTests
         await task;
     }
 
-    [Fact]
     /// <summary>Shutdown Async Completes When Blocked On Caller Thread.</summary>
+    [Fact]
     public void ShutdownAsync_Completes_WhenBlockedOnCallerThread()
     {
         var vm = new MainWindowViewModel(new FakeStorage(), new FakeSessionFactory(), new FakeDialogs());

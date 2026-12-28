@@ -10,7 +10,7 @@ namespace CsSshClient.Desktop.Services;
 /// the process dies. Each hook writes a synchronous, informative dump via
 /// <see cref="DumpAndExitService.TriggerAndWriteNow"/>; none of them throws
 /// (a crash handler that throws loses its own evidence). Handlers are
-/// idempotent so repeated <see cref="Install"/> calls cannot double-report.
+/// idempotent so repeated <see cref="Install(CommandLineOptions)"/> calls cannot double-report.
 /// </summary>
 public static class CrashDiagnostics
 {

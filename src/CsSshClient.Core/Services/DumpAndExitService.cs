@@ -16,7 +16,9 @@ public sealed class DumpAndExitService : IDisposable
 {
     /// <summary>Windows named event used by dev wrappers to request a dump.</summary>
     public const string WindowsEventName = @"Global\CsSshClient_DumpAndExit";
+    /// <summary>Exit code used when the watchdog triggers termination.</summary>
     public const int WatchdogExitCode = 10;
+    /// <summary>Exit code used when a crash dump triggers termination.</summary>
     public const int CrashDumpExitCode = 11;
 
     // SIGUSR1 has no named PosixSignal member; .NET accepts raw Unix signal
@@ -49,6 +51,7 @@ public sealed class DumpAndExitService : IDisposable
     /// </summary>
     /// <param name="stageProvider">Returns the current stage label (no secrets).</param>
     /// <param name="onExit">Called exactly once after a successful dump.</param>
+    /// <param name="dumpDirectory">Optional dump output directory override.</param>
     public DumpAndExitService(Func<string>? stageProvider = null, Action? onExit = null, string? dumpDirectory = null)
     {
         _stageProvider = stageProvider ?? (() => "unknown");
@@ -122,7 +125,7 @@ public sealed class DumpAndExitService : IDisposable
 
     /// <summary>
     /// Writes a state dump to <paramref name="directory"/> and returns its path.
-    /// Public for tests; production callers use <see cref="Trigger"/>.
+    /// Public for tests; production callers use <see cref="Trigger(string, int)"/>.
     /// </summary>
     /// <param name="reason">Cause label.</param>
     /// <param name="directory">Destination directory (created when absent).</param>
