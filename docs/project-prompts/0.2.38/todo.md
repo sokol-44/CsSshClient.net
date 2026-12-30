@@ -29,7 +29,7 @@
 
 ## Outcome
 
-- Status: complete (T1-T4 done; tag `v0.2.38` to be created on final task commit).
+- Status: complete (T1-T4 done; tag `v0.2.38` created on final task commit `4e4e81f`).
 - Source: user request (2026-12-30), source asset `docs/CsSshClient.net.png` (2048x2048 RGBA).
 - T2 assets: `src/CsSshClient.Desktop/Assets/app-icon-256.png` (256x256 PNG) and `src/CsSshClient.Desktop/Assets/app.ico` (multi-size ICO: 16,24,32,48,64,128,256) generated with ImageMagick 7.1.1-22 (`magick ... -resize 256x256` / `-define icon:auto-resize=256,128,64,48,32,24,16`) from workspace-root `docs/CsSshClient.net.png`.
 - T3 wiring: `ApplicationIcon` + `AvaloniaResource Include="Assets\**"` in `CsSshClient.Desktop.csproj`; `Icon="/Assets/app-icon-256.png"` on MainWindow/About/AdvancedOptions/Diagnostics/HostKey/SecretPrompt windows.

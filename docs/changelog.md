@@ -5,7 +5,7 @@ references the versioned spec / task log that produced it.
 
 ## 0.2.38 (complete)
 
-- Tag: `v0.2.38` (commit pending T4 final verification)
+- Tag: `v0.2.38` (commit `4e4e81f`)
 - Application icon only (user request 2026-12-30, version docs `docs/project-prompts/0.2.38-*`); no unrelated behavior/feature changes.
 - Added desktop icon assets derived from workspace-root `docs/CsSshClient.net.png` (2048x2048 RGBA): `src/CsSshClient.Desktop/Assets/app-icon-256.png` (256x256) and `src/CsSshClient.Desktop/Assets/app.ico` (multi-size 16/24/32/48/64/128/256) generated with ImageMagick 7.1.1-22.
 - Wired icon into Desktop: `ApplicationIcon` + `AvaloniaResource` in `src/CsSshClient.Desktop/CsSshClient.Desktop.csproj`; `Window.Icon` set on MainWindow/About/AdvancedOptions/Diagnostics/HostKey/SecretPrompt windows.
