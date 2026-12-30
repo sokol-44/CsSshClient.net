@@ -3,6 +3,15 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.39 (complete)
+
+- Tag: `v0.2.39` (pending; created on this task commit after verification - hash recorded in follow-up docs commit)
+- Dependency updates only (user request 2026-12-30, version docs `docs/project-prompts/0.2.39-*`); no unrelated fixes/features.
+- Updated `XtermSharp.Net.Avalonia` NuGet from `[0.2.19]` to `[0.2.45]` (transitive `XtermSharp.Net`/`.Skia`/`.Fonts.Universal` 0.2.45). Adapted Desktop source/tests to XtermSharp namespace move (`TerminalBridge`/bridge types now `XtermSharp.Net.Bridge`; replaced `using XtermSharp.Net.Avalonia.Bridge`).
+- Updated analyzer packages: `Roslynator.Analyzers` `5.1.0` -> `5.1.1`, `Meziantou.Analyzer` `3.0.359` -> `3.0.367` (no new findings).
+- Decisions recorded: kept `Microsoft.Extensions.Logging.Abstractions` at `8.0.3` (until .NET 8 support is dropped); deferred `xunit.v3.mtp-off` major bump to `docs/projects/20261230-1328-xunit-v3-mtp-off-major-update/`.
+- Verification: `dotnet build CsSshClient.slnx -c Debug` PASS (0 warnings, 0 errors); `dotnet test CsSshClient.slnx --no-build` PASS (Core 200, Desktop 155, Ssh 153 passed/4 skipped Unix-only, 0 failed); `dotnet format CsSshClient.slnx --verify-no-changes --verbosity diagnostic` PASS (clean); `pwsh -NoProfile -File tools/dev.ps1 check` PASS (verdict PASS, lint/build/format/analyze/quality-report/test/check-skipped-tests=0; run `tools/.analysis/runs/20261230-134042-check`); `pwsh -NoProfile -File tools/dev.ps1 check-security` PASS (verdict PASS, devskim/semgrep/opengrep/audit/gitleaks/osv-scanner all 0; run `tools/.analysis/runs/20261230-134416-check-security`).
+
 ## 0.2.38 (complete)
 
 - Tag: `v0.2.38` (commit `4e4e81f`)
@@ -899,6 +908,7 @@ references the versioned spec / task log that produced it.
   read loop, resize), TOFU `KnownHostsVerifier`, keyboard-interactive + lazy
   password auth, native OpenSSH/.ppk key loading (SSH.NET 2026.0.1 parses .ppk
   v2/v3 itself; no custom adapter).
+
 
 
 
