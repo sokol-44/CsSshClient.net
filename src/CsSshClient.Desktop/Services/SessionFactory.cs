@@ -2,7 +2,7 @@ using CsSshClient.Core.Interfaces;
 using CsSshClient.Core.Models;
 using CsSshClient.Ssh;
 using XtermSharp.Net;
-using XtermSharp.Net.Avalonia.Bridge;
+using XtermSharp.Net.Bridge;
 
 namespace CsSshClient.Desktop.Services;
 

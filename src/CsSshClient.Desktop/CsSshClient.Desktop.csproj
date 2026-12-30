@@ -9,7 +9,8 @@
     <!-- 0.2.0: terminal engine/control extracted to standalone NuGet packages (Phase 6 Task 13). -->
     <!-- 0.2.6: 1206/1215 glyph-drift deterministic harness fix (wrapped-row assertion). -->
     <!-- 0.2.16: bump to 0.2.19 (LibraryInfo/Fonts metadata, Universal font defaults). -->
-    <PackageReference Include="XtermSharp.Net.Avalonia" Version="[0.2.19]" />
+    <!-- 0.2.39: bump to 0.2.45 (TerminalBridge namespace moved to XtermSharp.Net.Bridge). -->
+    <PackageReference Include="XtermSharp.Net.Avalonia" Version="[0.2.45]" />
   </ItemGroup>
 
   <ItemGroup>

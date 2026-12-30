@@ -11,7 +11,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using CsSshClient.Desktop.Services;
 using CsSshClient.Desktop.ViewModels;
-using XtermSharp.Net.Avalonia.Bridge;
+using XtermSharp.Net.Bridge;
 using XtermSharp.Net.Avalonia.Controls;
 
 namespace CsSshClient.Desktop.Views;

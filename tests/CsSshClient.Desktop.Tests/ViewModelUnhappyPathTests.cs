@@ -213,7 +213,7 @@ public sealed class ViewModelUnhappyPathTests
     {
         // Custom factory that does NOT auto-complete the connect gate.
         var held = new FakeSession();
-        var bridge = new XtermSharp.Net.Avalonia.Bridge.TerminalBridge();
+        var bridge = new XtermSharp.Net.Bridge.TerminalBridge();
         bridge.Attach(new CsSshClient.Desktop.Services.SshTerminalTransportAdapter(held));
         var factory = new HeldSessionFactory(new CsSshClient.Desktop.Services.SessionBundle(held, bridge));
         var vm = new TerminalViewModel(Profile, factory, new FakeDialogs());

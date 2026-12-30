@@ -7,7 +7,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CsSshClient.Desktop.ViewModels;
 using SkiaSharp;
-using XtermSharp.Net.Avalonia.Bridge;
+using XtermSharp.Net.Bridge;
 using XtermSharp.Net.Avalonia.Controls;
 
 namespace CsSshClient.Desktop.Tests;
