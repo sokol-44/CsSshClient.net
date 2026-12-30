@@ -54,5 +54,9 @@ Manual:
 
 ## Outcome / source references
 
-- Status: planned (docs created 2026-12-30). Implementation not started.
+- Status: complete (T1-T4 committed; tag `v0.2.38` to be created on final task commit).
+- T2: `src/CsSshClient.Desktop/Assets/app-icon-256.png` (256x256) and `src/CsSshClient.Desktop/Assets/app.ico` (16,24,32,48,64,128,256) generated with ImageMagick 7.1.1-22 from workspace-root `docs/CsSshClient.net.png`.
+- T3: `ApplicationIcon` + `AvaloniaResource` wired in `CsSshClient.Desktop.csproj`; `Window.Icon=/Assets/app-icon-256.png` set on MainWindow/About/AdvancedOptions/Diagnostics/HostKey/SecretPrompt windows.
+- Verification (2026-12-30): `dotnet build CsSshClient.slnx -c Debug` PASS (0 warnings, 0 errors); `dotnet test CsSshClient.slnx --no-build` PASS (Core 200, Desktop 155, Ssh 153 passed/4 skipped Unix-only, 0 failed); `dotnet format CsSshClient.slnx --verify-no-changes --verbosity diagnostic` PASS (0 files formatted); `pwsh -NoProfile -File tools/dev.ps1 check` PASS (verdict PASS, exit 0; lint/build/format/analyze/quality-report/test/check-skipped-tests=0; run `tools/.analysis/runs/20261230-104826-check`).
+- Manual check: GUI visual confirmation (window title bar/taskbar/Windows Explorer exe icon) not runnable in this headless agent session; requires user confirmation on Windows desktop. Explicitly unverified.
 - Source: user request (2026-12-30) + `docs/CsSshClient.net.png`.

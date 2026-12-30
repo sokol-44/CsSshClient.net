@@ -3,6 +3,14 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.38 (complete)
+
+- Tag: `v0.2.38` (commit pending T4 final verification)
+- Application icon only (user request 2026-12-30, version docs `docs/project-prompts/0.2.38-*`); no unrelated behavior/feature changes.
+- Added desktop icon assets derived from workspace-root `docs/CsSshClient.net.png` (2048x2048 RGBA): `src/CsSshClient.Desktop/Assets/app-icon-256.png` (256x256) and `src/CsSshClient.Desktop/Assets/app.ico` (multi-size 16/24/32/48/64/128/256) generated with ImageMagick 7.1.1-22.
+- Wired icon into Desktop: `ApplicationIcon` + `AvaloniaResource` in `src/CsSshClient.Desktop/CsSshClient.Desktop.csproj`; `Window.Icon` set on MainWindow/About/AdvancedOptions/Diagnostics/HostKey/SecretPrompt windows.
+- Verification: `dotnet build CsSshClient.slnx -c Debug` PASS; `dotnet test CsSshClient.slnx --no-build` PASS (Core 200, Desktop 155, Ssh 153 passed/4 skipped Unix-only, 0 failed); `dotnet format CsSshClient.slnx --verify-no-changes --verbosity diagnostic` PASS (0 files formatted); `pwsh -NoProfile -File tools/dev.ps1 check` PASS (verdict PASS, exit 0). Manual GUI confirmation (window title bar/taskbar/Windows Explorer exe icon) not runnable in this headless agent session; requires user visual confirmation.
+
 ## 0.2.37 (complete)
 
 - Tag: `v0.2.37` (commit `b73dc4e`)
