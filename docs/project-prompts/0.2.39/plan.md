@@ -75,9 +75,10 @@ pwsh -NoProfile -File tools/dev.ps1 check-security
 
 ## Outcome / source references
 
-- Status: complete (T1-T4 done; tag `v0.2.39` created on final task commit after verification).
+- Status: complete (T1-T4 done; tag `v0.2.39` created on final task commit `63bd00a` after verification).
 - T2: `XtermSharp.Net.Avalonia` bumped `[0.2.19]` -> `[0.2.45]`; `TerminalBridge` namespace updated to `XtermSharp.Net.Bridge` in Desktop source/tests.
 - T3: `Roslynator.Analyzers` `5.1.0` -> `5.1.1`, `Meziantou.Analyzer` `3.0.359` -> `3.0.367`; build clean (no new analyzer findings).
 - T4: version bumped to `0.2.39`; changelog/AGENTS updated.
 - Verification (2026-12-30): `dotnet build CsSshClient.slnx -c Debug` PASS (0 warnings, 0 errors); `dotnet test CsSshClient.slnx --no-build` PASS (Core 200, Desktop 155, Ssh 153 passed/4 skipped Unix-only, 0 failed); `dotnet format CsSshClient.slnx --verify-no-changes --verbosity diagnostic` PASS (clean); `pwsh -NoProfile -File tools/dev.ps1 check` PASS (verdict PASS, exit 0; lint/build/format/analyze/quality-report/test/check-skipped-tests=0; run `tools/.analysis/runs/20261230-134042-check`); `pwsh -NoProfile -File tools/dev.ps1 check-security` PASS (verdict PASS, exit 0; devskim/semgrep/opengrep/audit/gitleaks/osv-scanner all 0; run `tools/.analysis/runs/20261230-134416-check-security`).
 - Source: user request (2026-12-30) + decisions (keep Logging.Abstractions 8.0.3; xunit major bump split to `docs/projects/20261230-1328-xunit-v3-mtp-off-major-update/`).
+

@@ -35,8 +35,9 @@
 
 ## Outcome
 
-- Status: complete (T1-T4 done; tag `v0.2.39` created on final task commit after verification).
+- Status: complete (T1-T4 done; tag `v0.2.39` created on final task commit `63bd00a` after verification).
 - Source: user request (2026-12-30); decisions recorded (Logging.Abstractions keep 8.0.3; xunit major bump split out to `docs/projects/20261230-1328-xunit-v3-mtp-off-major-update/`).
 - T2: `XtermSharp.Net.Avalonia` `[0.2.19]` -> `[0.2.45]`; namespace adapted to `XtermSharp.Net.Bridge`.
 - T3: `Roslynator.Analyzers` `5.1.0` -> `5.1.1`, `Meziantou.Analyzer` `3.0.359` -> `3.0.367`; no new findings.
 - Verification (2026-12-30): build/test/format/dev.ps1 check/check-security PASS (see Verification section).
+

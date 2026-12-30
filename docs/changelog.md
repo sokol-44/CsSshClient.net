@@ -5,7 +5,7 @@ references the versioned spec / task log that produced it.
 
 ## 0.2.39 (complete)
 
-- Tag: `v0.2.39` (pending; created on this task commit after verification - hash recorded in follow-up docs commit)
+- Tag: `v0.2.39` (commit `63bd00a`)
 - Dependency updates only (user request 2026-12-30, version docs `docs/project-prompts/0.2.39-*`); no unrelated fixes/features.
 - Updated `XtermSharp.Net.Avalonia` NuGet from `[0.2.19]` to `[0.2.45]` (transitive `XtermSharp.Net`/`.Skia`/`.Fonts.Universal` 0.2.45). Adapted Desktop source/tests to XtermSharp namespace move (`TerminalBridge`/bridge types now `XtermSharp.Net.Bridge`; replaced `using XtermSharp.Net.Avalonia.Bridge`).
 - Updated analyzer packages: `Roslynator.Analyzers` `5.1.0` -> `5.1.1`, `Meziantou.Analyzer` `3.0.359` -> `3.0.367` (no new findings).
@@ -908,6 +908,7 @@ references the versioned spec / task log that produced it.
   read loop, resize), TOFU `KnownHostsVerifier`, keyboard-interactive + lazy
   password auth, native OpenSSH/.ppk key loading (SSH.NET 2026.0.1 parses .ppk
   v2/v3 itself; no custom adapter).
+
 
 
 
