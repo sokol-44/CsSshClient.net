@@ -4,6 +4,7 @@
         Width="560" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource AppSurfaceBrush}"
+        Icon="/Assets/app-icon-256.png"
         Title="Host key verification">
     <StackPanel Margin="18" Spacing="12">
         <Border x:Name="WarningBanner" Classes="danger-banner" BorderThickness="3,0,0,0" CornerRadius="4" Padding="10" IsVisible="False">

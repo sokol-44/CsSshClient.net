@@ -25,12 +25,17 @@
   </ItemGroup>
 
   <!-- 0.2.0: terminal fonts now bundled by XtermSharp.Net.Avalonia (Task 13). -->
+  <!-- 0.2.38: application/window icon (app.ico for Windows exe, PNG for Avalonia Window.Icon). -->
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
 
   <!-- 0.1.36: generate built-in metadata for the About dialog. $(Version) in

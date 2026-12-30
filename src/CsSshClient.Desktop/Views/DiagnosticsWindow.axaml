@@ -6,7 +6,8 @@
         x:DataType="vm:DiagnosticsViewModel"
         Width="860" Height="520" MinWidth="520" MinHeight="300"
         Background="{DynamicResource AppSurfaceBrush}"
-        Title="CsSshClient — Diagnostics">
+        Icon="/Assets/app-icon-256.png"
+        Title="CsSshClient - Diagnostics">
 
     <DockPanel>
         <!-- Toolbar -->

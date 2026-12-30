@@ -14,7 +14,7 @@
 
 - [x] T1 - Version prompt setup: create `docs/project-prompts/0.2.38-app-icon.md`, `docs/project-prompts/0.2.38/plan.md`, `docs/project-prompts/0.2.38/todo.md`; confirm source asset (`docs/CsSshClient.net.png`, 2048x2048 RGBA).
 - [x] T2 - Produce icon assets: generate resized PNG/ICO assets from `docs/CsSshClient.net.png` under `src/CsSshClient.Desktop/Assets/`; record sizes/tool used.
-- [ ] T3 - Wire Desktop icon: set `ApplicationIcon` in `CsSshClient.Desktop.csproj`; set `Window.Icon` in `MainWindow.axaml` (and other top-level windows if any); ensure resource inclusion is correct.
+- [x] T3 - Wire Desktop icon: set `ApplicationIcon` in `CsSshClient.Desktop.csproj`; set `Window.Icon` in `MainWindow.axaml` (and other top-level windows if any); ensure resource inclusion is correct.
 - [ ] T4 - Verification + docs: run build/tests/format/check; manual visual confirmation (window title bar, taskbar, Windows exe icon); update `CHANGELOG.md` and affected docs; record outcomes.
 
 ## Verification

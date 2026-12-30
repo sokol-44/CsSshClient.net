@@ -8,6 +8,7 @@
         Width="780" Height="580" MinWidth="580" MinHeight="440"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource AppSurfaceBrush}"
+        Icon="/Assets/app-icon-256.png"
         Title="Information">
 
     <DockPanel>
