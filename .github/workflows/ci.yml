@@ -64,3 +64,91 @@ jobs:
           path: "**/TestResults/*.trx"
           if-no-files-found: ignore
           retention-days: 7
+
+  sonar:
+    name: sonar-analysis
+    # Never expose OIDC/tokens to untrusted fork PRs.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', 'Directory.Build.props') }}
+          restore-keys: ${{ runner.os }}-nuget-
+
+      - name: Cache SonarQube Cloud packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.sonar/cache
+            .sonar/scanner
+          key: ${{ runner.os }}-sonar-12.2.0
+          restore-keys: |
+            ${{ runner.os }}-sonar-
+
+      - name: Install pinned SonarScanner for .NET
+        run: |
+          if [ ! -f ".sonar/scanner/dotnet-sonarscanner" ]; then
+            dotnet tool install dotnet-sonarscanner \
+              --tool-path .sonar/scanner \
+              --version 12.2.0
+          fi
+
+      - name: Authenticate to SonarQube Cloud (secretless OIDC)
+        id: sonar-auth
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+        with:
+          project-key: sokol-44_CsSshClient.net
+
+      - name: Build, test with coverage, and run SonarQube Cloud analysis
+        env:
+          SONAR_SCANNER_HOME: ${{ github.workspace }}/.sonar/scanner
+        run: |
+          set -euo pipefail
+          SCANNER="$SONAR_SCANNER_HOME/dotnet-sonarscanner"
+          "$SCANNER" begin \
+            /o:"sokol-44" \
+            /k:"sokol-44_CsSshClient.net" \
+            /d:sonar.token="$SONAR_TOKEN" \
+            /d:sonar.scanner.scanAll=false \
+            /d:sonar.cs.cobertura.reportsPaths="**/TestResults/**/coverage.cobertura.xml" \
+            /d:sonar.cs.vstest.reportsPaths="**/TestResults/**/*.trx" \
+            /d:sonar.coverage.exclusions="**/tests/**,**/DiagnosticsHarness/**,**/*.g.cs" \
+            /d:sonar.cpd.exclusions="**/tests/**,**/DiagnosticsHarness/**" \
+            /d:sonar.exclusions="**/obj/**,**/bin/**,**/*.g.cs,**/*.Designer.cs" \
+            /d:sonar.qualitygate.wait=true \
+            /d:sonar.qualitygate.timeout=300
+          dotnet restore CsSshClient.slnx
+          dotnet build CsSshClient.slnx -c Debug --no-restore
+          dotnet test CsSshClient.slnx -c Debug --no-build \
+            --collect:"XPlat Code Coverage" \
+            --results-directory TestResults/coverage \
+            --logger "trx;LogFileName=test-results.trx"
+          "$SCANNER" end /d:sonar.token="$SONAR_TOKEN"
+
+      - name: Upload Sonar debug artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sonar-debug-logs
+          if-no-files-found: ignore
+          path: |
+            .sonarqube/out/**
+            TestResults/**
