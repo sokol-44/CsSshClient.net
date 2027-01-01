@@ -3,6 +3,15 @@
 All notable changes of C#sshClient.net releases are documented here; each entry
 references the versioned spec / task log that produced it.
 
+## 0.2.40 (complete)
+
+- Tag: `v0.2.40` (commit `TBD`)
+- SonarQube local CLI + GitHub Actions CI integration only (workspace project `docs/projects/20270101-1833-sonar-local-and-github-ci-integration/`, version docs `docs/project-prompts/0.2.40-*`); no product C# behavior changes.
+- Local setup: `.gitignore` ignores local `.sonar-config.json` (machine-specific SonarQube Cloud binding for `sokol-44_CsSshClient.net`); `tools/hooks/pre-commit` now runs line-ending normalization then `sonar hook git-pre-commit` (secrets scan; skips with warning when `sonar` is missing; `gitleaks` remains manual); `docs/development/dev-commands.md` updated.
+- CI: added additive `sonar-analysis` job to `.github/workflows/ci.yml` (existing 3-OS build-test unchanged). Job uses secretless GitHub OIDC (`SonarSource/sonarqube-auth-action@v1.2.0`, SHA-pinned), `dotnet-sonarscanner 12.2.0`, `fetch-depth: 0`, `sonar.scanner.scanAll=false`, Coverlet Cobertura + TRX import, `sonar.qualitygate.wait=true`; skips fork PRs; minimal permissions (`contents: read`, `id-token: write` on sonar job only).
+- Live verification: GitHub Actions runs 53192577374 (`a7526ae`) and 53193195001 (`628edbd`, TRX-import fix) green. SonarCloud quality gate PASSED on `master` (coverage 68.5, line 70.9, branch 61.9, tests 512, skipped 1, failures/errors 0). Automatic Analysis disabled for `sokol-44_CsSshClient.net` before CI scanner runs.
+- Verification (2027-01-01): `dotnet build CsSshClient.slnx -c Debug` PASS (0 warnings, 0 errors); `dotnet test CsSshClient.slnx --no-build` PASS (Core 200, Desktop 155, Ssh 156 passed/1 skipped, 0 failed); `dotnet format CsSshClient.slnx --verify-no-changes --verbosity diagnostic` PASS; `pwsh -NoProfile -File tools/dev.ps1 check` PASS.
+
 ## 0.2.39 (complete)
 
 - Tag: `v0.2.39` (commit `63bd00a`)

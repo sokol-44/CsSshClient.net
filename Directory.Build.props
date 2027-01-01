@@ -15,7 +15,7 @@
     <NuGetAuditMode>all</NuGetAuditMode>
     <NuGetAuditLevel>moderate</NuGetAuditLevel>
     <!-- Semantic Versioning (see docs/changelog.md "Current version"); versioned build-prompts live in docs/project-prompts/<Version>-<slug>.md, spec sets in docs/prompt/<Version>/. -->
-    <Version>0.2.39</Version>
+    <Version>0.2.40</Version>
   </PropertyGroup>
 
   <ItemGroup>
