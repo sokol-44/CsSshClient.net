@@ -139,7 +139,6 @@ jobs:
           dotnet build CsSshClient.slnx -c Debug --no-restore
           dotnet test CsSshClient.slnx -c Debug --no-build \
             --collect:"XPlat Code Coverage" \
-            --results-directory TestResults/coverage \
             --logger "trx;LogFileName=test-results.trx"
           "$SCANNER" end /d:sonar.token="$SONAR_TOKEN"
 
@@ -151,4 +150,4 @@ jobs:
           if-no-files-found: ignore
           path: |
             .sonarqube/out/**
-            TestResults/**
+            **/TestResults/**
