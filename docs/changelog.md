@@ -5,7 +5,7 @@ references the versioned spec / task log that produced it.
 
 ## 0.2.40 (complete)
 
-- Tag: `v0.2.40` (commit `TBD`)
+- Tag: `v0.2.40` (commit `27f2912`)
 - SonarQube local CLI + GitHub Actions CI integration only (workspace project `docs/projects/20270101-1833-sonar-local-and-github-ci-integration/`, version docs `docs/project-prompts/0.2.40-*`); no product C# behavior changes.
 - Local setup: `.gitignore` ignores local `.sonar-config.json` (machine-specific SonarQube Cloud binding for `sokol-44_CsSshClient.net`); `tools/hooks/pre-commit` now runs line-ending normalization then `sonar hook git-pre-commit` (secrets scan; skips with warning when `sonar` is missing; `gitleaks` remains manual); `docs/development/dev-commands.md` updated.
 - CI: added additive `sonar-analysis` job to `.github/workflows/ci.yml` (existing 3-OS build-test unchanged). Job uses secretless GitHub OIDC (`SonarSource/sonarqube-auth-action@v1.2.0`, SHA-pinned), `dotnet-sonarscanner 12.2.0`, `fetch-depth: 0`, `sonar.scanner.scanAll=false`, Coverlet Cobertura + TRX import, `sonar.qualitygate.wait=true`; skips fork PRs; minimal permissions (`contents: read`, `id-token: write` on sonar job only).
@@ -917,6 +917,7 @@ references the versioned spec / task log that produced it.
   read loop, resize), TOFU `KnownHostsVerifier`, keyboard-interactive + lazy
   password auth, native OpenSSH/.ppk key loading (SSH.NET 2026.0.1 parses .ppk
   v2/v3 itself; no custom adapter).
+
 
 
 

@@ -28,6 +28,7 @@
 
 ## Outcome
 
-- Status: complete (T1-T4 done).
+- Status: complete (T1-T4 done; tag `v0.2.40` on final task commit `27f2912`).
 - Commits: `8efbdff` (T2 local hook/setup), `a7526ae` (T3 CI sonar job), `628edbd` (T3 TRX import fix), final task commit tagged `v0.2.40`.
 - Notes: Automatic Analysis disabled for CsSshClient.net before CI scanner runs. XtermSharp.Net Sonar CI/hook/CRLF work remains deferred/separate.
+

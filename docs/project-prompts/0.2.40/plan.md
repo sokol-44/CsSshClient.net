@@ -57,7 +57,8 @@ Live CI/Sonar verification:
 
 ## Outcome / source references
 
-- Status: complete (T1-T4 done; tag `v0.2.40` on final task commit).
+- Status: complete (T1-T4 done; tag `v0.2.40` on final task commit `27f2912`).
 - T2 commit: `8efbdff chore(sonar): add local CLI binding ignore and secrets pre-commit hook` (pushed). Local verification: hook exit 0 on clean staged file; fake staged `sqp_...` canary blocked (hook exit 1, masked); direct `sonar analyze secrets` exit 51; clean scan exit 0.
 - T3 commits: `a7526ae ci: add SonarQube Cloud analysis job`, `628edbd ci: preserve per-project test result files in Sonar job` (pushed). CI runs: https://github.com/sokol-44/CsSshClient.net/actions/runs/53192577374 (green), https://github.com/sokol-44/CsSshClient.net/actions/runs/53193195001 (green). SonarCloud: QG PASSED, coverage 68.5 / line 70.9 / branch 61.9, tests 512, skipped 1, failures 0, errors 0, ncloc 8428.
 - T4: version/docs/changelog/AGENTS updated in this version.
+
