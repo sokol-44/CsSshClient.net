@@ -541,7 +541,9 @@ standalone `tools/glyph-audit.ps1` duplicate was removed in 0.2.36.
 install-hooks — set `git config core.hooksPath tools/hooks`.
 Example: pwsh -NoProfile -File tools/dev.ps1 install-hooks
 Time: < 1 s (one `git config` write).
-The hook converts bare LF to CRLF in staged first-party text files.
+The hook converts bare LF to CRLF in staged first-party text files, then runs
+`sonar hook git-pre-commit` to scan staged files for secrets (skips the Sonar
+step with a warning when `sonar` is not on `PATH`; `gitleaks` stays manual).
 
 ```powershell
 # Install the version-controlled pre-commit hook (one git config write).
@@ -550,8 +552,9 @@ just install-hooks
 git config --get core.hooksPath
 ```
 
-The hook itself stays at `tools/hooks/pre-commit` ->
-`tools/hooks/Normalize-LineEndings.ps1` (fixed path).
+The hook itself stays at `tools/hooks/pre-commit`; it runs
+`tools/hooks/Normalize-LineEndings.ps1` (fixed path) and then the Sonar
+pre-commit secret scan.
 
 ### lint
 

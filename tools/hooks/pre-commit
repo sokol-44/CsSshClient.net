@@ -1,4 +1,13 @@
 #!/bin/sh
 # Normalize line endings (LF -> CRLF) for staged first-party text files.
 repo_root=$(git rev-parse --show-toplevel)
-exec pwsh -NoProfile -File "$repo_root/tools/hooks/Normalize-LineEndings.ps1" "$@"
+pwsh -NoProfile -File "$repo_root/tools/hooks/Normalize-LineEndings.ps1" "$@"
+normalize_status=$?
+if [ "$normalize_status" -ne 0 ]; then
+    exit "$normalize_status"
+fi
+
+# SonarQube CLI: scan staged files for secrets (gitleaks stays manual-only).
+SONAR_BIN=$(command -v sonar 2>/dev/null || :)
+[ -z "$SONAR_BIN" ] && { echo "sonarqube-cli not found, skipping Sonar secrets scan"; exit 0; }
+"$SONAR_BIN" hook git-pre-commit
