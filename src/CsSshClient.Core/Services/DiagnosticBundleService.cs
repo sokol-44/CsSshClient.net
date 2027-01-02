@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace CsSshClient.Core.Services;
 
@@ -9,7 +10,7 @@ namespace CsSshClient.Core.Services;
 /// Builds a diagnostic zip bundle (0.2.6) from allowlisted/sanitized entries.
 /// Secrets must be excluded by construction; text entries are re-sanitized on export.
 /// </summary>
-public static class DiagnosticBundleService
+public static partial class DiagnosticBundleService
 {
     /// <summary>Current diagnostic bundle manifest format version.</summary>
     public const int FormatVersion = 1;
@@ -311,9 +312,11 @@ public static class DiagnosticBundleService
         return string.Join(Environment.NewLine, lines);
     }
 
+    private const int RedactionRegexTimeoutMs = 500;
     private static readonly JsonSerializerOptions ManifestJsonOptions = new() { WriteIndented = true };
-    private static readonly System.Text.RegularExpressions.Regex UrlUserInfoRegex =
-        new(@"(https?://)([^@\s/]+)@", System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    [GeneratedRegex(@"(https?://)([^@\s/]+)@", RegexOptions.CultureInvariant, RedactionRegexTimeoutMs)]
+    private static partial Regex UrlUserInfoRegex();
 
     /// <summary>Redacts sensitive tokens from a single diagnostic text line.</summary>
     private static string RedactLine(string line)
@@ -331,7 +334,7 @@ public static class DiagnosticBundleService
             }
         }
         // Redact user:pass@ in URLs
-        line = UrlUserInfoRegex.Replace(line, "$1<redacted>@");
+        line = UrlUserInfoRegex().Replace(line, "$1<redacted>@");
         // Redact home paths
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (!string.IsNullOrWhiteSpace(home))

@@ -12,7 +12,7 @@ namespace CsSshClient.Core.Services;
 /// callback. Signal handlers do no file I/O — they only set a flag and wake
 /// the consumer. Core-only (BCL), so both Desktop and RigProbe can share it.
 /// </summary>
-public sealed class DumpAndExitService : IDisposable
+public sealed partial class DumpAndExitService : IDisposable
 {
     /// <summary>Windows named event used by dev wrappers to request a dump.</summary>
     public const string WindowsEventName = @"Global\CsSshClient_DumpAndExit";
@@ -420,20 +420,27 @@ public sealed class DumpAndExitService : IDisposable
         }
     }
 
-    private static readonly Regex PipePathPattern = new(@"\\\\\.\\pipe\\[^\s,;]+",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
-    private static readonly Regex SecretAssignmentPattern = new(@"(SSH_AUTH_SOCK|passphrase|password)\s*=\s*[^\s;]+",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    private const int RedactionRegexTimeoutMs = 500;
+
+    [GeneratedRegex(@"\\\\\.\\pipe\\[^\s,;]+",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, RedactionRegexTimeoutMs)]
+    private static partial Regex PipePathPattern();
+
+    [GeneratedRegex(@"(SSH_AUTH_SOCK|passphrase|password)\s*=\s*[^\s;]+",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, RedactionRegexTimeoutMs)]
+    private static partial Regex SecretAssignmentPattern();
+
     // 0.1.40: redact URL userinfo (user:password@) while keeping the host/port.
-    private static readonly Regex UrlUserInfoPattern = new(@"([a-z][a-z0-9+.-]*://)[^/@\s]+@",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    [GeneratedRegex(@"([a-z][a-z0-9+.-]*://)[^/@\s]+@",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, RedactionRegexTimeoutMs)]
+    private static partial Regex UrlUserInfoPattern();
 
     /// <summary>Strips pipe paths, secret-like assignments and URL userinfo from dump text.</summary>
     private static string Redact(string value)
     {
         if (string.IsNullOrEmpty(value)) return value;
-        var text = PipePathPattern.Replace(value, @"\\.\pipe\<redacted>");
-        text = SecretAssignmentPattern.Replace(text, "$1=<redacted>");
-        return UrlUserInfoPattern.Replace(text, "$1<redacted>@");
+        var text = PipePathPattern().Replace(value, @"\\.\pipe\<redacted>");
+        text = SecretAssignmentPattern().Replace(text, "$1=<redacted>");
+        return UrlUserInfoPattern().Replace(text, "$1<redacted>@");
     }
 }
