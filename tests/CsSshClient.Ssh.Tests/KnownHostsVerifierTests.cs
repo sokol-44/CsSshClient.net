@@ -175,7 +175,7 @@ public sealed class KnownHostsVerifierTests : IDisposable
     {
         // A file where the storage directory should be makes CreateDirectory throw.
         var blockerDir = Path.Combine(Path.GetTempPath(), "tofu-block-" + Guid.NewGuid().ToString("N"));
-        File.WriteAllText(blockerDir, "not a directory");
+        await File.WriteAllTextAsync(blockerDir, "not a directory", Ct);
         try
         {
             using var storage = new JsonSessionStorage(blockerDir);

@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using CsSshClient.Core.CommandLine;
 using CsSshClient.Core.Interfaces;
 using CsSshClient.Core.Models;
+using CsSshClient.Core.Services;
 using CsSshClient.Desktop.Services;
 
 namespace CsSshClient.Desktop.ViewModels;
@@ -197,7 +198,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Tabs[index] = form;
         SelectedTab = form;
         // DisconnectAsync already disposed the transport; this is idempotent cleanup.
-        _ = terminal.DisposeAsync();
+        _ = DisposeTerminalAsync(terminal);
+    }
+
+    /// <summary>Disposes the replaced terminal without leaking a faulted <see cref="ValueTask"/>.</summary>
+    private static async Task DisposeTerminalAsync(TerminalViewModel terminal)
+    {
+        try
+        {
+            await terminal.DisposeAsync().ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or ObjectDisposedException)
+        {
+            DebugLog.Emit(DiagnosticLevel.Basic, $"terminal cleanup failed ({ex.GetType().Name}): {ex.Message}");
+        }
     }
 
     /// <summary>Closes a tab, disposing its session; keeps at least one tab open (docs/prompt/0.1.0/04 §2).</summary>

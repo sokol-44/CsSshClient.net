@@ -103,7 +103,7 @@ public sealed class FileTransferServiceTests
         var factory = new FakeFactory();
         var service = NewService(factory);
         using var cts = new CancellationTokenSource();
-        cts.Cancel();
+        await cts.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => service.ListDirectoryAsync(".", null, cts.Token)); // explicit test-owned token

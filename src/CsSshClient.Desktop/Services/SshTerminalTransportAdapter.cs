@@ -1,4 +1,5 @@
 using CsSshClient.Core.Interfaces;
+using CsSshClient.Core.Services;
 using XtermSharp.Net;
 
 namespace CsSshClient.Desktop.Services;
@@ -39,7 +40,21 @@ public sealed class SshTerminalTransportAdapter : ITerminalTransport
     {
         if (userInput.IsEmpty) return;
         // ISshSession.SendAsync copies/queues; fire-and-forget (transport seam is sync).
-        _ = _session.SendAsync(userInput.ToArray());
+        _ = SendFireAndForgetAsync(userInput.ToArray());
+    }
+
+    /// <summary>Sends queued input without leaking a faulted <see cref="ValueTask"/>.</summary>
+    private async Task SendFireAndForgetAsync(byte[] data)
+    {
+        try
+        {
+            await _session.SendAsync(data).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or ObjectDisposedException or InvalidOperationException or OperationCanceledException)
+        {
+            // Transport seam has no error channel; connection state surfaces via Disconnected.
+            DebugLog.Emit(DiagnosticLevel.Detailed, $"terminal send failed ({ex.GetType().Name}): {ex.Message}");
+        }
     }
 
     /// <inheritdoc/>

@@ -47,8 +47,10 @@ internal sealed class PromptPasswordAuthenticationMethod : AuthenticationMethod
         DebugLog.Emit(DiagnosticLevel.Basic, $"server selected password authentication for '{_username}'; prompting");
 
         // Runs on an SSH.NET worker thread; block on the UI callback deliberately.
+#pragma warning disable VSTHRD002 // SSH.NET authentication callback contract is synchronous on a worker thread
         var password = _promptCallback($"Password for {_username}:", true)
             .ConfigureAwait(false).GetAwaiter().GetResult();
+#pragma warning restore VSTHRD002
 
         if (password is null)
         {

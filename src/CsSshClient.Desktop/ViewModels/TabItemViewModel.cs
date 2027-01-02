@@ -7,7 +7,7 @@ namespace CsSshClient.Desktop.ViewModels;
 /// <see cref="QuickConnectViewModel"/> (new connection form) or a
 /// <see cref="TerminalViewModel"/> (active session).
 /// </summary>
-public abstract partial class TabItemViewModel : ObservableObject
+public abstract partial class TabItemViewModel : ObservableObject, IAsyncDisposable
 {
     /// <summary>Tab header text.</summary>
     [ObservableProperty]
@@ -16,5 +16,9 @@ public abstract partial class TabItemViewModel : ObservableObject
     /// <summary>
     /// Releases tab-owned resources (SSH session, bridge). Default: nothing.
     /// </summary>
-    public virtual ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    public virtual ValueTask DisposeAsync()
+    {
+        GC.SuppressFinalize(this);
+        return ValueTask.CompletedTask;
+    }
 }

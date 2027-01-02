@@ -119,7 +119,7 @@ public sealed class JsonSessionStorageTests : IDisposable
     {
         using var storage = NewStorage();
         using var cts = new CancellationTokenSource();
-        cts.Cancel();
+        await cts.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => storage.SaveProfilesAsync([new SessionProfile { Host = "h" }], cts.Token));
         Assert.False(File.Exists(Path.Combine(_dir, "sessions.json")));

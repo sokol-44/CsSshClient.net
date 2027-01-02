@@ -113,7 +113,11 @@ public partial class App : Application
             {
                 try
                 {
+                    // Avalonia's Exit event is synchronous; the bounded wait runs on a
+                    // thread-pool task so it cannot deadlock on the UI dispatcher.
+#pragma warning disable VSTHRD002
                     Task.Run(() => rootVm.ShutdownAsync()).Wait(TimeSpan.FromSeconds(10));
+#pragma warning restore VSTHRD002
                 }
                 catch (Exception ex)
                 {

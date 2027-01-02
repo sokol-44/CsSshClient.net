@@ -129,7 +129,7 @@ public sealed class SshChecklistGapTests : IDisposable
 
         var connect = session.ConnectAsync(profile, 80, 24, cts.Token);
         await Task.Delay(300, CT); // let TCP + ident exchange happen
-        cts.Cancel();
+        await cts.CancelAsync();
 
         var done = await Task.WhenAny(connect, Task.Delay(TimeSpan.FromSeconds(10), CT));
         Assert.True(done == connect, "Cancelled connect hung >10 s.");

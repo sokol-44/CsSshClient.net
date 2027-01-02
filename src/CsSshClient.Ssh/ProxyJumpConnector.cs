@@ -21,6 +21,7 @@ internal interface IJumpForward
 }
 
 /// <summary>Production <see cref="IJumpForward"/> backed by SSH.NET local forwarding.</summary>
+#pragma warning disable CA1001 // ForwardedPortLocal is owned/disposed by its SshClient; ProxyJumpConnector stops it first
 internal sealed class SshJumpForward : IJumpForward
 {
     private readonly ForwardedPortLocal _port;
@@ -45,6 +46,7 @@ internal sealed class SshJumpForward : IJumpForward
     /// <inheritdoc/>
     public void Stop() => _port.Stop();
 }
+#pragma warning restore CA1001
 
 /// <summary>
 /// Composes a ProxyJump chain from SSH.NET primitives (0.1.34 T4): each hop is

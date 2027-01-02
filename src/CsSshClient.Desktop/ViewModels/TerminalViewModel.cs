@@ -516,8 +516,10 @@ public sealed partial class TerminalViewModel : TabItemViewModel
     /// <summary>Disposes bridge + session (tab close / app shutdown).</summary>
     public override async ValueTask DisposeAsync()
     {
+        GC.SuppressFinalize(this);
         if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
+            await base.DisposeAsync().ConfigureAwait(false);
             return;
         }
 
@@ -547,5 +549,6 @@ public sealed partial class TerminalViewModel : TabItemViewModel
 
         // Closed tabs report disconnected; late events can no longer change state.
         IsConnected = false;
+        await base.DisposeAsync().ConfigureAwait(false);
     }
 }

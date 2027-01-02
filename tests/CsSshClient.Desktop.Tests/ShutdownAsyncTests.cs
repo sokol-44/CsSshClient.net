@@ -31,7 +31,9 @@ public sealed class ShutdownAsyncTests
         vm.Tabs.Add(new YieldingTab());
 
         // Simulates the app-exit pattern: blocking wait on a worker thread.
+#pragma warning disable VSTHRD002 // intentional app-exit wait pattern under test
         var ex = Record.Exception(() => Task.Run(() => vm.ShutdownAsync(), TestContext.Current.CancellationToken).Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+#pragma warning restore VSTHRD002
 
         Assert.Null(ex);
     }
@@ -51,6 +53,7 @@ public sealed class ShutdownAsyncTests
         {
             await Task.Yield();
             await Task.Delay(10, TestContext.Current.CancellationToken).ConfigureAwait(false);
+            await base.DisposeAsync().ConfigureAwait(false);
         }
     }
 }

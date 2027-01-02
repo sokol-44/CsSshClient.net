@@ -161,7 +161,7 @@ public static class ProxyJumpParser
 
         // IPv6 literals are unsupported here (colon ambiguity), same
         // explicit rejection as the forward-spec parser (0.1.34 T1).
-        if (remainder.Contains('[') || remainder.Contains(']') || remainder.Count(c => c == ':') > 1)
+        if (remainder.Contains('[') || remainder.Contains(']') || (colon > 0 && remainder.AsSpan(0, colon).Contains(':')))
         {
             error = $"ambiguous ProxyJump host '{remainder}' (IPv6 is not supported)";
             return false;

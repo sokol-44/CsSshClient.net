@@ -258,12 +258,11 @@ public sealed class FileTransferViewModelTests : IDisposable
         }
 
         /// <inheritdoc/>
-        public Task DownloadAsync(string remotePath, Stream destination, IProgress<ulong>? progress = null, CancellationToken ct = default)
+        public async Task DownloadAsync(string remotePath, Stream destination, IProgress<ulong>? progress = null, CancellationToken ct = default)
         {
             DownloadPath = remotePath;
-            destination.Write(DownloadPayload);
+            await destination.WriteAsync(DownloadPayload.AsMemory(), ct);
             progress?.Report((ulong)DownloadPayload.Length);
-            return Task.CompletedTask;
         }
 
         /// <inheritdoc/>
@@ -301,11 +300,10 @@ public sealed class FileTransferViewModelTests : IDisposable
         }
 
         /// <inheritdoc/>
-        public Task ScpDownloadAsync(string remotePath, Stream destination, IProgress<ulong>? progress = null, CancellationToken ct = default)
+        public async Task ScpDownloadAsync(string remotePath, Stream destination, IProgress<ulong>? progress = null, CancellationToken ct = default)
         {
             DownloadPath = remotePath;
-            destination.Write(DownloadPayload);
-            return Task.CompletedTask;
+            await destination.WriteAsync(DownloadPayload.AsMemory(), ct);
         }
 
         /// <inheritdoc/>

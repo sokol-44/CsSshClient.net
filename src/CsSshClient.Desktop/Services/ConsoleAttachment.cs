@@ -106,7 +106,12 @@ public static class ConsoleAttachment
 
         if (OperatingSystem.IsWindows())
         {
-            MessageBoxW(IntPtr.Zero, usage, "CsSshClient - usage", MessageBoxFlags);
+            var shown = MessageBoxW(IntPtr.Zero, usage, "CsSshClient - usage", MessageBoxFlags);
+            if (shown == 0)
+            {
+                // Best effort: usage.txt above already holds the full text.
+                DebugLog.Emit(DiagnosticLevel.Detailed, "usage message box could not be shown");
+            }
         }
     }
 

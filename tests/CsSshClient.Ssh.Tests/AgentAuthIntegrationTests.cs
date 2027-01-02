@@ -310,12 +310,12 @@ public sealed class AgentAuthIntegrationTests : IDisposable
         /// <summary>Stops the server loop.</summary>
         public async ValueTask DisposeAsync()
         {
-            _cts.Cancel();
+            await _cts.CancelAsync();
             // Unblock WaitForConnectionAsync by connecting once and closing.
             try
             {
                 using var poke = new NamedPipeClientStream(".", EndpointPath[@"\\.\pipe\".Length..], PipeDirection.InOut);
-                poke.Connect(200);
+                await poke.ConnectAsync(200);
             }
             catch (Exception ex) when (ex is TimeoutException or IOException)
             {

@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
@@ -245,10 +246,15 @@ public sealed class SshAgentClient : IDisposable
     /// <summary>Big-endian SSH string/uint writer for agent requests.</summary>
     private sealed class BlobWriter
     {
-        private readonly MemoryStream _buffer = new();
+        private readonly ArrayBufferWriter<byte> _buffer = new();
 
         /// <summary>Appends one byte.</summary>
-        public void WriteByte(byte value) => _buffer.WriteByte(value);
+        public void WriteByte(byte value)
+        {
+            var span = _buffer.GetSpan(1);
+            span[0] = value;
+            _buffer.Advance(1);
+        }
 
         /// <summary>Appends a uint32 big-endian.</summary>
         public void WriteUInt32(uint value)
@@ -266,7 +272,7 @@ public sealed class SshAgentClient : IDisposable
         }
 
         /// <summary>Returns the accumulated payload.</summary>
-        public byte[] ToArray() => _buffer.ToArray();
+        public byte[] ToArray() => _buffer.WrittenSpan.ToArray();
     }
 
     /// <summary>

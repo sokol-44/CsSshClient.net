@@ -82,7 +82,10 @@ public partial class DiagnosticsWindow : Window
     /// </summary>
     /// <param name="sender">Event sender.</param>
     /// <param name="e">Routed event arguments.</param>
-    private async void OnExportBundleClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private void OnExportBundleClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+        => _ = ExportBundleSafelyAsync();
+
+    private async Task ExportBundleSafelyAsync()
     {
         try
         {

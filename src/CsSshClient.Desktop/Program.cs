@@ -13,7 +13,7 @@ namespace CsSshClient.Desktop;
 /// wiring) lives in <see cref="App.OnFrameworkInitializationCompleted"/>
 /// (see docs/prompt/0.1.0/00-architecture-and-boundaries.md).
 /// </summary>
-internal sealed class Program
+internal static class Program
 {
     /// <summary>
     /// Process entry point. [STAThread] is required by Avalonia's Windows

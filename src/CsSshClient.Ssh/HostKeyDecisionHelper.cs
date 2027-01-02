@@ -33,9 +33,13 @@ internal static class HostKeyDecisionHelper
 
         if (verifier is not null)
         {
+            // SSH.NET host-key handler is synchronous and runs on a worker thread;
+            // the UI callback is awaited there by SSH.NET contract.
+#pragma warning disable VSTHRD002
             e.CanTrust = verifier
                 .VerifyAsync(profile.Host, profile.Port, e, callback)
                 .ConfigureAwait(false).GetAwaiter().GetResult();
+#pragma warning restore VSTHRD002
             // Spec E (level 1): final decision (TOFU detail logged by the verifier).
             emit(DiagnosticLevel.Basic,
                 $"{profile.Host}:{profile.Port} host key {e.HostKeyName}: {(e.CanTrust ? "accepted" : "REJECTED")}");
@@ -57,7 +61,9 @@ internal static class HostKeyDecisionHelper
             IsKeyMismatch: false,
             PreviousFingerprint: null);
 
+#pragma warning disable VSTHRD002 // SSH.NET host-key callback contract is synchronous on a worker thread
         var decision = callback(request).ConfigureAwait(false).GetAwaiter().GetResult();
+#pragma warning restore VSTHRD002
         e.CanTrust = decision != HostKeyDecision.Reject;
         // Spec E (level 1): fingerprint + decision, no verifier configured.
         emit(DiagnosticLevel.Basic,

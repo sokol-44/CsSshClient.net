@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
+using CsSshClient.Core.Services;
 using CsSshClient.Desktop.ViewModels;
 
 namespace CsSshClient.Desktop.Views;
@@ -32,24 +33,37 @@ public partial class AboutWindow : Window
     }
 
     /// <summary>Opens a link row in the system browser.</summary>
-    private async void OnLink(object? sender, RoutedEventArgs e)
+    private void OnLink(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { DataContext: AboutField { IsLink: true, Value: { } url } }
             && TryGetAllowedExternalUri(url, out var uri)
             && TopLevel.GetTopLevel(this)?.Launcher is { } launcher)
         {
-            await launcher.LaunchUriAsync(uri!);
+            _ = LaunchUriSafelyAsync(launcher, uri!);
         }
     }
 
     /// <summary>Opens selected component URL in the system browser.</summary>
-    private async void OnComponentLink(object? sender, RoutedEventArgs e)
+    private void OnComponentLink(object? sender, RoutedEventArgs e)
     {
         if (DataContext is AboutViewModel { SelectedComponent.Url: { } url }
             && TryGetAllowedExternalUri(url, out var uri)
             && TopLevel.GetTopLevel(this)?.Launcher is { } launcher)
         {
-            await launcher.LaunchUriAsync(uri!);
+            _ = LaunchUriSafelyAsync(launcher, uri!);
+        }
+    }
+
+    /// <summary>Launches an allowed URI and logs failures instead of crashing the process.</summary>
+    private static async Task LaunchUriSafelyAsync(Avalonia.Platform.Storage.ILauncher launcher, Uri uri)
+    {
+        try
+        {
+            await launcher.LaunchUriAsync(uri);
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Emit(DiagnosticLevel.Basic, $"external link launch failed ({ex.GetType().Name}): {ex.Message}");
         }
     }
 

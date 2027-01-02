@@ -25,7 +25,7 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
     private static readonly TimeSpan DefaultInitialViewportWait = TimeSpan.FromMilliseconds(50);
 
     private readonly SemaphoreSlim _writeLock = new(1, 1);
-    private readonly object _stateLock = new();
+    private readonly Lock _stateLock = new();
     private readonly Lock _viewportLock = new();
     private readonly TaskCompletionSource<bool> _viewportReadyTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly TimeProvider _timeProvider;
@@ -859,9 +859,13 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
                 // never logged at any level (redaction by construction).
                 DebugLog.Emit(DiagnosticLevel.Detailed,
                     $"key {Path.GetFileName(keyPath)} encrypted or wrong passphrase; prompting (attempt {attempt + 2}/{maxAttempts})");
+                // SSH.NET key loading is synchronous on a worker thread; the UI
+                // passphrase prompt is awaited there by contract.
+#pragma warning disable VSTHRD002
                 passphrase = PromptSecretCallback($"Passphrase for {Path.GetFileName(keyPath)}:", true)
                     .ConfigureAwait(false).GetAwaiter().GetResult()
                     ?? throw new SshAuthenticationException("Passphrase prompt was cancelled.");
+#pragma warning restore VSTHRD002
             }
         }
     }

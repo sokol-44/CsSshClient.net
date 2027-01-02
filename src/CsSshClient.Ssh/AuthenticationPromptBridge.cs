@@ -52,8 +52,11 @@ internal static class AuthenticationPromptBridge
             // never logged at any level (redaction by construction).
             DebugLog.Emit(DiagnosticLevel.Detailed,
                 $"keyboard-interactive: {e.Prompts.Count} prompt(s): {request}");
+            // SSH.NET keyboard-interactive event contract is synchronous on a worker thread.
+#pragma warning disable VSTHRD002
             var response = callback(request, !prompt.IsEchoed)
                 .ConfigureAwait(false).GetAwaiter().GetResult();
+#pragma warning restore VSTHRD002
 
             // A null response (user cancelled) becomes an empty answer, which the
             // server treats as an authentication failure — the desired cancel behavior.

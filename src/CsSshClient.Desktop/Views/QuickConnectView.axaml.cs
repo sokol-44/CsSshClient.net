@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using CsSshClient.Core.Services;
 using CsSshClient.Desktop.ViewModels;
 
 namespace CsSshClient.Desktop.Views;
@@ -29,7 +30,10 @@ public partial class QuickConnectView : UserControl
     /// Opens the modal Advanced options dialog. The View owns window creation;
     /// all field state and validation stay in <see cref="AdvancedOptionsViewModel"/>.
     /// </summary>
-    private async void OnAdvancedOptions(object? sender, RoutedEventArgs e)
+    private void OnAdvancedOptions(object? sender, RoutedEventArgs e)
+        => _ = RunUiActionAsync(ShowAdvancedOptionsAsync);
+
+    private async Task ShowAdvancedOptionsAsync()
     {
         if (DataContext is not QuickConnectViewModel vm
             || TopLevel.GetTopLevel(this) is not Window owner)
@@ -51,7 +55,7 @@ public partial class QuickConnectView : UserControl
     }
 
     /// <summary>Keyboard shortcuts for the saved-sessions sidebar (0.2.28).</summary>
-    private async void OnKeyDownTunnel(object? sender, KeyEventArgs e)
+    private void OnKeyDownTunnel(object? sender, KeyEventArgs e)
     {
         if (DataContext is not QuickConnectViewModel vm)
         {
@@ -69,15 +73,15 @@ public partial class QuickConnectView : UserControl
             && e.Source is ListBoxItem or ListBox)
         {
             // Avoid hijacking Enter from buttons/text inputs that already handle it.
-            await vm.ConnectCommand.ExecuteAsync(null);
             e.Handled = true;
+            _ = RunUiActionAsync(() => vm.ConnectCommand.ExecuteAsync(null));
             return;
         }
 
         if (e.Key == Key.Delete && vm.SelectedProfile is not null && e.Source is ListBoxItem or ListBox)
         {
-            await ConfirmAndDeleteAsync(vm);
             e.Handled = true;
+            _ = RunUiActionAsync(() => ConfirmAndDeleteAsync(vm));
         }
     }
 
@@ -141,7 +145,10 @@ public partial class QuickConnectView : UserControl
     }
 
     /// <summary>Opens the key-file picker filtered for common key formats (docs/prompt/0.1.0/04 §2).</summary>
-    private async void OnBrowseKey(object? sender, RoutedEventArgs e)
+    private void OnBrowseKey(object? sender, RoutedEventArgs e)
+        => _ = RunUiActionAsync(BrowseKeyAsync);
+
+    private async Task BrowseKeyAsync()
     {
         if (DataContext is not QuickConnectViewModel vm || TopLevel.GetTopLevel(this) is not { } top)
         {
@@ -162,6 +169,19 @@ public partial class QuickConnectView : UserControl
         if (files.Count > 0)
         {
             vm.PrivateKeyPath = files[0].TryGetLocalPath();
+        }
+    }
+
+    /// <summary>Runs an async UI event action and logs failures instead of crashing the process.</summary>
+    private static async Task RunUiActionAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Emit(DiagnosticLevel.Basic, $"quick-connect UI action failed ({ex.GetType().Name}): {ex.Message}");
         }
     }
 }

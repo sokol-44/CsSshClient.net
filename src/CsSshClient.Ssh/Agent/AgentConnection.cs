@@ -95,8 +95,11 @@ public sealed class AgentConnection : IDisposable
                 socket.ReceiveTimeout = (int)DefaultIoTimeout.TotalMilliseconds;
                 // Blocking Connect has no timeout overload; bound it via the task.
                 using var cts = new CancellationTokenSource(timeout);
+                // Sync agent API runs on an SSH worker thread; async connect supplies the timeout.
+#pragma warning disable VSTHRD002
                 socket.ConnectAsync(new UnixDomainSocketEndPoint(endpoint.Path), cts.Token)
                     .AsTask().GetAwaiter().GetResult();
+#pragma warning restore VSTHRD002
                 return new AgentConnection(new NetworkStream(socket, ownsSocket: true));
             }
             catch
@@ -144,9 +147,13 @@ public sealed class AgentConnection : IDisposable
             // Write: uint32 BE length + payload, then flush (pipes buffer).
             var header = new byte[4];
             BinaryPrimitives.WriteUInt32BigEndian(header, (uint)payload.Length);
+            // Sync agent API runs on an SSH worker thread; async I/O with
+            // cancellation is the only per-request timeout on named pipes.
+#pragma warning disable VSTHRD002
             _stream.WriteAsync(header, cts.Token).AsTask().GetAwaiter().GetResult();
             _stream.WriteAsync(payload, cts.Token).AsTask().GetAwaiter().GetResult();
             _stream.FlushAsync(cts.Token).GetAwaiter().GetResult();
+#pragma warning restore VSTHRD002
 
             // Read: length prefix validated BEFORE allocating (hostile-agent safety).
             var lenBytes = ReadExactly(4, cts.Token);
@@ -177,7 +184,9 @@ public sealed class AgentConnection : IDisposable
         var offset = 0;
         while (offset < count)
         {
+#pragma warning disable VSTHRD002 // sync agent helper on SSH worker thread; cancellation bounds each read
             var read = _stream.ReadAsync(buffer.AsMemory(offset, count - offset), ct).AsTask().GetAwaiter().GetResult();
+#pragma warning restore VSTHRD002
             if (read == 0)
             {
                 // EOF mid-message: the agent closed the pipe/socket early.
