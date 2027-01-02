@@ -313,7 +313,12 @@ public static partial class DiagnosticBundleService
     }
 
     private const int RedactionRegexTimeoutMs = 500;
-    private static readonly JsonSerializerOptions ManifestJsonOptions = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions ManifestJsonOptions = new()
+    {
+        WriteIndented = true,
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
+    };
 
     [GeneratedRegex(@"(https?://)([^@\s/]+)@", RegexOptions.CultureInvariant, RedactionRegexTimeoutMs)]
     private static partial Regex UrlUserInfoRegex();

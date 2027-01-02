@@ -1,4 +1,5 @@
 #if DEBUG
+using System.Globalization;
 using System.Text;
 using Microsoft.Diagnostics.Runtime;
 
@@ -16,7 +17,7 @@ internal static class ManagedThreadDumper
     public static void AppendManagedThreads(StringBuilder sb)
     {
         sb.AppendLine("--- Managed threads ---");
-        sb.AppendLine($"threadpool_threads={ThreadPool.ThreadCount} threadpool_pending={ThreadPool.PendingWorkItemCount} threadpool_completed={ThreadPool.CompletedWorkItemCount}");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"threadpool_threads={ThreadPool.ThreadCount} threadpool_pending={ThreadPool.PendingWorkItemCount} threadpool_completed={ThreadPool.CompletedWorkItemCount}");
 
         try
         {
@@ -39,13 +40,13 @@ internal static class ManagedThreadDumper
             int gcCount = liveThreads.Count(t => t.IsGc);
             int otherCount = liveThreads.Count - finalizerCount - gcCount;
 
-            sb.AppendLine($"threads_managed={liveThreads.Count} finalizer={finalizerCount} gc={gcCount} other={otherCount}");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"threads_managed={liveThreads.Count} finalizer={finalizerCount} gc={gcCount} other={otherCount}");
 
             foreach (ClrThread thread in liveThreads)
             {
                 string role = GetRole(thread);
 
-                sb.AppendLine($"tid_managed={thread.ManagedThreadId} tid_os={thread.OSThreadId} (0x{thread.OSThreadId:x}) role={role} locks={thread.LockCount}");
+                sb.AppendLine(CultureInfo.InvariantCulture, $"tid_managed={thread.ManagedThreadId} tid_os={thread.OSThreadId} (0x{thread.OSThreadId:x}) role={role} locks={thread.LockCount}");
 
                 if (thread.CurrentException is { } ex)
                 {

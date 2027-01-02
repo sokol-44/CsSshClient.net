@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -50,7 +51,7 @@ internal static class DumpDiagnostics
                 sb.AppendLine($"shutdown_mode={desktop.ShutdownMode}");
                 sb.AppendLine($"main_window={(desktop.MainWindow?.Title is { } t ? Redact(t) : "<null>")}");
                 var windows = desktop.Windows?.ToList() ?? new List<Avalonia.Controls.Window>();
-                sb.AppendLine($"windows_count={windows.Count}");
+                sb.AppendLine(CultureInfo.InvariantCulture, $"windows_count={windows.Count}");
                 foreach (var w in windows)
                 {
                     sb.AppendLine($"window title={Redact(w.Title ?? "")} is_visible={w.IsVisible} is_effectively_enabled={w.IsEffectivelyEnabled} is_focused={w.IsFocused}");

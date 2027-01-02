@@ -36,6 +36,47 @@ public sealed class DiagnosticsConfigAndBundleTests
         finally { try { Directory.Delete(temp, true); } catch { } }
     }
 
+    /// <summary>Config Loader Reads Json Config With Omitted Optional Fields.</summary>
+    [Fact]
+    public void ConfigLoader_ReadsJsonConfigWithOmittedOptionalFields()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "cssh-diagjson-" + Guid.NewGuid().ToString("N"));
+        var appDir = Path.Combine(root, "app");
+        var toolsDir = Path.Combine(root, "tools");
+        Directory.CreateDirectory(appDir);
+        Directory.CreateDirectory(toolsDir);
+        try
+        {
+            var logDir = Path.Combine(root, "logs");
+            var dumpDir = Path.Combine(root, "dumps");
+            var configPath = Path.Combine(toolsDir, "tools-config.json");
+            File.WriteAllText(Path.Combine(root, "CsSshClient.slnx"), "<Solution />");
+            File.WriteAllText(
+                configPath,
+                $$"""
+                {
+                  "version": 1,
+                  "diagnostics": {
+                    "logDirectory": "{{logDir.Replace("\\", "\\\\")}}",
+                    "dumpDirectory": "{{dumpDir.Replace("\\", "\\\\")}}",
+                    "exportDefaultIncludeNativeDumps": true
+                  }
+                }
+                """);
+
+            var resolved = DiagnosticsConfigLoader.Load(baseDirectory: appDir);
+
+            Assert.True(resolved.IsDevRepo);
+            Assert.Equal(Path.GetFullPath(logDir), resolved.Config.LogDirectory);
+            Assert.Equal(Path.GetFullPath(dumpDir), resolved.Config.DumpDirectory);
+            Assert.True(resolved.Config.ExportDefaultIncludeNativeDumps);
+        }
+        finally
+        {
+            try { Directory.Delete(root, true); } catch { }
+        }
+    }
+
     /// <summary>Retention Prunes Old Files Keeps Active.</summary>
     [Fact]
     public void Retention_PrunesOldFiles_KeepsActive()

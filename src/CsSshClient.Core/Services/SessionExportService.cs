@@ -14,6 +14,8 @@ public static class SessionExportService
     {
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
     };
 
     /// <summary>Writes <paramref name="profiles"/> to <paramref name="path"/>.</summary>

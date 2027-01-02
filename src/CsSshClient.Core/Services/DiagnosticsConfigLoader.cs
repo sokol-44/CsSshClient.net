@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace CsSshClient.Core.Services;
@@ -150,8 +151,8 @@ public static class DiagnosticsConfigLoader
             LogDirectory = logDir,
             DumpDirectory = dumpDir,
             CrashDumpMode = mode ?? "off",
-            WatchdogTimeoutSeconds = int.TryParse(watchdog, out var w) ? w : 0,
-            RingBufferLines = int.TryParse(ring, out var r) ? r : 0,
+            WatchdogTimeoutSeconds = int.TryParse(watchdog, NumberStyles.Integer, CultureInfo.InvariantCulture, out var w) ? w : 0,
+            RingBufferLines = int.TryParse(ring, NumberStyles.Integer, CultureInfo.InvariantCulture, out var r) ? r : 0,
         });
     }
 
@@ -237,6 +238,8 @@ public static class DiagnosticsConfigLoader
         PropertyNameCaseInsensitive = true,
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
     };
 }
 

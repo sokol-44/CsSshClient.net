@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Linq;
 
@@ -64,7 +65,7 @@ public static class SshConfigParser
             {
                 Pattern = string.Join(" ", Patterns),
                 HostName = Kv.TryGetValue("hostname", out var h) ? h : null,
-                Port = Kv.TryGetValue("port", out var p) && int.TryParse(p, out var pi) ? pi : null,
+                Port = Kv.TryGetValue("port", out var p) && int.TryParse(p, NumberStyles.Integer, CultureInfo.InvariantCulture, out var pi) ? pi : null,
                 User = Kv.TryGetValue("user", out var u) ? u : null,
                 IdentityFiles = Ids.Count > 0 ? Ids.ToArray() : [],
                 IdentityAgent = Kv.TryGetValue("identityagent", out var a) ? a : null,

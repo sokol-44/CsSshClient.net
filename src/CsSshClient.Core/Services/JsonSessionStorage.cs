@@ -24,7 +24,9 @@ public sealed class JsonSessionStorage : ISessionStorage, IDisposable
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
-        WriteIndented = true
+        WriteIndented = true,
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
     };
 
     // Single gate for both files: cheap, and prevents read-modify-write races

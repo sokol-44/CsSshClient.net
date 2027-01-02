@@ -1,3 +1,4 @@
+using System.Globalization;
 using CsSshClient.Core.Services;
 using CsSshClient.Ssh;
 
@@ -28,7 +29,7 @@ public static class DiagnosticsBootstrap
         // fail silent, diagnostics must never change startup behavior by accident).
         if (value is "1" or "2" or "3")
         {
-            SshDiagnostics.Enable((DiagnosticLevel)int.Parse(value));
+            SshDiagnostics.Enable((DiagnosticLevel)int.Parse(value, CultureInfo.InvariantCulture));
         }
     }
 }
