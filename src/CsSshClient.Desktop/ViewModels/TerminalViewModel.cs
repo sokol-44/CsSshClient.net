@@ -250,14 +250,15 @@ public sealed partial class TerminalViewModel : TabItemViewModel
 
         try
         {
-            var all = await _storage.LoadProfilesAsync();
+            // Best-effort zoom persistence must not be aborted by reconnect cancellation.
+            var all = await _storage.LoadProfilesAsync(CancellationToken.None);
             if (all.FirstOrDefault(p => p.Id == _profile.Id) is not { } saved)
             {
                 return; // not a saved profile
             }
 
             var updated = all.Select(p => p.Id == saved.Id ? p with { FontSize = size } : p).ToList();
-            await _storage.SaveProfilesAsync(updated);
+            await _storage.SaveProfilesAsync(updated, CancellationToken.None);
         }
         catch (Exception ex) when (ex is IOException or System.Text.Json.JsonException)
         {
@@ -288,11 +289,12 @@ public sealed partial class TerminalViewModel : TabItemViewModel
             // The view creates TerminalControl after VM construction; first arrange reports
             // real size via bridge/transport. Timeout keeps tests/headless paths responsive.
             var viewportReady = _bundle.InitialViewportReady;
+            var reconnectToken = _reconnectCts?.Token ?? CancellationToken.None;
             if (viewportReady is { IsCompleted: false })
             {
                 try
                 {
-                    await viewportReady.WaitAsync(TimeSpan.FromMilliseconds(300)).ConfigureAwait(false);
+                    await viewportReady.WaitAsync(TimeSpan.FromMilliseconds(300), reconnectToken).ConfigureAwait(false);
                 }
                 catch (TimeoutException)
                 {
@@ -302,7 +304,7 @@ public sealed partial class TerminalViewModel : TabItemViewModel
 
             var cols = (uint)Math.Max(2, _bundle.Bridge.Terminal.Cols);
             var rows = (uint)Math.Max(1, _bundle.Bridge.Terminal.Rows);
-            await session.ConnectAsync(_profile, cols, rows);
+            await session.ConnectAsync(_profile, cols, rows, reconnectToken);
 
             // Close-during-connect race (0.1.1): the tab may have been disposed
             // while the connect was in flight - a late success must not resurrect
@@ -520,7 +522,17 @@ public sealed partial class TerminalViewModel : TabItemViewModel
         }
 
         // Stop any auto-reconnect cycle before tearing the bundle down.
-        _reconnectCts?.Cancel();
+        if (_reconnectCts is { } reconnectCts)
+        {
+            try
+            {
+                await reconnectCts.CancelAsync().ConfigureAwait(false);
+            }
+            catch (ObjectDisposedException)
+            {
+                // Cycle already completed and disposed its CTS.
+            }
+        }
         Transfer.Dispose();
         _bundle.Bridge.TitleChanged -= OnTitleChanged;
         _bundle.Session.Disconnected -= OnDisconnected;

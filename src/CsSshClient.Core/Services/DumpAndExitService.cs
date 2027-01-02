@@ -93,10 +93,10 @@ public sealed class DumpAndExitService : IDisposable
             }
         }
 
-        _consumer = Task.Run(ConsumeAsync);
+        _consumer = Task.Run(ConsumeAsync, _cts.Token);
         if (_windowsEvent is { } windowsEvent)
         {
-            _ = Task.Run(() => WaitForWindowsEvent(windowsEvent));
+            _ = Task.Run(() => WaitForWindowsEvent(windowsEvent), _cts.Token);
         }
     }
 

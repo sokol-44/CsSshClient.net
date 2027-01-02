@@ -1076,12 +1076,13 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
         // Bound SSH.NET teardown on a background thread. Dispose SshClient before
         // ShellStream to prevent sshnet/SSH.NET#1851 (ShellStream._sync vs Channel._messagingLock).
         // Do NOT call Disconnect() before Dispose(): BaseClient.Dispose() disconnects once.
-        var sshTeardownTask = Task.Run(() => DisposeSshTransportCore(client, stream));
+        // Teardown must always run; the timeout below bounds the wait.
+        var sshTeardownTask = Task.Run(() => DisposeSshTransportCore(client, stream), CancellationToken.None);
 
         try
         {
             SessionDiagnosticsRegistry.Update(_diagId, "waiting-ssh-teardown");
-            await sshTeardownTask.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+            await sshTeardownTask.WaitAsync(TimeSpan.FromSeconds(2), CancellationToken.None).ConfigureAwait(false);
         }
         catch (TimeoutException)
         {
@@ -1147,7 +1148,8 @@ public sealed class SshNetSession : ISshSession, IFileTransferSessionFactory
         try
         {
             SessionDiagnosticsRegistry.Update(_diagId, "waiting-read-loop");
-            await readLoop.WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false);
+            // The read loop is already cancelled; timeout bounds the cleanup wait.
+            await readLoop.WaitAsync(TimeSpan.FromSeconds(1), CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception ex)
         {

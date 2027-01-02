@@ -69,7 +69,7 @@ public partial class QuickConnectView : UserControl
             && e.Source is ListBoxItem or ListBox)
         {
             // Avoid hijacking Enter from buttons/text inputs that already handle it.
-            vm.ConnectCommand.Execute(null);
+            await vm.ConnectCommand.ExecuteAsync(null);
             e.Handled = true;
             return;
         }
@@ -97,7 +97,7 @@ public partial class QuickConnectView : UserControl
         var confirmed = await ShowDeleteConfirmationAsync(owner, profile.Name);
         if (confirmed && vm.SelectedProfile is not null)
         {
-            vm.DeleteProfileCommand.Execute(vm.SelectedProfile);
+            await vm.DeleteProfileCommand.ExecuteAsync(vm.SelectedProfile);
         }
     }
 

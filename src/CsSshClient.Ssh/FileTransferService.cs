@@ -515,8 +515,9 @@ public sealed class FileTransferService : IFileTransferService
 
         _disposed = true;
         // Cancel first: an in-flight Task.Run observes this and unwinds.
-        _lifetime.Cancel();
-        await _gate.WaitAsync().ConfigureAwait(false);
+        await _lifetime.CancelAsync().ConfigureAwait(false);
+        // Teardown must finish even though _lifetime is already cancelled.
+        await _gate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
         try
         {
             foreach (var handle in new ITransferClientHandle?[] { _sftp, _scp })

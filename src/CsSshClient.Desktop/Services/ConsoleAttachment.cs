@@ -22,7 +22,7 @@ public static class ConsoleAttachment
     private const int ErrorAccessDenied = 5;
 
     /// <summary><c>MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND</c> for the no-console help fallback.</summary>
-    private const uint MessageBoxFlags = 0x00000000 | 0x00000040 | 0x00010000;
+    private const uint MessageBoxFlags = 0x00000040 | 0x00010000;
 
     /// <summary>True when a usable console is available after <see cref="TryAttach"/>.</summary>
     public static bool Attached { get; private set; }

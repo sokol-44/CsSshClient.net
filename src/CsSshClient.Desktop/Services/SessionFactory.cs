@@ -82,11 +82,10 @@ public sealed class SessionFactory : ISessionFactory
                 viewportReady.TrySetResult();
             }
         }));
-        // 0.1.35: if the transport supports file transfer, bind one service to
-        // its live auth/TOFU settings. Fakes omit the interface (null is safe).
-        var transfer = session is IFileTransferSessionFactory factory
-            ? factory.CreateFileTransferService(profile)
-            : null;
+        // 0.1.35: SshNetSession supports file transfer; bind one service to its
+        // live auth/TOFU settings. Test fakes use SessionBundle directly when
+        // they need a null FileTransfer.
+        var transfer = session.CreateFileTransferService(profile);
         return new SessionBundle(session, bridge, transfer, viewportReady.Task);
     }
 }

@@ -62,9 +62,13 @@ public sealed class SessionDiagnosticsRegistryTests
     [Fact]
     public void UpdateUnknownId_NoThrow()
     {
-        SessionDiagnosticsRegistry.Update(0, "x");
-        SessionDiagnosticsRegistry.Update(-1, "x");
-        SessionDiagnosticsRegistry.Unregister(0);
+        var exception = Record.Exception(() =>
+        {
+            SessionDiagnosticsRegistry.Update(0, "x");
+            SessionDiagnosticsRegistry.Update(-1, "x");
+            SessionDiagnosticsRegistry.Unregister(0);
+        });
+        Assert.Null(exception);
     }
 
     /// <summary>Sets metadata snapshot and append expose safe fields.</summary>
