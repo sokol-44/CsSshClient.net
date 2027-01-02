@@ -30,7 +30,7 @@ public partial class QuickConnectView : UserControl
     /// Opens the modal Advanced options dialog. The View owns window creation;
     /// all field state and validation stay in <see cref="AdvancedOptionsViewModel"/>.
     /// </summary>
-    private void OnAdvancedOptions(object? sender, RoutedEventArgs e)
+    internal void OnAdvancedOptions(object? sender, RoutedEventArgs e)
         => _ = RunUiActionAsync(ShowAdvancedOptionsAsync);
 
     private async Task ShowAdvancedOptionsAsync()
@@ -55,7 +55,7 @@ public partial class QuickConnectView : UserControl
     }
 
     /// <summary>Keyboard shortcuts for the saved-sessions sidebar (0.2.28).</summary>
-    private void OnKeyDownTunnel(object? sender, KeyEventArgs e)
+    internal void OnKeyDownTunnel(object? sender, KeyEventArgs e)
     {
         if (DataContext is not QuickConnectViewModel vm)
         {
@@ -145,7 +145,7 @@ public partial class QuickConnectView : UserControl
     }
 
     /// <summary>Opens the key-file picker filtered for common key formats (docs/prompt/0.1.0/04 §2).</summary>
-    private void OnBrowseKey(object? sender, RoutedEventArgs e)
+    internal void OnBrowseKey(object? sender, RoutedEventArgs e)
         => _ = RunUiActionAsync(BrowseKeyAsync);
 
     private async Task BrowseKeyAsync()
@@ -173,7 +173,7 @@ public partial class QuickConnectView : UserControl
     }
 
     /// <summary>Runs an async UI event action and logs failures instead of crashing the process.</summary>
-    private static async Task RunUiActionAsync(Func<Task> action)
+    internal static async Task RunUiActionAsync(Func<Task> action)
     {
         try
         {

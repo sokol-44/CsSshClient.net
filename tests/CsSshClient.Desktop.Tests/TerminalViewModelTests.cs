@@ -1,3 +1,4 @@
+using System.Reflection;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using CsSshClient.Core.Models;
@@ -181,5 +182,25 @@ public sealed class TerminalViewModelTests
         factory.Sessions[0].Drop("late");
         RunDispatcher();
         Assert.False(vm.IsConnected);
+    }
+
+    /// <summary>DisposeAsync tolerates a reconnect CTS already disposed by its cycle.</summary>
+    [AvaloniaFact]
+    public async Task Dispose_AlreadyDisposedReconnectCts_StillCleansUp()
+    {
+        var (vm, factory, _) = Create();
+        RunDispatcher();
+        var field = typeof(TerminalViewModel).GetField(
+            "_reconnectCts",
+            BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.NotNull(field);
+        using var cts = new CancellationTokenSource();
+        cts.Dispose();
+        field!.SetValue(vm, cts);
+
+        var error = await Record.ExceptionAsync(async () => await vm.DisposeAsync());
+
+        Assert.Null(error);
+        Assert.True(factory.Sessions[0].Disposed);
     }
 }

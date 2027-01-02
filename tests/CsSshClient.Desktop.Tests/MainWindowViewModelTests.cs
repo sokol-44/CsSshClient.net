@@ -162,6 +162,24 @@ public sealed class MainWindowViewModelTests
         Assert.Same(c, vm.SelectedTab); // wrap backward
     }
 
+    /// <summary>0.2.41: replaced-terminal cleanup observes and logs disposal failures.</summary>
+    [AvaloniaFact]
+    public async Task DisposeTerminalAsync_SwallowsCleanupFailure()
+    {
+        var factory = new FakeSessionFactory
+        {
+            Created = session => session.DisposeError = new IOException("cleanup boom")
+        };
+        var profile = new SessionProfile { Host = "rig", Username = "u", Name = "rig" };
+        var terminal = new TerminalViewModel(profile, factory, new FakeDialogs());
+
+        var error = await Record.ExceptionAsync(
+            () => MainWindowViewModel.DisposeTerminalAsync(terminal));
+
+        Assert.Null(error);
+        Assert.True(Assert.Single(factory.Sessions).Disposed);
+    }
+
     /// <summary>Shutdown disposes every open session.</summary>
     [AvaloniaFact]
     public async Task Shutdown_DisposesAllSessions()

@@ -33,7 +33,7 @@ public partial class AboutWindow : Window
     }
 
     /// <summary>Opens a link row in the system browser.</summary>
-    private void OnLink(object? sender, RoutedEventArgs e)
+    internal void OnLink(object? sender, RoutedEventArgs e)
     {
         if (sender is Button { DataContext: AboutField { IsLink: true, Value: { } url } }
             && TryGetAllowedExternalUri(url, out var uri)
@@ -44,7 +44,7 @@ public partial class AboutWindow : Window
     }
 
     /// <summary>Opens selected component URL in the system browser.</summary>
-    private void OnComponentLink(object? sender, RoutedEventArgs e)
+    internal void OnComponentLink(object? sender, RoutedEventArgs e)
     {
         if (DataContext is AboutViewModel { SelectedComponent.Url: { } url }
             && TryGetAllowedExternalUri(url, out var uri)
@@ -55,7 +55,7 @@ public partial class AboutWindow : Window
     }
 
     /// <summary>Launches an allowed URI and logs failures instead of crashing the process.</summary>
-    private static async Task LaunchUriSafelyAsync(Avalonia.Platform.Storage.ILauncher launcher, Uri uri)
+    internal static async Task LaunchUriSafelyAsync(Avalonia.Platform.Storage.ILauncher launcher, Uri uri)
     {
         try
         {

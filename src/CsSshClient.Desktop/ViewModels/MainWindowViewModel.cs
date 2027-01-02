@@ -202,7 +202,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>Disposes the replaced terminal without leaking a faulted <see cref="ValueTask"/>.</summary>
-    private static async Task DisposeTerminalAsync(TerminalViewModel terminal)
+    internal static async Task DisposeTerminalAsync(TerminalViewModel terminal)
     {
         try
         {

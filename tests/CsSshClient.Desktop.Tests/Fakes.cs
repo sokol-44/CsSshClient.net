@@ -81,6 +81,12 @@ internal sealed class FakeSession : ISshSession
     /// <summary>True after DisposeAsync.</summary>
     public bool Disposed { get; private set; }
 
+    /// <summary>When set, DisposeAsync fails with it (cleanup error test seam).</summary>
+    public Exception? DisposeError { get; set; }
+
+    /// <summary>When set, SendAsync fails with it (transport failure test seam).</summary>
+    public Exception? SendError { get; set; }
+
     public bool IsConnected => ConnectCount > 0 && !Disposed;
     public event Action<ReadOnlyMemory<byte>>? DataReceived;
     public event Action<string>? Disconnected;
@@ -119,6 +125,11 @@ internal sealed class FakeSession : ISshSession
     /// <returns>The result.</returns>
     public ValueTask SendAsync(ReadOnlyMemory<byte> data, CancellationToken ct = default)
     {
+        if (SendError is { } error)
+        {
+            return ValueTask.FromException(error);
+        }
+
         Sent.Add(data.ToArray());
         return ValueTask.CompletedTask;
     }
@@ -136,7 +147,7 @@ internal sealed class FakeSession : ISshSession
     public ValueTask DisposeAsync()
     {
         Disposed = true;
-        return ValueTask.CompletedTask;
+        return DisposeError is { } error ? ValueTask.FromException(error) : ValueTask.CompletedTask;
     }
 }
 
