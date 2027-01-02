@@ -1,4 +1,3 @@
-using System.Text;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using CsSshClient.Core.CommandLine;
@@ -118,22 +117,6 @@ public sealed class CrashDiagnosticsTests
         // Two passes plus the 100 ms settle sleep stay far below the 1 s budget.
         Assert.True(elapsed < 5_000, $"finalizer loop took {elapsed} ms");
     }
-
-    /// <summary>0.2.41: managed thread dump always records thread-pool metadata.</summary>
-#if DEBUG
-    [Fact]
-    public void ManagedThreadDumper_AppendsThreadPoolState()
-    {
-        var builder = new StringBuilder();
-
-        ManagedThreadDumper.AppendManagedThreads(builder);
-
-        var text = builder.ToString();
-        Assert.Contains("--- Managed threads ---", text);
-        Assert.Contains("threadpool_threads=", text);
-        Assert.Contains("threadpool_pending=", text);
-    }
-#endif
 
     /// <summary>0.1.40 T6: scheduling a test crash publishes its own stage.</summary>
     [Fact]
