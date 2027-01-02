@@ -22,9 +22,13 @@ public sealed class AboutWindowLinkTests
             {
                 DataContext = new AboutField("Source", AboutViewModel.GitHubUrl, IsLink: true)
             };
-            window.OnLink(link, new RoutedEventArgs());
-            window.OnComponentLink(window, new RoutedEventArgs());
+            var error = Record.Exception(() =>
+            {
+                window.OnLink(link, new RoutedEventArgs());
+                window.OnComponentLink(window, new RoutedEventArgs());
+            });
             await Task.Yield();
+            Assert.Null(error);
         }
         finally
         {
