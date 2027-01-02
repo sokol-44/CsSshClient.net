@@ -95,7 +95,7 @@ Acceptance: quality gate `OK`/PASSED; zero OPEN issues with severity != INFO; ze
 
 ## Outcome / source references
 
-- Status: complete (T1-T6 done; tag `v0.2.41` on final task commit).
+- Status: complete (T1-T6 done; tag `v0.2.41` on final task commit `016622d`).
 - Baseline report: `docs/project-prompts/0.2.41/sonar-report-2027-01-02.md`.
 - SonarCloud project: `sokol-44_CsSshClient.net`.
 - Commits:
@@ -104,11 +104,11 @@ Acceptance: quality gate `OK`/PASSED; zero OPEN issues with severity != INFO; ze
   - T3: `65cf979` timeout-bounded `GeneratedRegex` redaction.
   - T4: `4a5bd71` external analyzer async/disposal/correctness fixes.
   - T5: `470cc11` external analyzer culture/JSON hardening.
-  - T6: `e2611c2` coverage tests for remediation paths; `b2c3de1` isolate debug-only managed thread test; `b4aeea7` assert about-link handler outcome; final version/docs commit tagged `v0.2.41`.
+  - T6: `e2611c2` coverage tests for remediation paths; `b2c3de1` isolate debug-only managed thread test; `b4aeea7` assert about-link handler outcome; `016622d` bump version to 0.2.41 and finalize docs/verification (tagged `v0.2.41`).
 - Local verification (2027-01-02, from `CsSshClient.net/`):
   - `dotnet build CsSshClient.slnx -c Debug`: PASS (0 warnings, 0 errors).
   - `dotnet test CsSshClient.slnx --no-build`: PASS (Core 203, Desktop 168, Ssh 153 passed/4 skipped Unix-only, 0 failed).
   - `dotnet format CsSshClient.slnx --verify-no-changes --verbosity diagnostic`: PASS (0 of 173 files formatted).
   - `pwsh -NoProfile -File tools/dev.ps1 check`: PASS (verdict PASS, exit 0; lint/build/format/analyze/quality-report/test/check-skipped-tests all 0; run `tools\.analysis\runs\20270102-131934-check`).
-- Live CI/Sonar verification (2027-01-02): GitHub Actions run `53295747680` on `b4aeea7` green for 3-OS `Build & Test` and `sonar-analysis`. `sonar quality-gate status` = OK for `sokol-44_CsSshClient.net` `master`. Total OPEN issues 3810, all INFO CODE_SMELL (0 BLOCKER/CRITICAL/MAJOR/MINOR; 0 BUG/VULNERABILITY); zero OPEN for targeted external rules `CA2012,CA1001,CA1806,MA0009,SYSLIB1045,VSTHRD002,VSTHRD100,VSTHRD103,MA0042,MA0011,MA0224,MA0225,MA0158,MA0031,MA0036` (`MA0040` retains 20 INFO per scope). Coverage 71.9 overall / line 74.3 / branch 65.6; new coverage 86.9 / line 87.3 / branch 83.3; tests 528, skipped 1, failures 0, errors 0.
+- Live CI/Sonar verification (2027-01-02): GitHub Actions runs `53295747680` on `b4aeea7` and `53296828278` on `016622d` green for 3-OS `Build & Test` and `sonar-analysis`. `sonar quality-gate status` = OK for `sokol-44_CsSshClient.net` `master`. Total OPEN issues 3810, all INFO CODE_SMELL (0 BLOCKER/CRITICAL/MAJOR/MINOR; 0 BUG/VULNERABILITY); zero OPEN for targeted external rules `CA2012,CA1001,CA1806,MA0009,SYSLIB1045,VSTHRD002,VSTHRD100,VSTHRD103,MA0042,MA0011,MA0224,MA0225,MA0158,MA0031,MA0036` (`MA0040` retains 20 INFO per scope). Coverage 71.9 overall / line 74.3 / branch 65.6; new coverage 86.9 / line 87.3 / branch 83.3; tests 528, skipped 1, failures 0, errors 0.
 - Decisions/fixes: all 21 non-INFO findings resolved; targeted external rules resolved; `BlobWriter` uses `ArrayBufferWriter<byte>`, reconnect CTS disposed in `TerminalViewModel.DisposeAsync`, `TabItemViewModel` is async-disposable, `SshJumpForward` has justified `CA1001` suppression, regexes use 500 ms timeout, JSON options enable nullable/required flags, and local coverage tests covered the new code paths needed to keep the quality gate green.

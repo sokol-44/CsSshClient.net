@@ -25,13 +25,13 @@
 - [x] `dotnet test CsSshClient.slnx --no-build` - PASS (2027-01-02, Core 203, Desktop 168, Ssh 153 passed/4 skipped Unix-only, 0 failed)
 - [x] `dotnet format CsSshClient.slnx --verify-no-changes --verbosity diagnostic` - PASS (2027-01-02, 0 of 173 files formatted)
 - [x] `pwsh -NoProfile -File tools/dev.ps1 check` - PASS (2027-01-02, verdict PASS, all steps 0, run `tools\.analysis\runs\20270102-131934-check`)
-- [x] GitHub Actions CI (`build-test` + `sonar-analysis`) green after push - run `53295747680` on `b4aeea7` green (all jobs success)
+- [x] GitHub Actions CI (`build-test` + `sonar-analysis`) green after push - runs `53295747680` on `b4aeea7` and `53296828278` on `016622d` green (all jobs success)
 - [x] SonarCloud recheck: `sonar quality-gate status --format json` = OK/PASSED; zero OPEN issues with severity != INFO; zero OPEN issues for targeted external rules - OK; 3810 INFO CODE_SMELL only; 0 non-INFO; targeted external rules 0 OPEN; new coverage 86.9% (line 87.3 / branch 83.3), overall coverage 71.9 / line 74.3 / branch 65.6; tests 528, skipped 1, failures/errors 0
-- [x] Tag `v0.2.41` created on final task commit
+- [x] Tag `v0.2.41` created on final task commit `016622d`
 
 ## Outcome
 
-- Status: complete (T1-T6 done; tag `v0.2.41` on final task commit).
-- Commits: `ff8f0ab` (T1 docs), `39ce658` (T2 native findings), `65cf979` (T3 regex hardening), `4a5bd71` (T4 external analyzer fixes), `470cc11` (T5 culture/JSON), `e2611c2` (T6 coverage tests), `b2c3de1` (T6 debug-only test isolation), `b4aeea7` (T6 about-link assertion), final T6 commit tagged `v0.2.41`.
+- Status: complete (T1-T6 done; tag `v0.2.41` on final task commit `016622d`).
+- Commits: `ff8f0ab` (T1 docs), `39ce658` (T2 native findings), `65cf979` (T3 regex hardening), `4a5bd71` (T4 external analyzer fixes), `470cc11` (T5 culture/JSON), `e2611c2` (T6 coverage tests), `b2c3de1` (T6 debug-only test isolation), `b4aeea7` (T6 about-link assertion), `016622d` (T6 version bump/docs, tag `v0.2.41`).
 - Baseline: 3850 issues (2 BLOCKER, 15 MAJOR, 4 MINOR vulnerability, 3829 external INFO), gate OK, coverage 68.5%.
 - Final: 3810 issues all INFO CODE_SMELL, 0 non-INFO; targeted external rules 0 OPEN; gate OK; new coverage 86.9%; coverage 71.9 overall / line 74.3 / branch 65.6; tests 528, skipped 1, failures/errors 0. `MA0040` retains 20 INFO per scope.
